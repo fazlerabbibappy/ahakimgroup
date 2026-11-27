@@ -213,6 +213,21 @@ body .hero .hs{font-size:12.5px;opacity:.65}
 :root[data-theme="dark"] .lti svg{filter:brightness(1.6)}
 @media(prefers-reduced-motion:reduce){.lt{transition:none}.lt:hover{transform:none}}
 .tickrow{display:flex;gap:10px;align-items:center;padding:10px 0;font-size:15px;flex-wrap:wrap}.tickrow input{width:22px;height:22px;min-height:0;flex:none}
+
+.pk{position:relative}
+.pk-in{padding-right:34px}
+.pk-x{display:none;position:absolute;right:3px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:21px;line-height:1;width:34px;height:34px;cursor:pointer;border-radius:8px}
+.pk[data-has="1"] .pk-x{display:block}
+.pk-x:hover{color:var(--ink)}
+.pklist{position:fixed;z-index:80;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.28);overflow:auto;padding:4px;overscroll-behavior:contain}
+.pklist[hidden]{display:none}
+.pk-o{padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-height:40px;justify-content:center}
+.pk-o.on,.pk-o:hover{background:var(--accent-soft)}
+.pk-o b{font-weight:600}
+.pk-o.nw b{color:var(--accent)}
+.pk-a{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.pk-none,.pk-more{padding:8px 12px;font-size:12.5px;color:var(--muted)}
+.pklist mark{background:rgba(255,196,0,.38);color:inherit;border-radius:2px;padding:0 1px}
 </style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
@@ -1185,13 +1200,13 @@ function eDayDoc(w,d){
 }
 function vEParties(w){
   var ty=wtype(w),dist=bucketed(ty),ps=engParties(w),s=(S.psearch||'').toLowerCase(),cos=bucketNames(w);
-  var list=ps.filter(function(x){return !s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0});
+  var list=ps.filter(function(x){return !s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0});
   var tot=sum(ps,function(x){return Math.max(0,x.total)});
   var colTot={};cos.forEach(function(c){colTot[c]=sum(ps,function(x){return Math.max(0,x.by[c]||0)})});
   PR.eparties=function(){return {title:'Party balances',file:w+'-party-balances-'+today()+'.html',html:hdrW('Party Credit Balances','As of '+nice(today()),w)+dtbl(['Party'].concat(dist?cos:[],dist?['Other / unallocated']:[],['Total balance']),ps.filter(function(x){return x.total!==0}).map(function(x){return [esc(x.p.n)].concat(dist?cos.map(function(c){return money(x.by[c]||0)}):[],dist?[money(x.un)]:[],[money(x.total)])}),'l'+(dist?new Array(cos.length+2).join('r'):'')+'r',['Total owed'].concat(dist?cos.map(function(c){return money(colTot[c])}):[],dist?['']:[],[money(tot)]))+ftr()}};
   return eTop(ty==='rice'?'Buyers':'Parties','Credit balances'+(dist?(ty==='stockb'?' by item and all together':' by company and all together'):''),prtBtn('eparties','Print balances')+(perm('receipt')?'<button class="btn pri" data-act="epartyedit" data-v="">+ Add party</button>':''))
    +'<div class="grid g3"><div class="stat"><div class="l">Total owed to you</div><div class="v">'+money(tot)+'</div></div><div class="stat"><div class="l">Parties with balance</div><div class="v">'+ps.filter(function(x){return x.total>0}).length+'</div></div>'+(dist?'<div class="stat"><div class="l">'+(ty==='stockb'?'Items':'Companies')+'</div><div class="v">'+cos.length+'</div></div>':'')+'</div>'
-   +'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name or phone" value="'+esc(S.psearch||'')+'"></label>'
+   +'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch||'')+'"></label>'
    +(list.length?'<div class="list">'+list.sort(function(a,b){return b.total-a.total}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+'</div><div class="sb">'+(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):esc(x.p.phone||''))+(x.last?' · last '+short(x.last):'')+'</div></div><div class="bal '+(x.total>0?'neg':'zero')+'">'+money(x.total)+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>No parties yet</b>Add a party, or type a new name while recording a sale.</div>');
 }
 function vEParty(w){
@@ -2063,6 +2078,123 @@ function formFromEnt(t){
   return e;
 }
 function eTotE(){return sum(E.lines,function(l){return q(l.q)*q(l.p)})-q(E.discount)}
+
+/* ---- party search box (type to search by name, address, phone) ---- */
+var PKL={},pkN=0,pkA=null,pkT=0,pkBT=0;
+function pkParties(a){return a.map(function(p){return {v:p.id,n:p.n,a:p.addr||'',p:p.phone||''}})}
+function pk(attr,items,cur,o){
+  o=o||{};var id='pk'+(++pkN);delete PKL['pk'+(pkN-60)];PKL[id]={items:items,o:o};
+  var sel=null;items.forEach(function(x){if(String(x.v)===String(cur))sel=x});
+  var txt=sel?sel.n:(cur==='__new'?'＋ New '+(o.newWord||'party')+'…':'');
+  return '<div class="pk" data-pk="'+id+'" data-has="'+(cur?1:0)+'"><input type="hidden" '+attr+' value="'+esc(cur||'')+'"><input type="text" class="pk-in" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="'+esc(o.ph||'Type name or address…')+'" value="'+esc(txt)+'"><button type="button" class="pk-x" tabindex="-1" aria-label="Clear" data-pkx="1">×</button></div>';
+}
+function pkRank(items,qs){
+  var t=qs.toLowerCase().split(/\s+/).filter(Boolean),out=[];
+  items.forEach(function(x){
+    var n=x.n.toLowerCase(),a=(x.a||'').toLowerCase(),p=(x.p||'').toLowerCase(),hay=n+' '+a+' '+p,ok=true,sc=0;
+    for(var i=0;i<t.length;i++){var w=t[i];if(hay.indexOf(w)<0){ok=false;break}
+      if(n.indexOf(w)===0)sc+=0;else if(n.indexOf(' '+w)>=0)sc+=1;else if(n.indexOf(w)>=0)sc+=2;else if(a.indexOf(w)>=0)sc+=3;else sc+=4}
+    if(ok)out.push({x:x,s:sc})});
+  out.sort(function(a,b){return a.s-b.s||a.x.n.localeCompare(b.x.n)});
+  return out.map(function(r){return r.x});
+}
+function pkHl(s,t){s=String(s||'');var lo=s.toLowerCase(),f=[],i,k;for(i=0;i<s.length;i++)f.push(0);
+  t.forEach(function(w){if(!w)return;var p=lo.indexOf(w);while(p>=0){for(k=p;k<p+w.length;k++)f[k]=1;p=lo.indexOf(w,p+w.length)}});
+  var o='',on=0;for(i=0;i<s.length;i++){if(f[i]&&!on){o+='<mark>';on=1}if(!f[i]&&on){o+='</mark>';on=0}o+=esc(s.charAt(i))}
+  if(on)o+='</mark>';return o}
+function pkEnsure(){var l=$('#pklist');if(!l){l=document.createElement('div');l.id='pklist';l.className='pklist';l.setAttribute('role','listbox');l.hidden=true;document.body.appendChild(l)}return l}
+function pkClose(){var l=$('#pklist');if(l)l.hidden=true;if(pkA&&pkA.inp)pkA.inp.setAttribute('aria-expanded','false');pkA=null;clearInterval(pkT);clearTimeout(pkBT)}
+function pkRows(){
+  var a=pkA,reg=PKL[a.id];if(!reg)return [];
+  var qs=a.dirty?a.inp.value.trim():'',rows=[];
+  if(reg.o.blank&&!qs)rows.push({t:'blank',lab:reg.o.blank});
+  var m=pkRank(reg.items,qs),lim=qs?12:60;
+  m.slice(0,lim).forEach(function(x){rows.push({t:'item',x:x})});
+  a.more=Math.max(0,m.length-lim);a.nm=m.length;
+  if(reg.o.newKey)rows.push({t:'new',txt:qs});
+  return rows;
+}
+function pkPos(){
+  var a=pkA,l=$('#pklist');if(!a||!l)return;
+  if(!document.body.contains(a.inp)){pkClose();return}
+  var r=a.inp.getBoundingClientRect(),vh=window.innerHeight,vv=window.visualViewport,bot=vv?vv.height+vv.offsetTop:vh;
+  var below=bot-r.bottom-8,above=r.top-8,up=below<190&&above>below,mh=Math.max(120,Math.min(330,up?above:below));
+  l.style.left=r.left+'px';l.style.width=r.width+'px';l.style.maxHeight=mh+'px';
+  if(up){l.style.top='auto';l.style.bottom=(vh-r.top+4)+'px'}else{l.style.bottom='auto';l.style.top=(r.bottom+4)+'px'}
+}
+function pkDraw(){
+  var a=pkA;if(!a)return;var l=pkEnsure(),reg=PKL[a.id];if(!reg){pkClose();return}
+  var rows=pkRows(),qs=a.dirty?a.inp.value.trim():'',t=qs.toLowerCase().split(/\s+/).filter(Boolean),word=reg.o.newWord||'party',h2='';
+  a.rows=rows;if(a.act>=rows.length||a.act<0)a.act=0;
+  if(!a.nm&&qs)h2+='<div class="pk-none">No '+esc(word)+' matches “'+esc(qs)+'”</div>';
+  rows.forEach(function(r,i){
+    var c='pk-o'+(i===a.act?' on':'')+(r.t==='new'?' nw':'');
+    if(r.t==='blank')h2+='<div class="'+c+'" role="option" data-i="'+i+'"><b>'+esc(r.lab)+'</b></div>';
+    else if(r.t==='new')h2+='<div class="'+c+'" role="option" data-i="'+i+'"><b>'+(r.txt?'＋ Add “'+esc(r.txt)+'” as a new '+esc(word):'＋ New '+esc(word)+'…')+'</b></div>';
+    else{var x=r.x,sub=[x.a,x.p].filter(Boolean).join(' · ');h2+='<div class="'+c+'" role="option" data-i="'+i+'"><b>'+pkHl(x.n,t)+'</b>'+(sub?'<span class="pk-a">'+pkHl(sub,t)+'</span>':'')+'</div>'}
+  });
+  if(a.more)h2+='<div class="pk-more">'+a.more+' more — keep typing to narrow down</div>';
+  l.innerHTML=h2;l.hidden=false;pkPos();
+  var on=l.querySelector('.on');if(on){var ot=on.offsetTop,oh=on.offsetHeight;if(ot<l.scrollTop)l.scrollTop=ot;else if(ot+oh>l.scrollTop+l.clientHeight)l.scrollTop=ot+oh-l.clientHeight}
+}
+function pkOpen(inp){
+  var w=inp.closest('.pk');if(!w)return;var id=w.dataset.pk;if(!PKL[id])return;
+  if(pkA&&pkA.inp===inp){pkDraw();return}
+  pkClose();
+  pkA={id:id,inp:inp,hid:w.querySelector('input[type=hidden]'),w:w,dirty:0,act:0,rows:[]};
+  inp.setAttribute('aria-expanded','true');
+  var rows=pkRows(),cur=pkA.hid.value;rows.forEach(function(r,i){if(r.t==='item'&&String(r.x.v)===String(cur))pkA.act=i});
+  pkDraw();
+  pkT=setInterval(function(){if(!pkA||!document.body.contains(pkA.inp))pkClose()},400);
+}
+function pkLabel(a){var reg=PKL[a.id],v=a.hid.value,sel=null;if(reg)reg.items.forEach(function(x){if(String(x.v)===String(v))sel=x});return sel?sel.n:(v==='__new'?'＋ New '+((reg&&reg.o.newWord)||'party')+'…':'')}
+function pkRevert(){var a=pkA;if(!a)return;a.inp.value=pkLabel(a);pkClose()}
+function pkPick(i){
+  var a=pkA;if(!a)return;var r=a.rows[i];if(!r)return;
+  var reg=PKL[a.id],o=reg.o,hid=a.hid,old=hid.value,nv='',txt='',typed=a.dirty?a.inp.value.trim():'',newKey='',isE=!!hid.dataset.e;
+  if(r.t==='item'){nv=String(r.x.v);txt=r.x.n}
+  else if(r.t==='new'){nv='__new';txt='＋ New '+(o.newWord||'party')+'…';newKey=o.newKey||'';
+    if(typed&&newKey){var m=isE?E:F,ni=$('#sheetroot ['+(isE?'data-e':'data-f')+'="'+newKey+'"]');if(ni)ni.value=typed;if(m)m[newKey]=typed}}
+  var w=a.w,inp=a.inp;hid.value=nv;inp.value=txt;w.dataset.has=nv?1:0;pkClose();
+  if(nv!==old||(r.t==='new'&&typed))hid.dispatchEvent(new Event('change',{bubbles:true}));
+  if(newKey&&!typed)setTimeout(function(){var f=$('#sheetroot ['+(isE?'data-e':'data-f')+'="'+newKey+'"]');if(f)f.focus()},0);
+}
+function pkBlur(inp){
+  var a=pkA;if(!a||a.inp!==inp)return;
+  var txt=inp.value.trim(),reg=PKL[a.id];
+  if(a.dirty&&reg){
+    if(!txt){a.rows=[{t:'blank'}];pkPick(0);return}
+    var ex=reg.items.filter(function(x){return x.n.toLowerCase()===txt.toLowerCase()});
+    if(ex.length===1){a.rows=[{t:'item',x:ex[0]}];pkPick(0);return}
+  }
+  pkRevert();
+}
+document.addEventListener('focusin',function(ev){var el=ev.target;if(el.classList&&el.classList.contains('pk-in')){pkOpen(el);setTimeout(function(){try{el.select()}catch(e){}},0)}},true);
+document.addEventListener('focusout',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var rt=ev.relatedTarget;
+  if(rt&&rt.id==='pklist')return;
+  clearTimeout(pkBT);if(rt)pkBlur(el);else pkBT=setTimeout(function(){pkBlur(el)},200)},true);
+document.addEventListener('input',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;ev.stopPropagation();
+  if(!pkA||pkA.inp!==el)pkOpen(el);if(!pkA)return;pkA.dirty=1;pkA.act=0;pkDraw()},true);
+document.addEventListener('change',function(ev){var el=ev.target;if(el.classList&&el.classList.contains('pk-in'))ev.stopPropagation()},true);
+document.addEventListener('keydown',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var k=ev.key;
+  if(!pkA||pkA.inp!==el){if(k==='ArrowDown'){ev.preventDefault();pkOpen(el)}return}
+  if(k==='ArrowDown'||k==='ArrowUp'){ev.preventDefault();var n=pkA.rows.length;if(n){pkA.act=(pkA.act+(k==='ArrowDown'?1:n-1))%n;pkDraw()}}
+  else if(k==='Enter'){ev.preventDefault();ev.stopPropagation();if(pkA.rows[pkA.act])pkPick(pkA.act)}
+  else if(k==='Escape'){ev.preventDefault();ev.stopPropagation();pkRevert()}
+},true);
+document.addEventListener('mousedown',function(ev){var t=ev.target;if(t.closest&&t.closest('#pklist'))ev.preventDefault()},true);
+document.addEventListener('click',function(ev){var t=ev.target;if(!t.closest)return;
+  var o=t.closest('.pk-o');
+  if(o&&o.closest('#pklist')){ev.stopPropagation();clearTimeout(pkBT);if(pkA)pkPick(+o.dataset.i);return}
+  var x=t.closest('.pk-x');
+  if(x){ev.stopPropagation();var w=x.closest('.pk'),hid=w.querySelector('input[type=hidden]'),inp=w.querySelector('.pk-in');
+    if(hid.value){hid.value='';inp.value='';w.dataset.has=0;pkClose();hid.dispatchEvent(new Event('change',{bubbles:true}))}
+    setTimeout(function(){if(document.body.contains(inp))inp.focus()},0);return}
+  if(t.classList&&t.classList.contains('pk-in')&&(!pkA||pkA.inp!==t))pkOpen(t);
+},true);
+window.addEventListener('scroll',function(){if(pkA)pkPos()},true);
+window.addEventListener('resize',function(){if(pkA)pkPos()});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){if(pkA)pkPos()});
 function sOpts(list,cur,ph){return (ph!=null?'<option value="">'+ph+'</option>':'')+list.map(function(o){var v=o[0],l=o[1];return '<option value="'+esc(v)+'" '+(String(v)===String(cur)?'selected':'')+'>'+esc(l)+'</option>'}).join('')}
 function ef(k,label,val,type,extra){return '<label class="fld"><span>'+label+'</span><input data-e="'+k+'" '+(type?'type="'+type+'"':'')+(type==='number'?' inputmode="decimal" min="0"':'')+' value="'+esc(val)+'" '+(extra||'')+'></label>'}
 function eRowHTML(n,r,i){
@@ -2083,11 +2215,11 @@ function eBlk(title,n,add,hint){
 function drawE(){
   var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),b='',title=(E.id?'Edit ':'New ')+(EK[k]||k).toLowerCase();
   var dateF=ef('date','Date',E.date,'date')+ef('time','Time',E.time,'time');
-  var partyF='<label class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span><select data-e="party" data-redraw="1">'+sOpts(d.parties.map(function(p){return [p.id,p.n]}),E.party,(k==='sale'?'Walk-in / cash customer':'Select party'))+'<option value="__new" '+(E.party==='__new'?'selected':'')+'>＋ New party…</option></select></label>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"'):'');
+  var partyF='<div class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'})+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"'):'');
   var bk=bucketed(ty),bl=bucketNames(w).map(function(n){return [n,n]}),CL=ty==='stockb'?'Item':'Company';
   var coF=dist?'<label class="fld"><span>Company</span><select data-e="co" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.co)+'</select></label>':'';
   var coAllF=bk?'<label class="fld"><span>'+CL+'</span><select data-e="co">'+sOpts(bl,E.co,'Not item-specific')+'</select></label>':'';
-  var supSel=dist?'<label class="fld"><span>Company</span><select data-e="sup" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.sup)+'</select></label>':'<label class="fld"><span>Supplier</span><select data-e="sup" data-redraw="1">'+sOpts(d.sups.map(function(s){return [s.n,s.n]}),E.sup,'Select supplier')+'<option value="__new" '+(E.sup==='__new'?'selected':'')+'>＋ New supplier…</option></select></label>'+(E.sup==='__new'?ef('supNew','New supplier name',E.supNew,'','autocomplete="off"'):'');
+  var supSel=dist?'<label class="fld"><span>Company</span><select data-e="sup" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.sup)+'</select></label>':'<div class="fld"><span>Supplier</span>'+pk('data-e="sup" data-redraw="1"',d.sups.map(function(s){return {v:s.n,n:s.n,a:'',p:''}}),E.sup,{ph:'Type supplier name…',newKey:'supNew',newWord:'supplier'})+'</div>'+(E.sup==='__new'?ef('supNew','New supplier name',E.supNew,'','autocomplete="off"'):'');
   var noteF=E.hoPre?'<div class="blk" style="padding:8px 10px"><b>'+esc(E.hoPre)+'</b> <span class="hint">\u00b7 fixed, cannot be changed</span></div>'+ef('note','Extra note (optional)',E.note,'','autocomplete="off"'):ef('note','Note (optional)',E.note,'','autocomplete="off"');
   var fund=function(inflow){
     if(w==='ho')return '<div class="blk fundblk"><div class="bh"><b>Fund</b></div><div class="frow"><label class="fld"><span>'+(inflow?'Cash goes to':'Paid from')+'</span><select data-e="fund">'+sOpts(freeAccts().concat(accts().filter(function(a){return a.fixed&&a.id===E.fund})).map(function(a){return [a.id,acctName(a.id)]}),E.fund)+'</select></label></div></div>';
@@ -2556,6 +2688,7 @@ function acctSheet(id){
 }
 
 /* ---- Head Office: cash received for a wing ---- */
+function hcItems(w){return pkParties(w==='lpg'?S.cfg.parties:wdat(w).parties)}
 function hcParties(w){return w==='lpg'?S.cfg.parties.map(function(x){return [x.id,x.n]}):wdat(w).parties.map(function(x){return [x.id,x.n]})}
 function hoCashSheet(w,keep){
   keep=keep||{};var ws=S.W.wings,wid=w||keep.w||(ws[0]?ws[0].id:''),ty=wtype(wid),isL=wid==='lpg',dist=isDist(ty),canInc=!isL&&WK[ty]&&WK[ty].indexOf('income')>=0;
@@ -2564,7 +2697,7 @@ function hoCashSheet(w,keep){
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Cash in"><header><h2>Cash received for a wing</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
   +'<div class="hint" style="margin-bottom:8px">Money that reached Head Office directly. It goes into the Head Office account and is recorded automatically in the wing, so the wing’s books stay complete.</div>'
   +'<div class="frow"><label class="fld"><span>For which wing</span><select id="hc-w" data-act="hcw">'+sOpts(ws.map(function(x){return [x.id,x.name]}),wid)+'</select></label><label class="fld"><span>Kind of money</span><select id="hc-k" data-act="hck"><option value="receipt" '+(kind==='receipt'?'selected':'')+'>Payment from a party (receivable)</option>'+(canInc?'<option value="income" '+(kind==='income'?'selected':'')+'>Other income of the wing</option>':'')+'</select></label></div>'
-  +(kind==='receipt'?'<div class="frow"><label class="fld"><span>Party</span><select id="hc-p">'+sOpts(pl,keep.p||'',pl.length?'Choose a party':'No parties in this wing')+'</select></label>'+(dist?'<label class="fld"><span>Company</span><select id="hc-c">'+sOpts(cos.map(function(c){return [c.n,c.n]}),keep.c||'')+'</select></label>':'')+'</div>':'<div class="frow"><label class="fld"><span>Type of income</span><select id="hc-t">'+sOpts(hoIncs().map(function(x){return [x,x]}),keep.t||'')+'</select></label></div>')
+  +(kind==='receipt'?'<div class="frow"><div class="fld"><span>Party</span>'+pk('id="hc-p"',hcItems(wid),keep.p||'',{ph:pl.length?'Type party name or address…':'No parties in this wing',newWord:'party'})+'</div>'+(dist?'<label class="fld"><span>Company</span><select id="hc-c">'+sOpts(cos.map(function(c){return [c.n,c.n]}),keep.c||'')+'</select></label>':'')+'</div>':'<div class="frow"><label class="fld"><span>Type of income</span><select id="hc-t">'+sOpts(hoIncs().map(function(x){return [x,x]}),keep.t||'')+'</select></label></div>')
   +'<div class="frow"><label class="fld"><span>Amount ৳</span><input id="hc-a" type="number" inputmode="decimal" min="0" value="'+esc(keep.a||'')+'"></label><label class="fld"><span>Into account</span><select id="hc-f">'+sOpts(ac.map(function(a){return [a.id,acctName(a.id)]}),keep.f||'')+'</select></label></div>'
   +'<div class="frow"><label class="fld"><span>Date</span><input id="hc-d" type="date" value="'+(keep.d||today())+'"></label><label class="fld"><span>Time</span><input id="hc-tm" type="time" value="'+(keep.tm||hm())+'"></label></div>'
   +'<label class="fld"><span>Note (who paid, reference)</span><input id="hc-n" value="'+esc(keep.n||'')+'" autocomplete="off"></label><div class="err" id="hc-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="hocashok">Save</button></div></footer></div></div>';
@@ -3660,14 +3793,14 @@ function vLog(){
 /* --- parties --- */
 function vParties(){
   var ps=partyStats(),term=S.psearch.toLowerCase();
-  var list=S.cfg.parties.filter(function(p){return !term||p.n.toLowerCase().indexOf(term)>=0||(p.phone||'').indexOf(term)>=0})
+  var list=S.cfg.parties.filter(function(p){return !term||p.n.toLowerCase().indexOf(term)>=0||(p.phone||'').indexOf(term)>=0||(p.addr||'').toLowerCase().indexOf(term)>=0})
     .sort(function(a,b){return ps[b.id].bal-ps[a.id].bal});
   var recv=sum(S.cfg.parties,function(p){return Math.max(0,ps[p.id].bal)});
   return top('Credit Parties','Customers and shops you sell to','<button class="btn" data-act="prtparties">Print balances</button><button class="btn pri" data-act="partyedit" data-v="">+ Add party</button>')
   +'<div class="grid g3"><div class="stat"><div class="l">Total owed to you</div><div class="v">'+money(recv)+'</div></div>'
   +'<div class="stat"><div class="l">Parties with balance</div><div class="v">'+S.cfg.parties.filter(function(p){return ps[p.id].bal>0}).length+'</div></div>'
   +'<div class="stat"><div class="l">Empties owed back</div><div class="v">'+sum(S.cfg.parties,function(p){return Math.max(0,ps[p.id].refill-ps[p.id].back)})+'</div><div class="s">Refills not yet returned</div></div></div>'
-  +'<div style="margin:14px 0"><input type="search" id="psearch" placeholder="Search party name or phone" value="'+esc(S.psearch)+'"></div>'
+  +'<div style="margin:14px 0"><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch)+'"></div>'
   +(list.length?'<div class="list">'+list.map(function(p){var s=ps[p.id],owe=s.refill-s.back;
     return '<button class="item" data-act="party" data-v="'+p.id+'"><div><div class="nm">'+esc(p.n)+'</div><div class="sb">'+(p.phone?esc(p.phone)+' · ':'')+(owe>0?owe+' empties owed':'Last: '+(s.last?short(s.last):'no activity'))+'</div></div><div class="bal '+(s.bal>0?'neg':s.bal<0?'':'zero')+'">'+money(s.bal)+'</div></button>'}).join('')+'</div>'
    :'<div class="empty"><b>'+(term?'No party matches':'No credit parties yet')+'</b>'+(term?'Try another name.':'Add a party, or type a new name while recording a sale.')+'</div>');
@@ -3891,7 +4024,7 @@ function drawForm(){
   var k=F.kind,title=(F.id?'Edit ':'New ')+KINDS[k].toLowerCase(),b='';
   var dateF='<label class="fld"><span>Date</span><input type="date" data-f="date" value="'+esc(F.date)+'"></label><label class="fld"><span>Time</span><input type="time" data-f="time" value="'+esc(F.time||'')+'"></label>';
   var pOpts='<option value="">Walk-in / cash customer</option>'+S.cfg.parties.map(function(p){return '<option value="'+p.id+'" '+(F.party===p.id?'selected':'')+'>'+esc(p.n)+'</option>'}).join('')+'<option value="__new" '+(F.party==='__new'?'selected':'')+'>＋ New party…</option>';
-  var partyF='<label class="fld"><span>Party</span><select data-f="party">'+pOpts+'</select></label>'
+  var partyF='<div class="fld"><span>Party</span>'+pk('data-f="party"',pkParties(S.cfg.parties),F.party,{blank:'Walk-in / cash customer',ph:'Walk-in, or type a name / address…',newKey:'partyNew',newWord:'party'})+'</div>'
     +(F.party==='__new'?'<label class="fld"><span>New party name</span><input data-f="partyNew" value="'+esc(F.partyNew)+'" placeholder="Shop or customer name" autocomplete="off"></label>':'');
   var smF='<label class="fld"><span>Salesman</span><select data-f="salesman">'+S.cfg.salesmen.map(function(s){return '<option value="'+esc(s.n)+'" '+(s.n===F.salesman?'selected':'')+'>'+esc(s.n)+'</option>'}).join('')+'</select></label>';
   var supOpts=brandOpts(brandNames(true),F.supplier)+(isAdmin()?'<option value="__new" '+(F.supplier==='__new'?'selected':'')+'>＋ New supplier brand…</option>':'');
@@ -4073,7 +4206,7 @@ function saveForm(){
 }
 
 /* ---------- events ---------- */
-function closeSheet(){F=null;E=null;$('#sheetroot').innerHTML=''}
+function closeSheet(){pkClose();F=null;E=null;$('#sheetroot').innerHTML=''}
 function openMenu(){
   var items=[['sale','Sale','Packages and refills, with empties back'],['purchase','Purchase','Filled stock from a supplier'],['empties','Empties in / buy empties','Return from a party, or empties you buy'],['receipt','Payment received','From a credit party'],['payment','Paid to supplier','Settle a supplier balance'],['commrec','Commission received','A company pays your commission'],['commadj','Commission adjustment','Correct or add commission'],['expense','Expense','Rent, salaries, transport'],['adjust','Stock adjustment','Fix a count']].filter(function(i){return perm(KP[i[0]])});
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="New entry"><header><h2>New entry</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="list">'+items.map(function(i){return '<button class="item" data-act="new" data-v="'+i[0]+'"><div><div class="nm">'+i[1]+'</div><div class="sb">'+i[2]+'</div></div><span class="pill">›</span></button>'}).join('')+'</div></div></div></div>';
@@ -4823,6 +4956,7 @@ function execDoc(){
 }
 
 var BN={
+"Search party name, address or phone":"পার্টির নাম, ঠিকানা বা ফোন খুঁজুন","Type party name or address…":"পার্টির নাম বা ঠিকানা লিখুন…","Walk-in, or type a name / address…":"খুচরা ক্রেতা, অথবা নাম / ঠিকানা লিখুন…","Type supplier name…":"সরবরাহকারীর নাম লিখুন…","Clear":"মুছুন",
 "Discount / waiver ৳ (optional)":"ছাড় / মওকুফ ৳ (ঐচ্ছিক)","Discount allowed":"প্রদত্ত ছাড়",
 "Loans":"ঋণ","Add loan":"ঋণ যোগ করুন","Loan received":"ঋণ প্রাপ্তি","Loan repayment":"ঋণ পরিশোধ","Repay loan":"ঋণ পরিশোধ করুন","Repay":"পরিশোধ","Receive more":"আরও ঋণ গ্রহণ","Receive loan money":"ঋণের টাকা গ্রহণ","Loans outstanding":"বকেয়া ঋণ","Loan accounts":"ঋণ হিসাব","Interest paid so far":"এ পর্যন্ত পরিশোধিত সুদ","Interest paid":"পরিশোধিত সুদ","Interest paid ৳":"পরিশোধিত সুদ ৳","Principal repaid":"আসল পরিশোধ","Principal repaid ৳":"আসল পরিশোধ ৳","Borrowed":"ঋণ নেওয়া হয়েছে","Outstanding":"বকেয়া","Total paid back":"মোট ফেরত","Loan account details":"ঋণ হিসাবের বিবরণ","All loans":"সব ঋণ","Cleared":"পরিশোধিত","Loan name":"ঋণের নাম","Lender type":"ঋণদাতার ধরন","Interest rate % per year":"বার্ষিক সুদের হার %","Loan amount ৳":"ঋণের পরিমাণ ৳","Received into":"যে হিসাবে জমা","Edit loan account":"ঋণ হিসাব সম্পাদনা","Delete loan":"ঋণ মুছুন","Repayment":"পরিশোধ","Loan statement":"ঋণ স্টেটমেন্ট",
 "Update page":"আপডেট পেজ","Previous day":"আগের দিন","Next day":"পরের দিন","Wing by wing":"উইং অনুযায়ী","Cashflow — where the money is":"ক্যাশফ্লো — টাকা কোথায়","All updates of the day, in time order":"দিনের সব আপডেট, সময় অনুযায়ী",
