@@ -1,13 +1,12 @@
 # A. Hakim Group — business ledger app
 
-Single-file web app (`index.html`) for the group's wings: LPG, cement, fertiliser, stock business, filling stations, rice mill, cold storage, brick field and logistics, with Head Office funds, loans, reports and per-user access.
-
 Software created by Fazle Rabbi Bappy.
 
-## Version
-Matches the published Claude page, version 90 (Head Office loans with interest and repayment discount).
+## What is here
+- `index.html` — the web app for GitHub Pages. Sign-in and all data are stored in a Supabase project (server-side password check, sessions, access rules). Passwords are stored hashed (bcrypt) and are never sent to other users' browsers.
+- `claude-page-version.html` — the original version that runs inside the Claude-hosted page (uses that page's own database). Kept for reference.
 
-## Important
-The live app stores accounts and entries in the database of its Claude-hosted page. Opening `index.html` from GitHub Pages or another domain runs the program but does not connect to that data, so entries made there are not saved. Keep using the Claude page for real work; this repository is the source-code copy.
-
-A backup of setup and activity-log data is kept in a private Supabase project (not in this repository).
+## Notes
+- The page only holds the public Supabase key; all tables are locked and reachable only through checked server functions.
+- Web version syncs by checking the server every few seconds, so two people see each other's changes within about 5 seconds.
+- Version: matches app version 90 (Head Office loans with interest and repayment discount).
