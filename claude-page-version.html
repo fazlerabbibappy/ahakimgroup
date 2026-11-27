@@ -238,6 +238,21 @@ nav.rail .nrest{display:none}
 .mbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mbtn.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 @media(min-width:900px){nav.rail .nrest{display:flex}nav.rail .nmore{display:none}}
+
+.qcard{position:relative;margin:0 0 16px;padding:18px 20px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 22px -14px rgba(10,18,32,.35);text-align:center;overflow:hidden}
+.qcard::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% -30%,var(--accent-soft),transparent 65%);opacity:.9;pointer-events:none}
+.qbody{position:relative;transition:opacity .35s ease,transform .35s ease;min-height:132px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.qbody.out{opacity:0;transform:translateY(6px)}
+.qar{font-family:"Amiri","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif;font-size:clamp(21px,3.6vw,28px);line-height:1.9;color:var(--ink)}
+.qtx{font-size:15px;line-height:1.55;color:var(--ink);max-width:62ch;margin:0 auto;font-style:italic}
+.qref{font-size:12.5px;font-weight:600;color:var(--accent);letter-spacing:.02em}
+.qnav{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.qb{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;width:30px;height:30px;border-radius:50%;cursor:pointer}
+.qb:hover{background:var(--accent-soft);color:var(--accent)}
+.qdots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:260px}
+.qdots i{width:6px;height:6px;border-radius:50%;background:var(--line);cursor:pointer;display:block;transition:background .2s,transform .2s}
+.qdots i.on{background:var(--accent);transform:scale(1.35)}
+@media(prefers-reduced-motion:reduce){.qbody{transition:none}}
 </style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
@@ -822,7 +837,7 @@ function vLauncher(){
   });
   var ho=hoAny()?'<button class="lt ho" data-act="enter" data-v="ho"><span class="lti">'+WICON.ho+'</span><span class="ltt"><span class="ltn">Head Office</span><span class="lts">CEO dashboard · funds, wings, inventories · '+S.W.wings.length+' wings</span></span><span class="lgo">Open ›</span></button>':'';
   h='<div class="hero"><div class="hl">Software created by Fazle Rabbi Bappy</div><h1>'+esc(brandName())+'</h1><div class="hs">'+nice(today())+'</div></div>'
-   +(isAdmin()?alertsBanner():'')+ho+'<div class="lsec"><span>Businesses · inventory in hand</span></div><div class="lgrid">'+cards.join('')+'</div>';
+   +quoteCard()+(isAdmin()?alertsBanner():'')+ho+'<div class="lsec"><span>Businesses · inventory in hand</span></div><div class="lgrid">'+cards.join('')+'</div>';
   return h;
 }
 function wingStats(id,mv){
@@ -2072,6 +2087,8 @@ function pkBlur(inp){
   }
   pkRevert();
 }
+qStart();
+document.addEventListener('mouseover',function(ev){var c=ev.target.closest&&ev.target.closest('#qcard');qPause=!!c});
 document.addEventListener('focusin',function(ev){var el=ev.target;if(el.classList&&el.classList.contains('pk-in')){pkOpen(el);if(!el.classList.contains('pk-fr'))setTimeout(function(){try{if(!(pkA&&pkA.dirty))el.select()}catch(e){}},0)}},true);
 document.addEventListener('focusout',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var rt=ev.relatedTarget;
   if(rt&&rt.id==='pklist')return;
@@ -3592,6 +3609,24 @@ function navMore(){
   var tb=tabsFor().slice(4);
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="More"><header><h2>More</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="mgrid">'+tb.map(function(t){return '<button class="mbtn'+(S.tab===t[0]?' on':'')+'" data-act="tab" data-v="'+t[0]+'">'+ICON[t[0]]+'<span>'+esc(t[1])+'</span></button>'}).join('')+'</div></div></div></div>';
 }
+var QUOTES=[{"r": "2:275", "s": "Al-Baqarah", "ar": "وَأَحَلَّ اللَّهُ الْبَيْعَ وَحَرَّمَ الرِّبَا", "en": "Allah has permitted trade and has forbidden interest.", "bn": "আল্লাহ ব্যবসাকে হালাল করেছেন এবং সুদকে হারাম করেছেন।"}, {"r": "4:29", "s": "An-Nisa", "ar": "يَا أَيُّهَا الَّذِينَ آمَنُوا لَا تَأْكُلُوا أَمْوَالَكُمْ بَيْنَكُم بِالْبَاطِلِ إِلَّا أَن تَكُونَ تِجَارَةً عَن تَرَاضٍ مِّنكُمْ", "en": "O believers, do not consume one another's wealth unjustly, but only through trade by mutual consent.", "bn": "হে ঈমানদারগণ! তোমরা একে অপরের সম্পদ অন্যায়ভাবে গ্রাস করো না; তবে পারস্পরিক সম্মতিতে ব্যবসার মাধ্যমে হলে ভিন্ন কথা।"}, {"r": "2:282", "s": "Al-Baqarah", "ar": "يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا تَدَايَنتُم بِدَيْنٍ إِلَىٰ أَجَلٍ مُّسَمًّى فَاكْتُبُوهُ", "en": "O believers, when you contract a debt for a fixed term, write it down.", "bn": "হে ঈমানদারগণ! তোমরা যখন নির্দিষ্ট মেয়াদের জন্য ঋণের লেনদেন করো, তখন তা লিখে রাখো।"}, {"r": "83:1-3", "s": "Al-Mutaffifin", "ar": "وَيْلٌ لِّلْمُطَفِّفِينَ ۝ الَّذِينَ إِذَا اكْتَالُوا عَلَى النَّاسِ يَسْتَوْفُونَ ۝ وَإِذَا كَالُوهُمْ أَو وَّزَنُوهُمْ يُخْسِرُونَ", "en": "Woe to those who give less than due: who take full measure from people, but give less when they measure or weigh for them.", "bn": "ধ্বংস মাপে কম দানকারীদের জন্য, যারা মানুষের কাছ থেকে মেপে নেওয়ার সময় পূর্ণমাত্রায় নেয়, আর তাদের মেপে বা ওজন করে দেওয়ার সময় কম দেয়।"}, {"r": "11:85", "s": "Hud", "ar": "وَيَا قَوْمِ أَوْفُوا الْمِكْيَالَ وَالْمِيزَانَ بِالْقِسْطِ وَلَا تَبْخَسُوا النَّاسَ أَشْيَاءَهُمْ", "en": "O my people, give full measure and weight with justice, and do not deprive people of their due.", "bn": "হে আমার কওম! ন্যায়ের সাথে পূর্ণ মাপ ও ওজন দাও এবং মানুষকে তাদের পণ্যে কম দিয়ো না।"}, {"r": "17:35", "s": "Al-Isra", "ar": "وَأَوْفُوا الْكَيْلَ إِذَا كِلْتُمْ وَزِنُوا بِالْقِسْطَاسِ الْمُسْتَقِيمِ ۚ ذَٰلِكَ خَيْرٌ وَأَحْسَنُ تَأْوِيلًا", "en": "Give full measure when you measure, and weigh with an even balance. That is better and fairer in the end.", "bn": "মেপে দেওয়ার সময় পূর্ণ মাপ দাও এবং সঠিক দাঁড়িপাল্লায় ওজন করো; এটাই উত্তম এবং পরিণামে সুন্দরতর।"}, {"r": "62:10", "s": "Al-Jumu'ah", "ar": "فَإِذَا قُضِيَتِ الصَّلَاةُ فَانتَشِرُوا فِي الْأَرْضِ وَابْتَغُوا مِن فَضْلِ اللَّهِ وَاذْكُرُوا اللَّهَ كَثِيرًا لَّعَلَّكُمْ تُفْلِحُونَ", "en": "When the prayer is finished, spread through the land and seek the bounty of Allah, and remember Allah often, so that you may succeed.", "bn": "অতঃপর সালাত শেষ হলে তোমরা যমীনে ছড়িয়ে পড়ো, আল্লাহর অনুগ্রহ সন্ধান করো এবং আল্লাহকে বেশি বেশি স্মরণ করো, যাতে তোমরা সফল হও।"}, {"r": "94:5-6", "s": "Ash-Sharh", "ar": "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا", "en": "Indeed, with hardship comes ease. Indeed, with hardship comes ease.", "bn": "নিশ্চয়ই কষ্টের সাথেই স্বস্তি আছে। নিশ্চয়ই কষ্টের সাথেই স্বস্তি আছে।"}, {"r": "65:2-3", "s": "At-Talaq", "ar": "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ ۚ وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", "en": "Whoever fears Allah, He makes a way out for him and provides for him from where he does not expect. Whoever relies on Allah, He is sufficient for him.", "bn": "যে আল্লাহকে ভয় করে, আল্লাহ তার জন্য উত্তরণের পথ করে দেন এবং এমন উৎস থেকে রিযিক দেন যা সে কল্পনাও করে না। যে আল্লাহর উপর ভরসা করে, তিনিই তার জন্য যথেষ্ট।"}, {"r": "14:7", "s": "Ibrahim", "ar": "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ", "en": "If you are grateful, I will surely increase you.", "bn": "যদি তোমরা কৃতজ্ঞ হও, আমি অবশ্যই তোমাদের (নিয়ামত) আরও বাড়িয়ে দেব।"}, {"r": "2:261", "s": "Al-Baqarah", "ar": "مَّثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ فِي كُلِّ سُنبُلَةٍ مِّائَةُ حَبَّةٍ", "en": "The example of those who spend their wealth in the way of Allah is like a grain that grows seven ears, in each ear a hundred grains.", "bn": "যারা আল্লাহর পথে নিজেদের সম্পদ ব্যয় করে, তাদের উপমা একটি বীজের মতো, যা সাতটি শীষ উৎপন্ন করে; প্রতিটি শীষে একশ' দানা।"}, {"r": "2:286", "s": "Al-Baqarah", "ar": "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", "en": "Allah does not burden a soul beyond its capacity.", "bn": "আল্লাহ কারও উপর তার সাধ্যের বাইরে বোঝা চাপান না।"}, {"r": "3:159", "s": "Ali 'Imran", "ar": "فَإِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى اللَّهِ ۚ إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", "en": "Once you have decided, rely on Allah. Indeed, Allah loves those who rely on Him.", "bn": "অতঃপর সংকল্প গ্রহণ করলে আল্লাহর উপর ভরসা করো; নিশ্চয়ই আল্লাহ ভরসাকারীদের ভালোবাসেন।"}, {"r": "39:53", "s": "Az-Zumar", "ar": "لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ", "en": "Do not despair of the mercy of Allah.", "bn": "আল্লাহর রহমত থেকে নিরাশ হয়ো না।"}, {"r": "51:19", "s": "Adh-Dhariyat", "ar": "وَفِي أَمْوَالِهِمْ حَقٌّ لِّلسَّائِلِ وَالْمَحْرُومِ", "en": "And in their wealth there was a rightful share for the one who asks and the one deprived.", "bn": "আর তাদের সম্পদে রয়েছে প্রার্থী ও বঞ্চিতদের অধিকার।"}, {"r": "5:2", "s": "Al-Ma'idah", "ar": "وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ ۖ وَلَا تَعَاوَنُوا عَلَى الْإِثْمِ وَالْعُدْوَانِ", "en": "Help one another in righteousness and piety, and do not help one another in sin and aggression.", "bn": "তোমরা সৎকর্ম ও তাকওয়ায় একে অপরকে সহযোগিতা করো; পাপ ও সীমালঙ্ঘনে সহযোগিতা করো না।"}, {"r": "53:39", "s": "An-Najm", "ar": "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", "en": "That a human being will have nothing except what he strives for.", "bn": "আর মানুষ তাই পায়, যা সে চেষ্টা করে।"}, {"r": "16:90", "s": "An-Nahl", "ar": "إِنَّ اللَّهَ يَأْمُرُ بِالْعَدْلِ وَالْإِحْسَانِ وَإِيتَاءِ ذِي الْقُرْبَىٰ", "en": "Indeed, Allah commands justice, excellence, and giving to relatives.", "bn": "নিশ্চয়ই আল্লাহ ন্যায়বিচার, সদাচরণ ও আত্মীয়-স্বজনকে দানের নির্দেশ দেন।"}, {"r": "2:195", "s": "Al-Baqarah", "ar": "وَأَحْسِنُوا ۛ إِنَّ اللَّهَ يُحِبُّ الْمُحْسِنِينَ", "en": "And do good; indeed, Allah loves those who do good.", "bn": "তোমরা সৎকর্ম করো; নিশ্চয়ই আল্লাহ সৎকর্মশীলদের ভালোবাসেন।"}, {"r": "28:77", "s": "Al-Qasas", "ar": "وَابْتَغِ فِيمَا آتَاكَ اللَّهُ الدَّارَ الْآخِرَةَ ۖ وَلَا تَنسَ نَصِيبَكَ مِنَ الدُّنْيَا ۖ وَأَحْسِن كَمَا أَحْسَنَ اللَّهُ إِلَيْكَ", "en": "Seek the home of the Hereafter through what Allah has given you, and do not forget your share of this world; and do good as Allah has done good to you.", "bn": "আল্লাহ তোমাকে যা দিয়েছেন তা দিয়ে আখিরাতের আবাস অনুসন্ধান করো; দুনিয়া থেকে তোমার অংশ ভুলে যেয়ো না; আর সদয় হও, যেমন আল্লাহ তোমার প্রতি সদয় হয়েছেন।"}];
+var qIx=0,qT=0,qPause=false;
+function qHtml(i){
+  var q=QUOTES[i],bn=S.lang==='bn';
+  return '<div class="qar" lang="ar" dir="rtl">'+esc(q.ar)+'</div><div class="qtx">“'+esc(bn?q.bn:q.en)+'”</div><div class="qref">— '+(bn?'সুরা ':'Surah ')+esc(q.s)+' · '+esc(q.r)+'</div>';
+}
+function quoteCard(){
+  if(!QUOTES.length)return '';
+  if(!qT){var d=new Date(today()+'T12:00:00'),doy=Math.floor((d-new Date(d.getFullYear(),0,0))/86400000);qIx=doy%QUOTES.length}
+  return '<div class="qcard" id="qcard" aria-live="off"><div class="qbody" id="qbody">'+qHtml(qIx)+'</div><div class="qnav"><button type="button" class="qb" data-act="qprev" aria-label="Previous verse">‹</button><span class="qdots" id="qdots">'+QUOTES.map(function(x,i){return '<i class="'+(i===qIx?'on':'')+'" data-act="qgo" data-v="'+i+'"></i>'}).join('')+'</span><button type="button" class="qb" data-act="qnext" aria-label="Next verse">›</button></div></div>';
+}
+function qShow(i,instant){
+  var b=document.getElementById('qbody');if(!b)return;qIx=(i+QUOTES.length)%QUOTES.length;
+  var fin=function(){b.innerHTML=qHtml(qIx);b.classList.remove('out');var ds=document.querySelectorAll('#qdots i');ds.forEach(function(x,k){x.classList.toggle('on',k===qIx)})};
+  if(instant||window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){fin();return}
+  b.classList.add('out');setTimeout(fin,350);
+}
+function qStart(){if(qT)return;qT=setInterval(function(){var c=document.getElementById('qcard');if(!c||qPause||document.hidden)return;qShow(qIx+1)},12000)}
 function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
 }
@@ -4252,6 +4287,9 @@ document.addEventListener('click',function(ev){
   if(a==='tab'){S.tab=v;S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0)}
   else if(a==='settings'){S.tab='settings';render();window.scrollTo(0,0)}
   else if(a==='navmore'){navMore()}
+  else if(a==='qnext'){qShow(qIx+1,true)}
+  else if(a==='qprev'){qShow(qIx-1,true)}
+  else if(a==='qgo'){qShow(+v,true)}
   else if(a==='newmenu'){openMenu()}
   else if(a==='new'){if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}if(!S.canWrite){toast('You have view-only access');return}if(!perm(KP[v])){toast('You do not have access to record this');return}openForm(v,{party:el.dataset.party,sup:el.dataset.sup})}
   else if(a==='close'){closeSheet()}
