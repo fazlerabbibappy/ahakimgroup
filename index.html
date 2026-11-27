@@ -228,6 +228,13 @@ body .hero .hs{font-size:12.5px;opacity:.65}
 .pk-a{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .pk-none,.pk-more{padding:8px 12px;font-size:12.5px;color:var(--muted)}
 .pklist mark{background:rgba(255,196,0,.38);color:inherit;border-radius:2px;padding:0 1px}
+
+nav.rail .nrest{display:none}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border:1px solid var(--line);background:var(--surface);border-radius:14px;font-size:13px;color:var(--ink);cursor:pointer;text-align:center}
+.mbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mbtn.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+@media(min-width:900px){nav.rail .nrest{display:flex}nav.rail .nmore{display:none}}
 </style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
@@ -894,6 +901,7 @@ function wingTabs(){
   return t;
 }
 ICON.gotoho='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V10M9.5 20V10M14.5 20V10M19 20V10M2.5 10L12 4l9.5 6z"/></svg>';
+ICON.more='<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 ICON.launch='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 ICON.gostock=ICON.launch;ICON.trace='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5M8 11h6M11 8v6"/></svg>';ICON.lots='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>';ICON.trucks=WICON.logistics;ICON.activity=ICON.log;
 ICON.agents=ICON.parties||ICON.lots;ICON.empties=ICON.stock||ICON.lots;ICON.create=ICON.lots;ICON.storein=ICON.lots;ICON.funds='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>';
@@ -3623,8 +3631,15 @@ function lpgTabs(){
 function tabsFor(){return S.wing?wingTabs():[]}
 function renderNav(){
   $('#nav').innerHTML='<div class="brandbox"><b>'+esc(brandName())+'</b><span>'+esc(S.cfg.address)+'</span>'+(S.wing?'<span class="wlab">'+esc(wname(S.wing))+'</span>':'')+'</div>'+
-    tabsFor().map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'}).join('')+
+    (function(){var tb=tabsFor(),big=tb.length>5,btn=function(t,c){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(c||'')+(S.tab===t[0]?' on':'')+'">'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'};
+      if(!big)return tb.map(function(t){return btn(t)}).join('');
+      var rest=tb.slice(4),inRest=rest.some(function(t){return t[0]===S.tab});
+      return tb.slice(0,4).map(function(t){return btn(t)}).join('')+rest.map(function(t){return btn(t,'nrest')}).join('')+'<button data-act="navmore" class="nmore'+(inRest?' on':'')+'" aria-label="More">'+ICON.more+'<span>More</span></button>'})()+
     '<div class="navcredit">Software created by<br><b>Fazle Rabbi Bappy</b></div>';
+}
+function navMore(){
+  var tb=tabsFor().slice(4);
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="More"><header><h2>More</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="mgrid">'+tb.map(function(t){return '<button class="mbtn'+(S.tab===t[0]?' on':'')+'" data-act="tab" data-v="'+t[0]+'">'+ICON[t[0]]+'<span>'+esc(t[1])+'</span></button>'}).join('')+'</div></div></div></div>';
 }
 function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
@@ -4285,6 +4300,7 @@ document.addEventListener('click',function(ev){
   if(a==='clearok'){if(($('#clr-t').value||'').trim()!=='DELETE'){toast('Type DELETE to confirm');return}doClearAll();return}
   if(a==='tab'){S.tab=v;S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0)}
   else if(a==='settings'){S.tab='settings';render();window.scrollTo(0,0)}
+  else if(a==='navmore'){navMore()}
   else if(a==='newmenu'){openMenu()}
   else if(a==='new'){if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}if(!S.canWrite){toast('You have view-only access');return}if(!perm(KP[v])){toast('You do not have access to record this');return}openForm(v,{party:el.dataset.party,sup:el.dataset.sup})}
   else if(a==='close'){closeSheet()}
