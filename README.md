@@ -10,3 +10,6 @@ Software created by Fazle Rabbi Bappy.
 - The page only holds the public Supabase key; all tables are locked and reachable only through checked server functions.
 - Web version syncs by checking the server every few seconds, so two people see each other's changes within about 5 seconds.
 - Version: matches app version 90 (Head Office loans with interest and repayment discount).
+
+## Database
+`supabase/migrations/` holds the database setup (tables, login functions, access rules). It contains no passwords or codes.
