@@ -1330,7 +1330,7 @@ function sysAlerts(wf){
         if(t.kind==='cout'&&cdatLotFeeMismatch(w,t))add('bad',w,'Store-out '+(t.no||''),'Transport billed is different from the cost recorded at store-in','log');if(t.kind==='cout'&&q(t.disc)>q(t.rate)+0.005)add('bad',w,'Store-out '+(t.no||''),'Discount per bag is more than the rent per bag','log')});
       if(amts.length>=10){var av=sum(amts,function(x){return Math.abs(x)})/amts.length;entsOf(w).forEach(function(t){var tot=t.kind==='sale'||t.kind==='purchase'?eTotal(t):(t.kind==='cout'&&t.rentAmt!=null)?q(t.amount):null;if(tot!=null&&av>0&&tot>av*8)add('warn',w,(EK[t.kind]||t.kind)+(t.no?' '+t.no:''),'Unusually large bill '+money(tot)+' (average is '+money(av)+')','log')})}
       if(ty==='cold')srDupes(w).forEach(function(n){add('bad',w,'SR '+n,'Two or more SRs have the same number '+n+' \u2014 this must never happen','create')});
-      if(ty==='cold')lotsOf(w).list.forEach(function(o){var tt=o.t;if(tt.transport==='us'){if(o.siDone&&q(tt.transFee)<=0&&!o.transDone)add(o.rem>0?'warn':'bad',w,'SR '+o.code,'Our transport but no transport cost recorded'+(o.rem<=0?' \u2014 never billed':''),'lots');var tk=transCheck(w,tt.transFee,o.in,o.code);if(tk)add('warn',w,'SR '+o.code,tk.msg,'lots');if(o.rem<=0&&!o.transDone&&q(tt.transFee)>0)add('bad',w,'SR '+o.code,'Fully taken out but transport cost was never billed','lots');o.outs.forEach(function(x){})}if(o.rem<=0){var lo2=loanOf(w,o.code).out;if(lo2>0)add('warn',w,'SR '+o.code,'Fully taken out but a loan of \u09f3'+lo2+' is still unpaid','parties')}if(!o.siDone&&o.rem>0&&daysIn(o.date)>2)add('warn',w,'SR '+o.code,'SR created but Store in (cost allocation) is not completed','storein');0});
+      if(ty==='cold')lotsOf(w).list.forEach(function(o){var tt=o.t;if(tt.transport==='us'){if(o.siDone&&q(tt.transFee)<=0&&!o.transDone)add(o.rem>0?'warn':'bad',w,'SR '+o.code,'Our transport but no transport cost recorded'+(o.rem<=0?' \u2014 never billed':''),'lots');var tk=transCheck(w,tt.transFee,o.in,o.code);if(tk)add('warn',w,'SR '+o.code,tk.msg,'lots');if(o.rem<=0&&!o.transDone&&q(tt.transFee)>0)add('bad',w,'SR '+o.code,'Fully taken out but transport cost was never billed','lots');o.outs.forEach(function(x){})}if(o.rem<=0){var lo2=srLoanOf(w,o.code).out;if(lo2>0)add('warn',w,'SR '+o.code,'Fully taken out but a loan of \u09f3'+lo2+' is still unpaid','parties')}if(!o.siDone&&o.rem>0&&daysIn(o.date)>2)add('warn',w,'SR '+o.code,'SR created but Store in (cost allocation) is not completed','storein');0});
       if(ty==='cold')lotsOf(w).list.forEach(function(o){if(o.rem<0)add('bad',w,'SR '+o.code,'More bags taken out than stored (available '+o.rem+')','lots')});
     }});
   var na=A.nAck||0;A.sort(function(a,b){return (a.sev==='bad'?0:1)-(b.sev==='bad'?0:1)});A.nAck=na;return A;
@@ -1421,7 +1421,7 @@ function transCheck(w,fee,bags,selfCode){
 }
 function transNote(w,fee,bags,code){var c=transCheck(w,fee,bags,code);return c?'<div class="notice" style="margin:8px 0;border-color:var(--bad,#c0392b)"><b>⚠ Check the transport cost:</b> '+esc(c.msg)+'</div>':''}
 function lotAllocHtml(w,code){
-  var o=lotsOf(w).map[code];if(!o)return '';var ln0=loanOf(w,code).out,lnNote=ln0>0?'<div class="notice" style="margin:8px 0"><b>Loan outstanding on this SR: '+money(ln0)+'.</b> It is already in the party balance. Record repayments in Store in \u2192 Loans, or with Payment received.</div>':'';if(!o.siDone)return '<div class="notice" style="margin:8px 0;border-color:var(--bad,#c0392b)"><b>This lot has not passed Store in.</b> It cannot be billed until its costs are allocated. <button type="button" class="btn sm" data-act="siopen" data-v="'+esc(code)+'">Go to Store in</button></div>'+lnNote;var t=o.t,fee=q(t.bagFee),el=(o.empty||0)-(o.emptyBilled||0),h='';
+  var o=lotsOf(w).map[code];if(!o)return '';var ln0=srLoanOf(w,code).out,lnNote=ln0>0?'<div class="notice" style="margin:8px 0"><b>Loan outstanding on this SR: '+money(ln0)+'.</b> It is already in the party balance. Record repayments in Store in \u2192 Loans, or with Payment received.</div>':'';if(!o.siDone)return '<div class="notice" style="margin:8px 0;border-color:var(--bad,#c0392b)"><b>This lot has not passed Store in.</b> It cannot be billed until its costs are allocated. <button type="button" class="btn sm" data-act="siopen" data-v="'+esc(code)+'">Go to Store in</button></div>'+lnNote;var t=o.t,fee=q(t.bagFee),el=(o.empty||0)-(o.emptyBilled||0),h='';
   h+='<div class="blk" style="margin:8px 0"><div class="bh"><b>Auto-allocated costs for SR '+esc(code)+'</b></div>';
   h+='<div class="row" style="align-items:center;gap:8px"><span>'+(o.empty>0?'\u2611':'\u2610')+' Empty bags</span><span class="hint">'+(o.empty>0?(el>0?'<b>'+nfmt(el)+' bags</b> fixed at store-in \u2014 enter the price per bag below':'already billed'):'none given at store-in')+'</span></div>';
   if(t.transport==='us'){
@@ -1659,13 +1659,13 @@ function crRows(w){
   return lotsOf(w).list.filter(function(o){return inRange(o.date,f,t)}).sort(function(a,b){return a.code<b.code?-1:1});
 }
 
-function loanOf(w,code){
+function srLoanOf(w,code){
   var En=entsOf(w),ls=En.filter(function(t){return t.kind==='loan'&&t.lot===code}),rp=En.filter(function(t){return t.kind==='receipt'&&t.loanFor===code});
   var given=sum(ls,function(t){return q(t.amount)}),now=sum(ls,function(t){return q(t.paid)}),later=sum(rp,function(t){return q(t.amount)});
   return {loans:ls,reps:rp,given:given,now:now,later:later,out:Math.round((given-now-later)*100)/100};
 }
 function loanHtml(w,o){
-  var L=loanOf(w,o.code),pr=0;
+  var L=srLoanOf(w,o.code),pr=0;
   var rows=L.loans.map(function(t){return '<tr><td>'+nice(t.date)+' '+esc(t.time||'')+'</td><td class="num">'+nfmt(q(t.qty))+'</td><td class="num">'+money(q(t.rate))+'</td><td class="num">'+money(q(t.amount))+'</td><td class="num">'+money(q(t.paid))+'</td></tr>'}).join('')
    +L.reps.map(function(t){return '<tr><td>'+nice(t.date)+' '+esc(t.time||'')+'</td><td colspan="3">Repayment</td><td class="num">'+money(q(t.amount))+'</td></tr>'}).join('');
   return '<div class="blk"><div class="bh"><b>Loans</b> <span class="hint">given against this SR — added to the party balance, repaid amounts are deducted</span></div>'
@@ -1687,7 +1687,7 @@ function loanGive(code){
   return '';
 }
 function loanRepay(code){
-  var w=S.wing,o=lotsOf(w).map[code];if(!o)return 'SR not found.';var L=loanOf(w,code),a=q($('#ln-rp').value);
+  var w=S.wing,o=lotsOf(w).map[code];if(!o)return 'SR not found.';var L=srLoanOf(w,code),a=q($('#ln-rp').value);
   if(a<=0)return 'Enter the repayment amount.';if(a>L.out+1e-9)return 'Repayment is more than the loan outstanding ('+money(L.out)+'). It cannot become a credit for the party.';
   var t={kind:'receipt',w:w,date:today(),time:hm(),party:o.party,amount:a,fund:$('#ln-rf').value||'',proj:'',co:'',loanFor:code,note:'Loan repayment — SR '+code};
   var g=cashGuard(entMoves(t),'','ent');if(g)return g;t.id=uid();t.ts=Date.now();t.by={id:S.user.id,name:S.user.name};putEnt(t);return '';
