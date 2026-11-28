@@ -511,7 +511,7 @@ var SB=window.SB_ON?(function(){
     go();
   }
   function loadState(){return rpc('app_state',{}).then(function(s){api.hasAdmin=!!s.hasAdmin;api.pendingName=s.pendingName||'';S.users=s.users||[]},function(){})}
-  var MSG={wrong_password:'Wrong password. Try again.',off:'This account is turned off.',locked:'Too many wrong tries. Wait 5 minutes and try again.',bad_code:'That setup code is not correct.',already_setup:'An admin already exists. Refresh the page.',password_short:'Use at least 4 characters for the password.',name_taken:'Another user already has this name.',name_required:'Enter your name.',need_admin:'Keep at least one active admin.',admins_only:'Only an admin can do this.',bad_key:'That recovery key does not match.',cannot_delete_self:'You cannot delete your own account.'};
+  var MSG={main_admin_only:'Only the main admin can manage users and access.',wrong_password:'Wrong password. Try again.',off:'This account is turned off.',locked:'Too many wrong tries. Wait 5 minutes and try again.',bad_code:'That setup code is not correct.',already_setup:'An admin already exists. Refresh the page.',password_short:'Use at least 4 characters for the password.',name_taken:'Another user already has this name.',name_required:'Enter your name.',need_admin:'Keep at least one active admin.',admins_only:'Only an admin can do this.',bad_key:'That recovery key does not match.',cannot_delete_self:'You cannot delete your own account.'};
   function msg(e){var m=(e&&e.message)||'';return MSG[m]||(/Failed to fetch|NetworkError|network/i.test(m)?'Could not reach the server. Check your internet and try again.':m||'Something went wrong.')}
   api.db=dbx;api.boot=boot;api.msg=msg;
   api.setupFields=function(){return (api.pendingName?'<div class="hint">Admin account: <b>'+esc(api.pendingName)+'</b></div>':'<label class="fld"><span>Your name</span><input id="su-n" autocomplete="off"></label>')+'<label class="fld"><span>Setup code (from the person who set this up)</span><input id="su-c" autocomplete="off" placeholder="XXXX-XXXX"></label>'};
@@ -3780,7 +3780,7 @@ function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
 }
 function banner(){
-  var h='<div class="who"><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isAdmin()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':'Staff')+'</span><span class="prefs">'+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
+  var h='<div class="who"><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(isAdmin()?'Admin':'Staff'))+'</span><span class="prefs">'+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
   if(S.mem)h+='<div class="notice">Storage is not connected in this view, so entries stay in this tab only and are lost on reload. Open the published link to save data.</div>';
   else if(S.lag&&!S.loaded)h+='<div class="notice">Still trying to reach saved data. Figures may be out of date.</div>';
   if(!S.canWrite)h+='<div class="notice">You have view-only access. Ask the owner for Contributor access to add entries.</div>';
@@ -4031,7 +4031,7 @@ function vReports(){
 /* --- settings --- */
 function vSettings(){
   var sec=S.setSec||'guide',c=S.cfg,lpgS=S.wing==='lpg';
-  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['data','Data & backup'],['layout','Print layout'],['accpol','Accounts policy']].filter(function(x){return lpgS?['guide','brands','sales','cats','layout'].indexOf(x[0])>=0:['biz','users','history','data','layout','accpol'].indexOf(x[0])>=0});
+  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['data','Data & backup'],['layout','Print layout'],['accpol','Accounts policy']].filter(function(x){return lpgS?['guide','brands','sales','cats','layout'].indexOf(x[0])>=0:['biz','users','history','data','layout','accpol'].indexOf(x[0])>=0}).filter(function(x){return x[0]!=='users'||isMain()});
   if(!secs.some(function(x){return x[0]===sec}))sec=secs[0][0];
   function used(n){return S.txns.some(function(t){return t.supplier===n||(t.lines||[]).some(function(l){return l.b===n})||(t.empties||[]).some(function(e){return e.b===n})})}
   function bcard(b,i){
@@ -4419,7 +4419,7 @@ document.addEventListener('click',function(ev){
   if(a==='resetall'){openResetAll();return}
   if(a==='resetallok'){doResetAll();return}
   if(a==='copykey'){try{navigator.clipboard.writeText(v).then(function(){toast('Copied')},function(){toast('Select the key and copy it')})}catch(e){toast('Select the key and copy it')}return}
-  if(a==='userrole'||a==='userkey'){if(a==='userkey')newUserKey(v);return}
+  if(a==='userrole'||a==='userkey'){if(a==='userkey'){if(!isMain()){toast('Only the main admin can manage users and access.');return}newUserKey(v)}return}
   if(a==='setsec'){S.setSec=v;render();return}
   if(a==='quickadd'){doQuickAdd();return}
   if(a==='catadd'){var cn=($('#cat-n').value||'').trim();if(!cn)return;var cl=cats().slice();if(cl.some(function(x){return x.toLowerCase()===cn.toLowerCase()})){toast('Already there');return}cl.push(cn);S.cfg.cats=cl;S.cfgDirty=true;persistCfg();render();return}
@@ -4480,6 +4480,7 @@ document.addEventListener('click',function(ev){
   else if(a==='prtexp'){var em0=S.month||monthOf(today());showDoc('Expense Report',expensesDoc(em0),'expenses-'+em0+'.html')}
   else if(a==='prtrep'){var rm0=S.month||monthOf(today());showDoc('Monthly Report',reportDoc(rm0),'monthly-report-'+rm0+'.html')}
   else if(a==='dldoc'){if(S.doc)saveFile(S.doc.file,fullDoc(S.doc.title,S.doc.inner))}
+  else if(/^(usernew|useredit|usersave|userdel|admnew|admedit|admtog|adminpop)$/.test(a)&&!isMain()){toast('Only the main admin can manage users and access.')}
   else if(a==='usernew'){openUserEdit('')}
   else if(a==='adminpop'){openAdminPop()}
   else if(a==='admnew'){openUserEdit('');S.admBack=true}
@@ -4602,6 +4603,8 @@ function hashPw(salt,pw){var h=pw,i;for(i=0;i<1200;i++)h=sha256(salt+':'+h+':'+p
 function ssGet(){try{return sessionStorage.getItem('cl_uid')}catch(e){return null}}
 function ssSet(v){try{if(v)sessionStorage.setItem('cl_uid',v);else sessionStorage.removeItem('cl_uid')}catch(e){}}
 function isAdmin(){return !!(S.user&&S.user.role==='admin')}
+function mainAdminId(){var l=(S.users||[]).filter(function(u){return u.role==='admin'})[0];return l?l.id:null}
+function isMain(){return isAdmin()&&!!S.user&&S.user.id===mainAdminId()}
 function uref(u){return {id:u.id,name:u.name,role:u.role,perm:u.role==='admin'?null:(u.perm||defPerm())}}
 function persistUsers(){
   if(!db)return Promise.resolve(true);
@@ -4673,7 +4676,7 @@ function vUsers(){
 }
 function openAdminPop(){
   S.admBack=false;
-  if(!isAdmin())return;
+  if(!isMain())return;
   var act=S.users.filter(function(u){return u.on!==false}).length;
   var rows=S.users.map(function(u){
     var g=u.role==='admin'?null:permSum(u),me=u.id===S.user.id;
@@ -4711,6 +4714,7 @@ function saveUser(){
   function bad(m){e.textContent=m;toast(m);try{e.scrollIntoView({block:'nearest'})}catch(x){}}
   e.textContent='';
   if(!n){bad('Enter a name.');return}
+  if(id&&id===mainAdminId()&&(role!=='admin'||!on)){bad('The main admin must stay an active admin.');return}
   if(S.users.some(function(x){return x.id!==id&&x.name.toLowerCase()===n.toLowerCase()})){bad('Another user already has this name.');return}
   var u=id?S.users.filter(function(x){return x.id===id})[0]:null;
   if((!u||pw)&&pw.length<4){bad('Use at least 4 characters for the password.');return}
@@ -5997,6 +6001,7 @@ Object.assign(BN,{"CEO dashboard": "সিইও ড্যাশবোর্ড"
 Object.assign(BN,{"Add employees and choose which wing each belongs to. Salary sheets are then made per wing, and each payment is booked to that wing as a Salaries expense paid from Head Office.": "কর্মচারী যোগ করুন এবং প্রত্যেকে কোন শাখার তা বেছে নিন। এরপর শাখাভিত্তিক বেতন শিট তৈরি হয় এবং প্রতিটি পরিশোধ হেড অফিস থেকে পরিশোধিত বেতন খরচ হিসেবে সেই শাখার হিসাবে ওঠে।", "All wings, from the Salaries tab": "সব শাখা, বেতন ট্যাব থেকে", "CEO dashboard · funds, wings, inventories ·": "সিইও ড্যাশবোর্ড · তহবিল, শাখা, মজুদ ·", "Stock on hand at the end of the day": "দিনের শেষে হাতে স্টক", "Cash in for a wing": "শাখার জন্য নগদ প্রাপ্তি", "Consolidated report": "একত্রিত রিপোর্ট", "Salaries paid in the period": "এই সময়ে পরিশোধিত বেতন", "Salary paid in the period": "এই সময়ে পরিশোধিত বেতন", "Account policy": "অ্যাকাউন্ট নীতি", "lots": "টি এসআর", "lot": "এসআর", "Record a production entry to see yield.": "ফলন দেখতে একটি উৎপাদন এন্ট্রি লিখুন।", "Download": "ডাউনলোড", "Open": "চালু"});
 Object.assign(BN,{"Record a Production entry to see yield.":"ফলন দেখতে একটি উৎপাদন এন্ট্রি লিখুন।","policy":"নীতি"});
 Object.assign(BN,{"Admin control": "অ্যাডমিন নিয়ন্ত্রণ", "Users, passwords and what each person can open or do. Only an admin sees this.": "ব্যবহারকারী, পাসওয়ার্ড এবং প্রত্যেকে কী খুলতে বা করতে পারবে। শুধু অ্যাডমিন এটি দেখতে পান।", "Full access": "পূর্ণ অ্যাক্সেস", "No wing access": "কোনো শাখার অ্যাক্সেস নেই", "Turn on": "চালু করুন", "Turn off": "বন্ধ করুন", "Turned off account ": "অ্যাকাউন্ট বন্ধ করা হয়েছে: ", "Turned on account ": "অ্যাকাউন্ট চালু করা হয়েছে: ", "Could not save.": "সংরক্ষণ করা যায়নি।", "Print access list": "অ্যাক্সেস তালিকা প্রিন্ট", "Staff": "স্টাফ", "Close": "বন্ধ"});
+Object.assign(BN,{"Only the main admin can manage users and access.": "ব্যবহারকারী ও অ্যাক্সেস শুধু প্রধান অ্যাডমিন পরিচালনা করতে পারেন।", "The main admin must stay an active admin.": "প্রধান অ্যাডমিনকে সক্রিয় অ্যাডমিন থাকতে হবে।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
