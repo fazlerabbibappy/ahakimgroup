@@ -683,7 +683,7 @@ function persistW(){
   cfgChain=cfgChain.then(function(){return db.doc('config/wings').set(snap)}).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
 }
 function wingOK(id){
-  if(!S.user)return false;if(S.user.role==='admin')return true;
+  if(!S.user)return false;if(isAdm(S.user))return true;
   var pm=S.user.perm||{};
   if(id==='ho')return hoAny();
   if(hasWg(pm))return !!pm['wg:'+id];
@@ -3687,7 +3687,7 @@ function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
 }
 function banner(){
-  var h='<div class="who"><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(isAdmin()?'Admin':'Staff'))+'</span><span class="prefs">'+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
+  var h='<div class="who"><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs">'+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
   if(S.mem)h+='<div class="notice">Storage is not connected in this view, so entries stay in this tab only and are lost on reload. Open the published link to save data.</div>';
   else if(S.lag&&!S.loaded)h+='<div class="notice">Still trying to reach saved data. Figures may be out of date.</div>';
   if(!S.canWrite)h+='<div class="notice">You have view-only access. Ask the owner for Contributor access to add entries.</div>';
@@ -4461,7 +4461,7 @@ document.addEventListener('change',function(ev){
   if(el.id==='restorefile'&&el.files&&el.files[0]){var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);if(!j||!Array.isArray(j.txns))throw 0;S.restore=j;render()}catch(e){toast('That file is not a valid backup')}};rd.readAsText(el.files[0]);return}
   if(el.id==='hc-w'||el.id==='hc-k'){var hk=hoCashRead();hoCashSheet(hk.w,hk);return}
   if(el.id==='us-pre'){var pr=PRESETS.filter(function(x){return x[0]===el.value})[0];if(pr){$$('#sheetroot [data-perm]').forEach(function(c){var k=c.dataset.perm;if(k.indexOf('wg:')===0||k.indexOf('hof:')===0||k==='onlyOwn')return;c.checked=pr[2].indexOf(k)>=0})}return}
-  if(el.id==='us-r'){var pe=$('#us-perms');if(pe)pe.hidden=el.value==='admin';return}
+  if(el.id==='us-r'){var pe=$('#us-perms');if(pe)pe.hidden=(el.value==='admin'||el.value==='moderator');return}
   if(!F||!el.closest('#sheetroot'))return;
   readForm();
   if(el.dataset.f==='commBasis'||el.dataset.f==='commMode'){drawForm();return}
@@ -4545,10 +4545,11 @@ function hashPw(salt,pw){var h=pw,i;for(i=0;i<1200;i++)h=sha256(salt+':'+h+':'+p
 
 function ssGet(){try{return sessionStorage.getItem('cl_uid')}catch(e){return null}}
 function ssSet(v){try{if(v)sessionStorage.setItem('cl_uid',v);else sessionStorage.removeItem('cl_uid')}catch(e){}}
-function isAdmin(){return !!(S.user&&S.user.role==='admin')}
+function isAdm(u){return !!u&&(u.role==='admin'||u.role==='moderator')}
+function isAdmin(){return isAdm(S.user)}
 function mainAdminId(){var l=(S.users||[]).filter(function(u){return u.role==='admin'})[0];return l?l.id:null}
 function isMain(){return isAdmin()&&!!S.user&&S.user.id===mainAdminId()}
-function uref(u){return {id:u.id,name:u.name,role:u.role,perm:u.role==='admin'?null:(u.perm||defPerm())}}
+function uref(u){return {id:u.id,name:u.name,role:u.role,perm:isAdm(u)?null:(u.perm||defPerm())}}
 function persistUsers(){
   if(!db)return Promise.resolve(true);
   return db.doc('auth/users').set({users:clone(S.users)}).then(function(){S.perr='';return true},function(e){S.perr=((e&&e.code)?e.code+': ':'')+((e&&e.message)||'');toast('Could not save accounts: '+(S.perr||'only the artifact owner can change accounts'));return false});
@@ -4562,7 +4563,7 @@ function vAuth(){
     +((!S.mem&&!S.canAdmin)?'<div class="notice">Only the artifact owner can create the first account. Open this page as the owner.</div>':'')
     +'<label class="fld"><span>Your name</span><input id="su-n" autocomplete="off"></label><label class="fld"><span>Password</span><input id="su-p" type="password" autocomplete="new-password"></label><label class="fld"><span>Repeat password</span><input id="su-p2" type="password" autocomplete="new-password"></label><div class="err" id="su-e"></div><button class="btn pri" type="submit">Create admin account</button></form>';
   }else{
-    h+='<form id="loginform" style="display:flex;flex-direction:column;gap:12px"><label class="fld"><span>User</span><select id="li-u">'+S.users.filter(function(u){return u.on!==false}).map(function(u){return '<option value="'+u.id+'" '+(u.id===S.loginUser?'selected':'')+'>'+esc(u.name)+(u.role==='admin'?' (Admin)':'')+'</option>'}).join('')+'</select></label><label class="fld"><span>Password</span><input id="li-p" type="password" autocomplete="current-password"></label><div class="err">'+esc(S.loginErr)+'</div><button class="btn pri" type="submit">Sign in</button><button class="btn sm" type="button" data-act="forgot">Forgot password?</button></form>';
+    h+='<form id="loginform" style="display:flex;flex-direction:column;gap:12px"><label class="fld"><span>User</span><select id="li-u">'+S.users.filter(function(u){return u.on!==false}).map(function(u){return '<option value="'+u.id+'" '+(u.id===S.loginUser?'selected':'')+'>'+esc(u.name)+(u.role==='admin'?' (Admin)':u.role==='moderator'?' (Moderator)':'')+'</option>'}).join('')+'</select></label><label class="fld"><span>Password</span><input id="li-p" type="password" autocomplete="current-password"></label><div class="err">'+esc(S.loginErr)+'</div><button class="btn pri" type="submit">Sign in</button><button class="btn sm" type="button" data-act="forgot">Forgot password?</button></form>';
   }
   return h+'</div></div><div class="credit"><div class="prefs" style="justify-content:center;margin-bottom:10px">'+prefBtns()+'</div>Software created by <b>Fazle Rabbi Bappy</b></div>';
 }
@@ -4583,20 +4584,20 @@ function doLogin(){
 }
 function doLogout(){logEvent('logout','Signed out');S.user=null;ssSet(null);S.authDrawn='';S.loginErr='';closeSheet();render()}
 function permSum(u){
-  if(u.role==='admin')return null;
+  if(isAdm(u))return null;
   var pm=u.perm||defPerm(),g={};
   PGROUPS.forEach(function(G){g[G[0]]=G[2].filter(function(p){return pm[p[0]]}).map(function(p){return p[2]})});
   g['HO acts for']=S.W.wings.filter(function(w){return !!pm['hof:'+w.id]}).map(function(w){return w.name});
   g.Wings=S.W.wings.filter(function(w){return hasWg(pm)?!!pm['wg:'+w.id]:wingLegacyOK(pm,w.id)}).map(function(w){return w.name});
   return g;
 }
-function uHas(u,k){return u.role==='admin'||!!((u.perm||defPerm())[k])}
+function uHas(u,k){return isAdm(u)||!!((u.perm||defPerm())[k])}
 function uMatrix(){
   var cols=[['Dashboard','ho_dash'],['Update page','ho_upd'],['Cash & funds','ho_cash'],['Income','ho_inc'],['HO reports','ho_rep'],['HO income','ho_e_inc'],['HO expense','ho_e_exp'],['HO cash in','ho_e_cash'],['HO transfer','ho_e_fx'],['HO salaries','ho_e_pay'],['HO loans','ho_e_loan'],['Record entries',null],['Edit own',  'edOwn'],['Edit any','edAny'],['Downloads','!noExport']];
-  var rows=S.users.map(function(u){return [u.name+(u.on===false?' (off)':''),u.role==='admin'?'Admin':'Staff'].concat(cols.map(function(c){
-    if(c[1]===null)return u.role==='admin'?'All':(PGROUPS[0][2].filter(function(p){return uHas(u,p[0])}).length+' of '+PGROUPS[0][2].length);
+  var rows=S.users.map(function(u){return [u.name+(u.on===false?' (off)':''),u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':'Staff'].concat(cols.map(function(c){
+    if(c[1]===null)return isAdm(u)?'All':(PGROUPS[0][2].filter(function(p){return uHas(u,p[0])}).length+' of '+PGROUPS[0][2].length);
     if(c[1]==='edOwn'||c[1]==='edAny')return uHas(u,c[1])?'Yes':'No';
-    if(c[1]==='!noExport')return u.role==='admin'||!uHas(u,'noExport')?'Yes':'No';
+    if(c[1]==='!noExport')return isAdm(u)||!uHas(u,'noExport')?'Yes':'No';
     return uHas(u,c[1])?'Yes':'No'}))});
   return {head:['User','Role'].concat(cols.map(function(c){return c[0]})),rows:rows};
 }
@@ -4609,7 +4610,7 @@ function vUsers(){
   +'<div class="grid g3" style="margin-top:10px"><div class="stat"><div class="l">Users</div><div class="v">'+S.users.length+'</div><div class="s">'+act+' active</div></div><div class="stat"><div class="l">Admins</div><div class="v">'+S.users.filter(function(u){return u.role==='admin'&&u.on!==false}).length+'</div></div><div class="stat"><div class="l">Can see cashflow</div><div class="v">'+S.users.filter(function(u){return u.on!==false&&uHas(u,'ho_cash')}).length+'</div><div class="s">incl. admins</div></div></div></div>'
   +S.users.map(function(u){
     var g=permSum(u),line=function(t,a,empty){return '<div class="hint"><b>'+t+':</b> '+(a&&a.length?esc(a.join(', ')):(empty||'none'))+'</div>'};
-    return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>'+esc(u.name)+(u.id===S.user.id?' <span class="hint">(you)</span>':'')+'</b> <span class="pill '+(u.role==='admin'?'':'mute')+'">'+(u.role==='admin'?'Admin':'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'</div><button class="btn sm" data-act="useredit" data-v="'+u.id+'">Edit</button></div>'
+    return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>'+esc(u.name)+(u.id===S.user.id?' <span class="hint">(you)</span>':'')+'</b> <span class="pill '+(u.role==='staff'?'mute':'')+'">'+(u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'</div><button class="btn sm" data-act="useredit" data-v="'+u.id+'">Edit</button></div>'
     +(g?line('Wings',g.Wings)+line('Records',g['Record entries'])+line('Can edit',g['Edit rights'],'nothing (admin only)')+line('Sees',g['See inside a wing'])+line('Head Office',g['Head Office'],'no access')+((g['Data'].length||(u.perm&&u.perm.onlyOwn))?line('Restrictions',g['Data'].concat((u.perm&&u.perm.onlyOwn)?['only own entries']:[])):''):'<div class="hint">Full access. Can edit and delete everything, post opening balances, manage accounts, wings and users.</div>')+'</div>'}).join('')
   +'<div class="sec"><h2>Who can do what</h2><span class="hint">Overview</span></div>'
   +(function(){var m=uMatrix();return '<div class="tw"><table><thead><tr>'+m.head.map(function(h,i){return '<th'+(i>1?' class="r"':'')+'>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+m.rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i>1?' class="num"':'')+'>'+(c==='Yes'?'✔':c==='No'?'<span class="hint">–</span>':esc(c))+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'})()
@@ -4620,15 +4621,15 @@ function openAdminPop(){
   if(!isMain())return;
   var act=S.users.filter(function(u){return u.on!==false}).length;
   var rows=S.users.map(function(u){
-    var g=u.role==='admin'?null:permSum(u),me=u.id===S.user.id;
-    var sub=u.role==='admin'?'Full access':((g&&g.Wings&&g.Wings.length)?g.Wings.length+' wing'+(g.Wings.length>1?'s':'')+': '+g.Wings.join(', '):'No wing access')+((g&&g['Head Office']&&g['Head Office'].length)?' · Head Office':'');
-    return '<div class="admrow"><div class="admn"><b>'+esc(u.name)+'</b>'+(me?' <span class="hint">(you)</span>':'')+' <span class="pill '+(u.role==='admin'?'':'mute')+'">'+(u.role==='admin'?'Admin':'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+esc(sub)+'</div></div><div class="chips">'
+    var g=isAdm(u)?null:permSum(u),me=u.id===S.user.id;
+    var sub=isAdm(u)?(u.role==='moderator'?'Full access except users':'Full access'):((g&&g.Wings&&g.Wings.length)?g.Wings.length+' wing'+(g.Wings.length>1?'s':'')+': '+g.Wings.join(', '):'No wing access')+((g&&g['Head Office']&&g['Head Office'].length)?' · Head Office':'');
+    return '<div class="admrow"><div class="admn"><b>'+esc(u.name)+'</b>'+(me?' <span class="hint">(you)</span>':'')+' <span class="pill '+(u.role==='staff'?'mute':'')+'">'+(u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+esc(sub)+'</div></div><div class="chips">'
       +(me?'':'<button class="btn sm" type="button" data-act="admtog" data-v="'+u.id+'">'+(u.on===false?'Turn on':'Turn off')+'</button>')
       +'<button class="btn sm pri" type="button" data-act="admedit" data-v="'+u.id+'">Edit</button></div></div>';
   }).join('');
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Admin control"><header><h2>Admin control</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
    +'<div class="hint" style="margin-bottom:10px">Users, passwords and what each person can open or do. Only an admin sees this.</div>'
-   +'<div class="grid g3"><div class="stat"><div class="l">Users</div><div class="v">'+S.users.length+'</div><div class="s">'+act+' active</div></div><div class="stat"><div class="l">Admins</div><div class="v">'+S.users.filter(function(u){return u.role==='admin'&&u.on!==false}).length+'</div></div><div class="stat"><div class="l">Staff</div><div class="v">'+S.users.filter(function(u){return u.role!=='admin'}).length+'</div></div></div>'
+   +'<div class="grid g3"><div class="stat"><div class="l">Users</div><div class="v">'+S.users.length+'</div><div class="s">'+act+' active</div></div><div class="stat"><div class="l">Admins</div><div class="v">'+S.users.filter(function(u){return u.role==='admin'&&u.on!==false}).length+'</div></div><div class="stat"><div class="l">Staff</div><div class="v">'+S.users.filter(function(u){return u.role==='staff'}).length+'</div></div></div>'
    +'<div class="chips" style="margin:12px 0 4px"><button class="btn pri" type="button" data-act="admnew">+ Add user</button>'+prtBtn('uacc','Print access list')+'</div>'
    +rows+'</div><footer><div></div><div class="chips"><button class="btn" data-act="close">Close</button></div></footer></div></div>';
 }
@@ -4638,10 +4639,10 @@ function openUserEdit(id){
   var pm=u.perm||defPerm();
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="User"><header><h2>'+(id?'Edit user':'Add user')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
    +'<div class="hint" style="margin-bottom:8px">Your access to this page: <b>'+(S.mem?'not connected':S.isOwner?'Owner':S.canAdmin?'Editor':'Viewer')+'</b>'+((!S.mem&&!S.isOwner&&!S.canAdmin)?' \u2014 accounts cannot be saved with this access. Open the page from the owner account.':'')+'</div>'
-   +'<label class="fld"><span>Name</span><input id="us-n" value="'+esc(u.name)+'" autocomplete="off"></label><div class="frow"><label class="fld"><span>Role</span><select id="us-r" data-act="userrole"><option value="staff" '+(u.role==='staff'?'selected':'')+'>Staff (limited access)</option><option value="admin" '+(u.role==='admin'?'selected':'')+'>Admin (full access)</option></select></label>'
+   +'<label class="fld"><span>Name</span><input id="us-n" value="'+esc(u.name)+'" autocomplete="off"></label><div class="frow"><label class="fld"><span>Role</span><select id="us-r" data-act="userrole"><option value="staff" '+(u.role==='staff'?'selected':'')+'>Staff (limited access)</option><option value="moderator" '+(u.role==='moderator'?'selected':'')+'>Moderator (everything except users &amp; access)</option><option value="admin" '+(u.role==='admin'?'selected':'')+'>Admin (full access)</option></select></label>'
    +'<label class="fld"><span>Status</span><select id="us-a"><option value="1" '+(u.on!==false?'selected':'')+'>Active</option><option value="0" '+(u.on===false?'selected':'')+'>Turned off</option></select></label></div>'
    +'<label class="fld"><span>'+(id?'New password (leave blank to keep the current one)':'Password')+'</span><input id="us-p" type="text" autocomplete="off"></label>'
-   +'<div id="us-perms" '+(u.role==='admin'?'hidden':'')+'><label class="fld"><span>Start from a role preset (then adjust below)</span><select id="us-pre"><option value="">Choose a preset…</option>'+PRESETS.map(function(x){return '<option value="'+x[0]+'">'+esc(x[1])+'</option>'}).join('')+'</select></label>'
+   +'<div id="us-perms" '+(isAdm(u)?'hidden':'')+'><label class="fld"><span>Start from a role preset (then adjust below)</span><select id="us-pre"><option value="">Choose a preset…</option>'+PRESETS.map(function(x){return '<option value="'+x[0]+'">'+esc(x[1])+'</option>'}).join('')+'</select></label>'
    +'<details class="brand" open><summary><span>1 · Wings this person can open</span></summary><div class="in">'+S.W.wings.map(function(w){var on=hasWg(pm)?!!pm['wg:'+w.id]:(id?wingLegacyOK(pm,w.id):w.id==='lpg');return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="wg:'+w.id+'" '+(on?'checked':'')+'> '+esc(w.name)+'</label>'}).join('')+'<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);margin-top:6px"><input type="checkbox" style="width:auto;min-height:0" data-perm="onlyOwn" '+(pm.onlyOwn?'checked':'')+'> Show only the entries this person posted</label></div></details>'
    +PGROUPS.map(function(G,gi){return '<details class="brand" '+(gi<2||gi===3||gi===4||gi===5?'open':'')+'><summary><span>'+(gi+2)+' · '+esc(G[0])+'</span></summary><div class="in"><div class="hint" style="margin-bottom:4px">'+esc(G[1])+'</div>'+G[2].map(function(p){return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="'+p[0]+'" '+(pm[p[0]]?'checked':'')+'> '+esc(p[1])+'</label>'}).join('')+(G[0]===HWTITLE?'<div class="hint" style="margin:8px 0 2px"><b>Wings Head Office may act for</b></div>'+S.W.wings.map(function(w){return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="hof:'+w.id+'" '+(pm['hof:'+w.id]?'checked':'')+'> '+esc(w.name)+'</label>'}).join(''):'')+'</div></details>'}).join('')
    +'<div class="hint" style="margin-top:6px">Always admin-only: delete entries, post opening balances, fund accounts, add or close wings, manage users, central settings.</div></div>'
@@ -4668,7 +4669,7 @@ function saveUser(){
   persistUsers().then(function(ok){
     if(!ok){S.users=old;bad('The account could not be saved. '+(S.perr?'Reason: '+S.perr+'. ':'')+'Accounts can be saved only from the owner or an Editor of this page.');return}
     if(S.user.id===u.id)S.user=uref(u);
-    logEvent('user',(id?'Updated account ':'Created account ')+n+' ('+(role==='admin'?'admin':'staff')+')'+(pw?' · password set':''));
+    logEvent('user',(id?'Updated account ':'Created account ')+n+' ('+(role==='admin'?'admin':role==='moderator'?'moderator':'staff')+')'+(pw?' · password set':''));
     closeSheet();render();toast('Saved');
     if(key)showKey(u.name,key);else admBackIf();
   });
@@ -4889,8 +4890,8 @@ function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];ret
 function canEditEnt(t){if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
 function defPerm(){return {sale:1,empties:1,receipt:1,expense:1,vParties:1,vExpenses:1,'wg:lpg':1,w_set:1}}
-function perm(k){if(!S.user)return false;if(S.user.role==='admin')return true;return !!(S.user.perm&&S.user.perm[k])}
-function visible(t){return !S.user||S.user.role==='admin'||!(S.user.perm&&S.user.perm.onlyOwn)||(t.by&&t.by.id===S.user.id)}
+function perm(k){if(!S.user)return false;if(isAdm(S.user))return true;return !!(S.user.perm&&S.user.perm[k])}
+function visible(t){return !S.user||isAdm(S.user)||!(S.user.perm&&S.user.perm.onlyOwn)||(t.by&&t.by.id===S.user.id)}
 function cats(){return S.cfg.cats&&S.cfg.cats.length?S.cfg.cats:CATS}
 function commNow(t){return 0}
 function exchSigned(t){return (t.exchDir==='get'?-1:1)*q(t.exch)}
@@ -5940,6 +5941,7 @@ Object.assign(BN,{"Record a Production entry to see yield.":"ফলন দেখ
 Object.assign(BN,{"Admin control": "অ্যাডমিন নিয়ন্ত্রণ", "Users, passwords and what each person can open or do. Only an admin sees this.": "ব্যবহারকারী, পাসওয়ার্ড এবং প্রত্যেকে কী খুলতে বা করতে পারবে। শুধু অ্যাডমিন এটি দেখতে পান।", "Full access": "পূর্ণ অ্যাক্সেস", "No wing access": "কোনো শাখার অ্যাক্সেস নেই", "Turn on": "চালু করুন", "Turn off": "বন্ধ করুন", "Turned off account ": "অ্যাকাউন্ট বন্ধ করা হয়েছে: ", "Turned on account ": "অ্যাকাউন্ট চালু করা হয়েছে: ", "Could not save.": "সংরক্ষণ করা যায়নি।", "Print access list": "অ্যাক্সেস তালিকা প্রিন্ট", "Staff": "স্টাফ", "Close": "বন্ধ"});
 Object.assign(BN,{"Only the main admin can manage users and access.": "ব্যবহারকারী ও অ্যাক্সেস শুধু প্রধান অ্যাডমিন পরিচালনা করতে পারেন।", "The main admin must stay an active admin.": "প্রধান অ্যাডমিনকে সক্রিয় অ্যাডমিন থাকতে হবে।"});
 Object.assign(BN,{"Warehouse transfer": "গুদাম স্থানান্তর", "Warehouse": "গুদাম", "Warehouses": "গুদাম", "Move stock": "স্টক সরান", "Move stock between warehouses": "গুদামের মধ্যে স্টক সরান", "Filled and empty cylinders": "ভরা ও খালি সিলিন্ডার", "From warehouse": "যে গুদাম থেকে", "To warehouse": "যে গুদামে", "Cylinders to move": "যে সিলিন্ডার সরাবেন", "Move filled and empty cylinders together. Use zero or leave blank for what you are not moving.": "ভরা ও খালি সিলিন্ডার একসাথে সরান। যা সরাচ্ছেন না তা শূন্য বা ফাঁকা রাখুন।", "Filled moved": "ভরা সরানো", "Empty moved": "খালি সরানো", "moved": "সরানো হয়েছে", "Choose two different warehouses.": "দুটি ভিন্ন গুদাম বেছে নিন।", "Enter at least one quantity to move.": "সরানোর জন্য অন্তত একটি পরিমাণ দিন।", "Quantities cannot be negative.": "পরিমাণ ঋণাত্মক হতে পারে না।", "Total inventory": "মোট মজুদ", "Total inventory (all warehouses)": "মোট মজুদ (সব গুদাম)", "all warehouses": "সব গুদাম", "default": "ডিফল্ট", "Default warehouse (pre-selected on new entries)": "ডিফল্ট গুদাম (নতুন এন্ট্রিতে আগে থেকে নির্বাচিত)", "LPG warehouses": "এলপিজি গুদাম", "Add warehouse": "গুদাম যোগ", "+ Add warehouse": "+ গুদাম যোগ", "Remove warehouse": "গুদাম সরান", "Warehouse name": "গুদামের নাম", "Opening stock warehouse": "শুরুর স্টকের গুদাম", "The first warehouse cannot be removed, but you can rename it.": "প্রথম গুদামটি সরানো যায় না, তবে নাম বদলানো যায়।", "This warehouse has stock or entries, so it cannot be removed.": "এই গুদামে স্টক বা এন্ট্রি আছে, তাই সরানো যাবে না।", "Every sale, purchase, empties entry and stock correction is recorded against a warehouse, and stock is tracked separately for each. Move cylinders between warehouses with": "প্রতিটি বিক্রি, ক্রয়, খালি এন্ট্রি ও স্টক সংশোধন একটি গুদামের নামে লেখা হয় এবং প্রতিটির স্টক আলাদাভাবে ট্র্যাক করা হয়। গুদামের মধ্যে সিলিন্ডার সরান:", "Aditmari": "আদিতমারী", "Patgram": "পাটগ্রাম", "Renamed warehouse ": "গুদামের নাম বদল: ", "Added warehouse ": "গুদাম যোগ: ", "Removed warehouse ": "গুদাম সরানো হয়েছে: "});
+Object.assign(BN,{"Moderator": "মডারেটর", "Moderator (everything except users & access)": "মডারেটর (ব্যবহারকারী ও অ্যাক্সেস ছাড়া সবকিছু)", "Full access except users": "ব্যবহারকারী ছাড়া পূর্ণ অ্যাক্সেস", " (Moderator)": " (মডারেটর)"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
