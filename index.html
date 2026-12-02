@@ -418,6 +418,17 @@ th .bn2,.stat .bn2,.k .bn2{font-size:.78em}
 .qbody,.qnav{position:relative;z-index:1}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .qart{opacity:.32}}:root[data-theme=dark] .qart{opacity:.32}
 @media(max-width:520px){.qcn{width:26px;height:26px}}
+/* ---- interface artwork (can be turned off in Appearance) ---- */
+html:not([data-art=off]) body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23C9A24A' stroke-width='1'%3E%3Cpath d='M10 10H46V46H10Z M28 1.7L54.3 28L28 54.3L1.7 28Z'/%3E%3Ccircle cx='28' cy='28' r='3'/%3E%3C/g%3E%3C/svg%3E") 0 0/56px 56px;opacity:.07;-webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%)}
+html:not([data-art=off]) body::after{content:"";position:fixed;right:0;bottom:0;width:260px;height:340px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'%3E%3Cg fill='none' stroke='%23C9A24A' stroke-width='1.2'%3E%3Cpath d='M10 160V76C10 46 46 30 60 6C74 30 110 46 110 76V160'/%3E%3Cpath d='M22 160V80C22 54 52 40 60 24C68 40 98 54 98 80V160' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") right bottom/contain no-repeat;opacity:.1}
+html:not([data-art=off]) .hero{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23e6c872' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M10 10H46V46H10Z M28 1.7L54.3 28L28 54.3L1.7 28Z'/%3E%3Ccircle cx='28' cy='28' r='3'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(135deg,var(--d1) 0%,var(--d2) 55%,var(--d3) 100%)!important;background-size:56px 56px,auto;background-blend-mode:normal}
+html:not([data-art=off]) .hero::after{content:"";position:absolute;right:18px;top:-6px;width:190px;height:190px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23e6c872' stroke-width='1.2'%3E%3Cpath d='M130 40A62 62 0 1 0 130 164A50 50 0 1 1 130 40Z' fill='%23e6c872' fill-opacity='.18'/%3E%3Cpath d='M150 70l5 13 14 .6-11 9 4 14-12-8-12 8 4-14-11-9 14-.6z' fill='%23e6c872' fill-opacity='.35'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.55}
+html:not([data-art=off]) .lt.ho,html:not([data-art=off]) .wtile.ho{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23e6c872' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M10 10H46V46H10Z M28 1.7L54.3 28L28 54.3L1.7 28Z'/%3E%3Ccircle cx='28' cy='28' r='3'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(135deg,var(--d1),var(--h2) 62%,var(--h3))!important;background-size:56px 56px,auto}
+html:not([data-art=off]) nav.rail{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23e6c872' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M10 10H46V46H10Z M28 1.7L54.3 28L28 54.3L1.7 28Z'/%3E%3Ccircle cx='28' cy='28' r='3'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,var(--r1),var(--r2))!important;background-size:56px 56px,auto;background-position:center bottom,0 0}
+html:not([data-art=off]) .empty::before{content:"";display:block;width:54px;height:54px;margin:0 auto 8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23e6c872' stroke-width='1.2'%3E%3Cpath d='M130 40A62 62 0 1 0 130 164A50 50 0 1 1 130 40Z' fill='%23e6c872' fill-opacity='.18'/%3E%3Cpath d='M150 70l5 13 14 .6-11 9 4 14-12-8-12 8 4-14-11-9 14-.6z' fill='%23e6c872' fill-opacity='.35'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;filter:hue-rotate(0deg) saturate(.8);opacity:.7}
+html:not([data-art=off]) .sec h2::before,html:not([data-art=off]) .lsec span::before{content:"\2726";color:var(--gold);margin-right:8px;font-size:.8em;opacity:.85}
+html:not([data-art=off]) .card:not(.feed)>h3:first-child::after{content:"";display:block;height:6px;margin:6px 0 2px;background:linear-gradient(90deg,var(--gold),transparent 70%) 0 50%/100% 1px no-repeat}
+@media print{body::before,body::after{display:none!important}}
 </style>
 <style id="docstyle">
 .bn2{display:block;font-size:.82em;font-weight:400;color:#555;line-height:1.25;white-space:normal;overflow-wrap:anywhere}.bn2.il{display:inline;margin-left:.3em}
@@ -4404,6 +4415,7 @@ function lookHTML(){
   return '<div class="card"><h3>Appearance</h3><div class="hint" style="margin-bottom:10px">These choices are saved on this device only.</div>'
   +'<div class="fld"><span>Theme</span><div class="chips">'+th.map(function(x){return '<button type="button" class="btn sm'+(S.theme===x[0]?' pri':'')+'" data-act="settheme" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'
   +'<div class="fld" style="margin-top:12px"><span>Language</span><div class="chips">'+[['en','English'],['bn','বাংলা'],['both','English + বাংলা']].map(function(x){return '<button type="button" class="btn sm'+(S.lang===x[0]?' pri':'')+'" data-act="setlang" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div class="hint" style="margin-top:6px">Both shows every word in English with the Bangla underneath. Printed documents follow the same choice.</div></div>'
+  +'<div class="fld" style="margin-top:12px"><span>Artwork</span><div class="chips">'+[['on','Show'],['off','Hide']].map(function(x){return '<button type="button" class="btn sm'+((S.art!==false)===(x[0]==='on')?' pri':'')+'" data-act="setart" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div class="hint" style="margin-top:6px">Soft Islamic patterns on the home banner, side bar, background and empty pages. Saved on this device only.</div></div>'
   +'<div class="fld" style="margin-top:12px"><span>Colour</span><div class="swatches">'+ACCENTS.map(function(a){var c=a[2]||'#0b6b4a',on=(S.accent||'')===a[2];return '<button type="button" class="sw'+(on?' on':'')+'" style="background:'+c+'" data-act="setcol" data-v="'+a[2]+'" title="'+a[1]+'" aria-label="'+a[1]+'"></button>'}).join('')+'<label class="swc" title="Custom colour"><input type="color" data-colcustom="1" value="'+(S.accent||'#0b6b4a')+'" aria-label="Custom colour"><span>Custom</span></label></div><div class="hint" style="margin-top:6px">Pick the main colour of buttons, headers and highlights. Saved on this device only.</div></div>'
   +'<div class="frow" style="margin-top:12px"><label class="fld"><span>English font</span><select data-fnt="en">'+Object.keys(EN_FONTS).map(function(k){return '<option value="'+k+'"'+(S.fen===k?' selected':'')+'>'+esc(EN_FONTS[k][0])+'</option>'}).join('')+'</select></label>'
   +'<label class="fld"><span>Bangla font</span><select data-fnt="bn">'+Object.keys(BN_FONTS).map(function(k){return '<option value="'+k+'"'+(S.fbn===k?' selected':'')+'>'+esc(BN_FONTS[k][0])+'</option>'}).join('')+'</select></label></div>'
@@ -4869,6 +4881,7 @@ document.addEventListener('click',function(ev){
   if(a==='resetallok'){doResetAll();return}
   if(a==='copykey'){try{navigator.clipboard.writeText(v).then(function(){toast('Copied')},function(){toast('Select the key and copy it')})}catch(e){toast('Select the key and copy it')}return}
   if(a==='userrole'||a==='userkey'){if(a==='userkey'){if(!isMain()){toast('Only the main admin can manage users and access.');return}newUserKey(v)}return}
+  if(a==='setart'){S.art=v==='on';lsSet('cl_art',S.art?'on':'off');applyTheme();render();return}
   if(a==='setcol'){S.accent=v||'';lsSet('cl_acc',S.accent);applyAccent();render();return}
   if(a==='settheme'){S.theme=v;lsSet('cl_theme',v);applyTheme();render();return}
   if(a==='setsec'){S.setSec=v;S.rst=null;render();return}
@@ -6541,6 +6554,7 @@ Object.assign(BN,{"Language":"ভাষা","English + বাংলা":"English
 (function(o){for(var k in o)BN[k]=o[k]})({"Entry from Head Office by": "হেড অফিস থেকে এন্ট্রি, করেছেন", "via Head Office": "হেড অফিসের মাধ্যমে", "fixed, cannot be changed": "স্থির, বদলানো যাবে না", "By": "কর্তৃক", "As of": "তারিখ পর্যন্ত", "of": "এর মধ্যে", "Scrap": "স্ক্র্যাপ", "Alerts": "সতর্কতা", "to check": "যাচাই করতে", "paid to": "যাকে দেওয়া", "By person (paid to)": "ব্যক্তি অনুযায়ী (যাকে দেওয়া)", "Misc": "বিবিধ", "Other income": "অন্যান্য আয়"});
 BN['via HO']='হেড অফিসের মাধ্যমে';BN['via']='মাধ্যমে';
 Object.assign(BN,{"Verse bar":"আয়াতের বার","The Quran verse and translation on the group home page. Only the admin can change this; it applies to everyone.":"গ্রুপের হোম পাতায় কুরআনের আয়াত ও অনুবাদ। শুধু অ্যাডমিন এটি বদলাতে পারেন; সবার জন্য প্রযোজ্য।","Show the verse bar":"আয়াতের বার দেখান","Hide":"লুকান","Artwork":"নকশা","Change with each verse":"প্রতিটি আয়াতে বদলাবে","Eight-point star pattern":"আটকোণা তারার নকশা","Mihrab arch":"মিহরাবের খিলান","Crescent and stars":"চাঁদ ও তারা","Lanterns":"ফানুস","No artwork":"কোনো নকশা নয়"});
+Object.assign(BN,{"Soft Islamic patterns on the home banner, side bar, background and empty pages. Saved on this device only.":"হোম ব্যানার, সাইড বার, পটভূমি ও খালি পাতায় হালকা ইসলামি নকশা। শুধু এই ডিভাইসে সংরক্ষিত থাকে।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -6627,7 +6641,7 @@ function applyAccent(){
 function applyTheme(){
   var r=document.documentElement;applyFonts();applyAccent();
   if(S.theme==='light'||S.theme==='dark')r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme');
-  r.setAttribute('lang',S.lang==='bn'?'bn':'en');r.setAttribute('data-lang',S.lang);
+  r.setAttribute('lang',S.lang==='bn'?'bn':'en');r.setAttribute('data-lang',S.lang);if(S.art===false)r.setAttribute('data-art','off');else r.removeAttribute('data-art');
 }
 function setLang(l){S.lang=l;lsSet('cl_lang',l);applyTheme();closeSheet();S.authDrawn='';render();if(l==='bn'||l==='both')trNode(document.body)}
 function cycleTheme(){S.theme=S.theme==='auto'?'light':S.theme==='light'?'dark':'auto';lsSet('cl_theme',S.theme);applyTheme();render()}
@@ -6636,6 +6650,7 @@ function prefBtns(){
 }
 S.lang=['bn','both'].indexOf(lsGet('cl_lang'))>=0?lsGet('cl_lang'):'en';
 S.theme=['light','dark'].indexOf(lsGet('cl_theme'))>=0?lsGet('cl_theme'):'auto';
+S.art=lsGet('cl_art')!=='off';
 S.accent=/^#[0-9a-f]{6}$/i.test(lsGet('cl_acc')||'')?lsGet('cl_acc'):'';
 S.fen=EN_FONTS[lsGet('cl_fen')]?lsGet('cl_fen'):'classic';S.fbn=BN_FONTS[lsGet('cl_fbn')]?lsGet('cl_fbn'):'sutonny';
 applyTheme();
