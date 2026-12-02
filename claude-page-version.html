@@ -3143,6 +3143,30 @@ var RC=[
     return {head:['Wing','Item','Unit','Opening','Change','Closing'],num:[],qty:[3,4,5],rows:rows}}]
  ]],
  ['Funds & cashflow',[
+  ['hocash','Head Office cash in hand','Cash in hand, breakdown of expenses (wing expenses in smaller letters) and cash flows to Head Office',function(rg){
+    var mv=allMoves(),A=shownAccts(),ids=A.map(function(a){return a.id}),rows=[],fl=[],wf=S.rw&&S.rw!=='*'?S.rw:null;
+    function add(sec,a,b,c,f){rows.push([sec,a,b,c]);fl.push(f||'')}
+    function inA(m){return ids.indexOf(m.acct)>=0}
+    A.forEach(function(a){add('Cash in hand now',a.n,'',acctBal(a.id,mv))});
+    var now=sum(A,function(a){return acctBal(a.id,mv)});add('Cash in hand now','Total cash in hand','',now,'tot');
+    var open=sum(A,function(a){return q(a.open)})+sum(mv.filter(function(m){return inA(m)&&m.date<rg.from}),function(m){return m.amt});
+    var per=mv.filter(function(m){return inA(m)&&m.date>=rg.from&&m.date<=rg.to}),inn=sum(per.filter(function(m){return m.amt>0}),function(m){return m.amt}),out=-sum(per.filter(function(m){return m.amt<0}),function(m){return m.amt});
+    add('Movement in the period','Opening cash','',open);add('Movement in the period','Money in','',inn);add('Movement in the period','Money out','',-out);add('Movement in the period','Closing cash','',open+inn-out,'tot');
+    var ex=expRows().filter(function(x){return x.date>=rg.from&&x.date<=rg.to&&(!wf||x.w===wf)});
+    var hoE={},wgE={},hoT=0,wgT=0;
+    ex.forEach(function(x){
+      if(x.w==='ho'){hoE[x.head]=(hoE[x.head]||0)+x.amt;hoT+=x.amt}
+      else{var viaHO=mv.some(function(m){return m.id===x.id&&inA(m)}),k=x.w+'|'+x.head+'|'+(viaHO?'1':'0');wgE[k]=(wgE[k]||0)+x.amt;wgT+=x.amt}});
+    Object.keys(hoE).sort(function(a,b){return hoE[b]-hoE[a]}).forEach(function(k){add('Breakdown of expenses','Head Office · '+k,'Head Office expense',hoE[k])});
+    add('Breakdown of expenses','Total Head Office expenses','',hoT,'tot');
+    Object.keys(wgE).sort().forEach(function(k){var pr=k.split('|');add('Breakdown of expenses',wname(pr[0])+' · '+pr[1],pr[2]==='1'?'Wing expense, paid from a Head Office account':'Wing expense, paid from wing cash',wgE[k],'small')});
+    if(wgT)add('Breakdown of expenses','Total wing expenses','',wgT,'small');
+    S.W.wings.filter(function(w){return !wf||w.id===wf}).forEach(function(w){
+      var l=per.filter(function(m){return m.w===w.id}),i2=sum(l.filter(function(m){return m.amt>0}),function(m){return m.amt}),o2=-sum(l.filter(function(m){return m.amt<0}),function(m){return m.amt});
+      if(i2)add('Cash flows to Head Office',w.name,'Money into Head Office',i2);
+      if(o2)add('Cash flows to Head Office',w.name,'Money paid out of Head Office for the wing',-o2);
+      var h=hoNet(w.id,mv);if(Math.abs(h)>0.005)add('Cash flows to Head Office',w.name,h>0?'Wing owes Head Office (now)':'Head Office owes the wing (now)',Math.abs(h),'small')});
+    return {head:['Section','Item','Detail','Amount'],num:[3],rows:rows,fl:fl,green:true,now:now}}],
   ['cashflow','Cashflow statement','Opening, money in, money out and closing for each account and wing cash',function(rg){
     var mv=allMoves(),rows=[];
     function line(n,open,list){var i=sum(list.filter(function(m){return m.amt>0}),function(m){return m.amt}),o=-sum(list.filter(function(m){return m.amt<0}),function(m){return m.amt});rows.push([n,open,i,o,open+i-o])}
@@ -3207,14 +3231,21 @@ var RC=[
     return {head:['Date & time','User','Action','Details'],num:[],rows:L.map(function(e){return [new Date(e.ts).toLocaleString('en-GB'),e.name||'',e.action||'',e.detail||'']})}}]
  ]]
 ];
-var RCCASH=['cashflow','acctstmt','fundpos','wingho','fixed'],RCADM=['deleted','edited','activity'];
+var RCCASH=['hocash','cashflow','acctstmt','fundpos','wingho','fixed'],RCADM=['deleted','edited','activity'];
 function rcOK(id){if(isAdmin())return true;if(RCADM.indexOf(id)>=0)return false;if(RCCASH.indexOf(id)>=0)return perm('ho_cash');return true}
 function rcFind(id){var r=null;RC.forEach(function(g){g[1].forEach(function(x){if(x[0]===id)r=x})});return r}
 function rcDef(id){var x=rcFind(id),rg=xrange(S.hp||'month'),d=x[3](rg);d.id=id;d.title=x[1];d.sub=xttl(S.hp||'month')+((S.rw&&S.rw!=='*')?' · '+wname(S.rw):' · All wings');return d}
 function rcCell(d,c,i){return (d.num||[]).indexOf(i)>=0&&c!==''&&c!=null?money(c):esc(c==null?'':c)}
 function rcHtml(d){
+  if(d.green)return hdrW(d.title,esc(d.sub),'ho')+rcGreen(d)+ftr();
   var al=d.head.map(function(h,i){return (d.num||[]).indexOf(i)>=0||(d.qty||[]).indexOf(i)>=0?'r':'l'}).join('');
   return hdrW(d.title,esc(d.sub),'ho')+dtbl(d.head.map(esc),d.rows.map(function(r){return r.map(function(c,i){return rcCell(d,c,i)})}),al,d.foot?d.foot.map(function(c,i){return rcCell(d,c,i)}):null)+ftr();
+}
+function rcGreen(d){
+  var G='#0a7a3f',h='<div style="border:2px solid '+G+';background:#e8f6ee;border-radius:8px;padding:10px 14px;margin:8px 0 12px;display:flex;justify-content:space-between;align-items:center"><span style="color:'+G+';font-weight:700;font-size:1.05em">Head Office cash in hand</span><b style="color:'+G+';font-size:1.5em">'+money(d.now)+'</b></div>',sec=null,buf=[];
+  function flush(){if(!sec)return;h+='<div class="dsub" style="color:'+G+';border-bottom:2px solid '+G+';margin-top:12px;padding-bottom:2px"><b>'+esc(sec)+'</b></div>'+dtbl(['Item','Detail','Amount'],buf,'llr');buf=[]}
+  d.rows.forEach(function(r,i){if(r[0]!==sec){flush();sec=r[0]}var f=d.fl[i],wrap=function(x){return f==='small'?'<span style="font-size:.78em;color:#4b5b52">'+x+'</span>':f==='tot'?'<b style="color:'+G+'">'+x+'</b>':x};buf.push([wrap(esc(r[1])),wrap(esc(r[2])),wrap(money(r[3]))])});
+  flush();return h;
 }
 function rcRows(d){return [[d.title],[d.sub],[]].concat([d.head]).concat(d.rows).concat(d.foot?[d.foot]:[])}
 function rcReg(){
@@ -3275,7 +3306,7 @@ function rcXls(id){
   var o=CV[id];if(!o)return;o=o();var t=(o.rows[0]&&o.rows[0][0])||'Report';
   xlsxSave(o.file.replace(/\.csv$/,'.xlsx'),[{name:String(t),rows:o.rows}]);
 }
-var DBX=['wings','daybook','sales','purchases','receipts','payments','expenses','income','expmat','expcat','salary','itembal','cashflow','acctstmt','fundpos','wingho','fixed','partybal','supbal','deleted','edited','activity'];
+var DBX=['wings','daybook','sales','purchases','receipts','payments','expenses','income','expmat','expcat','salary','itembal','hocash','cashflow','acctstmt','fundpos','wingho','fixed','partybal','supbal','deleted','edited','activity'];
 function dbSheets(){
   var sp=S.hp,sw=S.rw,sh=[],now=new Date();
   S.hp='all';S.rw='*';
@@ -3299,7 +3330,7 @@ function rcPanel(){
    +'<div class="card"><div class="hint" style="margin-bottom:6px">1. Dates</div><div class="chips" style="margin:6px 0 12px">'+xpChips(p,'hp')+'</div>'
    +'<div class="hint">2. Wing</div><div class="chips" style="margin:6px 0 12px">'+wl.map(function(x){return '<button class="chip '+((S.rw||'*')===x[0]?'on':'')+'" data-act="rcw" data-v="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div>'
    +'<div class="chips"><button class="btn pri" data-act="prt" data-v="rc_pack">Complete pack (print / PDF)</button><button class="btn" data-act="dbxlsx">Whole database (Excel)</button></div></div>'
-   +RC.map(function(g){return '<div class="dsub" style="margin-top:14px">'+g[0]+'</div><div class="list">'+g[1].filter(function(x){return rcOK(x[0])}).map(function(x){var id='rc_'+x[0];return '<div class="item" style="cursor:default"><div><div class="nm">'+esc(x[1])+'</div><div class="sb">'+esc(x[2])+'</div></div><div class="chips"><button class="btn sm" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>'}).join('')+'</div>'}).join('');
+   +RC.map(function(g){return '<div class="dsub" style="margin-top:14px">'+g[0]+'</div><div class="list">'+g[1].filter(function(x){return rcOK(x[0])}).map(function(x){var id='rc_'+x[0];return '<div class="item" style="cursor:default'+(x[0]==='hocash'?';background:#e8f6ee;border-left:4px solid #0a7a3f;color:#0a3d22':'')+'"><div><div class="nm"'+(x[0]==='hocash'?' style="color:#0a7a3f"':'')+'>'+esc(x[1])+'</div><div class="sb">'+esc(x[2])+'</div></div><div class="chips"><button class="btn sm" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>'}).join('')+'</div>'}).join('');
 }
 function vHRep(){
   var p=S.hp||'month',c=consol(p),ttl=xttl(p),m=monthOf(today());
@@ -6018,6 +6049,7 @@ Object.assign(BN,{"⇄ Move Stock": "⇄ স্টক সরান", "Between wa
 Object.assign(BN,{"What to move": "কী সরাবেন", "Filled cylinders": "ভরা সিলিন্ডার", "Empty cylinders": "খালি সিলিন্ডার", "Filled and empty": "ভরা ও খালি", "Empty cylinders only. Pick the brand (our brands or other companies) and the size.": "শুধু খালি সিলিন্ডার। ব্র্যান্ড (আমাদের বা অন্য কোম্পানির) ও সাইজ বাছুন।", "Filled cylinders only.": "শুধু ভরা সিলিন্ডার।", "Reset entries": "এন্ট্রি রিসেট", "Reset all entries": "সব এন্ট্রি রিসেট", "Reset this wing": "এই উইং রিসেট", "Confirm reset": "রিসেট নিশ্চিত করুন", "Nothing to reset": "রিসেট করার কিছু নেই", "Admin only": "শুধু অ্যাডমিন", "Note (optional)": "নোট (ঐচ্ছিক)", "Admin only. Removes the entries (sales, purchases, expenses, funds, salaries and so on) so you can start fresh. Brands, parties, warehouses, users, opening stock and settings stay. Every removed entry is kept in Deleted trace, where it can be restored one by one, and the reset is written to the Activity log.": "শুধু অ্যাডমিন। বিক্রি, ক্রয়, খরচ, তহবিল, বেতন ইত্যাদি এন্ট্রি সরিয়ে নতুন করে শুরু করতে পারবেন। ব্র্যান্ড, পার্টি, গুদাম, ইউজার, শুরুর মজুত ও সেটিংস থাকবে। সরানো প্রতিটি এন্ট্রি মুছে ফেলার রেকর্ডে থাকবে, সেখান থেকে একটি একটি করে ফেরত আনা যাবে, এবং রিসেট কার্যকলাপ লগে লেখা হবে।"});
 Object.assign(BN,{"Print entry": "এন্ট্রি প্রিন্ট", "Stock Transfer Note": "স্টক স্থানান্তর নোট", "Money Receipt Voucher": "টাকা প্রাপ্তির ভাউচার", "Goods Received Note": "মাল গ্রহণের নোট", "Payment Voucher": "পরিশোধ ভাউচার", "Expense Voucher": "খরচ ভাউচার", "Empty Cylinder Note": "খালি সিলিন্ডার নোট", "Stock Adjustment Note": "স্টক সমন্বয় নোট", "Commission Receipt": "কমিশন রসিদ", "Commission Adjustment": "কমিশন সমন্বয়", "Transferred by": "স্থানান্তরকারী", "Supplier signature": "সরবরাহকারীর স্বাক্ষর", "Party signature": "পার্টির স্বাক্ষর"});
 Object.assign(BN,{"Print pop-up after saving": "সংরক্ষণের পর প্রিন্ট পপ-আপ", "On: open the printable document": "চালু: প্রিন্টযোগ্য ডকুমেন্ট খুলবে", "Off: only save": "বন্ধ: শুধু সংরক্ষণ"});
+Object.assign(BN,{"Head Office cash in hand": "প্রধান কার্যালয়ের হাতে নগদ", "Cash in hand, breakdown of expenses (wing expenses in smaller letters) and cash flows to Head Office": "হাতে নগদ, খরচের বিস্তারিত (উইংয়ের খরচ ছোট অক্ষরে) এবং প্রধান কার্যালয়ে নগদ প্রবাহ", "Cash in hand now": "এখন হাতে নগদ", "Total cash in hand": "মোট হাতে নগদ", "Movement in the period": "সময়কালের লেনদেন", "Opening cash": "শুরুর নগদ", "Closing cash": "শেষের নগদ", "Breakdown of expenses": "খরচের বিস্তারিত", "Total Head Office expenses": "প্রধান কার্যালয়ের মোট খরচ", "Total wing expenses": "উইংয়ের মোট খরচ", "Head Office expense": "প্রধান কার্যালয়ের খরচ", "Wing expense, paid from a Head Office account": "উইংয়ের খরচ, প্রধান কার্যালয়ের হিসাব থেকে দেওয়া", "Wing expense, paid from wing cash": "উইংয়ের খরচ, উইংয়ের নগদ থেকে দেওয়া", "Cash flows to Head Office": "প্রধান কার্যালয়ে নগদ প্রবাহ", "Money into Head Office": "প্রধান কার্যালয়ে আসা টাকা", "Money paid out of Head Office for the wing": "উইংয়ের জন্য প্রধান কার্যালয় থেকে দেওয়া টাকা", "Wing owes Head Office (now)": "উইং প্রধান কার্যালয়ের কাছে দেনা (এখন)", "Head Office owes the wing (now)": "প্রধান কার্যালয় উইংয়ের কাছে দেনা (এখন)"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
