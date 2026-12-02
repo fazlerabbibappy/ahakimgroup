@@ -3389,11 +3389,16 @@ function vHExp(){
    +'<div class="sec"><h2>All entries</h2></div>'+(shown.length?dtbl(head,shown.map(function(x){return [nice(x.date),esc(wname(x.w))+(x.via?' <span class="hint">via HO</span>':''),esc(x.head),esc(x.payee),esc(x.note),money(x.amt)]}),'lllllr'):'<div class="hint">Nothing matches.</div>')+(d.rows.length>shown.length?'<div class="hint">Showing the latest 300 of '+d.rows.length+'. Print or download to get all.</div>':'');
 }
 /* ---- deleted trace ---- */
+function trWid(r){return anyWing(r,r.src==='ent'?'ent':'txns')}
+function trOrder(id){var i=S.W.wings.map(function(w){return w.id}).concat(['ho']).indexOf(id);return i<0?99:i}
 function vTrace(){
-  var l=S.trash.slice().sort(function(a,b){return (b.deleted.at||0)-(a.deleted.at||0)});
+  var all=S.trash.slice().sort(function(a,b){return trOrder(trWid(a))-trOrder(trWid(b))||(b.deleted.at||0)-(a.deleted.at||0)});
+  var cnt={};all.forEach(function(r){var k=trWid(r);cnt[k]=(cnt[k]||0)+1});
+  var l=S.trw&&cnt[S.trw]?all.filter(function(r){return trWid(r)===S.trw}):all;
   PR.trace=function(){return {title:'Deleted entries trace',file:'deleted-trace-'+today()+'.html',html:hdrW('Deleted Entries — Trace','Printed '+nice(today()),'ho')+dtbl(['Deleted','By','Wing','Entry','Details','Amount','Reason'],l.map(function(r){var s=r.src==='ent'?'ent':'txns',a=anyAmt(r,s);return [new Date(r.deleted.at).toLocaleString('en-GB'),esc(r.deleted.by),esc(wname(anyWing(r,s))),anyKind(r,s)+' · '+short(r.date),esc(anyTitle(r,s)),a==null?'':money(a),esc(r.deleted.reason||'')]}),'llllllr'.replace('llllllr','llllrl'+'l'))+ftr()}};
   return top('Deleted entries','Only the admin can delete. Every deletion is kept here with who, when and why',prtBtn('trace','Print trace'))
-   +(l.length?l.map(function(r){var s=r.src==='ent'?'ent':'txns',a=anyAmt(r,s);return '<div class="entry"><div class="hd"><div class="ttl"><span class="pill bad">Deleted</span> <span class="pill mute">'+esc(wname(anyWing(r,s)))+'</span> <span class="pill '+(s==='ent'?EPILL[r.kind]:KPILL[r.kind])+'">'+anyKind(r,s)+'</span> <b>'+esc(anyTitle(r,s))+'</b><div class="meta">Entry date '+short(r.date)+' · posted by '+esc(r.by?r.by.name:'—')+'</div></div><div class="amt">'+(a==null?'':money(a))+'</div></div><div class="more"><div class="hint"><b>Deleted by '+esc(r.deleted.by)+'</b> on '+new Date(r.deleted.at).toLocaleString('en-GB')+'</div><div style="margin-top:4px">Reason: '+esc(r.deleted.reason||'—')+'</div><div class="btns"><button class="btn sm" data-act="restore" data-v="'+r.id+'">Restore entry</button></div></div></div>'}).join(''):'<div class="empty"><b>Nothing has been deleted</b>When the admin deletes an entry, a record of it appears here.</div>');
+   +(all.length>0?'<div class="chips" style="margin:8px 0">'+[['','All wings ('+all.length+')']].concat(Object.keys(cnt).sort(function(a,b){return trOrder(a)-trOrder(b)}).map(function(k){return [k,wname(k)+' ('+cnt[k]+')']})).map(function(x){return '<button class="chip '+((S.trw||'')===x[0]||(!cnt[S.trw]&&x[0]==='')?'on':'')+'" data-act="trw" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'}).join('')+'</div>':'')
+   +(l.length?(function(){var last=null,gc={};l.forEach(function(r){var k=trWid(r);gc[k]=(gc[k]||0)+1});return l.map(function(r){var k=trWid(r),hd='';if(k!==last){last=k;hd='<div class="sec" style="margin-top:14px"><h2>'+esc(wname(k))+' <span class="hint">· '+gc[k]+' deleted</span></h2></div>'}var s=r.src==='ent'?'ent':'txns',a=anyAmt(r,s);return hd+'<div class="entry"><div class="hd"><div class="ttl"><span class="pill bad">Deleted</span> <span class="pill mute">'+esc(wname(anyWing(r,s)))+'</span> <span class="pill '+(s==='ent'?EPILL[r.kind]:KPILL[r.kind])+'">'+anyKind(r,s)+'</span> <b>'+esc(anyTitle(r,s))+'</b><div class="meta">Entry date '+short(r.date)+' · posted by '+esc(r.by?r.by.name:'—')+'</div></div><div class="amt">'+(a==null?'':money(a))+'</div></div><div class="more"><div class="hint"><b>Deleted by '+esc(r.deleted.by)+'</b> on '+new Date(r.deleted.at).toLocaleString('en-GB')+'</div><div style="margin-top:4px">Reason: '+esc(r.deleted.reason||'—')+'</div><div class="btns"><button class="btn sm" data-act="restore" data-v="'+r.id+'">Restore entry</button></div></div></div>'}).join('')})():'<div class="empty"><b>Nothing has been deleted</b>When the admin deletes an entry, a record of it appears here.</div>');
 }
 
 /* ================= WING EVENTS ================= */
@@ -4424,6 +4429,7 @@ document.addEventListener('click',function(ev){
   if(a==='copykey'){try{navigator.clipboard.writeText(v).then(function(){toast('Copied')},function(){toast('Select the key and copy it')})}catch(e){toast('Select the key and copy it')}return}
   if(a==='userrole'||a==='userkey'){if(a==='userkey'){if(!isMain()){toast('Only the main admin can manage users and access.');return}newUserKey(v)}return}
   if(a==='setsec'){S.setSec=v;S.rst=null;render();return}
+  if(a==='trw'){S.trw=v;render();return}
   if(a==='rsask'){if(!isRoot())return;S.rst=v;render();var rw=$('#rs-w');if(rw)rw.focus();return}
   if(a==='rsno'){S.rst=null;render();return}
   if(a==='rsgo'){if(!isRoot())return;if((($('#rs-w')||{}).value||'').trim().toLowerCase()!=='delete'){toast('Type the word delete to confirm');return}var rn=(($('#rs-n')||{}).value||'').trim();S.rst=null;var rc=doReset(v,rn);render();toast(rc+' entries moved to Deleted trace');return}
