@@ -3856,7 +3856,7 @@ function entryCard(t,opts){
   var sub=lineText(t),due=t.kind==='sale'?saleTotal(t)-q(t.paid):0;
   return '<div class="entry"><div class="hd" data-act="toggle" data-v="'+t.id+'" style="cursor:pointer"><div class="ttl"><span class="pill '+KPILL[t.kind]+'">'+KINDS[t.kind]+'</span> '+(t.kind==='sale'&&t.no?'<span class="hint">'+invNo(t)+'</span> ':'')+(opts.noTitle?'':esc(txnTitle(t)))+(t.kind==='sale'&&t.salesman?' <span class="hint">· '+esc(t.salesman)+'</span>':'')+
     '<div class="meta">'+dts(t)+' · '+esc(sub)+(sub?' · ':'')+'by '+postedByN(t)+(t.viaHO?' \u00b7 <b>via Head Office</b>':'')+'</div></div><div class="amt">'+(a==null?'':money(a))+(due>0?'<small class="neg">'+money(due)+' credit</small>':'')+(opts.running!=null?'<small>Balance '+money(opts.running)+'</small>':'')+'</div></div>'
-    +(open?'<div class="more">'+entryMore(t)+(t.editedAt?'<div class="hint" style="margin-top:6px">Edited by '+esc(t.editedBy||'')+' · '+new Date(t.editedAt).toLocaleString('en-GB')+'</div>':'')+verHTML(t)+'<div class="btns">'+((t.history||[]).length?'<button class="btn sm" data-act="vers" data-v="'+t.id+'">'+(S.vers[t.id]?'Hide':'View')+' previous versions ('+t.history.length+')</button>':'')+(t.kind==='sale'?'<button class="btn sm" data-act="invoice" data-v="'+t.id+'">Print invoice</button>':'')
+    +(open?'<div class="more">'+entryMore(t)+(t.editedAt?'<div class="hint" style="margin-top:6px">Edited by '+esc(t.editedBy||'')+' · '+new Date(t.editedAt).toLocaleString('en-GB')+'</div>':'')+verHTML(t)+'<div class="btns">'+((t.history||[]).length?'<button class="btn sm" data-act="vers" data-v="'+t.id+'">'+(S.vers[t.id]?'Hide':'View')+' previous versions ('+t.history.length+')</button>':'')+(t.kind==='sale'?'<button class="btn sm" data-act="invoice" data-v="'+t.id+'">Print invoice</button>':'<button class="btn sm" data-act="prtentry" data-v="'+t.id+'">Print entry</button>')
       +(canEditEnt(t)?'<button class="btn sm" data-act="edit" data-v="'+t.id+'">Edit</button>':'<span class="hint">Only the main admin can edit or delete entries.</span>')+delUI(t,'txns')+'</div></div>':'')+'</div>';
 }
 function vLog(){
@@ -4337,6 +4337,7 @@ function saveForm(){
   if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
   toast(wasNew?'Saved':'Updated');
   render();
+  if(wasNew&&['wxfer','receipt','purchase'].indexOf(t.kind)>=0)showDoc((DOCT[t.kind]||['Entry'])[0],docTxn(t),'entry-'+t.kind+'-'+(t.date||today())+'.html');
   if(wasNew&&t.kind==='sale')showDoc('Invoice '+invNo(t),docInvoice(t),'invoice-'+invNo(t)+'.html',isAdmin()?{act:'edit',v:t.id}:null);
   return true;
 }
@@ -4449,6 +4450,7 @@ document.addEventListener('click',function(ev){
   else if(a==='ppsave'){savePartyEdit()}
   else if(a==='logout'){doLogout()}
   else if(a==='rptday'){var dd=S.tab==='log'?(S.day||today()):today();showDoc('Daily Sales Report',dailyDoc(dd),'daily-sales-report-'+dd+'.html')}
+  else if(a==='prtentry'){var pe=S.txns.filter(function(x){return x.id===v})[0];if(pe)showDoc((DOCT[pe.kind]||['Entry'])[0],docTxn(pe),'entry-'+pe.kind+'-'+(pe.date||today())+'.html')}
   else if(a==='invoice'){var it=S.txns.filter(function(x){return x.id===v})[0];if(it)showDoc('Invoice '+invNo(it),docInvoice(it),'invoice-'+invNo(it)+'.html',isAdmin()?{act:'edit',v:it.id}:null)}
   else if(a==='prtstock'){showDoc('Stock Report',stockDoc(),'stock-report-'+today()+'.html')}
   else if(a==='prtparties'){showDoc('Party Credit Balances',partiesDoc(),'party-balances-'+today()+'.html')}
@@ -4803,6 +4805,31 @@ function dtbl(head,rows,al,foot){
   rows.forEach(function(r){h+='<tr>'+r.map(function(c,i){return cell('td',c,i)}).join('')+'</tr>'});
   if(foot)h+='<tr class="tot">'+foot.map(function(c,i){return cell('td',c,i)}).join('')+'</tr>';
   return h+'</tbody></table>';
+}
+var DOCT={wxfer:['Stock Transfer Note','Transferred by','Received by'],receipt:['Money Receipt Voucher','Received by','Paid by'],purchase:['Goods Received Note','Received by','Supplier signature'],payment:['Payment Voucher','Paid by','Received by'],expense:['Expense Voucher','Prepared by','Approved by'],empties:['Empty Cylinder Note','Prepared by','Party signature'],adjust:['Stock Adjustment Note','Prepared by','Approved by'],commrec:['Commission Receipt','Received by','Paid by'],commadj:['Commission Adjustment','Prepared by','Approved by']};
+function docTxn(t){
+  var d=DOCT[t.kind]||['Entry',null,null],no=(t.no?t.no:String(t.id||'').slice(-6).toUpperCase());
+  var h=hdr(d[0],'Ref: <b>'+esc(no)+'</b> · '+nice(t.date)+(t.time?' · '+esc(t.time):''));
+  var meta=[];
+  if(t.kind==='wxfer'){meta.push('<b>From:</b> '+esc(lwhName(t.from)),'<b>To:</b> '+esc(lwhName(t.to)))}
+  else if(t.kind==='receipt'||t.kind==='empties'){var p=party(t.party);meta.push('<b>Party:</b> '+esc(p?p.n:(t.partyName||'Walk-in / cash')))}
+  else if(t.kind==='purchase'||t.kind==='payment'||t.kind==='commrec'||t.kind==='commadj')meta.push('<b>Supplier:</b> '+esc(t.supplier||''));
+  else if(t.kind==='expense'){meta.push('<b>Category:</b> '+esc(t.cat||''));if(t.paidTo)meta.push('<b>Paid to:</b> '+esc(t.paidTo))}
+  if(['purchase','empties','adjust'].indexOf(t.kind)>=0)meta.push('<b>Warehouse:</b> '+esc(lwhName(lwhOf(t))));
+  if(t.fund!=null&&['receipt','payment','expense','purchase','empties','commrec'].indexOf(t.kind)>=0)meta.push('<b>Account:</b> '+esc(acctName(t.fund)));
+  if(t.ref)meta.push('<b>Ref:</b> '+esc(t.ref));
+  if(meta.length)h+='<div class="dgrid"><div>'+meta.join('<br>')+'</div><div class="dr"><b>Entered by:</b> '+postedByN(t)+'</div></div>';
+  if(t.kind==='wxfer')h+=dtbl(['#','Brand','Size','Filled moved','Empty moved'],(t.lines||[]).map(function(l,i){return [i+1,esc(l.b),l.s+' kg',q(l.f),q(l.e)]}),'lllrr');
+  if(t.kind==='adjust')h+=dtbl(['#','Brand','Size','Filled ±','Empty ±'],(t.lines||[]).map(function(l,i){return [i+1,esc(l.b),l.s+' kg',q(l.f),q(l.e)]}),'lllrr');
+  if(t.kind==='purchase'){h+=dtbl(['#','Filled bought','Type','Qty','Cost','Amount'],(t.lines||[]).map(function(l,i){return [i+1,esc(l.b||'')+' '+l.s+' kg',l.t==='package'?'Package':'Refill',q(l.q),money(l.p),money(q(l.q)*q(l.p))]}),'lllrrr');
+    var rows=[['Invoice total',money(purTotal(t))]];if(q(t.commission))rows.push(['Commission',money(t.commission)]);rows.push(['Paid',money(t.paid)]);h+='<div class="tots">'+dtbl(['',''],rows,'lr').replace('<thead><tr><th></th><th class="r"></th></tr></thead>','')+'</div>'}
+  if((t.empties||[]).length)h+='<div class="dsub">'+(t.kind==='purchase'?'Empties sent back':'Empty cylinders')+'</div>'+dtbl(['Brand','Size','Qty'].concat(hasEPrice(t)&&t.kind==='empties'?['Price','Amount']:[]),t.empties.map(function(e){return [esc(e.b),e.s+' kg',q(e.q)].concat(hasEPrice(t)&&t.kind==='empties'?[q(e.p)?money(e.p):'–',money(q(e.q)*q(e.p))]:[])}),'llrrr');
+  if(t.kind==='empties'&&(t.outs||[]).length)h+='<div class="dsub">Empties given out</div>'+dtbl(['Brand','Size','Qty'],t.outs.map(function(e){return [esc(e.b),e.s+' kg',q(e.q)]}),'llr');
+  if(['receipt','payment','expense','commrec','commadj'].indexOf(t.kind)>=0){
+    var inWords=money(q(t.amount));h+='<div class="tots">'+dtbl(['',''],[['Amount',inWords]],'lr').replace('<thead><tr><th></th><th class="r"></th></tr></thead>','')+'</div>';
+    if(t.method)h+='<div class="dmeta">Method: <b>'+esc(t.method)+'</b></div>'}
+  if(t.note)h+='<div class="dmeta">Note: '+esc(t.note)+'</div>';
+  return h+ftr(esc(d[1]||'Prepared by'),esc(d[2]||'Authorized signature'));
 }
 function docInvoice(t){return invLpg(t,docInvoice0(t))}
 function docInvoice0(t){
@@ -5988,6 +6015,7 @@ Object.assign(BN,{"Warehouse transfer": "গুদাম স্থানান�
 Object.assign(BN,{"Moderator": "মডারেটর", "Moderator (everything except users & access)": "মডারেটর (ব্যবহারকারী ও অ্যাক্সেস ছাড়া সবকিছু)", "Full access except users": "ব্যবহারকারী ছাড়া পূর্ণ অ্যাক্সেস", " (Moderator)": " (মডারেটর)"});
 Object.assign(BN,{"⇄ Move Stock": "⇄ স্টক সরান", "Between warehouses": "গুদামের মধ্যে", "⇄ Move stock from here": "⇄ এখান থেকে স্টক সরান", "⇄ Move stock": "⇄ স্টক সরান"});
 Object.assign(BN,{"What to move": "কী সরাবেন", "Filled cylinders": "ভরা সিলিন্ডার", "Empty cylinders": "খালি সিলিন্ডার", "Filled and empty": "ভরা ও খালি", "Empty cylinders only. Pick the brand (our brands or other companies) and the size.": "শুধু খালি সিলিন্ডার। ব্র্যান্ড (আমাদের বা অন্য কোম্পানির) ও সাইজ বাছুন।", "Filled cylinders only.": "শুধু ভরা সিলিন্ডার।", "Reset entries": "এন্ট্রি রিসেট", "Reset all entries": "সব এন্ট্রি রিসেট", "Reset this wing": "এই উইং রিসেট", "Confirm reset": "রিসেট নিশ্চিত করুন", "Nothing to reset": "রিসেট করার কিছু নেই", "Admin only": "শুধু অ্যাডমিন", "Note (optional)": "নোট (ঐচ্ছিক)", "Admin only. Removes the entries (sales, purchases, expenses, funds, salaries and so on) so you can start fresh. Brands, parties, warehouses, users, opening stock and settings stay. Every removed entry is kept in Deleted trace, where it can be restored one by one, and the reset is written to the Activity log.": "শুধু অ্যাডমিন। বিক্রি, ক্রয়, খরচ, তহবিল, বেতন ইত্যাদি এন্ট্রি সরিয়ে নতুন করে শুরু করতে পারবেন। ব্র্যান্ড, পার্টি, গুদাম, ইউজার, শুরুর মজুত ও সেটিংস থাকবে। সরানো প্রতিটি এন্ট্রি মুছে ফেলার রেকর্ডে থাকবে, সেখান থেকে একটি একটি করে ফেরত আনা যাবে, এবং রিসেট কার্যকলাপ লগে লেখা হবে।"});
+Object.assign(BN,{"Print entry": "এন্ট্রি প্রিন্ট", "Stock Transfer Note": "স্টক স্থানান্তর নোট", "Money Receipt Voucher": "টাকা প্রাপ্তির ভাউচার", "Goods Received Note": "মাল গ্রহণের নোট", "Payment Voucher": "পরিশোধ ভাউচার", "Expense Voucher": "খরচ ভাউচার", "Empty Cylinder Note": "খালি সিলিন্ডার নোট", "Stock Adjustment Note": "স্টক সমন্বয় নোট", "Commission Receipt": "কমিশন রসিদ", "Commission Adjustment": "কমিশন সমন্বয়", "Transferred by": "স্থানান্তরকারী", "Supplier signature": "সরবরাহকারীর স্বাক্ষর", "Party signature": "পার্টির স্বাক্ষর"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
