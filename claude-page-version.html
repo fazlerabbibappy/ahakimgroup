@@ -3946,9 +3946,41 @@ function vReports(){
   +'<div class="sec"><h2>Back up</h2></div><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div>';
 }
 /* --- settings --- */
+function isRoot(){return !!(S.user&&S.user.role==='admin')}
+function resetScopes(){var a=S.W.wings.map(function(w){return {id:w.id,n:w.name}});a.push({id:'ho',n:'Head Office'});return a}
+function resetCount(id){return (id==='lpg'?S.txns.length:0)+S.ent.filter(function(t){return t.w===id}).length}
+function resetBox(sc,label){
+  if(S.rst!==sc)return '<button class="btn sm danger" data-act="rsask" data-v="'+esc(sc)+'">'+label+'</button>';
+  return '<div class="delbox"><input id="rs-n" placeholder="Note (optional)" autocomplete="off"><input id="rs-w" placeholder="Type the word delete" autocomplete="off" style="max-width:170px"><button class="btn sm danger" data-act="rsgo" data-v="'+esc(sc)+'">Confirm reset</button><button class="btn sm" data-act="rsno">Cancel</button></div>';
+}
+function resetHTML(){
+  if(!isRoot())return '<div class="empty"><b>Admin only</b></div>';
+  var tot=0,rows=resetScopes().map(function(x){var c=resetCount(x.id);tot+=c;return '<tr><td>'+esc(x.n)+'</td><td class="num">'+c+'</td><td>'+(c?resetBox(x.id,'Reset this wing'):'<span class="hint">Nothing to reset</span>')+'</td></tr>'}).join('');
+  return '<div class="card"><h3>Reset entries</h3><div class="hint" style="margin-bottom:10px">Admin only. Removes the entries (sales, purchases, expenses, funds, salaries and so on) so you can start fresh. Brands, parties, warehouses, users, opening stock and settings stay. Every removed entry is kept in Deleted trace, where it can be restored one by one, and the reset is written to the Activity log.</div>'
+  +'<div style="margin-bottom:12px"><b>All wings and Head Office: '+tot+' entries</b><div style="margin-top:6px">'+(tot?resetBox('all','Reset all entries'):'<span class="hint">Nothing to reset</span>')+'</div></div>'
+  +'<div class="tw"><table><thead><tr><th>Wing</th><th>Entries</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function doReset(sc,note){
+  if(!isRoot()){toast('Only the admin can reset entries');return 0}
+  var ids=sc==='all'?resetScopes().map(function(x){return x.id}):[sc],n=0,now=Date.now();
+  var reason='Reset '+(sc==='all'?'of all entries':'of '+wname(sc))+(note?' · '+note:'');
+  function mk(src,t,extra){var rec=clone(t);rec.deleted={by:S.user.name,uid:S.user.id,at:now,reason:reason,reset:true};if(extra)rec.deleted.extra=extra;rec.src=src;S.trash.push(rec);var snap=clone(rec);delete snap.src;n++;if(db)db.collection(src).doc(t.id).set(snap).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))})}
+  ids.forEach(function(w){
+    if(w==='lpg'){S.txns.slice().forEach(function(t){mk('txns',t)});S.txns=[]}
+    var cold=wtype(w)==='cold',dc=cold?cdat(w):null;
+    S.ent.filter(function(t){return t.w===w}).forEach(function(t){
+      var ex=null;if(cold&&t.kind==='cin'){var no=t.no;ex={lotin:dc.lotin[no]||null,lotloc:dc.lotloc[no]||null,lotchg:dc.lotchg[no]||null,dolils:dc.dolils.filter(function(x){return x.lot===no})}}
+      mk('ent',t,ex);
+    });
+    S.ent=S.ent.filter(function(t){return t.w!==w});
+    if(cold){dc.lotin={};dc.lotloc={};dc.lotchg={};dc.dolils=[];persistW()}
+  });
+  logEvent('delete','Reset: '+n+' entries removed ('+(sc==='all'?'all wings':wname(sc))+')'+(note?' · '+note:''),null,null,sc==='all'?'ho':sc);
+  return n;
+}
 function vSettings(){
   var sec=S.setSec||'guide',c=S.cfg,lpgS=S.wing==='lpg';
-  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['whs','Warehouses'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['data','Data & backup'],['layout','Print layout'],['accpol','Accounts policy']].filter(function(x){return lpgS?['guide','brands','whs','sales','cats','layout'].indexOf(x[0])>=0:['biz','users','history','data','layout','accpol'].indexOf(x[0])>=0}).filter(function(x){return x[0]!=='users'||isMain()});
+  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['whs','Warehouses'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['data','Data & backup'],['reset','Reset entries'],['layout','Print layout'],['accpol','Accounts policy']].filter(function(x){return lpgS?['guide','brands','whs','sales','cats','layout'].indexOf(x[0])>=0:['biz','users','history','data','reset','layout','accpol'].indexOf(x[0])>=0}).filter(function(x){return x[0]!=='users'||isMain()}).filter(function(x){return x[0]!=='reset'||isRoot()});
   if(!secs.some(function(x){return x[0]===sec}))sec=secs[0][0];
   var AD=isAdmin()?'':' disabled';
   function used(n){return S.txns.some(function(t){return t.supplier===n||(t.lines||[]).some(function(l){return l.b===n})||(t.empties||[]).some(function(e){return e.b===n})})}
@@ -3994,6 +4026,7 @@ function vSettings(){
     +(accts().length?'<div class="tw"><table><thead><tr><th>Account</th><th>Balance</th><th>Fixed</th><th>In cashflow</th><th>Wings can use</th></tr></thead><tbody>'+accts().map(function(a){var cfv=a.fixed?a.cf===true:a.cf!==false,wuv=!a.fixed&&a.wingUse!==false;return '<tr><td>'+esc(a.n)+'</td><td class="num">'+money(acctBal(a.id,mvp))+'</td><td><button class="btn sm '+(a.fixed?'pri':'')+'" data-act="accflag" data-v="'+a.id+':fixed"'+dis+'>'+yn(a.fixed)+'</button></td><td><button class="btn sm '+(cfv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':cf"'+dis+'>'+yn(cfv)+'</button></td><td><button class="btn sm '+(wuv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':wu"'+dis+(a.fixed?' disabled':'')+'>'+yn(wuv)+'</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty"><b>No accounts yet</b></div>')
     +(isAdmin()?'':'<div class="hint" style="margin-top:8px">Only the admin can change this.</div>')+'</div>'}
   else if(sec==='history')body=sHistory();
+  else if(sec==='reset')body=resetHTML();
   else if(sec==='data')body='<div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
     +'<div class="card" style="margin-top:14px"><h3>Restore from a backup file</h3><div class="hint" style="margin-bottom:8px">Settings are replaced and entries from the file are added back.</div><input type="file" id="restorefile" accept=".json,application/json">'+(S.restore?'<div class="notice" style="margin-top:10px">Restore '+S.restore.txns.length+' entries and the settings from this file? <button class="btn sm pri" data-act="restoreok">Yes, restore</button> <button class="btn sm" data-act="restoreno">Cancel</button></div>':'')+'</div>'
     +'<div class="card" style="margin-top:14px"><h3>Deleting and editing</h3><div class="hint">Only the main admin can edit or delete entries. Every edit keeps the earlier version. Every deletion is kept in <b>Head Office → Deleted entries</b> with who, when and why, and can be restored.</div></div></div>';
@@ -4052,7 +4085,7 @@ function blankForm(kind,pre){
   if(kind==='empties'){f.empties.push(newEmpty());f.outs=[]}
   if(kind==='adjust')f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''});
   f.wh=lwhDef();
-  if(kind==='wxfer'){f.from=lwhDef();f.to=(lwhs().filter(function(w){return w.id!==f.from})[0]||{}).id||'';f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''})}
+  if(kind==='wxfer'){f.mode='both';f.from=lwhDef();f.to=(lwhs().filter(function(w){return w.id!==f.from})[0]||{}).id||'';f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''})}
   return f;
 }
 function newLine(f){
@@ -4085,6 +4118,7 @@ function formFromTxn(t){
   if(t.kind==='purchase')f.commMode='later';if(t.kind==='purchase'&&t.commBasis==='cyl')f.commission=t.commRate;
   f.lines=clone(t.lines||[]).map(function(l){l.pt=true;if(t.kind==='purchase'&&l.t!=='package')l.t='refill';return l});
   if(t.viaHO){var hs2=hoSplit(t.note);f.hoPre=hs2.pre||('Entry from Head Office by '+(t.by?t.by.name:''));f.note=hs2.extra;f.viaHO=true}
+  if(t.kind==='wxfer'){var wl=t.lines||[];f.mode=wl.every(function(l){return !q(l.f)})?'e':wl.every(function(l){return !q(l.e)})?'f':'both'}
   f.empties=clone(t.empties||[]);f.outs=clone(t.outs||[]);f.paidTouched=true;f.scTouched=t.salComm!=null;
   return f;
 }
@@ -4098,7 +4132,7 @@ function rowHTML(n,r,i){
     +'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
   else if(n==='lines'&&F.kind==='purchase')h+=segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)+'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Cost ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
   else if(n==='lines'&&(F.kind==='adjust'||F.kind==='wxfer'))h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('lines',i,'s',r.s,SZS)
-    +'<label class="fld"><span>'+(F.kind==='wxfer'?'Filled':'Filled ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="f" value="'+esc(r.f)+'"></label><label class="fld"><span>'+(F.kind==='wxfer'?'Empty':'Empty ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="e" value="'+esc(r.e)+'"></label>';
+    +((F.kind==='wxfer'&&F.mode==='e')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Filled':'Filled ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="f" value="'+esc(r.f)+'"></label>')+((F.kind==='wxfer'&&F.mode==='f')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Empty':'Empty ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="e" value="'+esc(r.e)+'"></label>');
   else if(n==='outs')h+='<label class="fld wide"><span>Brand given</span><select data-r="outs" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('outs',i,'s',r.s,SZS)+'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="outs" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="outs" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'" placeholder="0 = exchange"></label>';
   else h+=(r.b==='__new'?'<label class="fld wide"><span>New company name</span><input data-r="empties" data-i="'+i+'" data-k="bn" value="'+esc(r.bn||'')+'" placeholder="Company / brand name" autocomplete="off"></label>':'<label class="fld wide"><span>Brand</span><select data-r="empties" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,true)+'</select></label>')
     +segHTML('empties',i,'s',r.s,SZS)+'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="empties" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label>'
@@ -4162,7 +4196,8 @@ function drawForm(){
     b='<div class="frow one">'+dateF+'</div>'+blk('Stock corrections','lines','+ Add row','Use plus or minus numbers to fix counts, for example a damaged or lost cylinder.')+'<label class="fld"><span>Reason</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   }else if(k==='wxfer'){
     b='<div class="frow one">'+dateF+'</div><div class="frow"><label class="fld"><span>From warehouse</span><select data-f="from">'+lwhOpts(F.from)+'</select></label><label class="fld"><span>To warehouse</span><select data-f="to">'+lwhOpts(F.to)+'</select></label></div>'
-     +blk('Cylinders to move','lines','+ Add row','Move filled and empty cylinders together. Use zero or leave blank for what you are not moving.')+'<label class="fld"><span>Note (optional)</span><input data-f="note" value="'+esc(F.note)+'"></label>';
+     +'<div class="fld wide"><span>What to move</span><div class="chips">'+[['f','Filled cylinders'],['e','Empty cylinders'],['both','Filled and empty']].map(function(m){return '<button type="button" class="btn sm'+((F.mode||'both')===m[0]?' pri':'')+'" data-act="wxmode" data-v="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div></div>'
+     +blk('Cylinders to move','lines','+ Add row',F.mode==='e'?'Empty cylinders only. Pick the brand (our brands or other companies) and the size.':F.mode==='f'?'Filled cylinders only.':'Move filled and empty cylinders together. Leave blank for what you are not moving.')+'<label class="fld"><span>Note (optional)</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   }
   if(['sale','purchase','empties','adjust'].indexOf(k)>=0)b='<div class="frow one"><label class="fld"><span>Warehouse</span><select data-f="wh">'+lwhOpts(F.wh)+'</select></label></div>'+b;
   if(['sale','purchase','empties','receipt','payment','expense','commrec'].indexOf(k)>=0)b+=fundBlock('data-f',F.fund||'',F.proj||'','lpg',k==='sale'||k==='receipt'||k==='commrec');
@@ -4287,6 +4322,7 @@ function saveForm(){
   }else if(k==='wxfer'){
     if(!F.from||!F.to||F.from===F.to)return err('Choose two different warehouses.');
     if(F.lines.some(function(l){return q(l.f)<0||q(l.e)<0}))return err('Quantities cannot be negative.');
+    if(F.mode==='e')F.lines.forEach(function(l){l.f=0});if(F.mode==='f')F.lines.forEach(function(l){l.e=0});
     var xl=F.lines.filter(function(l){return q(l.f)>0||q(l.e)>0});
     if(!xl.length)return err('Enter at least one quantity to move.');
     t.from=F.from;t.to=F.to;t.wh=F.from;t.lines=xl.map(function(l){return {b:l.b,s:l.s,f:q(l.f),e:q(l.e)}});
@@ -4330,7 +4366,7 @@ function exportCSV(){
   });
   saveFile('cylinder-ledger-entries.csv','﻿'+rows.map(function(r){return r.map(csvEsc).join(',')}).join('\n'));
 }
-var ADMIN_ACTS=['addlwh','rmlwh','accflag','redeem','redeemok','rqask','doldel','sidel','locdel','layreset','agisdel','truckedit','trucksave','truckdel','partyedit','epartyedit','ppsave','ppdel','empedit','empsave','acctedit','acctsave','acctdel','del','delok','restore','restoreok','wingtog','wingren','renok','wingaddok','wingadd','sbadd','userdel','useredit','usernew','usersave','userkey','userrole','rmsm','rmbrand','addbrand','smadd','catadd','catdel','ecatadd','ecatdel','eitemdel','eitemadd','ecoadd','ecodel','elocadd','elocdel','termadd','termdel','termreset','lcdel','alertreset','chadd','chfloor','chpocket','pkdel','chdel','rateadd','ratedel','resetall','resetallok','clearall','clearok','auditclear'];
+var ADMIN_ACTS=['addlwh','rmlwh','accflag','redeem','redeemok','rqask','rsask','rsgo','doldel','sidel','locdel','layreset','agisdel','truckedit','trucksave','truckdel','partyedit','epartyedit','ppsave','ppdel','empedit','empsave','acctedit','acctsave','acctdel','del','delok','restore','restoreok','wingtog','wingren','renok','wingaddok','wingadd','sbadd','userdel','useredit','usernew','usersave','userkey','userrole','rmsm','rmbrand','addbrand','smadd','catadd','catdel','ecatadd','ecatdel','eitemdel','eitemadd','ecoadd','ecodel','elocadd','elocdel','termadd','termdel','termreset','lcdel','alertreset','chadd','chfloor','chpocket','pkdel','chdel','rateadd','ratedel','resetall','resetallok','clearall','clearok','auditclear'];
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]');if(!el)return;
   var a=el.dataset.act,v=el.dataset.v;
@@ -4354,7 +4390,10 @@ document.addEventListener('click',function(ev){
   if(a==='resetallok'){doResetAll();return}
   if(a==='copykey'){try{navigator.clipboard.writeText(v).then(function(){toast('Copied')},function(){toast('Select the key and copy it')})}catch(e){toast('Select the key and copy it')}return}
   if(a==='userrole'||a==='userkey'){if(a==='userkey'){if(!isMain()){toast('Only the main admin can manage users and access.');return}newUserKey(v)}return}
-  if(a==='setsec'){S.setSec=v;render();return}
+  if(a==='setsec'){S.setSec=v;S.rst=null;render();return}
+  if(a==='rsask'){if(!isRoot())return;S.rst=v;render();var rw=$('#rs-w');if(rw)rw.focus();return}
+  if(a==='rsno'){S.rst=null;render();return}
+  if(a==='rsgo'){if(!isRoot())return;if((($('#rs-w')||{}).value||'').trim().toLowerCase()!=='delete'){toast('Type the word delete to confirm');return}var rn=(($('#rs-n')||{}).value||'').trim();S.rst=null;var rc=doReset(v,rn);render();toast(rc+' entries moved to Deleted trace');return}
   if(a==='quickadd'){doQuickAdd();return}
   if(a==='catadd'){var cn=($('#cat-n').value||'').trim();if(!cn)return;var cl=cats().slice();if(cl.some(function(x){return x.toLowerCase()===cn.toLowerCase()})){toast('Already there');return}cl.push(cn);S.cfg.cats=cl;S.cfgDirty=true;persistCfg();render();return}
   if(a==='catdel'){var cl2=cats().slice();cl2.splice(+v,1);S.cfg.cats=cl2;S.cfgDirty=true;persistCfg();render();return}
@@ -4401,6 +4440,7 @@ document.addEventListener('click',function(ev){
   else if(a==='allcredit'&&F){readForm();F.paidTouched=true;F.paid='0';drawForm()}
   else if(a==='addbrand'){var nbn,nbi=S.cfg.brands.length+1;do{nbn='New brand '+(nbi++)}while(S.cfg.brands.some(function(x){return x.n===nbn}));S.cfg.brands.push(mkBrand(nbn,v==='1'));S.brOpen=nbn;S.cfgDirty=true;persistCfg();render();var nbe=$('details.brand[open] input[data-k="n"]');if(nbe){try{nbe.scrollIntoView({block:'center'})}catch(x){}nbe.focus();nbe.select()}}
   else if(a==='wxfrom'){openForm('wxfer');F.from=v;F.to=(lwhs().filter(function(w){return w.id!==v})[0]||{}).id||'';drawForm()}
+  else if(a==='wxmode'&&F){readForm();F.mode=v;drawForm()}
   else if(a==='addlwh'){var nwn,nwi=lwhs().length+1;do{nwn='Warehouse '+(nwi++)}while(lwhs().some(function(x){return x.n===nwn}));lwhs().push({id:'lw'+uid(),n:nwn});S.cfgDirty=true;persistCfg();logEvent('settings','Added warehouse '+nwn);render();var nwe=$$('input[data-cfg="lwh"]').pop();if(nwe){nwe.focus();nwe.select()}}
   else if(a==='rmlwh'){var rw=lwhs()[+v];if(rw&&rw.id!=='lw1'&&!lwhUsed(rw.id)){lwhs().splice(+v,1);if(S.cfg.lwhDef===rw.id)S.cfg.lwhDef='lw1';S.cfgDirty=true;persistCfg();logEvent('settings','Removed warehouse '+rw.n);render()}else toast('This warehouse has stock or entries, so it cannot be removed.')}
   else if(a==='rmbrand'){S.cfg.brands.splice(+v,1);S.cfgDirty=true;persistCfg();render()}
@@ -5947,6 +5987,7 @@ Object.assign(BN,{"Only the main admin can manage users and access.": "ব্য
 Object.assign(BN,{"Warehouse transfer": "গুদাম স্থানান্তর", "Warehouse": "গুদাম", "Warehouses": "গুদাম", "Move stock": "স্টক সরান", "Move stock between warehouses": "গুদামের মধ্যে স্টক সরান", "Filled and empty cylinders": "ভরা ও খালি সিলিন্ডার", "From warehouse": "যে গুদাম থেকে", "To warehouse": "যে গুদামে", "Cylinders to move": "যে সিলিন্ডার সরাবেন", "Move filled and empty cylinders together. Use zero or leave blank for what you are not moving.": "ভরা ও খালি সিলিন্ডার একসাথে সরান। যা সরাচ্ছেন না তা শূন্য বা ফাঁকা রাখুন।", "Filled moved": "ভরা সরানো", "Empty moved": "খালি সরানো", "moved": "সরানো হয়েছে", "Choose two different warehouses.": "দুটি ভিন্ন গুদাম বেছে নিন।", "Enter at least one quantity to move.": "সরানোর জন্য অন্তত একটি পরিমাণ দিন।", "Quantities cannot be negative.": "পরিমাণ ঋণাত্মক হতে পারে না।", "Total inventory": "মোট মজুদ", "Total inventory (all warehouses)": "মোট মজুদ (সব গুদাম)", "all warehouses": "সব গুদাম", "default": "ডিফল্ট", "Default warehouse (pre-selected on new entries)": "ডিফল্ট গুদাম (নতুন এন্ট্রিতে আগে থেকে নির্বাচিত)", "LPG warehouses": "এলপিজি গুদাম", "Add warehouse": "গুদাম যোগ", "+ Add warehouse": "+ গুদাম যোগ", "Remove warehouse": "গুদাম সরান", "Warehouse name": "গুদামের নাম", "Opening stock warehouse": "শুরুর স্টকের গুদাম", "The first warehouse cannot be removed, but you can rename it.": "প্রথম গুদামটি সরানো যায় না, তবে নাম বদলানো যায়।", "This warehouse has stock or entries, so it cannot be removed.": "এই গুদামে স্টক বা এন্ট্রি আছে, তাই সরানো যাবে না।", "Every sale, purchase, empties entry and stock correction is recorded against a warehouse, and stock is tracked separately for each. Move cylinders between warehouses with": "প্রতিটি বিক্রি, ক্রয়, খালি এন্ট্রি ও স্টক সংশোধন একটি গুদামের নামে লেখা হয় এবং প্রতিটির স্টক আলাদাভাবে ট্র্যাক করা হয়। গুদামের মধ্যে সিলিন্ডার সরান:", "Aditmari": "আদিতমারী", "Patgram": "পাটগ্রাম", "Renamed warehouse ": "গুদামের নাম বদল: ", "Added warehouse ": "গুদাম যোগ: ", "Removed warehouse ": "গুদাম সরানো হয়েছে: "});
 Object.assign(BN,{"Moderator": "মডারেটর", "Moderator (everything except users & access)": "মডারেটর (ব্যবহারকারী ও অ্যাক্সেস ছাড়া সবকিছু)", "Full access except users": "ব্যবহারকারী ছাড়া পূর্ণ অ্যাক্সেস", " (Moderator)": " (মডারেটর)"});
 Object.assign(BN,{"⇄ Move Stock": "⇄ স্টক সরান", "Between warehouses": "গুদামের মধ্যে", "⇄ Move stock from here": "⇄ এখান থেকে স্টক সরান", "⇄ Move stock": "⇄ স্টক সরান"});
+Object.assign(BN,{"What to move": "কী সরাবেন", "Filled cylinders": "ভরা সিলিন্ডার", "Empty cylinders": "খালি সিলিন্ডার", "Filled and empty": "ভরা ও খালি", "Empty cylinders only. Pick the brand (our brands or other companies) and the size.": "শুধু খালি সিলিন্ডার। ব্র্যান্ড (আমাদের বা অন্য কোম্পানির) ও সাইজ বাছুন।", "Filled cylinders only.": "শুধু ভরা সিলিন্ডার।", "Reset entries": "এন্ট্রি রিসেট", "Reset all entries": "সব এন্ট্রি রিসেট", "Reset this wing": "এই উইং রিসেট", "Confirm reset": "রিসেট নিশ্চিত করুন", "Nothing to reset": "রিসেট করার কিছু নেই", "Admin only": "শুধু অ্যাডমিন", "Note (optional)": "নোট (ঐচ্ছিক)", "Admin only. Removes the entries (sales, purchases, expenses, funds, salaries and so on) so you can start fresh. Brands, parties, warehouses, users, opening stock and settings stay. Every removed entry is kept in Deleted trace, where it can be restored one by one, and the reset is written to the Activity log.": "শুধু অ্যাডমিন। বিক্রি, ক্রয়, খরচ, তহবিল, বেতন ইত্যাদি এন্ট্রি সরিয়ে নতুন করে শুরু করতে পারবেন। ব্র্যান্ড, পার্টি, গুদাম, ইউজার, শুরুর মজুত ও সেটিংস থাকবে। সরানো প্রতিটি এন্ট্রি মুছে ফেলার রেকর্ডে থাকবে, সেখান থেকে একটি একটি করে ফেরত আনা যাবে, এবং রিসেট কার্যকলাপ লগে লেখা হবে।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
