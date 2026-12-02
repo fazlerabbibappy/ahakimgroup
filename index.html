@@ -756,6 +756,9 @@ function lastPrice(b,s,t,kind,sup){
 }
 
 /* ---------- storage ---------- */
+function creditName(){var c=S.cfg&&S.cfg.credit;return (c&&c.name&&String(c.name).trim())||'Fazle Rabbi Bappy'}
+function creditOn(pr){var m=(S.cfg&&S.cfg.credit&&S.cfg.credit.mode)||'show';return m==='show'||(m==='noprint'&&!pr)}
+function creditLine(pr,pre){return creditOn(pr)?(pre||'Software created by')+' <b>'+esc(creditName())+'</b>':''}
 function persistCfg(){
   if(!db)return;
   var snap=clone(S.cfg);
@@ -1018,7 +1021,7 @@ function wingTabs(){
   if(w!=='ho'&&ty==='stockb')t.splice(1,0,['gostock','Stock Business']);
   if(hoAny()&&w!=='ho')t.unshift(['gotoho','Head Office']);
   if(w==='lpg'){return t.concat(lpgTabs())}
-  if(w==='ho'){t.push(['home','CEO Dashboard'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(2,0,['wact','Wing entries']);t.push(['trace','Deleted trace'],['activity','Activity log'],['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));return t}
+  if(w==='ho'){t.push(['home','CEO Dashboard'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(2,0,['wact','Wing entries']);t.push(['trace','Deleted trace'],['activity','Activity log'],['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));return t}
   t.push(['home','Overview'],['log','Daily Log']);
   var L=ty==='logistics'?[['parties','Customers'],['trucks','Trucks'],['expenses','Expenses'],['rep','Reports']]:ty==='stockb'?[['parties','Parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='pump'?[['parties','Credit parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='cold'?[['parties','Parties'],['agents','Agents'],['create','SR creation'],['storein','Store in'],['lots','SRs & Dolil'],['trace','Trace'],['empties','Empty bags'],['stock','Stored goods'],['expenses','Expenses'],['rep','Reports']]:ty==='brick'?[['parties','Parties'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='rice'?[['parties','Buyers'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:[['parties','Parties'],['sups','Companies'],['stock','Stock'],['expenses','Expenses'],['rep','Reports']];
   var PK={parties:'vParties',sups:'vSuppliers',expenses:'vExpenses',rep:'vReports'};
@@ -1035,6 +1038,7 @@ ICON.agents=ICON.parties||ICON.lots;ICON.empties=ICON.stock||ICON.lots;ICON.crea
 ICON.income='<svg viewBox="0 0 24 24"><path d="M12 3v14M7 12l5 5 5-5M4 21h16"/></svg>';
 ICON.firms='<svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M9 20v-6h6v6"/></svg>';
 ICON.projects='<svg viewBox="0 0 24 24"><path d="M4 5h16v4H4zM4 11h10v4H4zM4 17h7v3H4z"/></svg>';
+ICON.hrm='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.7 0 4.5 1.7 4.5 4.4"/></svg>';
 ICON.pay='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>';
 ICON.wact='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6M12 8v2"/></svg>';
 ICON.update='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h4"/></svg>';
@@ -1080,7 +1084,7 @@ function vLauncher(){
     cards.push(lTile({name:w.name,sub:WT[w.type]||'',col:WCOL[w.type],icon:WICON[w.type],act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id])}));
   });
   var ho=hoAny()?'<button class="lt ho" data-act="enter" data-v="ho"><span class="lti">'+WICON.ho+'</span><span class="ltt"><span class="ltn">Head Office</span><span class="lts">CEO dashboard · funds, wings, inventories · '+S.W.wings.length+' wings</span></span><span class="lgo">Open ›</span></button>':'';
-  h='<div class="hero"><div class="hl">Software created by Fazle Rabbi Bappy</div><h1>'+esc(brandName())+'</h1><div class="hs">'+nice(today())+'</div></div>'
+  h='<div class="hero">'+(creditOn()?'<div class="hl">Software created by '+esc(creditName())+'</div>':'')+'<h1>'+esc(brandName())+'</h1><div class="hs">'+nice(today())+'</div></div>'
    +quoteCard()+(isAdmin()?alertsBanner():'')+ho+'<div class="lsec"><span>Businesses · inventory in hand</span></div><div class="lgrid">'+cards.join('')+'</div>';
   return h;
 }
@@ -2780,6 +2784,7 @@ function vHO(){
   if(t==='hrep')return vHRep();
   if(t==='wact')return vWAct();
   if(t==='trace')return vTrace();
+  if(t==='hrm')return vHRM();
   if(t==='settings')return vSettings();
   if(t==='activity')return vActivity('all');
   return '';
@@ -3085,33 +3090,46 @@ function projSave(id){
 function emps(){return S.W.ho.emps||[]}
 function payList(){var o=[];S.ent.forEach(function(t){if(t.pay)o.push(t)});S.txns.forEach(function(t){if(t.pay)o.push(t)});return o}
 function empPaid(id,m){return sum(payList().filter(function(t){return t.pay.emp===id&&t.pay.month===m}),function(t){return q(t.amount)})}
-function postSalary(emp,month,amount,acctId,date){
-  var b={id:uid(),kind:'expense',date:date,cat:'Salaries',amount:amount,paidTo:emp.n,note:'Salary '+month+(emp.desig?' · '+emp.desig:''),fund:acctId,proj:'',ts:Date.now(),by:{id:S.user.id,name:S.user.name},pay:{emp:emp.id,month:month}};
+function hradj(){var h=S.W.ho;if(!h.hradj)h.hradj=[];return h.hradj}
+function empActiveIn(e,m){var j=(e.join||'').slice(0,7),l=(e.leave||'').slice(0,7);return !(j&&m<j)&&!(l&&m>l)}
+function adjOf(e,m){return hradj().filter(function(x){return x.emp===e.id&&x.month===m&&!x.void})}
+function adjAmt(x){return x.kind==='bonus'||x.kind==='ot'?q(x.amount):-q(x.amount)}
+function empBase(e,m){return empActiveIn(e,m)?q(e.salary):0}
+function empAdj(e,m){return sum(adjOf(e,m),adjAmt)}
+function empNet(e,m){return Math.max(0,empBase(e,m)+empAdj(e,m))}
+function empEarly(id,m){return sum(payList().filter(function(t){return t.pay.emp===id&&t.pay.month===m&&t.pay.early}),function(t){return q(t.amount)})}
+function empDue(e,m){return Math.max(0,empNet(e,m)-empPaid(e.id,m))}
+function adjLbl(k){return {bonus:'Bonus',ot:'Overtime',deduct:'Deduction',absent:'Unpaid leave'}[k]||k}
+function postSalary(emp,month,amount,acctId,date,early){
+  var b={id:uid(),kind:'expense',date:date,cat:'Salaries',amount:amount,paidTo:emp.n,note:(early?'Early salary ':'Salary ')+month+(emp.desig?' · '+emp.desig:''),fund:acctId,proj:'',ts:Date.now(),by:{id:S.user.id,name:S.user.name},pay:{emp:emp.id,month:month}};
+  if(early)b.pay.early=true;
   if(emp.wing==='lpg')putTxn(b);else{b.w=emp.wing;putEnt(b)}
 }
+function mLabel(m){return new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
 function salaryDoc(wid,m){
-  var list=emps().filter(function(e){return e.on!==false&&(wid==='*'||e.wing===wid)}),ml=new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  var list=emps().filter(function(e){return e.on!==false&&(wid==='*'||e.wing===wid)&&empActiveIn(e,m)}),ml=mLabel(m);
   var wl=wid==='*'?S.W.wings.map(function(w){return w.id}).concat(['ho']):[wid],h=hdrW('Salary Sheet',ml+(wid==='*'?' · All wings':' · '+esc(wname(wid))),wid==='*'?'ho':wid);
   wl.forEach(function(w){var l=list.filter(function(e){return e.wing===w});if(!l.length)return;
-    h+=(wid==='*'?'<div class="dsub">'+esc(wname(w))+'</div>':'')+dtbl(['#','Name','Designation','Salary','Paid','Due','Signature'],l.map(function(e,i){var p=empPaid(e.id,m);return [i+1,esc(e.n),esc(e.desig||''),money(e.salary),money(p),money(Math.max(0,q(e.salary)-p)),'']}),'llrrrrl'.replace('llrrrrl','lllrrrl'),['','Total','',money(sum(l,function(e){return q(e.salary)})),money(sum(l,function(e){return empPaid(e.id,m)})),money(sum(l,function(e){return Math.max(0,q(e.salary)-empPaid(e.id,m))})),''])});
+    h+=(wid==='*'?'<div class="dsub">'+esc(wname(w))+'</div>':'')+dtbl(['#','Name','Designation','Salary','Adjust','Net','Paid','Due','Signature'],l.map(function(e,i){var ad=empAdj(e,m);return [i+1,esc(e.n),esc(e.desig||''),money(empBase(e,m)),ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–',money(empNet(e,m)),money(empPaid(e.id,m)),money(empDue(e,m)),'']}),'lllrrrrrl',['','Total','',money(sum(l,function(e){return empBase(e,m)})),money(sum(l,function(e){return empAdj(e,m)})),money(sum(l,function(e){return empNet(e,m)})),money(sum(l,function(e){return empPaid(e.id,m)})),money(sum(l,function(e){return empDue(e,m)})),'']);
+  });
   if(!list.length)h+='<div class="empty">No employees.</div>';
   return h+ftr();
 }
 function vPay(){
-  var m=S.paym||(S.paym=monthOf(today())),ml=new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),wl=S.W.wings.map(function(w){return w.id}).concat(['ho']);
-  var act=emps().filter(function(e){return e.on!==false});
+  var m=S.paym||(S.paym=monthOf(today())),ml=mLabel(m),wl=S.W.wings.map(function(w){return w.id}).concat(['ho']);
+  var act=emps().filter(function(e){return e.on!==false&&empActiveIn(e,m)});
   PR.sal=function(){return {title:'Salary sheet',file:'salary-sheet-all-'+m+'.html',html:salaryDoc('*',m)}};
-  var totS=sum(act,function(e){return q(e.salary)}),totP=sum(act,function(e){return empPaid(e.id,m)});
+  var totS=sum(act,function(e){return empNet(e,m)}),totP=sum(act,function(e){return empPaid(e.id,m)});
   var aopts=freeAccts().map(function(a){return [a.id,acctName(a.id)]});
   var h=top('Salaries','Paid from Head Office, booked to each wing automatically',prtBtn('sal','Print all wings')+(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':''))
    +'<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div>'
-   +'<div class="grid g3" style="margin-top:12px">'+stat('Monthly salaries',money(totS),act.length+' employees')+stat('Paid for '+ml,money(totP),'')+stat('Still due',money(Math.max(0,totS-totP)),'')+'</div>'
+   +'<div class="grid g3" style="margin-top:12px">'+stat('Net salaries',money(totS),act.length+' employees')+stat('Paid for '+ml,money(totP),'')+stat('Still due',money(Math.max(0,totS-totP)),'')+'</div>'
    +'<label class="fld" style="margin:14px 0;max-width:420px"><span>Pay from Head Office account</span><select id="pay-acct">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label>';
   wl.forEach(function(w){
     var l=act.filter(function(e){return e.wing===w});if(!l.length)return;
-    var due=sum(l,function(e){return Math.max(0,q(e.salary)-empPaid(e.id,m))});
+    var due=sum(l,function(e){return empDue(e,m)});
     PR['sal_'+w]=function(){return {title:'Salary sheet '+wname(w),file:'salary-sheet-'+w+'-'+m+'.html',html:salaryDoc(w,m)}};
-    h+='<div class="sec"><h2>'+esc(wname(w))+'</h2><span class="chips">'+prtBtn('sal_'+w,'Print sheet')+(due>0&&hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="payall" data-v="'+w+'">Pay all due ('+money(due)+')</button>':'')+'</span></div><div class="tw"><table><thead><tr><th>Name</th><th>Designation</th><th>Salary</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+l.map(function(e){var p=empPaid(e.id,m),d=Math.max(0,q(e.salary)-p);return '<tr><td><button class="lnk" data-act="empedit" data-v="'+e.id+'">'+esc(e.n)+'</button></td><td>'+esc(e.desig||'')+'</td><td class="num">'+money(e.salary)+'</td><td class="num">'+money(p)+'</td><td class="num '+(d>0?'neg':'')+'">'+money(d)+'</td><td>'+(d>0?(hoCan('ho_e_pay')?'<button class="btn sm" data-act="payone" data-v="'+e.id+'">Pay</button>':'<span class="pill bad">Due</span>'):'<span class="pill ok">Paid</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    h+='<div class="sec"><h2>'+esc(wname(w))+'</h2><span class="chips">'+prtBtn('sal_'+w,'Print sheet')+(due>0&&hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="payall" data-v="'+w+'">Pay all due ('+money(due)+')</button>':'')+'</span></div><div class="tw"><table><thead><tr><th>Name</th><th>Designation</th><th>Salary</th><th>Adjust</th><th>Net</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+l.map(function(e){var p=empPaid(e.id,m),d=empDue(e,m),ad=empAdj(e,m),er=empEarly(e.id,m);return '<tr><td><button class="lnk" data-act="empview" data-v="'+e.id+'">'+esc(e.n)+'</button></td><td>'+esc(e.desig||'')+'</td><td class="num">'+money(empBase(e,m))+'</td><td class="num">'+(ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–')+'</td><td class="num">'+money(empNet(e,m))+'</td><td class="num">'+money(p)+(er?'<small class="hint"> early '+money(er)+'</small>':'')+'</td><td class="num '+(d>0?'neg':'')+'">'+money(d)+'</td><td>'+(d>0?(hoCan('ho_e_pay')?'<button class="btn sm" data-act="payone" data-v="'+e.id+'">Pay</button>':'<span class="pill bad">Due</span>'):'<span class="pill ok">Paid</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
   });
   if(!act.length)h+='<div class="empty"><b>No employees yet</b>Add employees and choose which wing each belongs to. Salary sheets are then made per wing, and each payment is booked to that wing as a Salaries expense paid from Head Office.</div>';
   return h;
@@ -3119,13 +3137,95 @@ function vPay(){
 function empSheet(id){
   var e=id?emps().filter(function(x){return x.id===id})[0]:{id:'',n:'',desig:'',wing:S.W.wings[0].id,salary:'',phone:'',on:true};
   var wo=S.W.wings.map(function(w){return [w.id,w.name]}).concat([['ho','Head Office']]);
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Employee"><header><h2>'+(id?'Edit employee':'Add employee')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="frow"><label class="fld"><span>Name</span><input id="em-n" value="'+esc(e.n)+'" autocomplete="off"></label><label class="fld"><span>Designation</span><input id="em-d" value="'+esc(e.desig||'')+'" autocomplete="off"></label></div><div class="frow"><label class="fld"><span>Works in</span><select id="em-w">'+sOpts(wo,e.wing)+'</select></label><label class="fld"><span>Monthly salary ৳</span><input id="em-s" type="number" inputmode="decimal" value="'+(e.salary?q(e.salary):'')+'"></label><label class="fld"><span>Phone (optional)</span><input id="em-p" type="tel" value="'+esc(e.phone||'')+'"></label></div><label class="fld"><span>Status</span><select id="em-on"><option value="1" '+(e.on!==false?'selected':'')+'>Active</option><option value="0" '+(e.on===false?'selected':'')+'>Left / inactive</option></select></label><div class="err" id="em-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="empsave" data-v="'+id+'">Save</button></div></footer></div></div>';
+  var pmo=[['','Cash'],['bkash','bKash'],['nagad','Nagad'],['bank','Bank']];
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Employee"><header><h2>'+(id?'Edit employee':'Add employee')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="frow"><label class="fld"><span>Name</span><input id="em-n" value="'+esc(e.n)+'" autocomplete="off"></label><label class="fld"><span>Position / designation</span><input id="em-d" value="'+esc(e.desig||'')+'" autocomplete="off"></label></div>'
+   +'<div class="frow"><label class="fld"><span>Works in (wing)</span><select id="em-w">'+sOpts(wo,e.wing)+'</select></label><label class="fld"><span>Monthly salary ৳</span><input id="em-s" type="number" inputmode="decimal" value="'+(e.salary?q(e.salary):'')+'"></label><label class="fld"><span>Phone (optional)</span><input id="em-p" type="tel" value="'+esc(e.phone||'')+'"></label></div>'
+   +'<div class="frow"><label class="fld"><span>Joining date</span><input id="em-j" type="date" value="'+esc(e.join||'')+'"></label><label class="fld"><span>NID / ID no.</span><input id="em-nid" value="'+esc(e.nid||'')+'" autocomplete="off"></label><label class="fld"><span>Salary paid by</span><select id="em-pm">'+sOpts(pmo,e.pm||'')+'</select></label><label class="fld"><span>bKash / account no.</span><input id="em-pn" value="'+esc(e.pn||'')+'" autocomplete="off"></label></div>'
+   +'<label class="fld"><span>Address</span><input id="em-a" value="'+esc(e.addr||'')+'" autocomplete="off"></label><div class="frow"><label class="fld"><span>Emergency contact (name)</span><input id="em-ec" value="'+esc(e.ec||'')+'" autocomplete="off"></label><label class="fld"><span>Emergency phone</span><input id="em-eph" type="tel" value="'+esc(e.eph||'')+'"></label></div>'
+   +'<div class="frow"><label class="fld"><span>Status</span><select id="em-on"><option value="1" '+(e.on!==false?'selected':'')+'>Active</option><option value="0" '+(e.on===false?'selected':'')+'>Left / inactive</option></select></label><label class="fld"><span>Last working date (if left)</span><input id="em-l" type="date" value="'+esc(e.leave||'')+'"></label></div><label class="fld"><span>Note</span><input id="em-nt" value="'+esc(e.note||'')+'" autocomplete="off"></label><div class="err" id="em-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="empsave" data-v="'+id+'">Save</button></div></footer></div></div>';
 }
 function empSave(id){
   var n=$('#em-n').value.trim();if(!n){$('#em-e').textContent='Enter a name.';return}
-  var o={n:n,desig:$('#em-d').value.trim(),wing:$('#em-w').value,salary:q($('#em-s').value),phone:$('#em-p').value.trim(),on:$('#em-on').value==='1'};
-  if(id){var e=emps().filter(function(x){return x.id===id})[0];Object.keys(o).forEach(function(k){e[k]=o[k]})}else{o.id='em'+uid();S.W.ho.emps.push(o)}
+  var o={n:n,desig:$('#em-d').value.trim(),wing:$('#em-w').value,salary:q($('#em-s').value),phone:$('#em-p').value.trim(),on:$('#em-on').value==='1',join:$('#em-j').value,nid:$('#em-nid').value.trim(),pm:$('#em-pm').value,pn:$('#em-pn').value.trim(),addr:$('#em-a').value.trim(),ec:$('#em-ec').value.trim(),eph:$('#em-eph').value.trim(),leave:$('#em-l').value,note:$('#em-nt').value.trim()};
+  if(id){var e=emps().filter(function(x){return x.id===id})[0];
+    if(e.wing!==o.wing||(e.desig||'')!==o.desig||q(e.salary)!==o.salary){if(!e.hist)e.hist=[];e.hist.push({date:today(),ts:Date.now(),by:S.user.name,wing:e.wing,desig:e.desig||'',salary:q(e.salary)})}
+    Object.keys(o).forEach(function(k){e[k]=o[k]});logEvent('settings','Edited employee '+n)}
+  else{o.id='em'+uid();o.hist=[];S.W.ho.emps.push(o);logEvent('settings','Added employee '+n)}
   persistW();closeSheet();render();toast('Saved');
+}
+/* ---- HRM department ---- */
+function hrmSec(){return S.hrmSec||'emps'}
+function empPayRows(e,m0,n){var o=[],m=m0;for(var i=0;i<n;i++){o.push(m);var d=new Date(m+'-15T12:00:00');d.setMonth(d.getMonth()+1);m=ds(d).slice(0,7)}return o}
+function vHRM(){
+  var sec=hrmSec(),m=S.paym||(S.paym=monthOf(today())),all=emps(),act=all.filter(function(e){return e.on!==false});
+  var secs=[['emps','Employees'],['early','Early salary'],['adj','Bonus & deductions'],['pay','Salary sheet'],['rep','Reports']];
+  var cm=monthOf(today()),netAll=sum(act.filter(function(e){return empActiveIn(e,cm)}),function(e){return empNet(e,cm)}),paidAll=sum(act,function(e){return empPaid(e.id,cm)}),earlyAll=sum(act,function(e){return empEarly(e.id,cm)});
+  var h=top('HRM','People, positions, early salary and payroll for every wing',(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':''))
+   +'<div class="grid g4">'+stat('Active employees',act.length,all.length-act.length?(all.length-act.length)+' left':'')+stat('Net payroll '+mLabel(cm),money(netAll),'')+stat('Paid so far',money(paidAll),earlyAll?'incl. early '+money(earlyAll):'')+stat('Still due',money(Math.max(0,sum(act,function(e){return empDue(e,cm)}))),'')+'</div>'
+   +'<div class="chips" style="margin:14px 0">'+secs.map(function(x){return '<button class="chip '+(sec===x[0]?'on':'')+'" data-act="hrmsec" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+  if(sec==='pay')return h+vPay().replace(/^<div class="top">.*?<\/div><\/div><div class="chips">.*?<\/div><\/div>/,'');
+  if(sec==='early')return h+hrmEarly(m);
+  if(sec==='adj')return h+hrmAdj(m);
+  if(sec==='rep')return h+hrmRep();
+  var wf=S.hrmW||'*',q0=(S.hrmQ||'').toLowerCase(),wl=[['*','All wings']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office']]);
+  var l=all.filter(function(e){return (wf==='*'||e.wing===wf)&&(!q0||(e.n+' '+(e.desig||'')+' '+(e.phone||'')).toLowerCase().indexOf(q0)>=0)});
+  PR.hrdir=function(){return {title:'Employee directory',file:'employees-'+today()+'.html',html:hrDirDoc()}};
+  h+='<div class="chips" style="margin-bottom:8px">'+wl.map(function(x){return '<button class="chip '+(wf===x[0]?'on':'')+'" data-act="hrmw" data-v="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div><label class="fld" style="max-width:360px;margin-bottom:10px"><span>Search</span><input id="hrm-q" value="'+esc(S.hrmQ||'')+'" placeholder="Name, position or phone" autocomplete="off"></label>';
+  if(!l.length)return h+'<div class="empty"><b>No employees</b>Add an employee to start.</div>';
+  return h+'<div class="tw"><table><thead><tr><th>Name</th><th>Position</th><th>Wing</th><th>Salary</th><th>Joined</th><th>Phone</th><th>Status</th></tr></thead><tbody>'+l.map(function(e){return '<tr><td><button class="lnk" data-act="empview" data-v="'+e.id+'">'+esc(e.n)+'</button></td><td>'+esc(e.desig||'')+'</td><td>'+esc(wname(e.wing))+'</td><td class="num">'+money(e.salary)+'</td><td>'+(e.join?esc(nice(e.join)):'–')+'</td><td>'+esc(e.phone||'')+'</td><td>'+(e.on===false?'<span class="pill mute">Left</span>':'<span class="pill ok">Active</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function hrmEarly(m){
+  var act=emps().filter(function(e){return e.on!==false}),aopts=freeAccts().map(function(a){return [a.id,acctName(a.id)]}),cm=monthOf(today()),ms=empPayRows(null,addMonth(cm,-1),5).map(function(x){return [x,mLabel(x)]});
+  var list=payList().filter(function(t){return t.pay.early}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  var f='';
+  if(!hoCan('ho_e_pay'))f='<div class="hint">You do not have access to pay salaries.</div>';
+  else if(!act.length)f='<div class="hint">Add an employee first.</div>';
+  else f='<div class="card"><h3>Give early salary</h3><div class="hint" style="margin-bottom:10px">Pays part or all of a month’s salary before it is due. It counts as paid on that month’s salary sheet, so the sheet and Head Office salaries stay the same.</div><div class="frow"><label class="fld"><span>Employee</span><select id="er-e">'+sOpts(act.map(function(e){return [e.id,e.n+' · '+wname(e.wing)]}),S.erE||act[0].id)+'</select></label><label class="fld"><span>For month</span><select id="er-m">'+sOpts(ms,S.erM||addMonth(cm,1))+'</select></label></div><div class="frow"><label class="fld"><span>Amount ৳</span><input id="er-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Date</span><input id="er-d" type="date" value="'+today()+'"></label><label class="fld"><span>From Head Office account</span><select id="er-f">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label></div><div class="err" id="er-err"></div><button class="btn pri" data-act="hrearly">Pay early salary</button></div>';
+  return f+'<div class="sec"><h2>Early salary given</h2></div>'+(list.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Employee</th><th>Wing</th><th>For month</th><th>Amount</th></tr></thead><tbody>'+list.map(function(t){var e=emps().filter(function(x){return x.id===t.pay.emp})[0];return '<tr><td>'+esc(nice(t.date))+'</td><td>'+esc(e?e.n:t.paidTo||'')+'</td><td>'+esc(e?wname(e.wing):'')+'</td><td>'+esc(mLabel(t.pay.month))+'</td><td class="num">'+money(t.amount)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No early salary given yet.</div>');
+}
+function addMonth(m,n){var d=new Date(m+'-15T12:00:00');d.setMonth(d.getMonth()+n);return ds(d).slice(0,7)}
+function hrmAdj(m){
+  var act=emps().filter(function(e){return e.on!==false&&empActiveIn(e,m)}),kinds=[['bonus','Bonus'],['ot','Overtime'],['deduct','Deduction / fine'],['absent','Unpaid leave (days)']];
+  var l=hradj().filter(function(x){return x.month===m}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to change salaries.</div>':!act.length?'<div class="hint">No active employees for this month.</div>':'<div class="card"><h3>Add bonus or deduction for '+esc(mLabel(m))+'</h3><div class="frow"><label class="fld"><span>Employee</span><select id="aj-e">'+sOpts(act.map(function(e){return [e.id,e.n+' · '+wname(e.wing)]}),act[0].id)+'</select></label><label class="fld"><span>Type</span><select id="aj-k">'+sOpts(kinds,'bonus')+'</select></label></div><div class="frow"><label class="fld"><span>Amount ৳ (or days for unpaid leave)</span><input id="aj-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Note</span><input id="aj-n" autocomplete="off"></label></div><div class="hint" style="margin-bottom:8px">Unpaid leave takes one thirtieth of the monthly salary for each day.</div><div class="err" id="aj-err"></div><button class="btn pri" data-act="hradj">Add</button></div>';
+  return '<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div><div style="margin-top:12px">'+f+'</div><div class="sec"><h2>Adjustments · '+esc(mLabel(m))+'</h2></div>'+(l.length?'<div class="tw"><table><thead><tr><th>Employee</th><th>Type</th><th>Note</th><th>Amount</th><th></th></tr></thead><tbody>'+l.map(function(x){var e=emps().filter(function(z){return z.id===x.emp})[0];return '<tr'+(x.void?' style="opacity:.5;text-decoration:line-through"':'')+'><td>'+esc(e?e.n:'')+'</td><td>'+esc(adjLbl(x.kind))+(x.kind==='absent'?' ('+x.days+' d)':'')+'</td><td>'+esc(x.note||'')+'</td><td class="num">'+(adjAmt(x)>=0?'+':'−')+money(Math.abs(adjAmt(x)))+'</td><td>'+(x.void||!isAdmin()?'':'<button class="btn sm" data-act="hradjvoid" data-v="'+x.id+'">Remove</button>')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No adjustments this month.</div>');
+}
+function hrDirDoc(){
+  var l=emps().filter(function(e){return e.on!==false}),h=hdrW('Employee Directory','As of '+nice(today()),'ho'),wl=S.W.wings.map(function(w){return w.id}).concat(['ho']);
+  wl.forEach(function(w){var x=l.filter(function(e){return e.wing===w});if(!x.length)return;h+='<div class="dsub">'+esc(wname(w))+'</div>'+dtbl(['#','Name','Position','Phone','Joined','Salary'],x.map(function(e,i){return [i+1,esc(e.n),esc(e.desig||''),esc(e.phone||''),e.join?esc(nice(e.join)):'',money(e.salary)]}),'lllllr')});
+  if(!l.length)h+='<div class="empty">No employees.</div>';return h+ftr();
+}
+function hrmRep(){
+  var m=S.paym||(S.paym=monthOf(today()));
+  PR.hrdir=function(){return {title:'Employee directory',file:'employees-'+today()+'.html',html:hrDirDoc()}};
+  PR.sal=function(){return {title:'Salary sheet',file:'salary-sheet-all-'+m+'.html',html:salaryDoc('*',m)}};
+  var rows=S.W.wings.map(function(w){return w.id}).concat(['ho']).map(function(w){var l=emps().filter(function(e){return e.on!==false&&e.wing===w&&empActiveIn(e,m)});return l.length?'<tr><td>'+esc(wname(w))+'</td><td class="num">'+l.length+'</td><td class="num">'+money(sum(l,function(e){return empNet(e,m)}))+'</td><td class="num">'+money(sum(l,function(e){return empPaid(e.id,m)}))+'</td><td class="num">'+money(sum(l,function(e){return empDue(e,m)}))+'</td></tr>':''}).join('');
+  return '<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div><div class="chips" style="margin:12px 0">'+prtBtn('sal','Print salary sheet (all wings)')+prtBtn('hrdir','Print employee directory')+'</div><div class="tw"><table><thead><tr><th>Wing</th><th>Staff</th><th>Net payroll</th><th>Paid</th><th>Due</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No employees</td></tr>')+'</tbody></table></div>';
+}
+function empView(id){
+  var e=emps().filter(function(x){return x.id===id})[0];if(!e)return;
+  var cm=monthOf(today()),ms=empPayRows(e,addMonth(cm,-11),14).reverse();
+  var rows=ms.filter(function(m){return empActiveIn(e,m)}).map(function(m){var er=empEarly(e.id,m),ad=empAdj(e,m);return '<tr><td>'+esc(mLabel(m))+'</td><td class="num">'+money(empBase(e,m))+'</td><td class="num">'+(ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–')+'</td><td class="num">'+money(empNet(e,m))+'</td><td class="num">'+money(empPaid(e.id,m))+(er?'<small class="hint"> early '+money(er)+'</small>':'')+'</td><td class="num">'+money(empDue(e,m))+'</td></tr>'}).join('');
+  var hist=(e.hist||[]).slice().reverse().map(function(x){return '<tr><td>'+esc(nice(x.date))+'</td><td>'+esc(wname(x.wing))+'</td><td>'+esc(x.desig)+'</td><td class="num">'+money(x.salary)+'</td></tr>'}).join('');
+  var det=[['Position',e.desig],['Wing',wname(e.wing)],['Monthly salary',money(e.salary)],['Joined',e.join?nice(e.join):''],['Phone',e.phone],['NID / ID',e.nid],['Paid by',({bkash:'bKash',nagad:'Nagad',bank:'Bank'}[e.pm]||'Cash')+(e.pn?' · '+e.pn:'')],['Address',e.addr],['Emergency',(e.ec||'')+(e.eph?' · '+e.eph:'')],['Last working date',e.leave?nice(e.leave):''],['Note',e.note]].filter(function(x){return x[1]});
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Employee"><header><h2>'+esc(e.n)+(e.on===false?' · left':'')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="card"><div class="grid g2">'+det.map(function(x){return '<div><div class="hint">'+x[0]+'</div><b>'+esc(x[1])+'</b></div>'}).join('')+'</div></div><div class="sec"><h2>Salary by month</h2></div><div class="tw"><table><thead><tr><th>Month</th><th>Salary</th><th>Adjust</th><th>Net</th><th>Paid</th><th>Due</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(hist?'<div class="sec"><h2>Earlier positions and wings</h2></div><div class="tw"><table><thead><tr><th>Until</th><th>Wing</th><th>Position</th><th>Salary</th></tr></thead><tbody>'+hist+'</tbody></table></div>':'')+'</div><footer><div></div><div class="chips">'+(isAdmin()?'<button class="btn" data-act="empedit" data-v="'+e.id+'">Edit</button>':'')+'<button class="btn" data-act="close">Close</button></div></footer></div></div>';
+}
+function hrmEarlyGo(){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return}
+  var id=$('#er-e').value,m=$('#er-m').value,a=q($('#er-a').value),d=$('#er-d').value,ac=$('#er-f').value,er=$('#er-err'),e=emps().filter(function(x){return x.id===id})[0];
+  function bad(t){if(er)er.textContent=t}
+  if(!e)return bad('Choose an employee.');if(!ac)return bad('Add a Head Office fund account first.');if(!(a>0))return bad('Enter the amount.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return bad('Pick the date.');
+  var due=empDue(e,m);if(a>due+0.005)return bad('That is more than the '+mLabel(m)+' salary still due ('+money(due)+').');
+  S.erE=id;S.erM=m;S.payAcct=ac;postSalary(e,m,a,ac,d,true);logEvent('expense','Early salary '+money(a)+' to '+e.n+' for '+mLabel(m),null,null,e.wing);toast('Early salary paid and booked to '+wname(e.wing));render();
+}
+function hrmAdjGo(){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to change salaries');return}
+  var m=S.paym||monthOf(today()),id=$('#aj-e').value,k=$('#aj-k').value,a=q($('#aj-a').value),er=$('#aj-err'),e=emps().filter(function(x){return x.id===id})[0];
+  function bad(t){if(er)er.textContent=t}
+  if(!e)return bad('Choose an employee.');if(!(a>0))return bad('Enter an amount.');
+  var o={id:'aj'+uid(),emp:id,month:m,kind:k,amount:a,note:$('#aj-n').value.trim(),ts:Date.now(),by:S.user.name};
+  if(k==='absent'){o.days=a;o.amount=Math.round(q(e.salary)/30*a)}
+  hradj().push(o);persistW();logEvent('settings',adjLbl(k)+' '+money(o.amount)+' for '+e.n+' ('+mLabel(m)+')',null,null,e.wing);toast('Added');render();
 }
 /* ---- HO reports ---- */
 
@@ -3501,7 +3601,7 @@ function dbSheets(){
     DBX.forEach(function(id){if(!rcFind(id)||!rcOK(id))return;var d=rcDef(id);sh.push({name:d.title,rows:rcRows(d)})});
   }finally{S.hp=sp;S.rw=sw}
   var rm=[['A. Hakim Group — database export'],['Exported',now.toLocaleString('en-GB')],['By',S.user?S.user.name:''],['Covers','All wings, all dates up to today'],[],['Sheet','What it holds']].concat(sh.map(function(x){var r=rcFind(DBX.filter(function(id){return rcFind(id)&&rcFind(id)[1]===x.name})[0]);return [x.name,r?r[2]:'']}));
-  rm.push([],['Software created by Fazle Rabbi Bappy']);
+  if(creditOn(true))rm.push([],['Software created by '+creditName()]);
   return [{name:'Read me',rows:rm}].concat(sh);
 }
 function dbExport(){
@@ -3827,9 +3927,15 @@ function wingClick(a,v,el,ev){
     if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return true}
     var ac=($('#pay-acct')||{}).value;if(!ac){toast('Add a Head Office fund account first');return true}
     var m=S.paym||monthOf(today()),list=a==='payone'?emps().filter(function(e){return e.id===v}):emps().filter(function(e){return e.on!==false&&e.wing===v}),cnt=0;
-    list.forEach(function(e){var due=Math.max(0,q(e.salary)-empPaid(e.id,m));if(due>0){postSalary(e,m,due,ac,today());cnt++}});
+    list.forEach(function(e){var due=empDue(e,m);if(due>0){postSalary(e,m,due,ac,today());cnt++}});
     if(cnt)toast('Salary paid from '+acctName(ac)+' and booked to the wing');return true}
-  case 'empedit':empSheet(v);return true;
+  case 'empedit':if(!isAdmin())return true;empSheet(v);return true;
+  case 'empview':empView(v);return true;
+  case 'hrmsec':S.hrmSec=v;render();return true;
+  case 'hrmw':S.hrmW=v;render();return true;
+  case 'hrearly':hrmEarlyGo();return true;
+  case 'hradj':hrmAdjGo();return true;
+  case 'hradjvoid':{if(!isAdmin())return true;var ja=hradj().filter(function(x){return x.id===v})[0];if(ja){ja.void=true;ja.voidBy=S.user.name;ja.voidAt=Date.now();persistW();logEvent('settings','Removed an adjustment');render()}return true}
   case 'empsave':empSave(v);return true;
   }
   return false;
@@ -3887,7 +3993,7 @@ function renderNav(){
       var rest=tb.slice(4),inRest=rest.some(function(t){return t[0]===S.tab});
       return tb.slice(0,4).map(function(t){return btn(t)}).join('')+rest.map(function(t){return btn(t,'nrest')}).join('')+'<button data-act="navmore" class="nmore'+(inRest?' on':'')+'" aria-label="More">'+ICON.more+'<span>More</span></button>'})()+
     (isAdmin()?'<button type="button" class="cenrail" data-act="censet"><span>⚙ Central Settings</span></button>':'')+
-    '<div class="navcredit">Software created by<br><b>Fazle Rabbi Bappy</b></div>';
+    (creditOn()?'<div class="navcredit">Software created by<br><b>'+esc(creditName())+'</b></div>':'');
 }
 function navMore(){
   var tb=tabsFor().slice(4);
@@ -3942,7 +4048,7 @@ function render(){
   else if(t==='suppliers')html=S.sub?vSupplier():vSuppliers();else if(t==='expenses')html=vExpenses();
   else if(t==='exec')html=vExec();else if(t==='more')html=vReports();else if(t==='settings')html=vSettings();
   var keep=document.activeElement&&document.activeElement.id;
-  v.innerHTML=banner()+html+'<div class="credit">Software created by <b>Fazle Rabbi Bappy</b></div>';
+  v.innerHTML=banner()+html+(creditOn()?'<div class="credit">Software created by <b>'+esc(creditName())+'</b></div>':'');
   if(keep){var el=document.getElementById(keep);if(el&&el.focus){try{el.focus();if(el.setSelectionRange&&el.type==='search')el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
 }
 function vHome(){
@@ -4181,6 +4287,11 @@ function lookHTML(){
   +'<div class="hint" style="margin-top:8px">Sutonny is a font you install on the device. If it is not installed, Bangla shows in Hind Siliguri, a similar clean font.</div>'
   +'<div class="fontprev"><h3>A. Hakim Group</h3><div>Sales ৳ 1,25,400 · Cash in hand ৳ 48,250</div><div lang="bn">আ. হাকিম গ্রুপ · বিক্রি ৳ ১,২৫,৪০০ · হাতে নগদ ৳ ৪৮,২৫০</div></div></div>';
 }
+function creditCard(){
+  if(!isAdmin())return '';
+  var c=S.cfg.credit||{},m=c.mode||'show';
+  return '<div class="card" style="margin-top:14px"><h3>Creator credit</h3><div class="hint" style="margin-bottom:10px">Controls the line \u201cSoftware created by \u2026\u201d for everyone. Only the admin can change it.</div><div class="frow"><label class="fld"><span>Show the creator name</span><select data-cr="mode">'+[['show','Everywhere'],['noprint','In the app only (hide on printouts)'],['hide','Nowhere (hide everywhere)']].map(function(x){return '<option value="'+x[0]+'"'+(m===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label><label class="fld"><span>Creator name</span><input data-cr="name" value="'+esc(creditName())+'" autocomplete="off"></label></div></div>';
+}
 function isRoot(){return !!(S.user&&S.user.role==='admin')}
 function resetScopes(){var a=S.W.wings.map(function(w){return {id:w.id,n:w.name}});a.push({id:'ho',n:'Head Office'});return a}
 function resetCount(id){return (id==='lpg'?S.txns.length:0)+S.ent.filter(function(t){return t.w===id}).length}
@@ -4243,7 +4354,7 @@ function vSettings(){
     +'<li>At night, open <b>Daily Log → Daily sales report</b> and download it for printing.</li></ol></div>'
     +'<div class="card"><h3>Commission from companies</h3><div class="hint">Commission is saved on each purchase and is never deducted from what you owe until it is settled. When the company pays it, or you set it off against your dues, record it under <b>Commission received</b> on the supplier page. Use <b>Adjust commission</b> to add a bonus or fix a mistake.</div></div>';
   else if(sec==='biz')body='<div class="card"><h3>Business details (printed on invoices and reports)</h3><div class="frow"><label class="fld"><span>Business name</span><input data-cfg="company" value="'+esc(c.company)+'"></label><label class="fld"><span>Group line (shown below the name)</span><input data-cfg="group" value="'+esc(grp())+'"></label><label class="fld"><span>Contact number</span><input type="tel" data-cfg="phone" value="'+esc(c.phone||'')+'" placeholder="01XXXXXXXXX"></label></div><div class="frow" style="margin-top:10px"><label class="fld"><span>Address</span><input data-cfg="address" value="'+esc(c.address||'')+'"></label><label class="fld"><span>Invoice footer note</span><input data-cfg="invNote" value="'+esc(c.invNote||'')+'"></label></div><div class="frow" style="margin-top:10px"><label class="fld"><span>Invoice number prefix</span><input data-cfg="invPrefix" value="'+esc(c.invPrefix||'INV-')+'"></label></div></div>'
-    +'<div class="card" style="margin-top:14px"><h3>About</h3><div class="hint">This software was created by <b>Fazle Rabbi Bappy</b>.</div></div>';
+    +'<div class="card" style="margin-top:14px"><h3>About</h3><div class="hint">'+(creditOn()?'This software was created by <b>'+esc(creditName())+'</b>.':'')+'</div></div>';
   else if(sec==='users')body=vUsers();
   else if(sec==='whs')body='<div class="card"><h3>LPG warehouses</h3><div class="hint" style="margin-bottom:10px">Every sale, purchase, empties entry and stock correction is recorded against a warehouse, and stock is tracked separately for each. Move cylinders between warehouses with <b>New entry → Move stock between warehouses</b>.</div>'
     +'<label class="fld"><span>Default warehouse (pre-selected on new entries)</span><select data-cfg="lwhdef">'+lwhOpts(lwhDef())+'</select></label></div>'
@@ -4261,7 +4372,7 @@ function vSettings(){
     +(accts().length?'<div class="tw"><table><thead><tr><th>Account</th><th>Balance</th><th>Fixed</th><th>In cashflow</th><th>Wings can use</th></tr></thead><tbody>'+accts().map(function(a){var cfv=a.fixed?a.cf===true:a.cf!==false,wuv=!a.fixed&&a.wingUse!==false;return '<tr><td>'+esc(a.n)+'</td><td class="num">'+money(acctBal(a.id,mvp))+'</td><td><button class="btn sm '+(a.fixed?'pri':'')+'" data-act="accflag" data-v="'+a.id+':fixed"'+dis+'>'+yn(a.fixed)+'</button></td><td><button class="btn sm '+(cfv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':cf"'+dis+'>'+yn(cfv)+'</button></td><td><button class="btn sm '+(wuv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':wu"'+dis+(a.fixed?' disabled':'')+'>'+yn(wuv)+'</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty"><b>No accounts yet</b></div>')
     +(isAdmin()?'':'<div class="hint" style="margin-top:8px">Only the admin can change this.</div>')+'</div>'}
   else if(sec==='history')body=sHistory();
-  else if(sec==='look')body=lookHTML();
+  else if(sec==='look')body=lookHTML()+creditCard();
   else if(sec==='reset')body=resetHTML();
   else if(sec==='data')body='<div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
     +'<div class="card" style="margin-top:14px"><h3>Restore from a backup file</h3><div class="hint" style="margin-bottom:8px">Settings are replaced and entries from the file are added back.</div><input type="file" id="restorefile" accept=".json,application/json">'+(S.restore?'<div class="notice" style="margin-top:10px">Restore '+S.restore.txns.length+' entries and the settings from this file? <button class="btn sm pri" data-act="restoreok">Yes, restore</button> <button class="btn sm" data-act="restoreno">Cancel</button></div>':'')+'</div>'
@@ -4735,6 +4846,8 @@ document.addEventListener('input',function(ev){
 document.addEventListener('change',function(ev){
   var el=ev.target;
   if(el.dataset&&el.dataset.fnt){if(el.dataset.fnt==='en'){S.fen=el.value;lsSet('cl_fen',el.value)}else{S.fbn=el.value;lsSet('cl_fbn',el.value)}applyFonts();render();return}
+  if(el.dataset&&el.dataset.cr){if(!isAdmin()){toast('Only the admin can change this');render();return}var cr=S.cfg.credit||(S.cfg.credit={mode:'show',name:''});if(el.dataset.cr==='mode')cr.mode=el.value;else cr.name=el.value.trim();S.cfgDirty=true;persistCfg();logEvent('settings','Creator credit changed ('+(cr.mode||'show')+', '+creditName()+')');render();toast('Saved');return}
+  if(el.id==='hrm-q'){S.hrmQ=el.value;render();return}
   if(el.id==='hxf'){S.hxf=el.value;render();return}
   if(el.dataset&&el.dataset.act==='xfrom'){if(el.value){S.xf=el.value;render()}return}
   if(el.dataset&&el.dataset.act==='xto'){if(el.value){S.xt=el.value;render()}return}
@@ -4851,7 +4964,7 @@ function vAuth(){
   }else{
     h+='<form id="loginform" style="display:flex;flex-direction:column;gap:12px"><label class="fld"><span>User</span><select id="li-u">'+S.users.filter(function(u){return u.on!==false}).map(function(u){return '<option value="'+u.id+'" '+(u.id===S.loginUser?'selected':'')+'>'+esc(u.name)+(u.role==='admin'?' (Admin)':u.role==='moderator'?' (Moderator)':'')+'</option>'}).join('')+'</select></label><label class="fld"><span>Password</span><input id="li-p" type="password" autocomplete="current-password"></label><div class="err">'+esc(S.loginErr)+'</div><button class="btn pri" type="submit">Sign in</button><button class="btn sm" type="button" data-act="forgot">Forgot password?</button></form>';
   }
-  return h+'</div></div><div class="credit"><div class="prefs" style="justify-content:center;margin-bottom:10px">'+prefBtns()+'</div>Software created by <b>Fazle Rabbi Bappy</b></div>';
+  return h+'</div></div><div class="credit"><div class="prefs" style="justify-content:center;margin-bottom:10px">'+prefBtns()+'</div>'+creditLine(false)+'</div>';
 }
 function doSetup(){
   if(SB)return SB.doSetup();
@@ -5040,7 +5153,7 @@ function hdr(title,sub){
 }
 function ftr(l,r){
   var L=layOf(S.wing||'ho');
-  return (L.foot?'<div class="dmeta" style="margin-top:10px">'+esc(L.foot)+'</div>':'')+'<div class="sign"><div>'+(l||esc(L.prepLbl)+': '+esc(S.user?S.user.name:''))+'</div><div>'+(r||esc(L.authLbl))+'</div></div><div class="dfoot"><span>Printed '+new Date().toLocaleString('en-GB')+'</span><span>Software created by Fazle Rabbi Bappy</span></div>';
+  return (L.foot?'<div class="dmeta" style="margin-top:10px">'+esc(L.foot)+'</div>':'')+'<div class="sign"><div>'+(l||esc(L.prepLbl)+': '+esc(S.user?S.user.name:''))+'</div><div>'+(r||esc(L.authLbl))+'</div></div><div class="dfoot"><span>Printed '+new Date().toLocaleString('en-GB')+'</span><span>'+(creditOn(true)?'Software created by '+esc(creditName()):'')+'</span></div>';
 }
 function dtbl(head,rows,al,foot){
   al=al||'';
@@ -5188,7 +5301,7 @@ var PRESETS=[['operator','Entry operator',['sale','empties','receipt','expense',
  ['hobuy','Head Office buyer (buy, receive, pay for chosen wings)',['ho_w_pur','ho_w_rec','ho_w_pay','ho_w_exp']],
  ['updview','Update page viewer (view only)',['ho_upd']],
  ['cash','Dashboard & cashflow viewer',['vReports','profit','ho_dash','ho_cash','ho_rep']]];
-var HOT=[['home','ho_dash'],['update','ho_upd'],['funds','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrep','ho_rep']];
+var HOT=[['home','ho_dash'],['update','ho_upd'],['funds','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrm','ho_pay'],['hrep','ho_rep']];
 var HOE=['ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan'],HOK={income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx'};
 function hoCan(k){return isAdmin()||perm(k)}
 function hoEntryAny(){return HOE.concat(HOW).some(function(k){return perm(k)})}
@@ -5201,7 +5314,7 @@ function hoForOK(kind,w){return w!=='ho'&&!!HWK[kind]&&hoCan(HWK[kind])&&(isAdmi
 function hoForWings(){return S.W.wings.filter(function(x){return x.id!=='ho'&&wingOpen(x.id)&&(isAdmin()||perm('hof:'+x.id))})}
 function kOK(kind,w,via){if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
 function hoAny(){return isAdmin()||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
-function hoTabOK(t){if(isAdmin())return true;if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
+function hoTabOK(t){if(isAdmin())return true;if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
 function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:'home'}
 function canEditEnt(t){if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
@@ -5284,7 +5397,7 @@ function doQuickAdd(){
 function doRestore(){
   var r=S.restore;if(!r)return;S.restore=null;
   var c=r.config||{},df=defaults();
-  S.cfg={company:c.company||df.company,group:c.group!=null?c.group:'A. Hakim Group',address:c.address||'',phone:c.phone||'',invNote:c.invNote||'',invPrefix:c.invPrefix||'INV-',cats:c.cats&&c.cats.length?c.cats:df.cats,brands:c.brands||[],salesmen:c.salesmen||[],parties:c.parties||[],lwh:c.lwh,lwhDef:c.lwhDef};
+  S.cfg={company:c.company||df.company,group:c.group!=null?c.group:'A. Hakim Group',address:c.address||'',phone:c.phone||'',invNote:c.invNote||'',invPrefix:c.invPrefix||'INV-',cats:c.cats&&c.cats.length?c.cats:df.cats,brands:c.brands||[],salesmen:c.salesmen||[],parties:c.parties||[],lwh:c.lwh,lwhDef:c.lwhDef,credit:c.credit};
   S.cfgDirty=true;persistCfg();
   logEvent('settings','Restored backup: '+r.txns.length+' entries');
   (async function(){for(var i=0;i<r.txns.length;i++){await putTxn(r.txns[i])}toast('Restored');render()})();
@@ -6265,6 +6378,8 @@ Object.assign(BN,{"Print entry": "এন্ট্রি প্রিন্ট", 
 Object.assign(BN,{"Print pop-up after saving": "সংরক্ষণের পর প্রিন্ট পপ-আপ", "On: open the printable document": "চালু: প্রিন্টযোগ্য ডকুমেন্ট খুলবে", "Off: only save": "বন্ধ: শুধু সংরক্ষণ"});
 Object.assign(BN,{"Head Office cash in hand": "প্রধান কার্যালয়ের হাতে নগদ", "Cash in hand, breakdown of expenses (wing expenses in smaller letters) and cash flows to Head Office": "হাতে নগদ, খরচের বিস্তারিত (উইংয়ের খরচ ছোট অক্ষরে) এবং প্রধান কার্যালয়ে নগদ প্রবাহ", "Cash in hand now": "এখন হাতে নগদ", "Total cash in hand": "মোট হাতে নগদ", "Movement in the period": "সময়কালের লেনদেন", "Opening cash": "শুরুর নগদ", "Closing cash": "শেষের নগদ", "Breakdown of expenses": "খরচের বিস্তারিত", "Total Head Office expenses": "প্রধান কার্যালয়ের মোট খরচ", "Total wing expenses": "উইংয়ের মোট খরচ", "Head Office expense": "প্রধান কার্যালয়ের খরচ", "Wing expense, paid from a Head Office account": "উইংয়ের খরচ, প্রধান কার্যালয়ের হিসাব থেকে দেওয়া", "Wing expense, paid from wing cash": "উইংয়ের খরচ, উইংয়ের নগদ থেকে দেওয়া", "Cash flows to Head Office": "প্রধান কার্যালয়ে নগদ প্রবাহ", "Money into Head Office": "প্রধান কার্যালয়ে আসা টাকা", "Money paid out of Head Office for the wing": "উইংয়ের জন্য প্রধান কার্যালয় থেকে দেওয়া টাকা", "Wing owes Head Office (now)": "উইং প্রধান কার্যালয়ের কাছে দেনা (এখন)", "Head Office owes the wing (now)": "প্রধান কার্যালয় উইংয়ের কাছে দেনা (এখন)"});
 Object.assign(BN,{"Appearance": "চেহারা", "These choices are saved on this device only.": "এই পছন্দগুলো শুধু এই ডিভাইসে সংরক্ষিত থাকে।", "Theme": "থিম", "English font": "ইংরেজি ফন্ট", "Bangla font": "বাংলা ফন্ট", "Central Settings": "কেন্দ্রীয় সেটিংস", "Sutonny is a font you install on the device. If it is not installed, Bangla shows in Hind Siliguri, a similar clean font.": "সুতনী ফন্টটি ডিভাইসে ইনস্টল করতে হয়। ইনস্টল করা না থাকলে বাংলা হিন্দ শিলিগুড়ি ফন্টে দেখাবে, যা দেখতে কাছাকাছি।"});
+Object.assign(BN,{"HRM": "মানবসম্পদ (এইচআরএম)", "Employees": "কর্মচারী", "Early salary": "অগ্রিম বেতন", "Bonus & deductions": "বোনাস ও কর্তন", "Salary sheet": "বেতন শিট", "Active employees": "সক্রিয় কর্মচারী", "Net payroll": "নিট বেতন", "Paid so far": "এ পর্যন্ত পরিশোধ", "Still due": "এখনো বাকি", "Give early salary": "অগ্রিম বেতন দিন", "For month": "যে মাসের জন্য", "Pay early salary": "অগ্রিম বেতন পরিশোধ", "Early salary given": "প্রদত্ত অগ্রিম বেতন", "No early salary given yet.": "এখনো কোনো অগ্রিম বেতন দেওয়া হয়নি।", "Position / designation": "পদবি", "Works in (wing)": "কর্মস্থল (উইং)", "Joining date": "যোগদানের তারিখ", "NID / ID no.": "এনআইডি / আইডি নং", "Salary paid by": "বেতন দেওয়ার মাধ্যম", "bKash / account no.": "বিকাশ / হিসাব নং", "Emergency contact (name)": "জরুরি যোগাযোগ (নাম)", "Emergency phone": "জরুরি ফোন", "Last working date (if left)": "শেষ কর্মদিবস (চলে গেলে)", "Position": "পদ", "Joined": "যোগদান", "Active": "সক্রিয়", "Left": "চলে গেছেন", "Bonus": "বোনাস", "Overtime": "ওভারটাইম", "Deduction / fine": "কর্তন / জরিমানা", "Unpaid leave (days)": "বিনা বেতনে ছুটি (দিন)", "Unpaid leave": "বিনা বেতনে ছুটি", "Salary by month": "মাসভিত্তিক বেতন", "Earlier positions and wings": "আগের পদ ও উইং", "Employee Directory": "কর্মচারী তালিকা", "Print employee directory": "কর্মচারী তালিকা প্রিন্ট", "Print salary sheet (all wings)": "বেতন শিট প্রিন্ট (সব উইং)", "Net salaries": "নিট বেতন", "Adjust": "সমন্বয়", "Net": "নিট", "Adjustments": "সমন্বয়", "No adjustments this month.": "এই মাসে কোনো সমন্বয় নেই।"});
+Object.assign(BN,{"Creator credit": "নির্মাতার পরিচয়", "Creator name": "নির্মাতার নাম", "Show the creator name": "নির্মাতার নাম দেখান", "Everywhere": "সব জায়গায়", "In the app only (hide on printouts)": "শুধু অ্যাপে (প্রিন্টে লুকানো)", "Nowhere (hide everywhere)": "কোথাও না (সব জায়গায় লুকানো)"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
