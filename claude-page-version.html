@@ -1,6 +1,6 @@
 <title>FR Enterprise</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&family=Lora:wght@500;600&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600&family=Anek+Bangla:wght@400;500;600&family=Baloo+Da+2:wght@400;500;600&family=Mukta:wght@400;500;600&display=swap">
 <style>
 /* Layout: a ledger app. Left rail on desktop, bottom tab bar on phones. Blue-flame accent on cool slate neutrals. */
 :root{
@@ -351,6 +351,48 @@ nav.rail{overflow-x:auto;grid-auto-columns:minmax(66px,1fr);scrollbar-width:none
 .wtile.ho .wi{background:rgba(255,255,255,.16)}.wtile.ho .wi svg{stroke:#fff;filter:none!important}.wtile.ho::before{background:#a5b4fc}
 .hero h1,.authcard h1,nav.rail .brandbox b,.doc .lh h1{text-transform:uppercase}
 @media(prefers-reduced-motion:reduce){.btn,.wtile,.ftile{transition:none}.btn:hover,.wtile:hover,.ftile:hover{transform:none}}
+
+/* ---- Sacred emerald theme: deep green and antique gold on warm ivory ---- */
+@font-face{font-family:'Sutonny BN';src:local('SutonnyOMJ'),local('Sutonny OMJ'),local('SutonnyOMJ Regular'),local('Sutonny');unicode-range:U+0980-09FF,U+200C-200D}
+:root{--bg:#f2f5ef;--surface:#ffffff;--surface2:#f5f8f2;--ink:#0f2a1e;--muted:#56705f;--line:#d6e2d6;--emerald:#0b6b4a;--emerald-soft:#dcf0e4;--emerald-ink:#ffffff;--gold:#b8913b;--ok:#157a4a;--ok-soft:#dcf3e5;--shadow:0 1px 2px rgba(7,42,29,.05),0 10px 28px rgba(7,42,29,.07)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08130e;--surface:#0f1f18;--surface2:#142a20;--ink:#e6f0e9;--muted:#8fa99b;--line:#1f3a2d;--emerald:#4fcf93;--emerald-soft:#12382a;--emerald-ink:#04150d;--gold:#d6b25e;--ok:#5fd29a;--ok-soft:#12301f;--shadow:none}}
+:root[data-theme="dark"]{--bg:#08130e;--surface:#0f1f18;--surface2:#142a20;--ink:#e6f0e9;--muted:#8fa99b;--line:#1f3a2d;--emerald:#4fcf93;--emerald-soft:#12382a;--emerald-ink:#04150d;--gold:#d6b25e;--ok:#5fd29a;--ok-soft:#12301f;--shadow:none}
+:root,:root[data-wing]{--accent:var(--emerald)!important;--accent-soft:var(--emerald-soft)!important;--accent-ink:var(--emerald-ink)!important}
+body{background:radial-gradient(900px 420px at 92% -8%,rgba(184,145,59,.12),transparent 62%),radial-gradient(800px 480px at -8% 0,rgba(11,107,74,.12),transparent 62%),var(--bg);background-attachment:fixed}
+h1,h2,h3{letter-spacing:0}
+.top h1{font-size:26px;font-weight:700}
+.stat .v,.big,.entry .amt,.list .bal{font-family:var(--f-body);font-variant-numeric:lining-nums tabular-nums}
+.card,.stat,.act,.list .item,.entry{border-radius:16px;box-shadow:var(--shadow)}
+.card{border-color:var(--line);position:relative}
+.btn{border-radius:12px}
+.btn.pri,.act.main{background:linear-gradient(135deg,var(--emerald),color-mix(in srgb,var(--emerald) 70%,#000));border-color:transparent;box-shadow:0 4px 12px rgba(11,107,74,.25)}
+.btn.pri:hover{filter:brightness(1.06)}
+.act.mv{border-color:var(--gold)}
+nav.rail{background:linear-gradient(180deg,#0c4a34,#062a1d);border-color:rgba(214,178,94,.35)}
+nav.rail button{color:#bcd8c8}
+nav.rail button.on{color:#f3d98b;background:rgba(255,255,255,.08)}
+nav.rail button:hover{background:rgba(255,255,255,.06)}
+nav.rail .brandbox b{color:#f7efd6;font-family:var(--f-head);letter-spacing:.2px}
+nav.rail .brandbox em,nav.rail .brandbox span{color:#9fc4b0}
+nav.rail .wlab{background:rgba(214,178,94,.18)!important;color:#f3d98b!important}
+.navcredit{color:#8fb5a1!important}.navcredit b{color:#f3d98b}
+@media(min-width:900px){nav.rail{border-right:1px solid rgba(214,178,94,.35);border-top:0}nav.rail .brandbox{border-bottom:1px solid rgba(214,178,94,.25);margin-bottom:6px}}
+.cenrail{display:none!important}
+@media(min-width:900px){.cenrail{display:flex!important;margin-top:8px;border:1px solid rgba(214,178,94,.55)!important;color:#f3d98b!important;font-weight:600}}
+.btn.cenb{background:linear-gradient(135deg,#c9a24a,#8f6c1f);color:#fff;border:0;font-weight:600;box-shadow:0 3px 10px rgba(143,108,31,.35)}
+.who{margin:-4px 0 12px}
+.pill{letter-spacing:.1px}
+.qcard{border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));box-shadow:var(--shadow)}
+::selection{background:var(--emerald-soft)}
+.fontprev{padding:14px;border:1px dashed var(--line);border-radius:12px;background:var(--surface2);margin-top:10px}
+
+body .hero,.hero{background:linear-gradient(135deg,#052117 0%,#0a3b29 55%,#12593e 100%)!important;box-shadow:0 18px 40px -20px rgba(5,33,23,.8);border:1px solid rgba(214,178,94,.35)}
+.hero .eyebrow,.hero small,.hero .sw{color:#e2c274}
+.lt.ho,.wtile.ho{background:linear-gradient(135deg,#052117,#0a4a33 62%,#157150)!important;border-color:rgba(214,178,94,.5)!important;color:#fff}
+.lt.ho *,.wtile.ho *{border-color:rgba(255,255,255,.15)}
+nav.rail button.on,nav.rail .nmore.on{background:rgba(255,255,255,.12)!important;color:#f3d98b!important;box-shadow:inset 3px 0 0 #d6b25e}
+@media(max-width:899px){nav.rail button.on,nav.rail .nmore.on{box-shadow:inset 0 -3px 0 #d6b25e}}
+@media(min-width:900px){nav.rail{background:linear-gradient(180deg,#0c4a34,#062a1d)!important}}
 </style>
 <style id="docstyle">
 .doc{background:#fff;color:#111;font:13px/1.45 Inter,'Hind Siliguri',Arial,sans-serif;padding:12mm;width:210mm;max-width:100%;min-height:297mm;margin:0 auto;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.2)}
@@ -3480,6 +3522,7 @@ function wingClick(a,v,el,ev){
   switch(a){
   case 'qaopen':qaSheet(v);return true;
   case 'qasave':qaSave(v);return true;
+  case 'censet':if(!isAdmin())return true;S.wing='ho';S.tab='settings';S.setSec=S.setSec&&S.setSec!=='guide'?S.setSec:'biz';S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return true;
   case 'opengrp':S.sbg=1;S.wing=null;render();window.scrollTo(0,0);return true;
   case 'sbadd':wingAddSheet();var ta=$('#wa-t');if(ta)ta.value='stockb';return true;
   case 'enter':
@@ -3698,6 +3741,7 @@ function renderNav(){
       if(!big)return tb.map(function(t){return btn(t)}).join('');
       var rest=tb.slice(4),inRest=rest.some(function(t){return t[0]===S.tab});
       return tb.slice(0,4).map(function(t){return btn(t)}).join('')+rest.map(function(t){return btn(t,'nrest')}).join('')+'<button data-act="navmore" class="nmore'+(inRest?' on':'')+'" aria-label="More">'+ICON.more+'<span>More</span></button>'})()+
+    (isAdmin()?'<button type="button" class="cenrail" data-act="censet"><span>⚙ Central Settings</span></button>':'')+
     '<div class="navcredit">Software created by<br><b>Fazle Rabbi Bappy</b></div>';
 }
 function navMore(){
@@ -3726,7 +3770,7 @@ function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
 }
 function banner(){
-  var h='<div class="who"><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs">'+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
+  var h='<div class="who"><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs">'+(isAdmin()?'<button type="button" class="btn sm cenb" data-act="censet">⚙ Central Settings</button>':'')+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
   if(S.mem)h+='<div class="notice">Storage is not connected in this view, so entries stay in this tab only and are lost on reload. Open the published link to save data.</div>';
   else if(S.lag&&!S.loaded)h+='<div class="notice">Still trying to reach saved data. Figures may be out of date.</div>';
   if(!S.canWrite)h+='<div class="notice">You have view-only access. Ask the owner for Contributor access to add entries.</div>';
@@ -3983,6 +4027,15 @@ function vReports(){
   +'<div class="sec"><h2>Back up</h2></div><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div>';
 }
 /* --- settings --- */
+function lookHTML(){
+  var th=[['auto','◐ Auto'],['light','☀ Light'],['dark','☾ Dark']];
+  return '<div class="card"><h3>Appearance</h3><div class="hint" style="margin-bottom:10px">These choices are saved on this device only.</div>'
+  +'<div class="fld"><span>Theme</span><div class="chips">'+th.map(function(x){return '<button type="button" class="btn sm'+(S.theme===x[0]?' pri':'')+'" data-act="settheme" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'
+  +'<div class="frow" style="margin-top:12px"><label class="fld"><span>English font</span><select data-fnt="en">'+Object.keys(EN_FONTS).map(function(k){return '<option value="'+k+'"'+(S.fen===k?' selected':'')+'>'+esc(EN_FONTS[k][0])+'</option>'}).join('')+'</select></label>'
+  +'<label class="fld"><span>Bangla font</span><select data-fnt="bn">'+Object.keys(BN_FONTS).map(function(k){return '<option value="'+k+'"'+(S.fbn===k?' selected':'')+'>'+esc(BN_FONTS[k][0])+'</option>'}).join('')+'</select></label></div>'
+  +'<div class="hint" style="margin-top:8px">Sutonny is a font you install on the device. If it is not installed, Bangla shows in Hind Siliguri, a similar clean font.</div>'
+  +'<div class="fontprev"><h3>A. Hakim Group</h3><div>Sales ৳ 1,25,400 · Cash in hand ৳ 48,250</div><div lang="bn">আ. হাকিম গ্রুপ · বিক্রি ৳ ১,২৫,৪০০ · হাতে নগদ ৳ ৪৮,২৫০</div></div></div>';
+}
 function isRoot(){return !!(S.user&&S.user.role==='admin')}
 function resetScopes(){var a=S.W.wings.map(function(w){return {id:w.id,n:w.name}});a.push({id:'ho',n:'Head Office'});return a}
 function resetCount(id){return (id==='lpg'?S.txns.length:0)+S.ent.filter(function(t){return t.w===id}).length}
@@ -4017,7 +4070,7 @@ function doReset(sc,note){
 }
 function vSettings(){
   var sec=S.setSec||'guide',c=S.cfg,lpgS=S.wing==='lpg';
-  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['whs','Warehouses'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['data','Data & backup'],['reset','Reset entries'],['layout','Print layout'],['accpol','Accounts policy']].filter(function(x){return lpgS?['guide','brands','whs','sales','cats','layout'].indexOf(x[0])>=0:['biz','users','history','data','reset','layout','accpol'].indexOf(x[0])>=0}).filter(function(x){return x[0]!=='users'||isMain()}).filter(function(x){return x[0]!=='reset'||isRoot()});
+  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['whs','Warehouses'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['look','Appearance'],['data','Data & backup'],['reset','Reset entries'],['layout','Print layout'],['accpol','Accounts policy']].filter(function(x){return lpgS?['guide','brands','whs','sales','cats','layout','look'].indexOf(x[0])>=0:['biz','users','history','look','data','reset','layout','accpol'].indexOf(x[0])>=0}).filter(function(x){return x[0]!=='users'||isMain()}).filter(function(x){return x[0]!=='reset'||isRoot()});
   if(!secs.some(function(x){return x[0]===sec}))sec=secs[0][0];
   var AD=isAdmin()?'':' disabled';
   function used(n){return S.txns.some(function(t){return t.supplier===n||(t.lines||[]).some(function(l){return l.b===n})||(t.empties||[]).some(function(e){return e.b===n})})}
@@ -4063,6 +4116,7 @@ function vSettings(){
     +(accts().length?'<div class="tw"><table><thead><tr><th>Account</th><th>Balance</th><th>Fixed</th><th>In cashflow</th><th>Wings can use</th></tr></thead><tbody>'+accts().map(function(a){var cfv=a.fixed?a.cf===true:a.cf!==false,wuv=!a.fixed&&a.wingUse!==false;return '<tr><td>'+esc(a.n)+'</td><td class="num">'+money(acctBal(a.id,mvp))+'</td><td><button class="btn sm '+(a.fixed?'pri':'')+'" data-act="accflag" data-v="'+a.id+':fixed"'+dis+'>'+yn(a.fixed)+'</button></td><td><button class="btn sm '+(cfv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':cf"'+dis+'>'+yn(cfv)+'</button></td><td><button class="btn sm '+(wuv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':wu"'+dis+(a.fixed?' disabled':'')+'>'+yn(wuv)+'</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty"><b>No accounts yet</b></div>')
     +(isAdmin()?'':'<div class="hint" style="margin-top:8px">Only the admin can change this.</div>')+'</div>'}
   else if(sec==='history')body=sHistory();
+  else if(sec==='look')body=lookHTML();
   else if(sec==='reset')body=resetHTML();
   else if(sec==='data')body='<div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
     +'<div class="card" style="margin-top:14px"><h3>Restore from a backup file</h3><div class="hint" style="margin-bottom:8px">Settings are replaced and entries from the file are added back.</div><input type="file" id="restorefile" accept=".json,application/json">'+(S.restore?'<div class="notice" style="margin-top:10px">Restore '+S.restore.txns.length+' entries and the settings from this file? <button class="btn sm pri" data-act="restoreok">Yes, restore</button> <button class="btn sm" data-act="restoreno">Cancel</button></div>':'')+'</div>'
@@ -4428,6 +4482,7 @@ document.addEventListener('click',function(ev){
   if(a==='resetallok'){doResetAll();return}
   if(a==='copykey'){try{navigator.clipboard.writeText(v).then(function(){toast('Copied')},function(){toast('Select the key and copy it')})}catch(e){toast('Select the key and copy it')}return}
   if(a==='userrole'||a==='userkey'){if(a==='userkey'){if(!isMain()){toast('Only the main admin can manage users and access.');return}newUserKey(v)}return}
+  if(a==='settheme'){S.theme=v;lsSet('cl_theme',v);applyTheme();render();return}
   if(a==='setsec'){S.setSec=v;S.rst=null;render();return}
   if(a==='trw'){S.trw=v;render();return}
   if(a==='rsask'){if(!isRoot())return;S.rst=v;render();var rw=$('#rs-w');if(rw)rw.focus();return}
@@ -4533,6 +4588,7 @@ document.addEventListener('input',function(ev){
 });
 document.addEventListener('change',function(ev){
   var el=ev.target;
+  if(el.dataset&&el.dataset.fnt){if(el.dataset.fnt==='en'){S.fen=el.value;lsSet('cl_fen',el.value)}else{S.fbn=el.value;lsSet('cl_fbn',el.value)}applyFonts();render();return}
   if(el.id==='hxf'){S.hxf=el.value;render();return}
   if(el.dataset&&el.dataset.act==='xfrom'){if(el.value){S.xf=el.value;render()}return}
   if(el.dataset&&el.dataset.act==='xto'){if(el.value){S.xt=el.value;render()}return}
@@ -6056,6 +6112,7 @@ Object.assign(BN,{"What to move": "কী সরাবেন", "Filled cylinders
 Object.assign(BN,{"Print entry": "এন্ট্রি প্রিন্ট", "Stock Transfer Note": "স্টক স্থানান্তর নোট", "Money Receipt Voucher": "টাকা প্রাপ্তির ভাউচার", "Goods Received Note": "মাল গ্রহণের নোট", "Payment Voucher": "পরিশোধ ভাউচার", "Expense Voucher": "খরচ ভাউচার", "Empty Cylinder Note": "খালি সিলিন্ডার নোট", "Stock Adjustment Note": "স্টক সমন্বয় নোট", "Commission Receipt": "কমিশন রসিদ", "Commission Adjustment": "কমিশন সমন্বয়", "Transferred by": "স্থানান্তরকারী", "Supplier signature": "সরবরাহকারীর স্বাক্ষর", "Party signature": "পার্টির স্বাক্ষর"});
 Object.assign(BN,{"Print pop-up after saving": "সংরক্ষণের পর প্রিন্ট পপ-আপ", "On: open the printable document": "চালু: প্রিন্টযোগ্য ডকুমেন্ট খুলবে", "Off: only save": "বন্ধ: শুধু সংরক্ষণ"});
 Object.assign(BN,{"Head Office cash in hand": "প্রধান কার্যালয়ের হাতে নগদ", "Cash in hand, breakdown of expenses (wing expenses in smaller letters) and cash flows to Head Office": "হাতে নগদ, খরচের বিস্তারিত (উইংয়ের খরচ ছোট অক্ষরে) এবং প্রধান কার্যালয়ে নগদ প্রবাহ", "Cash in hand now": "এখন হাতে নগদ", "Total cash in hand": "মোট হাতে নগদ", "Movement in the period": "সময়কালের লেনদেন", "Opening cash": "শুরুর নগদ", "Closing cash": "শেষের নগদ", "Breakdown of expenses": "খরচের বিস্তারিত", "Total Head Office expenses": "প্রধান কার্যালয়ের মোট খরচ", "Total wing expenses": "উইংয়ের মোট খরচ", "Head Office expense": "প্রধান কার্যালয়ের খরচ", "Wing expense, paid from a Head Office account": "উইংয়ের খরচ, প্রধান কার্যালয়ের হিসাব থেকে দেওয়া", "Wing expense, paid from wing cash": "উইংয়ের খরচ, উইংয়ের নগদ থেকে দেওয়া", "Cash flows to Head Office": "প্রধান কার্যালয়ে নগদ প্রবাহ", "Money into Head Office": "প্রধান কার্যালয়ে আসা টাকা", "Money paid out of Head Office for the wing": "উইংয়ের জন্য প্রধান কার্যালয় থেকে দেওয়া টাকা", "Wing owes Head Office (now)": "উইং প্রধান কার্যালয়ের কাছে দেনা (এখন)", "Head Office owes the wing (now)": "প্রধান কার্যালয় উইংয়ের কাছে দেনা (এখন)"});
+Object.assign(BN,{"Appearance": "চেহারা", "These choices are saved on this device only.": "এই পছন্দগুলো শুধু এই ডিভাইসে সংরক্ষিত থাকে।", "Theme": "থিম", "English font": "ইংরেজি ফন্ট", "Bangla font": "বাংলা ফন্ট", "Central Settings": "কেন্দ্রীয় সেটিংস", "Sutonny is a font you install on the device. If it is not installed, Bangla shows in Hind Siliguri, a similar clean font.": "সুতনী ফন্টটি ডিভাইসে ইনস্টল করতে হয়। ইনস্টল করা না থাকলে বাংলা হিন্দ শিলিগুড়ি ফন্টে দেখাবে, যা দেখতে কাছাকাছি।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -6085,8 +6142,15 @@ function trNode(root){
 function trHTML(html){var d=document.createElement('div');d.innerHTML=html;trNode(d);return d.innerHTML}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var EN_FONTS={classic:['Premium · Inter with Playfair headings','Inter','Playfair Display'],poppins:['Poppins','Poppins','Poppins'],source:['Source Sans 3','Source Sans 3','Source Sans 3'],nunito:['Nunito Sans','Nunito Sans','Nunito Sans'],lora:['Lora (serif)','Lora','Lora'],space:['Inter with Space Grotesk headings','Inter','Space Grotesk'],system:['System default','system-ui','system-ui']};
+var BN_FONTS={sutonny:['SutonnyOMJ (if installed on this device)','Sutonny BN'],hind:['Hind Siliguri','Hind Siliguri'],notosans:['Noto Sans Bengali','Noto Sans Bengali'],notoserif:['Noto Serif Bengali','Noto Serif Bengali'],anek:['Anek Bangla','Anek Bangla'],baloo:['Baloo Da 2','Baloo Da 2'],mukta:['Mukta','Mukta']};
+function applyFonts(){
+  var r=document.documentElement,e=EN_FONTS[S.fen]||EN_FONTS.classic,b=BN_FONTS[S.fbn]||BN_FONTS.sutonny,bs="'"+b[1]+"','Hind Siliguri','Noto Sans Bengali'";
+  r.style.setProperty('--f-body',"'"+e[1]+"',"+bs+",system-ui,sans-serif");
+  r.style.setProperty('--f-head',"'"+e[2]+"',"+bs+",system-ui,serif");
+}
 function applyTheme(){
-  var r=document.documentElement;
+  var r=document.documentElement;applyFonts();
   if(S.theme==='light'||S.theme==='dark')r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme');
   r.setAttribute('lang',S.lang==='bn'?'bn':'en');
 }
@@ -6097,6 +6161,7 @@ function prefBtns(){
 }
 S.lang=lsGet('cl_lang')==='bn'?'bn':'en';
 S.theme=['light','dark'].indexOf(lsGet('cl_theme'))>=0?lsGet('cl_theme'):'auto';
+S.fen=EN_FONTS[lsGet('cl_fen')]?lsGet('cl_fen'):'classic';S.fbn=BN_FONTS[lsGet('cl_fbn')]?lsGet('cl_fbn'):'sutonny';
 applyTheme();
 (function(){
   try{
