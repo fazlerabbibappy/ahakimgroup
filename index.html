@@ -401,8 +401,27 @@ nav.rail button.on,nav.rail .nmore.on{background:rgba(255,255,255,.12)!important
 .lpick svg,.lpick img{height:64px;width:auto;max-width:100%}
 .lcap{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-top:6px;color:#56705f;gap:6px}
 .swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}.sw.on{box-shadow:0 0 0 3px var(--ink)}.swc{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}.swc input{width:38px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+.bn2{display:block;font-size:.84em;font-weight:400;font-style:normal;letter-spacing:0;text-transform:none;line-height:1.3;color:var(--muted);white-space:normal;overflow-wrap:anywhere;max-width:100%;margin-top:1px}
+.bn2.il{display:inline;margin:0 0 0 .3em;font-size:.88em;opacity:.9}
+.btn .bn2,.chip .bn2,.pill .bn2,nav.rail .bn2,.btn.pri .bn2,.hero .bn2,.lt.ho .bn2,.wtile.ho .bn2{color:inherit;opacity:.82}
+.hero .bn2,.hero h1 .bn2{font-size:.5em}
+th .bn2,.stat .bn2,.k .bn2{font-size:.78em}
+.qbn{font-size:.95em;margin-top:6px;opacity:.92}
+[data-lang=both] .btn,[data-lang=both] .chip{height:auto;min-height:34px;line-height:1.2;padding-top:5px;padding-bottom:5px;white-space:normal;text-align:center}
+[data-lang=both] .card h3,[data-lang=both] .sec h2{overflow-wrap:anywhere}
+[data-lang=both] table td,[data-lang=both] table th{vertical-align:top}
+[data-lang=both] .fld>span{display:block}
+[data-lang=both] nav.rail a,[data-lang=both] nav.rail button{align-items:flex-start;line-height:1.2}
+.qart{position:absolute;inset:0;color:var(--gold);opacity:.24;pointer-events:none;z-index:0;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.35) 20%,#000 100%);mask-image:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.35) 20%,#000 100%)}
+.qsv{display:block;position:absolute;inset:0}
+.qcn{position:absolute;opacity:.9}.qcn.tl{top:4px;left:4px}.qcn.tr{top:4px;right:4px;transform:scaleX(-1)}.qcn.bl{bottom:4px;left:4px;transform:scaleY(-1)}.qcn.br{bottom:4px;right:4px;transform:scale(-1,-1)}
+.qbody,.qnav{position:relative;z-index:1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .qart{opacity:.32}}:root[data-theme=dark] .qart{opacity:.32}
+@media(max-width:520px){.qcn{width:26px;height:26px}}
 </style>
 <style id="docstyle">
+.bn2{display:block;font-size:.82em;font-weight:400;color:#555;line-height:1.25;white-space:normal;overflow-wrap:anywhere}.bn2.il{display:inline;margin-left:.3em}
+
 .doc{background:#fff;color:#111;font:13px/1.45 Inter,'Hind Siliguri',Arial,sans-serif;padding:12mm;width:210mm;max-width:100%;min-height:297mm;margin:0 auto;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.2)}
 .doc *{box-sizing:border-box}
 .doc .lh{text-align:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:10px}
@@ -4087,16 +4106,34 @@ var QUOTES=[{"r": "2:275", "s": "Al-Baqarah", "sb": "আল-বাকারা",
 var qIx=0,qT=0,qPause=false;
 function qHtml(i){
   var q=QUOTES[i],bn=S.lang==='bn';
+  if(S.lang==='both')return '<div class="qar" lang="ar" dir="rtl">'+esc(q.ar)+'</div><div class="qtx">“'+esc(q.en)+'”</div><div class="qtx qbn">“'+esc(q.bn)+'”</div><div class="qref">— Surah '+esc(q.s)+' / সুরা '+esc(q.sb)+' · '+esc(q.r)+'</div>';
   return '<div class="qar" lang="ar" dir="rtl">'+esc(q.ar)+'</div><div class="qtx">“'+esc(bn?q.bn:q.en)+'”</div><div class="qref">— '+(bn?'সুরা ':'Surah ')+esc(bn?q.sb:q.s)+' · '+esc(q.r)+'</div>';
 }
+
+
+var QART=['star','arch','moon','lantern'];
+function qCfg(){var c=(S.cfg&&S.cfg.quotes)||{};return {show:c.show!==false,art:c.art||'rotate'}}
+function qArtSvg(i){
+  var a=qCfg().art;if(a==='none')return '';if(a==='rotate')a=QART[i%QART.length];
+  var corner='<path d="M2 28V2H28" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M2 16A14 14 0 0 0 16 2" fill="none" stroke="currentColor" stroke-width=".9"/><path d="M2 9A7 7 0 0 0 9 2" fill="none" stroke="currentColor" stroke-width=".9"/><circle cx="20" cy="20" r="1.6" fill="currentColor"/>';
+  var frame='<g class="qc1" transform="translate(6 6)">'+corner+'</g>';
+  var sc={
+   star:'<svg class="qsv" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><defs><pattern id="qpat" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M10 10H46V46H10Z M28 1.7L54.3 28L28 54.3L1.7 28Z" fill="none" stroke="currentColor" stroke-width=".9"/><circle cx="28" cy="28" r="3" fill="none" stroke="currentColor" stroke-width=".9"/><circle cx="0" cy="0" r="1.4" fill="currentColor"/><circle cx="56" cy="0" r="1.4" fill="currentColor"/><circle cx="0" cy="56" r="1.4" fill="currentColor"/><circle cx="56" cy="56" r="1.4" fill="currentColor"/></pattern><radialGradient id="qfd" cx="50%" cy="50%" r="60%"><stop offset="35%" stop-color="#fff" stop-opacity="0"/><stop offset="100%" stop-color="#fff" stop-opacity="1"/></radialGradient><mask id="qmk"><rect width="100%" height="100%" fill="#fff"/><rect width="100%" height="100%" fill="url(#qfd)" style="mix-blend-mode:normal" opacity="0"/></mask></defs><rect width="100%" height="100%" fill="url(#qpat)"/></svg>',
+   arch:'<svg class="qsv" viewBox="0 0 400 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M120 150V72C120 42 168 28 200 6C232 28 280 42 280 72V150"/><path d="M134 150V76C134 50 174 38 200 20C226 38 266 50 266 76V150" stroke-width=".8"/><circle cx="200" cy="52" r="9"/><path d="M200 40L203 49L212 52L203 55L200 64L197 55L188 52L197 49Z" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-width=".9"><path d="M20 150C20 110 50 96 50 70C50 50 34 44 34 30M380 150C380 110 350 96 350 70C350 50 366 44 366 30"/><circle cx="34" cy="26" r="3.5"/><circle cx="366" cy="26" r="3.5"/></g></svg>',
+   moon:'<svg class="qsv" viewBox="0 0 400 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M338 28A30 30 0 1 0 338 96A24 24 0 1 1 338 28Z" fill="currentColor" fill-opacity=".35"/><path d="M356 44l3.2 8.4 8.8.4-6.9 5.6 2.4 8.7-7.5-5-7.5 5 2.4-8.7-6.9-5.6 8.8-.4z" fill="currentColor" fill-opacity=".5"/><path d="M62 118A22 22 0 1 0 62 74A17 17 0 1 1 62 118Z" stroke-opacity=".7"/></g><g fill="currentColor"><circle cx="150" cy="22" r="1.6"/><circle cx="210" cy="14" r="1.2"/><circle cx="262" cy="30" r="1.6"/><circle cx="110" cy="46" r="1.2"/><circle cx="300" cy="120" r="1.4"/><circle cx="40" cy="30" r="1.4"/><circle cx="188" cy="130" r="1.2"/></g></svg>',
+   lantern:'<svg class="qsv" viewBox="0 0 400 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"><g fill="none" stroke="currentColor" stroke-width="1.1"><g transform="translate(56 0)"><path d="M0 0V26M-9 26H9L12 34H-12ZM-12 34C-20 54 -20 78 -12 96H12C20 78 20 54 12 34M-12 96L-8 106H8L12 96M0 106V116"/><path d="M0 34V96M-12 52H12M-13 76H13" stroke-width=".7"/><circle cx="0" cy="122" r="3"/></g><g transform="translate(344 0)"><path d="M0 0V26M-9 26H9L12 34H-12ZM-12 34C-20 54 -20 78 -12 96H12C20 78 20 54 12 34M-12 96L-8 106H8L12 96M0 106V116"/><path d="M0 34V96M-12 52H12M-13 76H13" stroke-width=".7"/><circle cx="0" cy="122" r="3"/></g><g transform="translate(120 0) scale(.7)" stroke-opacity=".7"><path d="M0 0V26M-9 26H9L12 34H-12ZM-12 34C-20 54 -20 78 -12 96H12C20 78 20 54 12 34M-12 96L-8 106H8L12 96M0 106V116"/></g><g transform="translate(280 0) scale(.7)" stroke-opacity=".7"><path d="M0 0V26M-9 26H9L12 34H-12ZM-12 34C-20 54 -20 78 -12 96H12C20 78 20 54 12 34M-12 96L-8 106H8L12 96M0 106V116"/></g></g></svg>'
+  };
+  var cn='<svg class="qcn tl" viewBox="0 0 40 40" width="38" height="38">'+frame+'</svg><svg class="qcn tr" viewBox="0 0 40 40" width="38" height="38">'+frame+'</svg><svg class="qcn bl" viewBox="0 0 40 40" width="38" height="38">'+frame+'</svg><svg class="qcn br" viewBox="0 0 40 40" width="38" height="38">'+frame+'</svg>';
+  return (sc[a]||'')+cn;
+}
 function quoteCard(){
-  if(!QUOTES.length)return '';
+  if(!QUOTES.length||!qCfg().show)return '';
   if(!qT){var d=new Date(today()+'T12:00:00'),doy=Math.floor((d-new Date(d.getFullYear(),0,0))/86400000);qIx=doy%QUOTES.length}
-  return '<div class="qcard" id="qcard" aria-live="off"><div class="qbody" id="qbody">'+qHtml(qIx)+'</div><div class="qnav"><button type="button" class="qb" data-act="qprev" aria-label="Previous verse">‹</button><span class="qdots" id="qdots">'+QUOTES.map(function(x,i){return '<i class="'+(i===qIx?'on':'')+'" data-act="qgo" data-v="'+i+'"></i>'}).join('')+'</span><button type="button" class="qb" data-act="qnext" aria-label="Next verse">›</button></div></div>';
+  return '<div class="qcard" id="qcard" aria-live="off"><div class="qart" id="qart" aria-hidden="true">'+qArtSvg(qIx)+'</div><div class="qbody" id="qbody">'+qHtml(qIx)+'</div><div class="qnav"><button type="button" class="qb" data-act="qprev" aria-label="Previous verse">‹</button><span class="qdots" id="qdots">'+QUOTES.map(function(x,i){return '<i class="'+(i===qIx?'on':'')+'" data-act="qgo" data-v="'+i+'"></i>'}).join('')+'</span><button type="button" class="qb" data-act="qnext" aria-label="Next verse">›</button></div></div>';
 }
 function qShow(i,instant){
   var b=document.getElementById('qbody');if(!b)return;qIx=(i+QUOTES.length)%QUOTES.length;
-  var fin=function(){b.innerHTML=qHtml(qIx);b.classList.remove('out');var ds=document.querySelectorAll('#qdots i');ds.forEach(function(x,k){x.classList.toggle('on',k===qIx)})};
+  var fin=function(){b.innerHTML=qHtml(qIx);var qa=document.getElementById('qart');if(qa)qa.innerHTML=qArtSvg(qIx);b.classList.remove('out');var ds=document.querySelectorAll('#qdots i');ds.forEach(function(x,k){x.classList.toggle('on',k===qIx)})};
   if(instant||window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){fin();return}
   b.classList.add('out');setTimeout(fin,350);
 }
@@ -4366,11 +4403,17 @@ function lookHTML(){
   var th=[['auto','◐ Auto'],['light','☀ Light'],['dark','☾ Dark']];
   return '<div class="card"><h3>Appearance</h3><div class="hint" style="margin-bottom:10px">These choices are saved on this device only.</div>'
   +'<div class="fld"><span>Theme</span><div class="chips">'+th.map(function(x){return '<button type="button" class="btn sm'+(S.theme===x[0]?' pri':'')+'" data-act="settheme" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'
+  +'<div class="fld" style="margin-top:12px"><span>Language</span><div class="chips">'+[['en','English'],['bn','বাংলা'],['both','English + বাংলা']].map(function(x){return '<button type="button" class="btn sm'+(S.lang===x[0]?' pri':'')+'" data-act="setlang" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div class="hint" style="margin-top:6px">Both shows every word in English with the Bangla underneath. Printed documents follow the same choice.</div></div>'
   +'<div class="fld" style="margin-top:12px"><span>Colour</span><div class="swatches">'+ACCENTS.map(function(a){var c=a[2]||'#0b6b4a',on=(S.accent||'')===a[2];return '<button type="button" class="sw'+(on?' on':'')+'" style="background:'+c+'" data-act="setcol" data-v="'+a[2]+'" title="'+a[1]+'" aria-label="'+a[1]+'"></button>'}).join('')+'<label class="swc" title="Custom colour"><input type="color" data-colcustom="1" value="'+(S.accent||'#0b6b4a')+'" aria-label="Custom colour"><span>Custom</span></label></div><div class="hint" style="margin-top:6px">Pick the main colour of buttons, headers and highlights. Saved on this device only.</div></div>'
   +'<div class="frow" style="margin-top:12px"><label class="fld"><span>English font</span><select data-fnt="en">'+Object.keys(EN_FONTS).map(function(k){return '<option value="'+k+'"'+(S.fen===k?' selected':'')+'>'+esc(EN_FONTS[k][0])+'</option>'}).join('')+'</select></label>'
   +'<label class="fld"><span>Bangla font</span><select data-fnt="bn">'+Object.keys(BN_FONTS).map(function(k){return '<option value="'+k+'"'+(S.fbn===k?' selected':'')+'>'+esc(BN_FONTS[k][0])+'</option>'}).join('')+'</select></label></div>'
   +'<div class="hint" style="margin-top:8px">Sutonny is a font you install on the device. If it is not installed, Bangla shows in Hind Siliguri, a similar clean font.</div>'
   +'<div class="fontprev"><h3>A. Hakim Group</h3><div>Sales ৳ 1,25,400 · Cash in hand ৳ 48,250</div><div lang="bn">আ. হাকিম গ্রুপ · বিক্রি ৳ ১,২৫,৪০০ · হাতে নগদ ৳ ৪৮,২৫০</div></div></div>';
+}
+function quotesCard(){
+  if(!isAdmin())return '';
+  var c=qCfg(),arts=[['rotate','Change with each verse'],['star','Eight-point star pattern'],['arch','Mihrab arch'],['moon','Crescent and stars'],['lantern','Lanterns'],['none','No artwork']];
+  return '<div class="card" style="margin-top:14px"><h3>Verse bar</h3><div class="hint" style="margin-bottom:10px">The Quran verse and translation on the group home page. Only the admin can change this; it applies to everyone.</div><div class="frow"><label class="fld"><span>Show the verse bar</span><select data-qs="show"><option value="1"'+(c.show?' selected':'')+'>Show</option><option value="0"'+(c.show?'':' selected')+'>Hide</option></select></label><label class="fld"><span>Artwork</span><select data-qs="art">'+arts.map(function(x){return '<option value="'+x[0]+'"'+(c.art===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div></div>';
 }
 function creditCard(){
   if(!isAdmin())return '';
@@ -4457,7 +4500,7 @@ function vSettings(){
     +(accts().length?'<div class="tw"><table><thead><tr><th>Account</th><th>Balance</th><th>Fixed</th><th>In cashflow</th><th>Wings can use</th></tr></thead><tbody>'+accts().map(function(a){var cfv=a.fixed?a.cf===true:a.cf!==false,wuv=!a.fixed&&a.wingUse!==false;return '<tr><td>'+esc(a.n)+'</td><td class="num">'+money(acctBal(a.id,mvp))+'</td><td><button class="btn sm '+(a.fixed?'pri':'')+'" data-act="accflag" data-v="'+a.id+':fixed"'+dis+'>'+yn(a.fixed)+'</button></td><td><button class="btn sm '+(cfv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':cf"'+dis+'>'+yn(cfv)+'</button></td><td><button class="btn sm '+(wuv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':wu"'+dis+(a.fixed?' disabled':'')+'>'+yn(wuv)+'</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty"><b>No accounts yet</b></div>')
     +(isAdmin()?'':'<div class="hint" style="margin-top:8px">Only the admin can change this.</div>')+'</div>'}
   else if(sec==='history')body=sHistory();
-  else if(sec==='look')body=lookHTML()+creditCard();
+  else if(sec==='look')body=lookHTML()+quotesCard()+creditCard();
   else if(sec==='reset')body=resetHTML();
   else if(sec==='data')body='<div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
     +'<div class="card" style="margin-top:14px"><h3>Restore from a backup file</h3><div class="hint" style="margin-bottom:8px">Settings are replaced and entries from the file are added back.</div><input type="file" id="restorefile" accept=".json,application/json">'+(S.restore?'<div class="notice" style="margin-top:10px">Restore '+S.restore.txns.length+' entries and the settings from this file? <button class="btn sm pri" data-act="restoreok">Yes, restore</button> <button class="btn sm" data-act="restoreno">Cancel</button></div>':'')+'</div>'
@@ -4812,7 +4855,8 @@ document.addEventListener('click',function(ev){
   if(wingClick(a,v,el,ev))return;
   if(['addbrand','rmbrand','addsm','smadd','rmsm','ppdel','usernew','useredit','usersave','userdel','userkey','quickadd','catadd','catdel','restoreok','clearall','clearok','auditclear','histuser','histmore'].indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return}
   if(a==='keep')return;
-  if(a==='lang'){setLang(S.lang==='bn'?'en':'bn');return}
+  if(a==='lang'){setLang(S.lang==='en'?'bn':S.lang==='bn'?'both':'en');return}
+  if(a==='setlang'){setLang(v);if(S.tab==='settings'||S.wing==='ho')render();return}
   if(a==='theme'){cycleTheme();return}
   if(a==='xp'){S.xp=v;if(v==='custom'){S.xf=S.xf||today().slice(0,7)+'-01';S.xt=S.xt||today()}render();return}
   if(a==='xv'){S.xv=v;render();return}
@@ -4938,6 +4982,7 @@ document.addEventListener('change',function(ev){
   if(el.dataset&&el.dataset.colcustom){S.accent=el.value;lsSet('cl_acc',el.value);applyAccent();render();return}
   if(el.dataset&&el.dataset.fnt){if(el.dataset.fnt==='en'){S.fen=el.value;lsSet('cl_fen',el.value)}else{S.fbn=el.value;lsSet('cl_fbn',el.value)}applyFonts();render();return}
   if(el.dataset&&el.dataset.logoup){logoUpload(el.files&&el.files[0]);try{el.value=''}catch(x){}return}
+  if(el.dataset&&el.dataset.qs){if(!isAdmin()){toast('Only the admin can change this');render();return}var qc=S.cfg.quotes||(S.cfg.quotes={show:true,art:'rotate'});if(el.dataset.qs==='show')qc.show=el.value==='1';else qc.art=el.value;S.cfgDirty=true;persistCfg();logEvent('settings','Verse bar changed ('+(qc.show===false?'hidden':'shown')+', '+(qc.art||'rotate')+')');render();toast('Saved');return}
   if(el.dataset&&el.dataset.cr){if(!isAdmin()){toast('Only the admin can change this');render();return}var cr=S.cfg.credit||(S.cfg.credit={mode:'show',name:''});if(el.dataset.cr==='mode')cr.mode=el.value;else cr.name=el.value.trim();S.cfgDirty=true;persistCfg();logEvent('settings','Creator credit changed ('+(cr.mode||'show')+', '+creditName()+')');render();toast('Saved');return}
   if(el.id==='hrm-q'){S.hrmQ=el.value;render();return}
   if(el.id==='hxf'){S.hxf=el.value;render();return}
@@ -5377,7 +5422,7 @@ function showDoc(title,inner,file,edit){
   fitDocs();
 }
 function fullDoc(title,inner){
-  var bn=S.lang==='bn';var fitOn=inner.indexOf('class="fit1"')>=0;if(bn){inner=trHTML(inner);title=tx(title)}
+  var bn=S.lang==='bn';var fitOn=inner.indexOf('class="fit1"')>=0;if(bn){inner=trHTML(inner);title=tx(title)}else if(S.lang==='both'){inner=trHTML(inner);var tb=bnTx(title);if(tb!==title)title=title+' / '+tb}
   var css=($('#docstyle')||{}).textContent||'';
   return '<!doctype html><html lang="'+(bn?'bn':'en')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap"><style>@page{size:A4;margin:12mm}body{margin:0;background:#e9edf2}.bar{padding:10px 16px;font:14px Arial,sans-serif;text-align:center}.bar button{padding:8px 18px;font-size:14px;cursor:pointer}'+css+'@media print{body{background:#fff}.bar{display:none}.doc{padding:0;width:auto;max-width:none;min-height:0;box-shadow:none;border-radius:0}}</style></head><body><div class="bar"><button onclick="window.print()">'+(bn?'প্রিন্ট / PDF হিসেবে সংরক্ষণ':'Print / Save as PDF')+'</button></div><div class="doc">'+inner+'</div>'+(fitOn?'<script>function fit1(){document.querySelectorAll(".fit1").forEach(function(d){d.style.zoom="";var ow=d.style.width;d.style.width="186mm";var h=d.scrollHeight,H=273*96/25.4-6;d.style.width=ow;if(h>H)d.style.zoom=Math.max(.4,H/h)})}window.addEventListener("load",fit1);window.addEventListener("beforeprint",fit1);fit1()<\/script>':'')+'<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},700)})<\/script></body></html>';
 }
@@ -5498,7 +5543,7 @@ function doQuickAdd(){
 function doRestore(){
   var r=S.restore;if(!r)return;S.restore=null;
   var c=r.config||{},df=defaults();
-  S.cfg={company:c.company||df.company,group:c.group!=null?c.group:'A. Hakim Group',address:c.address||'',phone:c.phone||'',invNote:c.invNote||'',invPrefix:c.invPrefix||'INV-',cats:c.cats&&c.cats.length?c.cats:df.cats,brands:c.brands||[],salesmen:c.salesmen||[],parties:c.parties||[],lwh:c.lwh,lwhDef:c.lwhDef,credit:c.credit};
+  S.cfg={company:c.company||df.company,group:c.group!=null?c.group:'A. Hakim Group',address:c.address||'',phone:c.phone||'',invNote:c.invNote||'',invPrefix:c.invPrefix||'INV-',cats:c.cats&&c.cats.length?c.cats:df.cats,brands:c.brands||[],salesmen:c.salesmen||[],parties:c.parties||[],lwh:c.lwh,lwhDef:c.lwhDef,credit:c.credit,quotes:c.quotes};
   S.cfgDirty=true;persistCfg();
   logEvent('settings','Restored backup: '+r.txns.length+' entries');
   (async function(){for(var i=0;i<r.txns.length;i++){await putTxn(r.txns[i])}toast('Restored');render()})();
@@ -6492,6 +6537,10 @@ Object.assign(BN,{"Amount ৳ (minus = refund / money back)":"টাকা ৳ (
 Object.assign(BN,{"Colour":"রং","Emerald (default)":"পান্না সবুজ (ডিফল্ট)","Sapphire":"নীলকান্ত","Teal":"টিল","Royal purple":"রাজকীয় বেগুনি","Maroon":"মেরুন","Saffron":"জাফরান","Slate":"স্লেট","Rose":"গোলাপি","Custom":"কাস্টম","Custom colour":"কাস্টম রং","Pick the main colour of buttons, headers and highlights. Saved on this device only.":"বাটন, হেডার ও হাইলাইটের প্রধান রং বাছুন। শুধু এই ডিভাইসে সংরক্ষিত থাকে।"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Rent": "ভাড়া", "removed": "মুছে ফেলা", "first": "আগে", "under": "অধীনে", "Loan": "ঋণ", "Trip": "ট্রিপ", "Route": "রুট", "Load": "মাল", "per": "প্রতি", "Mark": "চিহ্নিত করুন", "but": "কিন্তু", "Check": "যাচাই", "And": "এবং", "open": "খুলুন", "Use": "ব্যবহার করুন", "Report": "রিপোর্ট", "Out": "বের", "Event": "ঘটনা", "below": "নিচে", "given": "দেওয়া", "Ours": "আমাদের", "count": "সংখ্যা", "completed": "সম্পন্ন", "price": "দাম", "set": "ঠিক করা", "Complete": "সম্পন্ন করুন", "sheet": "শিট", "report": "রিপোর্ট", "agent": "এজেন্ট", "name": "নাম", "added": "যোগ হয়েছে", "rate": "দর", "Pay": "পরিশোধ", "Give": "দিন", "now": "এখন", "purchase": "ক্রয়", "amount": "টাকা", "from": "থেকে", "rent": "ভাড়া", "dolil": "দলিল", "saved": "সংরক্ষিত", "Set": "ঠিক করুন", "Fund": "তহবিল", "truck": "ট্রাক", "bill": "বিল", "press": "চাপুন", "chamber": "চেম্বার", "Any": "যেকোনো", "then": "তারপর", "yet": "এখনো", "more": "আরও", "used": "ব্যবহৃত", "pocket": "পকেট", "expense": "খরচ", "Find": "খুঁজুন", "Charge": "চার্জ", "address": "ঠিকানা", "tab": "ট্যাব", "driver": "ড্রাইভার", "ours": "আমাদের", "this": "এটি", "Please": "অনুগ্রহ করে", "left": "বাকি", "That": "ওই", "Correct": "ঠিক করুন", "funds": "তহবিল", "branch": "শাখা", "accounts": "অ্যাকাউন্ট", "Redeem": "রিডিম", "fixed": "স্থির", "Entry": "এন্ট্রি", "Bal": "ব্যাল", "Into": "এতে", "for": "জন্য", "type": "ধরন", "Ref": "রেফ", "Principal": "আসল", "Interest": "সুদ", "loan": "ঋণ", "Detail": "বিবরণ", "Budget": "বাজেট", "Opened": "খোলা হয়েছে", "Until": "পর্যন্ত", "date": "তারিখ", "paid": "পরিশোধিত", "receipts": "প্রাপ্তি", "payments": "পরিশোধ", "Day": "দিন", "purchases": "ক্রয়", "Receipts": "প্রাপ্তি", "Payments": "পরিশোধ", "side": "দিক", "Receipt": "প্রাপ্তি", "Change": "পরিবর্তন", "out": "বের", "Section": "অংশ", "time": "সময়", "Meaning": "অর্থ", "company": "কোম্পানি", "parties": "পার্টি", "suppliers": "সরবরাহকারী", "Action": "কাজ", "Sheet": "শিট", "Only": "শুধু", "deleted": "মুছে ফেলা হয়েছে", "Reset": "রিসেট", "When": "কখন", "What": "কী", "Before": "আগে", "warehouse": "গুদাম", "changed": "বদলানো হয়েছে", "Access": "প্রবেশাধিকার", "Off": "বন্ধ", "Records": "লেখে", "Can": "পারে", "Sees": "দেখে", "Restrictions": "বিধিনিষেধ", "Editor": "সম্পাদক", "Method": "পদ্ধতি", "own": "নিজের", "any": "যেকোনো", "The date, time and your name are recorded automatically.": "তারিখ, সময় ও আপনার নাম স্বয়ংক্রিয়ভাবে লেখা হয়।", "Store-out shows this location and keeps it up to date": "স্টোর-আউটে এই অবস্থান দেখায় এবং হালনাগাদ রাখে", "delete": "মুছুন", "selected": "নির্বাচিত"});
 BN['Viewer']='দর্শক';BN['Contributor']='অবদানকারী';
+Object.assign(BN,{"Language":"ভাষা","English + বাংলা":"English + বাংলা","Both shows every word in English with the Bangla underneath. Printed documents follow the same choice.":"দুটো ভাষা একসাথে দেখালে প্রতিটি শব্দ ইংরেজিতে এবং তার নিচে বাংলায় দেখা যায়। প্রিন্ট করা ডকুমেন্টও একই পছন্দ মানে।"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Entry from Head Office by": "হেড অফিস থেকে এন্ট্রি, করেছেন", "via Head Office": "হেড অফিসের মাধ্যমে", "fixed, cannot be changed": "স্থির, বদলানো যাবে না", "By": "কর্তৃক", "As of": "তারিখ পর্যন্ত", "of": "এর মধ্যে", "Scrap": "স্ক্র্যাপ", "Alerts": "সতর্কতা", "to check": "যাচাই করতে", "paid to": "যাকে দেওয়া", "By person (paid to)": "ব্যক্তি অনুযায়ী (যাকে দেওয়া)", "Misc": "বিবিধ", "Other income": "অন্যান্য আয়"});
+BN['via HO']='হেড অফিসের মাধ্যমে';BN['via']='মাধ্যমে';
+Object.assign(BN,{"Verse bar":"আয়াতের বার","The Quran verse and translation on the group home page. Only the admin can change this; it applies to everyone.":"গ্রুপের হোম পাতায় কুরআনের আয়াত ও অনুবাদ। শুধু অ্যাডমিন এটি বদলাতে পারেন; সবার জন্য প্রযোজ্য।","Show the verse bar":"আয়াতের বার দেখান","Hide":"লুকান","Artwork":"নকশা","Change with each verse":"প্রতিটি আয়াতে বদলাবে","Eight-point star pattern":"আটকোণা তারার নকশা","Mihrab arch":"মিহরাবের খিলান","Crescent and stars":"চাঁদ ও তারা","Lanterns":"ফানুস","No artwork":"কোনো নকশা নয়"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -6502,13 +6551,46 @@ function bnRe(){
   return BNRE;
 }
 function bnDigits(s){return s.replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'.charAt(+d)})}
-function tx(s){
-  if(S.lang!=='bn'||!s||!/[A-Za-z0-9]/.test(s))return s;
-  var out=s.replace(bnRe(),function(m,pre,key){return pre+BN[key]});
-  return bnDigits(out);
+function bnTx(s){
+  if(!s||!/[A-Za-z0-9]/.test(s))return s;
+  return bnDigits(s.replace(bnRe(),function(m,pre,key){return pre+BN[key]}));
+}
+function tx(s){return S.lang==='bn'?bnTx(s):s}
+var HASBN=/[\u0980-\u09FF]/,INLN=/^(B|I|EM|STRONG|SMALL|CODE|U|SPAN)$/;
+function plainOf(el){var c=el.cloneNode(true);Array.prototype.forEach.call(c.querySelectorAll('.bn2'),function(x){x.parentNode.removeChild(x)});return c.textContent}
+function bothText(t){
+  var p=t.parentNode;if(!p||p.nodeType!==1)return;
+  if(/^(SCRIPT|STYLE|TEXTAREA|TITLE)$/.test(p.nodeName)||(p.closest&&(p.closest('[data-nt]')||p.closest('.bn2'))))return;
+  var v=t.nodeValue;if(!v||!/[A-Za-z]{2,}/.test(v)||HASBN.test(v))return;
+  if(p.nodeName==='OPTION'){var ob=bnTx(v);if(ob!==v&&HASBN.test(ob))t.nodeValue=v.trim()+' / '+ob;return}
+  var u=p;
+  while(INLN.test(u.nodeName)&&u.parentElement&&Array.prototype.some.call(u.parentElement.childNodes,function(n){return n.nodeType===3&&n.nodeValue.trim()})&&!u.parentElement.querySelector('button,select,input,table,textarea'))u=u.parentElement;
+  if(u!==p&&u.dataset.bu==='1'){return}
+  var plain=u===p&&Array.prototype.every.call(p.childNodes,function(n){return n===t||n.nodeType===3&&!n.nodeValue.trim()||(n.nodeType===1&&n.classList.contains('bn2'))})?v:plainOf(u);
+  if(u.dataset.bu==='1'){var old=u.querySelector(':scope > .bn2');if(old){var nb=bnTx(plain);if(nb!==plain)old.textContent=nb}return}
+  var bn=bnTx(plain);if(bn===plain||!HASBN.test(bn))return;
+  var simple=u===p&&u.childNodes.length<=2;
+  var sp=document.createElement('span');sp.className='bn2';sp.setAttribute('data-nt','1');sp.textContent=bn;
+  if(u===p&&!Array.prototype.every.call(p.childNodes,function(n){return n===t||n.nodeType===3&&!n.nodeValue.trim()||(n.nodeType===1&&n.classList.contains('bn2'))})){
+    /* mixed content: put the Bangla right after this text */
+    t.parentNode.insertBefore(sp,t.nextSibling);sp.className='bn2 il';sp.textContent=' / '+bn;return}
+  var dsp='';try{dsp=window.getComputedStyle(u).display}catch(e){}
+  if(/flex|grid/.test(dsp||'')){sp.className='bn2 il';sp.textContent=' / '+bn}
+  u.setAttribute('data-bu','1');u.appendChild(sp);
+}
+function bothNode(root){
+  if(root.nodeType===3){bothText(root);return}
+  if(root.nodeType!==1)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,list=[];
+  while((n=w.nextNode()))list.push(n);
+  list.forEach(bothText);
+  var els=Array.prototype.slice.call(root.querySelectorAll?root.querySelectorAll('[placeholder],[title],[aria-label]'):[]);if(root.getAttribute)els.push(root);
+  els.forEach(function(el){['placeholder','aria-label','title'].forEach(function(a){var v=el.getAttribute&&el.getAttribute(a);if(v&&!HASBN.test(v)&&/[A-Za-z]{3,}/.test(v)){var t2=bnTx(v);if(t2!==v&&HASBN.test(t2))el.setAttribute(a,v+' / '+t2)}})});
 }
 function trNode(root){
-  if(S.lang!=='bn'||!root)return;
+  if(!root)return;
+  if(S.lang==='both'){bothNode(root);return}
+  if(S.lang!=='bn')return;
   if(root.nodeType===3){var p=root.parentNode;if(p&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)&&!(p.closest&&p.closest('[data-nt]'))){var v=tx(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}
   if(root.nodeType!==1)return;
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,list=[];
@@ -6545,14 +6627,14 @@ function applyAccent(){
 function applyTheme(){
   var r=document.documentElement;applyFonts();applyAccent();
   if(S.theme==='light'||S.theme==='dark')r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme');
-  r.setAttribute('lang',S.lang==='bn'?'bn':'en');
+  r.setAttribute('lang',S.lang==='bn'?'bn':'en');r.setAttribute('data-lang',S.lang);
 }
-function setLang(l){S.lang=l;lsSet('cl_lang',l);applyTheme();closeSheet();S.authDrawn='';render();if(l==='bn')trNode(document.body)}
+function setLang(l){S.lang=l;lsSet('cl_lang',l);applyTheme();closeSheet();S.authDrawn='';render();if(l==='bn'||l==='both')trNode(document.body)}
 function cycleTheme(){S.theme=S.theme==='auto'?'light':S.theme==='light'?'dark':'auto';lsSet('cl_theme',S.theme);applyTheme();render()}
 function prefBtns(){
-  return '<button class="btn sm" type="button" data-act="theme">'+(S.theme==='light'?'☀ Light':S.theme==='dark'?'☾ Dark':'◐ Auto')+'</button><button class="btn sm" type="button" data-act="lang">'+(S.lang==='bn'?'English':'বাংলা')+'</button>';
+  return '<button class="btn sm" type="button" data-act="theme">'+(S.theme==='light'?'☀ Light':S.theme==='dark'?'☾ Dark':'◐ Auto')+'</button><button class="btn sm" type="button" data-act="lang">'+(S.lang==='bn'?'English + বাংলা':S.lang==='both'?'English':'বাংলা')+'</button>';
 }
-S.lang=lsGet('cl_lang')==='bn'?'bn':'en';
+S.lang=['bn','both'].indexOf(lsGet('cl_lang'))>=0?lsGet('cl_lang'):'en';
 S.theme=['light','dark'].indexOf(lsGet('cl_theme'))>=0?lsGet('cl_theme'):'auto';
 S.accent=/^#[0-9a-f]{6}$/i.test(lsGet('cl_acc')||'')?lsGet('cl_acc'):'';
 S.fen=EN_FONTS[lsGet('cl_fen')]?lsGet('cl_fen'):'classic';S.fbn=BN_FONTS[lsGet('cl_fbn')]?lsGet('cl_fbn'):'sutonny';
@@ -6560,7 +6642,7 @@ applyTheme();
 (function(){
   try{
     var obs=new MutationObserver(function(recs){
-      if(S.lang!=='bn')return;
+      if(S.lang!=='bn'&&S.lang!=='both')return;
       recs.forEach(function(r){
         if(r.type==='characterData'){trNode(r.target)}
         else r.addedNodes.forEach(function(n){trNode(n)});
