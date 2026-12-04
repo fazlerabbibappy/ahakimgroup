@@ -429,6 +429,9 @@ html:not([data-art=off]) .empty::before{content:"";display:block;width:54px;heig
 html:not([data-art=off]) .sec h2::before,html:not([data-art=off]) .lsec span::before{content:"\2726";color:var(--gold);margin-right:8px;font-size:.8em;opacity:.85}
 html:not([data-art=off]) .card:not(.feed)>h3:first-child::after{content:"";display:block;height:6px;margin:6px 0 2px;background:linear-gradient(90deg,var(--gold),transparent 70%) 0 50%/100% 1px no-repeat}
 @media print{body::before,body::after{display:none!important}}
+html[data-dstyle=apple]:root[data-theme="dark"]{--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#ffffff;--muted:#98989f;--line:#38383a;--accent:#0a84ff;--accent-ink:#ffffff;--accent-soft:#0b2a4a;--emerald:#0a84ff;--emerald-soft:#0b2a4a;--emerald-ink:#ffffff;--gold:#c9a45c;--ok:#30d158;--ok-soft:#10301a;--warn:#ff9f0a;--warn-soft:#3a2605;--bad:#ff453a;--bad-soft:#3d1512;--d1:#1c1c1e;--d2:#2c2c2e;--d3:#3a3a3c;--r1:#2c2c2e;--r2:#1c1c1e;--h2:#2c2c2e;--h3:#48484a;--shadow:none;--shadow2:none;color-scheme:dark}
+@media (prefers-color-scheme:dark){html[data-dstyle=apple]:root:not([data-theme="light"]){--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#ffffff;--muted:#98989f;--line:#38383a;--accent:#0a84ff;--accent-ink:#ffffff;--accent-soft:#0b2a4a;--emerald:#0a84ff;--emerald-soft:#0b2a4a;--emerald-ink:#ffffff;--gold:#c9a45c;--ok:#30d158;--ok-soft:#10301a;--warn:#ff9f0a;--warn-soft:#3a2605;--bad:#ff453a;--bad-soft:#3d1512;--d1:#1c1c1e;--d2:#2c2c2e;--d3:#3a3a3c;--r1:#2c2c2e;--r2:#1c1c1e;--h2:#2c2c2e;--h3:#48484a;--shadow:none;--shadow2:none;color-scheme:dark}}
+html[data-dstyle=apple]:root[data-theme="dark"] .hero,html[data-dstyle=apple]:root[data-theme="dark"] .lt.ho,html[data-dstyle=apple]:root[data-theme="dark"] .wtile.ho{box-shadow:none!important;border-color:#38383a!important}
 </style>
 <style id="docstyle">
 .bn2{display:block;font-size:.82em;font-weight:400;color:#555;line-height:1.25;white-space:normal;overflow-wrap:anywhere}.bn2.il{display:inline;margin-left:.3em}
@@ -4484,6 +4487,7 @@ function lookHTML(){
   return '<div class="card"><h3>Appearance</h3><div class="hint" style="margin-bottom:10px">These choices are saved on this device only.</div>'
   +'<div class="fld"><span>Theme</span><div class="chips">'+th.map(function(x){return '<button type="button" class="btn sm'+(S.theme===x[0]?' pri':'')+'" data-act="settheme" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div></div>'
   +'<div class="fld" style="margin-top:12px"><span>Language</span><div class="chips">'+[['en','English'],['bn','বাংলা'],['both','English + বাংলা']].map(function(x){return '<button type="button" class="btn sm'+(S.lang===x[0]?' pri':'')+'" data-act="setlang" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div class="hint" style="margin-top:6px">Both shows every word in English with the Bangla underneath. Printed documents follow the same choice.</div></div>'
+  +'<div class="fld" style="margin-top:12px"><span>Dark style</span><div class="chips">'+[['apple','Apple (black and grey)'],['green','Classic green']].map(function(x){return '<button type="button" class="btn sm'+((S.dst==='green'?'green':'apple')===x[0]?' pri':'')+'" data-act="setdst" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div class="hint" style="margin-top:6px">How dark mode looks. Apple style is neutral black and grey with blue; Classic green keeps the green tint. Saved on this device only.</div></div>'
   +'<div class="fld" style="margin-top:12px"><span>Artwork</span><div class="chips">'+[['on','Show'],['off','Hide']].map(function(x){return '<button type="button" class="btn sm'+((S.art!==false)===(x[0]==='on')?' pri':'')+'" data-act="setart" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div class="hint" style="margin-top:6px">Soft Islamic patterns on the home banner, side bar, background and empty pages. Saved on this device only.</div></div>'
   +'<div class="fld" style="margin-top:12px"><span>Colour</span><div class="swatches">'+ACCENTS.map(function(a){var c=a[2]||'#0b6b4a',on=(S.accent||'')===a[2];return '<button type="button" class="sw'+(on?' on':'')+'" style="background:'+c+'" data-act="setcol" data-v="'+a[2]+'" title="'+a[1]+'" aria-label="'+a[1]+'"></button>'}).join('')+'<label class="swc" title="Custom colour"><input type="color" data-colcustom="1" value="'+(S.accent||'#0b6b4a')+'" aria-label="Custom colour"><span>Custom</span></label></div><div class="hint" style="margin-top:6px">Pick the main colour of buttons, headers and highlights. Saved on this device only.</div></div>'
   +'<div class="frow" style="margin-top:12px"><label class="fld"><span>English font</span><select data-fnt="en">'+Object.keys(EN_FONTS).map(function(k){return '<option value="'+k+'"'+(S.fen===k?' selected':'')+'>'+esc(EN_FONTS[k][0])+'</option>'}).join('')+'</select></label>'
@@ -4950,6 +4954,7 @@ document.addEventListener('click',function(ev){
   if(a==='resetallok'){doResetAll();return}
   if(a==='copykey'){try{navigator.clipboard.writeText(v).then(function(){toast('Copied')},function(){toast('Select the key and copy it')})}catch(e){toast('Select the key and copy it')}return}
   if(a==='userrole'||a==='userkey'){if(a==='userkey'){if(!isMain()){toast('Only the main admin can manage users and access.');return}newUserKey(v)}return}
+  if(a==='setdst'){S.dst=v==='green'?'green':'apple';lsSet('cl_dst',S.dst);applyTheme();render();return}
   if(a==='setart'){S.art=v==='on';lsSet('cl_art',S.art?'on':'off');applyTheme();render();return}
   if(a==='setcol'){S.accent=v||'';lsSet('cl_acc',S.accent);applyAccent();render();return}
   if(a==='settheme'){S.theme=v;lsSet('cl_theme',v);applyTheme();render();return}
@@ -6728,6 +6733,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Existing entries": "বিদ্যমান এন্ট্রি", "Yes, update": "হ্যাঁ, আপডেট করুন", "Set the season first": "আগে মৌসুম ঠিক করুন", "All entries already have a season.": "সব এন্ট্রিতেই মৌসুম আছে।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Credit party balances": "ক্রেডিট পার্টির ব্যালেন্স", "Credit party balance": "ক্রেডিট পার্টির ব্যালেন্স", "Total credit party balance": "মোট ক্রেডিট পার্টি ব্যালেন্স", "Credit parties": "ক্রেডিট পার্টি", "All parties": "সব পার্টি", "Only parties with a credit balance": "শুধু যাদের ক্রেডিট ব্যালেন্স আছে", "Every party, including those with no balance": "সব পার্টি, যাদের ব্যালেন্স নেই তারাও", "No party has a credit balance.": "কোনো পার্টির ক্রেডিট ব্যালেন্স নেই।", "Credit balance due": "পাওনা ক্রেডিট ব্যালেন্স", "Last activity": "শেষ লেনদেন", "Advance received (we owe the party)": "অগ্রিম প্রাপ্ত (পার্টিকে আমরা দেব)", "Advance held": "জমা অগ্রিম", "Total advance": "মোট অগ্রিম", "Net credit position:": "নিট ক্রেডিট অবস্থান:", "No credit parties": "কোনো ক্রেডিট পার্টি নেই", "Nobody owes you now. Switch to All parties to see every party.": "এখন কেউ আপনার কাছে ঋণী নয়। সব পার্টি দেখতে 'সব পার্টি' বেছে নিন।"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Covers every wing and Head Office automatically. Choose only the dates.": "সব শাখা ও প্রধান কার্যালয় স্বয়ংক্রিয়ভাবে অন্তর্ভুক্ত। শুধু তারিখ বেছে নিন।"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Dark style": "ডার্ক স্টাইল", "Apple (black and grey)": "অ্যাপল (কালো ও ধূসর)", "Classic green": "ক্লাসিক সবুজ", "How dark mode looks. Apple style is neutral black and grey with blue; Classic green keeps the green tint. Saved on this device only.": "ডার্ক মোড কেমন দেখাবে। অ্যাপল স্টাইল নিরপেক্ষ কালো ও ধূসর, নীল রঙসহ; ক্লাসিক সবুজে সবুজ আভা থাকে। শুধু এই ডিভাইসে সংরক্ষিত।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -6804,8 +6810,8 @@ function applyAccent(){
   if(!/^#[0-9a-f]{6}$/i.test(c||'')){ks.forEach(function(k){r.style.removeProperty(k)});return}
   var bl={'--d1':22,'--d2':45,'--d3':70,'--r1':55,'--r2':28,'--h2':50,'--h3':78};Object.keys(bl).forEach(function(k){r.style.setProperty(k,'color-mix(in srgb,'+c+' '+bl[k]+'%,#000000)')});
   if(isDarkNow()){
-    r.style.setProperty('--emerald','color-mix(in srgb,'+c+' 55%,#ffffff)');r.style.setProperty('--emerald-soft','color-mix(in srgb,'+c+' 30%,#1c2b26)');r.style.setProperty('--emerald-ink','#04100a');
-    r.style.setProperty('--bg','color-mix(in srgb,'+c+' 10%,#172421)');r.style.setProperty('--surface2','color-mix(in srgb,'+c+' 14%,#22332e)');r.style.setProperty('--line','color-mix(in srgb,'+c+' 25%,#34473f)');
+    r.style.setProperty('--emerald','color-mix(in srgb,'+c+' 55%,#ffffff)');r.style.setProperty('--emerald-soft',(S.dst==='green'?'color-mix(in srgb,'+c+' 30%,#1c2b26)':'color-mix(in srgb,'+c+' 30%,#1c1c1e)'));r.style.setProperty('--emerald-ink','#04100a');
+    r.style.setProperty('--bg',(S.dst==='green'?'color-mix(in srgb,'+c+' 10%,#172421)':'color-mix(in srgb,'+c+' 5%,#000000)'));r.style.setProperty('--surface2',(S.dst==='green'?'color-mix(in srgb,'+c+' 14%,#22332e)':'color-mix(in srgb,'+c+' 12%,#2c2c2e)'));r.style.setProperty('--line',(S.dst==='green'?'color-mix(in srgb,'+c+' 25%,#34473f)':'color-mix(in srgb,'+c+' 20%,#38383a)'));
   }else{
     r.style.setProperty('--emerald',c);r.style.setProperty('--emerald-soft','color-mix(in srgb,'+c+' 14%,#ffffff)');r.style.setProperty('--emerald-ink','#ffffff');
     r.style.setProperty('--bg','color-mix(in srgb,'+c+' 6%,#f6f6f3)');r.style.setProperty('--surface2','color-mix(in srgb,'+c+' 5%,#ffffff)');r.style.setProperty('--line','color-mix(in srgb,'+c+' 18%,#e4e4e0)');
@@ -6814,7 +6820,7 @@ function applyAccent(){
 function applyTheme(){
   var r=document.documentElement;applyFonts();applyAccent();
   if(S.theme==='light'||S.theme==='dark')r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme');
-  r.setAttribute('lang',S.lang==='bn'?'bn':'en');r.setAttribute('data-lang',S.lang);if(S.art===false)r.setAttribute('data-art','off');else r.removeAttribute('data-art');
+  r.setAttribute('lang',S.lang==='bn'?'bn':'en');r.setAttribute('data-lang',S.lang);if(S.art===false)r.setAttribute('data-art','off');else r.removeAttribute('data-art');r.setAttribute('data-dstyle',S.dst==='green'?'green':'apple');
 }
 function setLang(l){S.lang=l;lsSet('cl_lang',l);applyTheme();closeSheet();S.authDrawn='';render();if(l==='bn'||l==='both')trNode(document.body)}
 function cycleTheme(){S.theme=S.theme==='auto'?'light':S.theme==='light'?'dark':'auto';lsSet('cl_theme',S.theme);applyTheme();render()}
@@ -6823,7 +6829,7 @@ function prefBtns(){
 }
 S.lang=['bn','both'].indexOf(lsGet('cl_lang'))>=0?lsGet('cl_lang'):'en';
 S.theme=['light','dark'].indexOf(lsGet('cl_theme'))>=0?lsGet('cl_theme'):'auto';
-S.art=lsGet('cl_art')!=='off';
+S.art=lsGet('cl_art')!=='off';S.dst=lsGet('cl_dst')==='green'?'green':'apple';
 S.accent=/^#[0-9a-f]{6}$/i.test(lsGet('cl_acc')||'')?lsGet('cl_acc'):'';
 S.fen=EN_FONTS[lsGet('cl_fen')]?lsGet('cl_fen'):'classic';S.fbn=BN_FONTS[lsGet('cl_fbn')]?lsGet('cl_fbn'):'sutonny';
 applyTheme();
