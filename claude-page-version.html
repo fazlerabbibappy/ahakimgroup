@@ -1236,18 +1236,32 @@ function eDayDoc(w,d){
   var all=entsOf(w).filter(function(x){return x.date===d}).sort(function(a,b){return (a.ts||0)-(b.ts||0)}),r=engSummary(w,all,d,d);
   return hdrW('Daily Report',nice(d),w)
    +dtbl(['Measure','Amount'],[['Sales / rent billed',money(r.sales)],['Purchases',money(r.purchases)],['Expenses',money(r.exp)],['Cash in',money(r.cashIn)],['Cash out',money(r.cashOut)],['Net cash',money(r.cashIn-r.cashOut)]],'lr')
-   +(wtype(w)==='cold'&&lotCostRows(w,d).length?'<div class="dsub">SR-wise transport &amp; empty bag cost</div>'+lotCostHtml(w,d):'')+'<div class="dsub">Entries</div>'+dtbl(['Time','Type','Details','By','Amount'],all.map(function(t){var a=eAmt(t);return [t.time||clock(t.ts),EK[t.kind],esc(eTitle(t)),esc(t.by?t.by.name:''),a==null?'':money(a)]}),'llllr')+ftr();
+   +(wtype(w)==='cold'&&lotCostRows(w,d).length?'<div class="dsub">SR-wise transport &amp; empty bag cost</div>'+lotCostHtml(w,d):'')+'<div class="dsub">Entries</div>'+dtbl(['Time','Type','Details','By','Amount'],all.map(function(t){var a=eAmt(t);return [t.time||clock(t.ts),EK[t.kind],esc(eTitle(t)),esc(t.by?t.by.name:''),a==null?'':money(a)]}),'llllr')+creditDoc(w)+ftr();
 }
+function creditList(w){return engParties(w).filter(function(x){return Math.abs(x.total)>0.005}).sort(function(a,b){return b.total-a.total})}
+function creditDoc(w){
+  var l=creditList(w),cr=l.filter(function(x){return x.total>0}),ad=l.filter(function(x){return x.total<0}),h='';
+  var tc=sum(cr,function(x){return x.total}),ta=sum(ad,function(x){return -x.total});
+  h+='<div class="dsub">Credit party balances \u00b7 as of '+nice(today())+'</div>';
+  h+=cr.length?dtbl(['Party','Phone','Last activity','Credit balance due'],cr.map(function(x){return [esc(x.p.n),esc(x.p.phone||''),x.last?nice(x.last):'',money(x.total)]}),'lllr',['Total credit party balance ('+cr.length+(cr.length===1?' party)':' parties)'),'','',money(tc)]):'<div class="hint">No party has a credit balance.</div>';
+  if(ad.length)h+='<div class="dsub">Advance received (we owe the party)</div>'+dtbl(['Party','Phone','Last activity','Advance held'],ad.map(function(x){return [esc(x.p.n),esc(x.p.phone||''),x.last?nice(x.last):'',money(-x.total)]}),'lllr',['Total advance','','',money(ta)])+'<div class="dmeta">Net credit position: <b>'+money(tc-ta)+'</b></div>';
+  return h;
+}
+function partyCreditCard(w){
+  var l=creditList(w),cr=l.filter(function(x){return x.total>0}),tc=sum(cr,function(x){return x.total});
+  return '<div class="sec"><h2>Credit party balances \u00b7 '+money(tc)+'</h2></div><div class="card">'+(cr.length?cr.map(function(x){return '<button class="item2" data-act="eparty" data-v="'+x.p.id+'"><span>'+esc(x.p.n)+(x.last?' <span class="hint">last '+short(x.last)+'</span>':'')+'</span><b class="num neg">'+money(x.total)+'</b></button>'}).join(''):'<div class="hint">No party has a credit balance.</div>')+'</div>';
+}
+function pviewBar(){var v=S.pview||'credit';return '<div class="chips" style="margin:12px 0"><button class="chip '+(v==='credit'?'on':'')+'" data-act="pview" data-v="credit">Credit parties</button><button class="chip '+(v==='all'?'on':'')+'" data-act="pview" data-v="all">All parties</button><span class="hint" style="align-self:center">'+(v==='credit'?'Only parties with a credit balance':'Every party, including those with no balance')+'</span></div>'}
 function vEParties(w){
   var ty=wtype(w),dist=bucketed(ty),ps=engParties(w),s=(S.psearch||'').toLowerCase(),cos=bucketNames(w);
-  var list=ps.filter(function(x){return !s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0});
+  var list=ps.filter(function(x){return (S.pview==='all'||Math.abs(x.total)>0.005)&&(!s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0)});
   var tot=sum(ps,function(x){return Math.max(0,x.total)});
   var colTot={};cos.forEach(function(c){colTot[c]=sum(ps,function(x){return Math.max(0,x.by[c]||0)})});
-  PR.eparties=function(){return {title:'Party balances',file:w+'-party-balances-'+today()+'.html',html:hdrW('Party Credit Balances','As of '+nice(today()),w)+dtbl(['Party'].concat(dist?cos:[],dist?['Other / unallocated']:[],['Total balance']),ps.filter(function(x){return x.total!==0}).map(function(x){return [esc(x.p.n)].concat(dist?cos.map(function(c){return money(x.by[c]||0)}):[],dist?[money(x.un)]:[],[money(x.total)])}),'l'+(dist?new Array(cos.length+2).join('r'):'')+'r',['Total owed'].concat(dist?cos.map(function(c){return money(colTot[c])}):[],dist?['']:[],[money(tot)]))+ftr()}};
+  PR.eparties=function(){return {title:'Party balances',file:w+'-party-balances-'+today()+'.html',html:hdrW('Party Credit Balances','As of '+nice(today()),w)+dtbl(['Party'].concat(dist?cos:[],dist?['Other / unallocated']:[],['Total balance']),ps.filter(function(x){return Math.abs(x.total)>0.005}).map(function(x){return [esc(x.p.n)].concat(dist?cos.map(function(c){return money(x.by[c]||0)}):[],dist?[money(x.un)]:[],[money(x.total)])}),'l'+(dist?new Array(cos.length+2).join('r'):'')+'r',['Total owed'].concat(dist?cos.map(function(c){return money(colTot[c])}):[],dist?['']:[],[money(tot)]))+ftr()}};
   return eTop(ty==='rice'?'Buyers':'Parties','Credit balances'+(dist?(ty==='stockb'?' by item and all together':' by company and all together'):''),prtBtn('eparties','Print balances')+(perm('receipt')?'<button class="btn pri" data-act="epartyedit" data-v="">+ Add party</button>':''))
-   +'<div class="grid g3"><div class="stat"><div class="l">Total owed to you</div><div class="v">'+money(tot)+'</div></div><div class="stat"><div class="l">Parties with balance</div><div class="v">'+ps.filter(function(x){return x.total>0}).length+'</div></div>'+(dist?'<div class="stat"><div class="l">'+(ty==='stockb'?'Items':'Companies')+'</div><div class="v">'+cos.length+'</div></div>':'')+'</div>'
-   +'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch||'')+'"></label>'
-   +(list.length?'<div class="list">'+list.sort(function(a,b){return b.total-a.total}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+'</div><div class="sb">'+(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):esc(x.p.phone||''))+(x.last?' · last '+short(x.last):'')+'</div></div><div class="bal '+(x.total>0?'neg':'zero')+'">'+money(x.total)+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>No parties yet</b>Add a party, or type a new name while recording a sale.</div>');
+   +'<div class="grid g3"><div class="stat"><div class="l">Total credit party balance</div><div class="v">'+money(tot)+'</div></div><div class="stat"><div class="l">Credit parties</div><div class="v">'+ps.filter(function(x){return x.total>0}).length+'</div></div>'+(dist?'<div class="stat"><div class="l">'+(ty==='stockb'?'Items':'Companies')+'</div><div class="v">'+cos.length+'</div></div>':'')+'</div>'
+   +pviewBar()+'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch||'')+'"></label>'
+   +(list.length?'<div class="list">'+list.sort(function(a,b){return b.total-a.total}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+'</div><div class="sb">'+(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):esc(x.p.phone||''))+(x.last?' · last '+short(x.last):'')+'</div></div><div class="bal '+(x.total>0?'neg':'zero')+'">'+money(x.total)+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+((S.pview||'credit')==='credit'&&ps.length?'No credit parties':'No parties yet')+'</b>'+((S.pview||'credit')==='credit'&&ps.length?'Nobody owes you now. Switch to All parties to see every party.':'Add a party, or type a new name while recording a sale.')+'</div>');
 }
 function vEParty(w){
   var x=engParties(w).filter(function(y){return y.p.id===S.sub})[0];if(!x){S.sub=null;return vEParties(w)}
@@ -1256,7 +1270,7 @@ function vEParty(w){
   var run=0,rows=list.map(function(t){var dlt=t.kind==='sale'?eTotal(t)-q(t.paid):(t.kind==='rent'||t.kind==='trip'||t.kind==='cout'||t.kind==='loan')?q(t.amount)-q(t.paid):t.kind==='receipt'?-q(t.amount):t.kind==='badj'?q(t.amount):0;run+=dlt;return {t:t,run:run}});
   PR.eparty=function(){return {title:'Statement '+p.n,file:w+'-statement-'+p.n.replace(/[^A-Za-z0-9]+/g,'-')+'.html',html:hdrW('Account Statement',esc(p.n)+(p.phone?' · '+esc(p.phone):'')+(cf!=='all'?' · '+esc(cf==='_'?'Other':cf):''),w)+dtbl(['Date','Type','Details','Debit','Credit','Balance'],rows.map(function(r){var t=r.t,dbt=t.kind==='sale'?eTotal(t):(t.kind==='rent'||t.kind==='trip'||t.kind==='loan')?q(t.amount):(t.kind==='badj'&&q(t.amount)>0)?q(t.amount):0,crd=(t.kind==='badj'&&q(t.amount)<0)?-q(t.amount):t.kind==='receipt'?q(t.amount):(t.kind==='sale'||t.kind==='rent'||t.kind==='trip'||t.kind==='loan')?q(t.paid):0;return [dts(t),EK[t.kind],esc((t.co||'')+(t.note?' '+t.note:'')),dbt?money(dbt):'',crd?money(crd):'',money(r.run)]}),'lllrrr')+'<div style="text-align:right;margin-top:8px"><b>Balance: '+money(cf==='all'?x.total:(cf==='_'?x.un:(x.by[cf]||0)))+'</b></div>'+ftr()}};
   return eTop(p.n,esc(p.phone||'Credit party'),'<button class="btn" data-act="eparty" data-v="">‹ All parties</button>'+prtBtn('eparty','Print statement')+(isAdmin()?'<button class="btn" data-act="epartyedit" data-v="'+p.id+'">Edit</button>':''))
-   +'<div class="grid g3"><div class="stat"><div class="l">Total balance</div><div class="v '+(x.total>0?'neg':'')+'">'+money(x.total)+'</div><div class="s">All companies together</div></div>'
+   +'<div class="grid g3"><div class="stat"><div class="l">Credit party balance</div><div class="v '+(x.total>0?'neg':'')+'">'+money(x.total)+'</div><div class="s">All companies together</div></div>'
    +(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return '<div class="stat"><div class="l">'+esc(c)+'</div><div class="v">'+money(x.by[c])+'</div></div>'}).join('')+(x.un?'<div class="stat"><div class="l">Other / unallocated</div><div class="v">'+money(x.un)+'</div></div>':''):'')+'</div>'
    +(dist?'<div class="chips" style="margin:14px 0"><button class="chip '+(cf==='all'?'on':'')+'" data-act="pco" data-v="all">'+(wtype(w)==='stockb'?'All items':'All companies')+'</button>'+cos.map(function(c){return '<button class="chip '+(cf===c?'on':'')+'" data-act="pco" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'<button class="chip '+(cf==='_'?'on':'')+'" data-act="pco" data-v="_">Other</button></div>':'<div style="height:14px"></div>')
    +'<div class="chips" style="margin-bottom:12px">'+(perm('receipt')?'<button class="btn pri" data-act="enew" data-v="receipt" data-party="'+p.id+'">Receive payment</button>':'')+(perm('sale')?'<button class="btn" data-act="enew" data-v="sale" data-party="'+p.id+'">New sale</button>':'')+'</div>'
@@ -1987,7 +2001,8 @@ function vEExp(w){
    +'<div class="card" style="margin-top:14px"><h3>By category</h3>'+hbars(Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]}).map(function(k){return {l:k,v:cats[k],t:money(cats[k])}}))+'</div>'
    +'<div class="sec"><h2>All expenses</h2></div>'+(all.length?all.map(function(t){return eCard(t,{date:true})}).join(''):'<div class="empty"><b>No expenses recorded for this month</b></div>');
 }
-function vERep(w){
+function vERep(w){return vERep0(w)+partyCreditCard(w)}
+function vERep0(w){
   var ty=wtype(w),p=S.xp||'month',rg=xrange(p),list=bFilter(w,entsOf(w).filter(function(t){return t.date>=rg.from&&t.date<=rg.to})),r=engSummary(w,list,rg.from,rg.to),d=wdat(w);
   var ttl=xttl(p);
   var byItem={},byCo={},cat={};
@@ -1999,7 +2014,7 @@ function vERep(w){
   var plRows=[[ty==='cold'?'Rent billed':ty==='logistics'?'Freight earned':'Sales',money(r.sales)],['Other income','+ '+money(r.other)]].concat(hasComm(ty)?[['Commission received','+ '+money(r.commRec)]]:[],(ty==='cold'||ty==='logistics')?[]:[['Purchases','− '+money(r.purchases)],['Stock in hand: change in value',dvRow(r.dv)]],[['Expenses','− '+money(r.exp)],['Net result',money(r.net)],['Cash in',money(r.cashIn)],['Cash out',money(r.cashOut)]]);
   PR.erep=function(){return {title:'Report',file:w+'-report-'+p+'.html',html:hdrW('Business Report',esc(ttl)+(p==='all'?'':' · '+nice(rg.from)+' to '+nice(rg.to))+(ty==='brick'?' · '+esc(bLabel(w)):''),w)+dtbl(['Measure','Amount'],plRows,'lr')
      +(Object.keys(byItem).length?'<div class="dsub">Sold by item</div>'+dtbl(['Item','Qty','Amount'],Object.keys(byItem).map(function(k){return [esc(eiName(w,k)),byItem[k].q,money(byItem[k].a)]}),'lrr'):'')
-     +(Object.keys(cat).length?'<div class="dsub">Expenses by category</div>'+dtbl(['Category','Amount'],Object.keys(cat).map(function(k){return [esc(k),money(cat[k])]}),'lr'):'')+ftr()}};
+     +(Object.keys(cat).length?'<div class="dsub">Expenses by category</div>'+dtbl(['Category','Amount'],Object.keys(cat).map(function(k){return [esc(k),money(cat[k])]}),'lr'):'')+creditDoc(w)+ftr()}};
   return eTop('Reports',esc(ttl),prtBtn('erep','Print report'))
    +bBar(w)+'<div class="chips" style="margin-bottom:14px">'+xpChips(p,'xp')+'</div>'
    +'<div class="grid g4">'+stat(ty==='cold'?'Rent billed':'Sales',money(r.sales),r.qty?r.qty+' units':'')+stat('Expenses',money(r.exp),'')+stat('Net result',money(r.net),'')+stat('Cash in / out',money(r.cashIn)+' / '+money(r.cashOut),'')+'</div>'
@@ -3443,7 +3458,7 @@ var RC=[
  ]],
  ['Funds & cashflow',[
   ['hocash','Head Office cash in hand','Cash in hand, breakdown of expenses (wing expenses in smaller letters) and cash flows to Head Office',function(rg){
-    var mv=allMoves(),A=shownAccts(),ids=A.map(function(a){return a.id}),rows=[],fl=[],wf=S.rw&&S.rw!=='*'?S.rw:null;
+    var mv=allMoves(),A=shownAccts(),ids=A.map(function(a){return a.id}),rows=[],fl=[],wf=null;
     function add(sec,a,b,c,f){rows.push([sec,a,b,c]);fl.push(f||'')}
     function inA(m){return ids.indexOf(m.acct)>=0}
     A.forEach(function(a){add('Cash in hand now',a.n,'',acctBal(a.id,mv))});
@@ -3533,7 +3548,7 @@ var RC=[
 var RCCASH=['hocash','cashflow','acctstmt','fundpos','wingho','fixed'],RCADM=['deleted','edited','activity'];
 function rcOK(id){if(isAdmin()||isCeo())return true;if(RCADM.indexOf(id)>=0)return false;if(RCCASH.indexOf(id)>=0)return perm('ho_cash');return true}
 function rcFind(id){var r=null;RC.forEach(function(g){g[1].forEach(function(x){if(x[0]===id)r=x})});return r}
-function rcDef(id){var x=rcFind(id),rg=xrange(S.hp||'month'),d=x[3](rg);d.id=id;d.title=x[1];d.sub=xttl(S.hp||'month')+((S.rw&&S.rw!=='*')?' · '+wname(S.rw):' · All wings');return d}
+function rcDef(id){var x=rcFind(id),rg=xrange(S.hp||'month'),d=x[3](rg);d.id=id;d.title=x[1];d.sub=xttl(S.hp||'month')+((id!=='hocash'&&S.rw&&S.rw!=='*')?' · '+wname(S.rw):' · All wings');return d}
 function rcCell(d,c,i){return (d.num||[]).indexOf(i)>=0&&c!==''&&c!=null?money(c):esc(c==null?'':c)}
 function rcHtml(d){
   if(d.green)return hdrW(d.title,esc(d.sub),'ho')+rcGreen(d)+ftr();
@@ -3623,13 +3638,17 @@ function dbExport(){
   logEvent('settings','Downloaded the whole database to Excel');
 }
 function rcJson(id){var d=rcDef(id.replace(/^rc_/,''));saveFile('rc-'+d.id+'.json',JSON.stringify({report:d.title,period:d.sub,columns:d.head,rows:d.rows,total:d.foot||null},null,1))}
+function hoCashCard(){
+  rcReg();if(!rcOK('hocash'))return '';var p=S.hp||'month',id='rc_hocash';
+  return '<div class="card" style="border:2px solid #0a7a3f;background:#e8f6ee;color:#0a3d22;margin-bottom:16px"><h3 style="color:#0a7a3f">Head Office cash in hand</h3><div class="hint" style="margin-bottom:8px;color:#0a3d22">Covers every wing and Head Office automatically. Choose only the dates.</div><div class="chips" style="margin:6px 0 12px">'+xpChips(p,'hp')+'</div><div class="chips"><button class="btn sm pri" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>';
+}
 function rcPanel(){
   rcReg();var p=S.hp||'month',wl=[['*','All wings']].concat(repWings().map(function(w){return [w.id,w.name]}));
   return '<div class="sec"><h2>Report centre</h2><span class="hint">Choose the dates and wing, then print or download</span></div>'
    +'<div class="card"><div class="hint" style="margin-bottom:6px">1. Dates</div><div class="chips" style="margin:6px 0 12px">'+xpChips(p,'hp')+'</div>'
    +'<div class="hint">2. Wing</div><div class="chips" style="margin:6px 0 12px">'+wl.map(function(x){return '<button class="chip '+((S.rw||'*')===x[0]?'on':'')+'" data-act="rcw" data-v="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div>'
    +'<div class="chips"><button class="btn pri" data-act="prt" data-v="rc_pack">Complete pack (print / PDF)</button><button class="btn" data-act="dbxlsx">Whole database (Excel)</button></div></div>'
-   +RC.map(function(g){return '<div class="dsub" style="margin-top:14px">'+g[0]+'</div><div class="list">'+g[1].filter(function(x){return rcOK(x[0])}).map(function(x){var id='rc_'+x[0];return '<div class="item" style="cursor:default'+(x[0]==='hocash'?';background:#e8f6ee;border-left:4px solid #0a7a3f;color:#0a3d22':'')+'"><div><div class="nm"'+(x[0]==='hocash'?' style="color:#0a7a3f"':'')+'>'+esc(x[1])+'</div><div class="sb">'+esc(x[2])+'</div></div><div class="chips"><button class="btn sm" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>'}).join('')+'</div>'}).join('');
+   +RC.map(function(g){return '<div class="dsub" style="margin-top:14px">'+g[0]+'</div><div class="list">'+g[1].filter(function(x){return rcOK(x[0])&&x[0]!=='hocash'}).map(function(x){var id='rc_'+x[0];return '<div class="item" style="cursor:default'+(x[0]==='hocash'?';background:#e8f6ee;border-left:4px solid #0a7a3f;color:#0a3d22':'')+'"><div><div class="nm"'+(x[0]==='hocash'?' style="color:#0a7a3f"':'')+'>'+esc(x[1])+'</div><div class="sb">'+esc(x[2])+'</div></div><div class="chips"><button class="btn sm" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>'}).join('')+'</div>'}).join('');
 }
 function vHRep(){
   var p=S.hp||'month',c=consol(p),ttl=xttl(p),m=monthOf(today());
@@ -3637,6 +3656,7 @@ function vHRep(){
   PR.hpos=function(){return {title:'Fund position',file:'fund-position-'+today()+'.html',html:hdrW('Head Office Fund Position','As of '+nice(today()),'ho')+dtbl(['Account','Balance'],shownAccts().map(function(a){return [esc(acctName(a.id)),money(acctBal(a.id))]}),'lr',['Total',money(sum(shownAccts(),function(a){return acctBal(a.id)}))])+ftr()}};
   var wl=repWings();
   return top('Head Office reports','Print any report on A4',  '')
+   +hoCashCard()
    +(isAdmin()||perm('ho_cash')?tdsPanel():'')+rcPanel()+(isAdmin()||perm('ho_cash')?'<div class="sec"><h2>Quick reports</h2></div>':'')
    +(isAdmin()||perm('ho_cash')?'<div class="list"><div class="item" style="cursor:default"><div><div class="nm">Consolidated report · '+ttl+'</div><div class="sb">All wings side by side, with Head Office funds</div></div>'+prtBtn('hoc','Print')+'</div><div class="item" style="cursor:default"><div><div class="nm">Fund position</div><div class="sb">Balance of every vault and bank account</div></div>'+prtBtn('hpos','Print')+'</div><div class="item" style="cursor:default"><div><div class="nm">Salary sheets · '+new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</div><div class="sb">All wings, from the Salaries tab</div></div><button class="btn" data-act="htab" data-v="pay">Open</button></div></div>':'')
    +'<div class="sec"><h2>Report for each wing</h2></div><div class="list">'+wl.map(function(w){return '<button class="item" data-act="wrep" data-v="'+w.id+'"><div><div class="nm">'+esc(w.name)+'</div><div class="sb">'+WT[w.type]+' · open its reports</div></div><div class="bal zero">›</div></button>'}).join('')+'</div>'
@@ -3803,6 +3823,7 @@ function wingClick(a,v,el,ev){
   case 'incdel':{if(!adm())return true;var dh2=wdat('ho'),il2=hoIncs().slice();il2.splice(+v,1);dh2.incs=il2.length?il2:DEFINC.slice();persistW();render();return true}
   case 'wkind':S.wk=v;render();return true;
   case 'bseason':S.bs=v;render();return true;
+  case 'pview':S.pview=v;render();return true;
   case 'bapply':S.bapply=1;render();return true;
   case 'bapplyno':S.bapply=0;render();return true;
   case 'bapplyok':{var wb=S.wing,sn=brickSeason(wb),n=0;if(!sn){toast('Set the season first');return true}
@@ -4252,14 +4273,14 @@ function vLog(){
 /* --- parties --- */
 function vParties(){
   var ps=partyStats(),term=S.psearch.toLowerCase();
-  var list=S.cfg.parties.filter(function(p){return !term||p.n.toLowerCase().indexOf(term)>=0||(p.phone||'').indexOf(term)>=0||(p.addr||'').toLowerCase().indexOf(term)>=0})
+  var list=S.cfg.parties.filter(function(p){return (S.pview==='all'||Math.abs(ps[p.id].bal)>0.005||ps[p.id].refill-ps[p.id].back>0)&&(!term||p.n.toLowerCase().indexOf(term)>=0||(p.phone||'').indexOf(term)>=0||(p.addr||'').toLowerCase().indexOf(term)>=0)})
     .sort(function(a,b){return ps[b.id].bal-ps[a.id].bal});
   var recv=sum(S.cfg.parties,function(p){return Math.max(0,ps[p.id].bal)});
   return top('Credit Parties','Customers and shops you sell to','<button class="btn" data-act="prtparties">Print balances</button><button class="btn pri" data-act="partyedit" data-v="">+ Add party</button>')
-  +'<div class="grid g3"><div class="stat"><div class="l">Total owed to you</div><div class="v">'+money(recv)+'</div></div>'
-  +'<div class="stat"><div class="l">Parties with balance</div><div class="v">'+S.cfg.parties.filter(function(p){return ps[p.id].bal>0}).length+'</div></div>'
+  +'<div class="grid g3"><div class="stat"><div class="l">Total credit party balance</div><div class="v">'+money(recv)+'</div></div>'
+  +'<div class="stat"><div class="l">Credit parties</div><div class="v">'+S.cfg.parties.filter(function(p){return ps[p.id].bal>0}).length+'</div></div>'
   +'<div class="stat"><div class="l">Empties owed back</div><div class="v">'+sum(S.cfg.parties,function(p){return Math.max(0,ps[p.id].refill-ps[p.id].back)})+'</div><div class="s">Refills not yet returned</div></div></div>'
-  +'<div style="margin:14px 0"><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch)+'"></div>'
+  +pviewBar()+'<div style="margin:14px 0"><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch)+'"></div>'
   +(list.length?'<div class="list">'+list.map(function(p){var s=ps[p.id],owe=s.refill-s.back;
     return '<button class="item" data-act="party" data-v="'+p.id+'"><div><div class="nm">'+esc(p.n)+'</div><div class="sb">'+(p.phone?esc(p.phone)+' · ':'')+(owe>0?owe+' empties owed':'Last: '+(s.last?short(s.last):'no activity'))+'</div></div><div class="bal '+(s.bal>0?'neg':s.bal<0?'':'zero')+'">'+money(s.bal)+'</div></button>'}).join('')+'</div>'
    :'<div class="empty"><b>'+(term?'No party matches':'No credit parties yet')+'</b>'+(term?'Try another name.':'Add a party, or type a new name while recording a sale.')+'</div>');
@@ -5668,13 +5689,20 @@ function vExec(){
    +'<div class="chips" style="margin-bottom:8px">'+xpChips(p,'xp')+'</div>'
    +'<div class="chips" style="margin-bottom:14px">'+XV.map(function(x){return '<button class="chip '+(v===x[0]?'on':'')+'" data-act="xv" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+body;
 }
+function creditDocL(){
+  var ps=partyStats(),l=S.cfg.parties.filter(function(p){return Math.abs(ps[p.id].bal)>0.005}).sort(function(a,b){return ps[b.id].bal-ps[a.id].bal}),cr=l.filter(function(p){return ps[p.id].bal>0}),ad=l.filter(function(p){return ps[p.id].bal<0});
+  var tc=sum(cr,function(p){return ps[p.id].bal}),ta=sum(ad,function(p){return -ps[p.id].bal});
+  var h='<div class="dsub">Credit party balances \u00b7 as of '+nice(today())+'</div>'+(cr.length?dtbl(['Party','Phone','Last activity','Credit balance due'],cr.map(function(p){return [esc(p.n),esc(p.phone||''),ps[p.id].last?nice(ps[p.id].last):'',money(ps[p.id].bal)]}),'lllr',['Total credit party balance ('+cr.length+(cr.length===1?' party)':' parties)'),'','',money(tc)]):'<div class="hint">No party has a credit balance.</div>');
+  if(ad.length)h+='<div class="dsub">Advance received (we owe the party)</div>'+dtbl(['Party','Phone','Last activity','Advance held'],ad.map(function(p){return [esc(p.n),esc(p.phone||''),ps[p.id].last?nice(ps[p.id].last):'',money(-ps[p.id].bal)]}),'lllr',['Total advance','','',money(ta)])+'<div class="dmeta">Net credit position: <b>'+money(tc-ta)+'</b></div>';
+  return h;
+}
 function execDoc(){
   var p=S.xp||'month',rg=xrange(p),X=xdata(rg.from,rg.to),r=X.r,ps=partyStats(),ss=supplierStats();
   var recv=sum(Object.keys(ps),function(k){return Math.max(0,ps[k].bal)}),pay=sum(Object.keys(ss),function(k){return Math.max(0,ss[k].due)}),cOut=sum(Object.keys(ss),function(k){return Math.max(0,ss[k].cOut)});
   var ttl=xttl(p);
   return hdr('Executive Summary',esc(ttl)+(p==='all'?'':' · '+nice(rg.from)+' to '+nice(rg.to)))
    +dtbl(['Measure','Amount'],[['Sales',money(r.sales)],['Cylinders sold',r.cyl+' ('+r.pkg+' package, '+r.ref+' refill)'],['Purchases from suppliers','− '+money(r.bought)],['Stock in hand: change in value',dvRow(r.dv)],['Empties bought, net','− '+money(r.emptyBought)],['Commission received','+ '+money(r.benefit)],['Expenses','− '+money(r.exp)],['Salesman commission','− '+money(r.comm)],['Net profit',money(r.net)],['Cash in',money(r.cashIn)],['Cash out',money(r.cashOut)]],'lr')
-   +'<div class="dsub">Position today</div>'+dtbl(['Measure','Amount'],[['Customers owe you',money(recv)],['You owe suppliers',money(pay)],['Commission to receive',money(cOut)]],'lr')+ftr();
+   +'<div class="dsub">Position today</div>'+dtbl(['Measure','Amount'],[['Customers owe you',money(recv)],['You owe suppliers',money(pay)],['Commission to receive',money(cOut)]],'lr')+creditDocL()+ftr();
 }
 
 var BN={
@@ -6557,6 +6585,8 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Preparing the full backup…": "পূর্ণ ব্যাকআপ তৈরি হচ্ছে…", "Only the main admin can download a full backup": "শুধু প্রধান অ্যাডমিন পূর্ণ ব্যাকআপ ডাউনলোড করতে পারেন", "Only the main admin can restore": "শুধু প্রধান অ্যাডমিন পুনরুদ্ধার করতে পারেন", "Bring everything back from a full backup file: settings, the wing list and layouts, every wing's entries, the deleted entries, the activity history and (optionally) the accounts. Entries in the file are written back; entries made after the backup was taken are kept. Settings and the wing list are replaced by the file's.": "পূর্ণ ব্যাকআপ ফাইল থেকে সবকিছু ফিরিয়ে আনুন: সেটিংস, শাখার তালিকা ও লেআউট, প্রতিটি শাখার এন্ট্রি, মুছে ফেলা এন্ট্রি, কার্যকলাপের ইতিহাস এবং (ইচ্ছা হলে) অ্যাকাউন্ট। ফাইলের এন্ট্রিগুলো ফিরিয়ে লেখা হবে; ব্যাকআপের পরে করা এন্ট্রি থেকে যাবে। সেটিংস ও শাখার তালিকা ফাইলেরটি দিয়ে বদলে যাবে।", "This file contains": "এই ফাইলে আছে", "Settings: ": "সেটিংস: ", "Businesses (wings): ": "ব্যবসা (শাখা): ", "LPG entries: ": "এলপিজি এন্ট্রি: ", "Other wing entries: ": "অন্য শাখার এন্ট্রি: ", "Deleted entries: ": "মুছে ফেলা এন্ট্রি: ", "Activity history: ": "কার্যকলাপের ইতিহাস: ", "Accounts: ": "অ্যাকাউন্ট: ", "This is an older backup file. It may not contain every wing or the history.": "এটি পুরনো ব্যাকআপ ফাইল। এতে সব শাখা বা ইতিহাস নাও থাকতে পারে।", "Also restore the activity history": "কার্যকলাপের ইতিহাসও পুনরুদ্ধার করুন", "Create the accounts that are missing": "যে অ্যাকাউন্টগুলো নেই সেগুলো তৈরি করুন", "Passwords are never stored in a backup. Each missing account is created with the temporary password below; ask the person to change it. Existing accounts are not touched.": "ব্যাকআপে পাসওয়ার্ড কখনও রাখা হয় না। নেই এমন প্রতিটি অ্যাকাউন্ট নিচের অস্থায়ী পাসওয়ার্ড দিয়ে তৈরি হবে; ব্যবহারকারীকে তা বদলাতে বলুন। বিদ্যমান অ্যাকাউন্টে হাত পড়বে না।", "Temporary password (4 or more characters)": "অস্থায়ী পাসওয়ার্ড (৪ বা তার বেশি অক্ষর)", "Type a temporary password of at least 4 characters": "কমপক্ষে ৪ অক্ষরের একটি অস্থায়ী পাসওয়ার্ড লিখুন", "No full backup has been downloaded yet. Settings → Data → Download full backup (JSON).": "এখনও কোনো পূর্ণ ব্যাকআপ ডাউনলোড হয়নি। সেটিংস → ডেটা → পূর্ণ ব্যাকআপ ডাউনলোড (JSON)।", "Backup": "ব্যাকআপ", "Restoring…": "পুনরুদ্ধার চলছে…", "Creating accounts…": "অ্যাকাউন্ট তৈরি হচ্ছে…", "Restored a backup:": "ব্যাকআপ পুনরুদ্ধার:", "Downloaded a full backup": "পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Season": "মৌসুম", "All seasons": "সব মৌসুম", "No season": "মৌসুম নেই", "(current)": "(বর্তমান)", "Current season (for example 2026-27)": "বর্তমান মৌসুম (যেমন ২০২৬-২৭)", "Season (admin only)": "মৌসুম (শুধু অ্যাডমিন)", "(added automatically)": "(স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে)", "not set": "নির্ধারণ করা হয়নি", "The season chosen here is stamped automatically on every production, expense and sale entry made after it is set. Staff cannot change it. Start the new season here when it begins; the old seasons stay in the reports.": "এখানে যে মৌসুম ঠিক করা হবে তা এরপর থেকে প্রতিটি উৎপাদন, খরচ ও বিক্রির এন্ট্রিতে স্বয়ংক্রিয়ভাবে বসবে। কর্মীরা তা বদলাতে পারবেন না। নতুন মৌসুম শুরু হলে এখানে ঠিক করুন; পুরনো মৌসুম রিপোর্টে থাকবে।", "No season is set yet. Entries are saved without a season until you set one.": "এখনও কোনো মৌসুম ঠিক করা হয়নি। ঠিক না করা পর্যন্ত এন্ট্রি মৌসুম ছাড়াই সংরক্ষিত হবে।", "Only the admin can change the season": "শুধু অ্যাডমিন মৌসুম বদলাতে পারেন", "Each wing and its own expense heads": "প্রতিটি শাখা ও তার নিজস্ব খরচের খাত", "All wings together:": "সব শাখা মিলে:", "Expenses of each wing, by head": "প্রতিটি শাখার খরচ, খাত অনুযায়ী", "Type a new name to create a head for this wing.": "এই শাখার জন্য নতুন খাত বানাতে নতুন নাম লিখুন।", "Expense heads shown here belong to": "এখানে দেখানো খরচের খাতগুলো শুধু"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Existing entries": "বিদ্যমান এন্ট্রি", "Yes, update": "হ্যাঁ, আপডেট করুন", "Set the season first": "আগে মৌসুম ঠিক করুন", "All entries already have a season.": "সব এন্ট্রিতেই মৌসুম আছে।"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Credit party balances": "ক্রেডিট পার্টির ব্যালেন্স", "Credit party balance": "ক্রেডিট পার্টির ব্যালেন্স", "Total credit party balance": "মোট ক্রেডিট পার্টি ব্যালেন্স", "Credit parties": "ক্রেডিট পার্টি", "All parties": "সব পার্টি", "Only parties with a credit balance": "শুধু যাদের ক্রেডিট ব্যালেন্স আছে", "Every party, including those with no balance": "সব পার্টি, যাদের ব্যালেন্স নেই তারাও", "No party has a credit balance.": "কোনো পার্টির ক্রেডিট ব্যালেন্স নেই।", "Credit balance due": "পাওনা ক্রেডিট ব্যালেন্স", "Last activity": "শেষ লেনদেন", "Advance received (we owe the party)": "অগ্রিম প্রাপ্ত (পার্টিকে আমরা দেব)", "Advance held": "জমা অগ্রিম", "Total advance": "মোট অগ্রিম", "Net credit position:": "নিট ক্রেডিট অবস্থান:", "No credit parties": "কোনো ক্রেডিট পার্টি নেই", "Nobody owes you now. Switch to All parties to see every party.": "এখন কেউ আপনার কাছে ঋণী নয়। সব পার্টি দেখতে 'সব পার্টি' বেছে নিন।"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Covers every wing and Head Office automatically. Choose only the dates.": "সব শাখা ও প্রধান কার্যালয় স্বয়ংক্রিয়ভাবে অন্তর্ভুক্ত। শুধু তারিখ বেছে নিন।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
