@@ -3611,14 +3611,17 @@ var RC=[
     var per=mv.filter(function(m){return inA(m)&&m.date>=rg.from&&m.date<=rg.to}),inn=sum(per.filter(function(m){return m.amt>0}),function(m){return m.amt}),out=-sum(per.filter(function(m){return m.amt<0}),function(m){return m.amt});
     add('Movement in the period','Opening cash','',open);add('Movement in the period','Money in','',inn);add('Movement in the period','Money out','',-out);add('Movement in the period','Closing cash','',open+inn-out,'tot');
     var ex=expRows().filter(function(x){return x.date>=rg.from&&x.date<=rg.to&&(!wf||x.w===wf)});
-    var hoE={},wgE={},hoT=0,wgT=0;
+    var hoE={},wgE={},hoT=0,wgT=0,byA={},SP='\u0001';
     ex.forEach(function(x){
-      if(x.w==='ho'){hoE[x.head]=(hoE[x.head]||0)+x.amt;hoT+=x.amt}
-      else{var viaHO=mv.some(function(m){return m.id===x.id&&inA(m)}),k=x.w+'|'+x.head+'|'+(viaHO?'1':'0');wgE[k]=(wgE[k]||0)+x.amt;wgT+=x.amt}});
-    Object.keys(hoE).sort(function(a,b){return hoE[b]-hoE[a]}).forEach(function(k){add('Breakdown of expenses','Head Office · '+k,'Head Office expense',hoE[k])});
+      var an=(x.fund&&ids.indexOf(x.fund)>=0)?acctName(x.fund):(x.fund?acctName(x.fund):'');
+      if(x.w==='ho'){var k0=x.head+SP+an;hoE[k0]=(hoE[k0]||0)+x.amt;hoT+=x.amt;if(an)byA[an]=(byA[an]||0)+x.amt}
+      else{var viaHO=mv.some(function(m){return m.id===x.id&&inA(m)}),k=x.w+SP+x.head+SP+(viaHO?an||'Head Office account':'');wgE[k]=(wgE[k]||0)+x.amt;wgT+=x.amt;if(viaHO&&an)byA[an]=(byA[an]||0)+x.amt}});
+    Object.keys(hoE).sort(function(a,b){return hoE[b]-hoE[a]}).forEach(function(k){var pr=k.split(SP);add('Breakdown of expenses','Head Office \u00b7 '+pr[0],'Head Office expense \u00b7 paid from '+(pr[1]||'Head Office account'),hoE[k])});
     add('Breakdown of expenses','Total Head Office expenses','',hoT,'tot');
-    Object.keys(wgE).sort().forEach(function(k){var pr=k.split('|');add('Breakdown of expenses',wname(pr[0])+' · '+pr[1],pr[2]==='1'?'Wing expense, paid from a Head Office account':'Wing expense, paid from wing cash',wgE[k],'small')});
+    Object.keys(wgE).sort().forEach(function(k){var pr=k.split(SP);add('Breakdown of expenses',wname(pr[0])+' \u00b7 '+pr[1],pr[2]?'Wing expense \u00b7 paid from Head Office account: '+pr[2]:'Wing expense \u00b7 paid from wing cash',wgE[k],'small')});
     if(wgT)add('Breakdown of expenses','Total wing expenses','',wgT,'small');
+    var an0=Object.keys(byA).sort(function(a,b){return byA[b]-byA[a]});
+    if(an0.length){an0.forEach(function(n){add('Expenses by Head Office account',n,'Head Office and wing expenses paid from this account',byA[n])});add('Expenses by Head Office account','Total paid from Head Office accounts','',sum(an0,function(n){return byA[n]}),'tot')}
     repWings().filter(function(w){return !wf||w.id===wf}).forEach(function(w){
       var l=per.filter(function(m){return m.w===w.id}),i2=sum(l.filter(function(m){return m.amt>0}),function(m){return m.amt}),o2=-sum(l.filter(function(m){return m.amt<0}),function(m){return m.amt});
       if(i2)add('Cash flows to Head Office',w.name,'Money into Head Office',i2);
@@ -3813,10 +3816,10 @@ function hxTargets(){var l=[];if(hoCan('ho_e_exp'))l.push({id:'ho',name:'Head Of
 function expRows(){
   var r=[];
   S.ent.forEach(function(t){
-    if(t.kind==='expense')r.push({id:t.id,date:t.date,time:t.time||'',w:t.w,head:t.cat||'Other',payee:(t.paidTo||'').trim(),amt:q(t.amount),note:t.note||'',via:!!t.viaHO,by:t.by?t.by.name:''});
-    else if(t.kind==='lnpay'&&q(t.interest)>0){var l=loanOf(t.loan);r.push({id:t.id,date:t.date,time:t.time||'',w:'ho',head:'Loan interest',payee:l?l.n:'',amt:q(t.interest),note:t.note||'',via:false,by:t.by?t.by.name:''})}
+    if(t.kind==='expense')r.push({id:t.id,date:t.date,time:t.time||'',w:t.w,head:t.cat||'Other',payee:(t.paidTo||'').trim(),amt:q(t.amount),note:t.note||'',via:!!t.viaHO,by:t.by?t.by.name:'',fund:t.fund||''});
+    else if(t.kind==='lnpay'&&q(t.interest)>0){var l=loanOf(t.loan);r.push({id:t.id,date:t.date,time:t.time||'',w:'ho',head:'Loan interest',payee:l?l.n:'',amt:q(t.interest),note:t.note||'',via:false,by:t.by?t.by.name:'',fund:t.fund||''})}
   });
-  S.txns.forEach(function(t){if(t.kind==='expense')r.push({id:t.id,date:t.date,time:t.time||'',w:'lpg',head:t.cat||'Other',payee:(t.paidTo||'').trim(),amt:q(t.amount),note:t.note||'',via:!!t.viaHO,by:t.by?t.by.name:''})});
+  S.txns.forEach(function(t){if(t.kind==='expense')r.push({id:t.id,date:t.date,time:t.time||'',w:'lpg',head:t.cat||'Other',payee:(t.paidTo||'').trim(),amt:q(t.amount),note:t.note||'',via:!!t.viaHO,by:t.by?t.by.name:'',fund:t.fund||''})});
   return r;
 }
 function hxData(){
@@ -6734,6 +6737,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)BN[k]=o[k]})({"Credit party balances": "ক্রেডিট পার্টির ব্যালেন্স", "Credit party balance": "ক্রেডিট পার্টির ব্যালেন্স", "Total credit party balance": "মোট ক্রেডিট পার্টি ব্যালেন্স", "Credit parties": "ক্রেডিট পার্টি", "All parties": "সব পার্টি", "Only parties with a credit balance": "শুধু যাদের ক্রেডিট ব্যালেন্স আছে", "Every party, including those with no balance": "সব পার্টি, যাদের ব্যালেন্স নেই তারাও", "No party has a credit balance.": "কোনো পার্টির ক্রেডিট ব্যালেন্স নেই।", "Credit balance due": "পাওনা ক্রেডিট ব্যালেন্স", "Last activity": "শেষ লেনদেন", "Advance received (we owe the party)": "অগ্রিম প্রাপ্ত (পার্টিকে আমরা দেব)", "Advance held": "জমা অগ্রিম", "Total advance": "মোট অগ্রিম", "Net credit position:": "নিট ক্রেডিট অবস্থান:", "No credit parties": "কোনো ক্রেডিট পার্টি নেই", "Nobody owes you now. Switch to All parties to see every party.": "এখন কেউ আপনার কাছে ঋণী নয়। সব পার্টি দেখতে 'সব পার্টি' বেছে নিন।"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Covers every wing and Head Office automatically. Choose only the dates.": "সব শাখা ও প্রধান কার্যালয় স্বয়ংক্রিয়ভাবে অন্তর্ভুক্ত। শুধু তারিখ বেছে নিন।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Dark style": "ডার্ক স্টাইল", "Apple (black and grey)": "অ্যাপল (কালো ও ধূসর)", "Classic green": "ক্লাসিক সবুজ", "How dark mode looks. Apple style is neutral black and grey with blue; Classic green keeps the green tint. Saved on this device only.": "ডার্ক মোড কেমন দেখাবে। অ্যাপল স্টাইল নিরপেক্ষ কালো ও ধূসর, নীল রঙসহ; ক্লাসিক সবুজে সবুজ আভা থাকে। শুধু এই ডিভাইসে সংরক্ষিত।"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Expenses by Head Office account": "প্রধান কার্যালয়ের অ্যাকাউন্ট অনুযায়ী খরচ", "Head Office and wing expenses paid from this account": "এই অ্যাকাউন্ট থেকে পরিশোধিত প্রধান কার্যালয় ও শাখার খরচ", "Total paid from Head Office accounts": "প্রধান কার্যালয়ের অ্যাকাউন্ট থেকে মোট পরিশোধ", "Head Office account": "প্রধান কার্যালয়ের অ্যাকাউন্ট"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
