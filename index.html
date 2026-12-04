@@ -145,6 +145,11 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .lalert{display:block;width:100%;margin:14px 0 0;padding:12px 16px;border-radius:14px;border:1px solid #f0b4b4;background:#fdecec;color:#9b1c1c;font-weight:600;text-align:left;cursor:pointer}:root[data-theme="dark"] .lalert{background:#3a1717;border-color:#7a2e2e;color:#ffb4b4}.alertc .fi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.alertc.ok{color:var(--muted)}
 .sumbar{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted)}
 .sumbar b{color:var(--ink)}
+.sg{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:10px}.sg-r{display:flex;flex-direction:column;gap:8px;align-content:start}.sg-r .frow{grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.sg{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.sheet:has(.sg){width:min(980px,96vw)}}
+.sg-r .sumbar{flex-direction:column;gap:6px}.sg-r .sumbar span{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.warnb{background:rgba(220,38,38,.12);color:#c0211f;font-weight:800;border-radius:8px;padding:8px 10px;margin-top:4px;font-size:13px}
+html[data-theme="dark"] .warnb{color:#ff8a86;background:rgba(255,138,134,.15)}
 .gr b{color:#0b6b3a;font-weight:800}.rd b{color:#c0211f;font-weight:800}
 html[data-theme="dark"] .gr b{color:#6ee7a0}html[data-theme="dark"] .rd b{color:#ff8a86}
 #e-unit,#f-unit{font-weight:700}
@@ -2625,13 +2630,13 @@ function eRowHTML(n,r,i){
   if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+(ty==='rice'?'per bag':'each'):'Cost ৳ '+(ty==='rice'?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
   return h+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">×</button></div>';
 }
-function eBlk(title,n,add,hint){
-  return '<div class="blk"><div class="bh"><b>'+title+'</b><button type="button" class="btn sm" data-act="eaddrow" data-n="'+n+'">'+add+'</button></div>'+(hint?'<div class="hint">'+hint+'</div>':'')+E[n].map(function(r,i){return eRowHTML(n,r,i)}).join('')+'</div>';
+function eBlk(title,n,add,hint,extra){
+  return '<div class="blk"><div class="bh"><b>'+title+'</b><button type="button" class="btn sm" data-act="eaddrow" data-n="'+n+'">'+add+'</button></div>'+(hint?'<div class="hint">'+hint+'</div>':'')+E[n].map(function(r,i){return eRowHTML(n,r,i)}).join('')+(extra||'')+'</div>';
 }
 function drawE(){
   var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),b='',title=(E.id?'Edit ':'New ')+(EK[k]||k).toLowerCase();
   var dateF=ef('date','Date',E.date,'date')+ef('time','Time',E.time,'time');
-  var partyF='<div class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'})+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"')+((ty==='cold'&&k==='cin')?'':ef('partyPhone','Phone',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Address',E.partyAddr,'','autocomplete="off"')):'')+((k==='sale'||k==='receipt')?ef('partyName','Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span>',E.partyName,'','autocomplete="off" placeholder="Name of the person buying"'):'');
+  var partyF='<div class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'})+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"')+((ty==='cold'&&k==='cin')?'':ef('partyPhone','Phone',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Address',E.partyAddr,'','autocomplete="off"')):'')+((k==='sale')?ef('partyName','Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span>',E.partyName,'','autocomplete="off" placeholder="Name of the person buying"'):'');
   var bk=bucketed(ty),bl=bucketNames(w).map(function(n){return [n,n]}),CL=ty==='stockb'?'Item':'Company';
   var coF=dist?'<label class="fld"><span>Company</span><select data-e="co" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.co)+'</select></label>':'';
   var coAllF=bk?'<label class="fld"><span>'+CL+'</span><select data-e="co">'+sOpts(bl,E.co,'Not item-specific')+'</select></label>':'';
@@ -2642,10 +2647,9 @@ function drawE(){
     return fundBlock('data-e',E.fund,E.proj,w,inflow);
   };
   if(k==='sale'){
-    b='<div class="frow">'+dateF+(dist?coF:'')+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'+eBlk('Items sold','lines','+ Add item')
-     +gtF()+'<div class="frow">'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Cash received ৳',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
+    b='<div class="frow">'+dateF+(dist?coF:'')+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items sold','lines','+ Add item',null,gtF())+'</div><div class="sg-r">'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Cash received ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>'+fund(true)+noteF;
   }else if(k==='purchase'){
-    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div>'+eBlk('Items bought','lines','+ Add item')+gtF()+'<div class="frow">'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>';
+    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items bought','lines','+ Add item',null,gtF())+'</div><div class="sg-r">'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>';
     if(hasComm(ty))b+='<div class="blk"><div class="bh"><b>Commission from company</b><span class="hint">Never deducted from what you owe until settled</span></div><div class="frow"><label class="fld"><span>Basis</span><select data-e="commBasis" data-redraw="1"><option value="amt" '+(E.commBasis==='amt'?'selected':'')+'>Total amount</option><option value="unit" '+(E.commBasis==='unit'?'selected':'')+'>Per unit</option></select></label>'+ef('commission',E.commBasis==='unit'?'Commission ৳ per unit':'Commission ৳',E.commission,'number')+'</div></div>';
     b+=fund(false)+noteF;
   }else if(k==='receipt'){
@@ -2709,7 +2713,7 @@ function drawE(){
   var truckSel=ty==='logistics'?'<label class="fld"><span>Truck</span><select data-e="truck" data-redraw="1">'+sOpts((d.trucks||[]).map(function(x){return [x.id,x.n]}),E.truck,k==='trip'?'Select truck':'No specific truck (general)')+'<option value="__new" '+(E.truck==='__new'?'selected':'')+'>\uff0b New truck\u2026</option></select></label>'+(E.truck==='__new'?ef('truckNew','New truck name / number',E.truckNew,'','autocomplete="off"'):''):'';
   if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+ef('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   else if(ty==='logistics'&&(k==='expense'||k==='income'))b=b.replace('</div>','</div><div class="frow">'+truckSel+'</div>');
-  var tot=(k==='sale'||k==='purchase')?'<div class="sumbar" id="etot"></div>':((k==='rent'||k==='trip'||(k==='cout'&&ty==='cold'))?'<div class="sumbar" id="etot"></div>':'');
+  var tot=(k==='sale'||k==='purchase')?'':((k==='rent'||k==='trip'||(k==='cout'&&ty==='cold'))?'<div class="sumbar" id="etot"></div>':'');
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+b+tot+'<div class="err" id="e-err">'+esc(E.err||'')+'</div></div><footer><div class="hint">'+(E.id?'The earlier version is kept.':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="esave">Save</button></div></footer></div></div>';
   updE();
 }
@@ -2760,6 +2764,9 @@ function updE(){
     var tot=eTotE();(function(){var g=$('#e-gt'),Qs=sum(E.lines,function(l){return q(l.q)}),gr=tot+q(E.discount);if(g&&document.activeElement!==g)g.value=gr>0?String(Math.round(gr*100)/100):'';var un=$('#e-unit');if(un)un.textContent=(Qs>0&&gr>0)?money(gr/Qs):'\u2014'})();if(pe&&!E.paidTouched&&document.activeElement!==pe){pe.value=tot>0?String(tot):''}
     var paid=pe?(pe.value===''?(E.paidTouched?0:tot):q(pe.value)):0;if(pe&&!E.paidTouched)paid=tot;
     var due=tot-paid;
+    (function(){var wr=$('#e-warn'),dc=$('[data-e=discount]'),gr2=tot+q(E.discount),ms=[];
+      if(k==='sale'){var bad=q(E.discount)>gr2*0.05+0.005;if(bad)ms.push('Discount is more than 5% of the bill. The most allowed is '+money(Math.floor(gr2*5)/100)+'. This entry cannot be saved.');if(!E.party&&due>0.005)ms.push('A walk-in customer cannot have a credit balance. Take the full amount or pick a party.');if(dc)dc.classList.toggle('lessred',bad)}
+      if(wr)wr.innerHTML=ms.map(function(m){return '<div class="warnb">'+esc(m)+'</div>'}).join('')})();
     if(t)t.innerHTML='<span class="gt">Total <b>'+money(tot)+'</b></span><span class="'+(due>0.005?'gp red':'gp')+'">'+(k==='sale'?'Cash received ':'Paid ')+'<b>'+money(paid)+'</b></span>'+(due>0?'<span class="neg red">'+(k==='sale'?'On credit ':'Still due ')+'<b>'+money(due)+'</b></span>':'')+(k==='purchase'&&isDist(wtype(E.w))&&(q(E.commission)>0)?'<span>Commission <b>'+money(E.commBasis==='unit'?q(E.commission)*sum(E.lines,function(l){return q(l.q)}):q(E.commission))+'</b></span>':'');
   }else if(k==='cin'&&wtype(E.w)==='cold'&&t){
     var tn=$('#tnote');if(tn)tn.innerHTML=E.transUs?'Transport by us is noted \u2014 its cost will be added later at Store in.':'';
@@ -2813,6 +2820,7 @@ function saveE(){
   if(k==='prod'&&ty==='rice'){t.use=E.use.filter(function(l){return q(l.q)>0&&l.it&&l.it!=='__new'}).map(function(l){var o={it:l.it,q:q(l.q)};if(l.loc)o.loc=l.loc;return o});if(!t.use.length)err=err||'Enter the raw material used.'}
   if(!err){
     if(k==='sale'){party();t.co=dist?E.co:'';if(ty==='stockb'){var dn={};lines.forEach(function(l){dn[l.it]=1});if(Object.keys(dn).length>1&&!err)err='Use one item per sale so item-wise balances stay accurate.';var it0=eitem(w,lines[0]&&lines[0].it);t.co=it0?it0.n:''}t.discount=q(E.discount);var tot=eTotE();t.paid=E.paidTouched?q(E.paid):(E.paid===''?tot:q(E.paid));if(!E.paidTouched&&E.paid==='')t.paid=tot;
+      var gr0=tot+t.discount;if(!err&&t.discount>gr0*0.05+0.005)err='Discount cannot be more than 5% of the bill (most '+money(Math.floor(gr0*5)/100)+').';if(!err&&!t.party&&t.paid<tot-0.005)err='A walk-in customer cannot have a credit balance. Take the full amount or pick a party.';
       if(t.paid>tot&&!err)err='Cash received is more than the total.';if(!t.party&&t.paid<tot&&!err)err='Choose a party for credit, or collect full cash.'}
     else if(k==='purchase'){sup();t.discount=q(E.discount);var tp=eTotE();t.paid=E.paidTouched?q(E.paid):(E.paid===''?tp:q(E.paid));if(t.paid>tp&&!err)err='Paid is more than the total.';
       if(hasComm(ty)){var qt=sum(lines,function(l){return l.q});t.commBasis=E.commBasis;t.commRate=E.commBasis==='unit'?q(E.commission):0;t.commission=E.commBasis==='unit'?q(E.commission)*qt:q(E.commission)}}
@@ -2842,7 +2850,7 @@ function saveE(){
   var g1=fundPolicyGuard(t,E)||stockGuardE(t,E.id)||cashGuard(entMoves(t),E.id,'ent');
   if(g1){E.err=g1;var el1=$('#e-err');if(el1)el1.textContent=g1;return}
   t.note=E.hoPre?hoJoin(E.hoPre,E.note):(E.note||'').trim();
-  if(k==='sale'||k==='receipt')t.partyName=(E.partyName||'').trim();
+  if(k==='sale')t.partyName=(E.partyName||'').trim();
   if((k==='sale'||k==='purchase'||k==='trip'||(k==='cout'&&ty==='cold'))&&!E.id)t.no=nextNo(w,k);else if(E.no)t.no=E.no;
   if(INVK[k]){var o0=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null;t.inv=(o0&&o0.inv)||nextInvCode(w,k)}
   var now=Date.now();
@@ -4804,8 +4812,8 @@ function rowHTML(n,r,i){
     +(F.kind==='empties'?'<label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="empties" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'" placeholder="0 = exchange"></label>':'');
   return h+'<button type="button" class="x" data-act="delrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">×</button></div>';
 }
-function blk(title,n,addLabel,hint){
-  return '<div class="blk"><div class="bh"><b>'+title+'</b><button type="button" class="btn sm" data-act="addrow" data-n="'+n+'">'+addLabel+'</button></div>'+(hint?'<div class="hint">'+hint+'</div>':'')+F[n].map(function(r,i){return rowHTML(n,r,i)}).join('')+'</div>';
+function blk(title,n,addLabel,hint,extra){
+  return '<div class="blk"><div class="bh"><b>'+title+'</b><button type="button" class="btn sm" data-act="addrow" data-n="'+n+'">'+addLabel+'</button></div>'+(hint?'<div class="hint">'+hint+'</div>':'')+F[n].map(function(r,i){return rowHTML(n,r,i)}).join('')+(extra||'')+'</div>';
 }
 function drawForm(){
   var k=F.kind,title=(F.id?'Edit ':'New ')+KINDS[k].toLowerCase(),b='';
@@ -4813,19 +4821,18 @@ function drawForm(){
   var pOpts='<option value="">Walk-in / cash customer</option>'+S.cfg.parties.map(function(p){return '<option value="'+p.id+'" '+(F.party===p.id?'selected':'')+'>'+esc(p.n)+'</option>'}).join('')+'<option value="__new" '+(F.party==='__new'?'selected':'')+'>＋ New party…</option>';
   var partyF='<div class="fld"><span>Party</span>'+pk('data-f="party"',pkParties(S.cfg.parties),F.party,{blank:'Walk-in / cash customer',ph:'Walk-in, or type a name / address…',newKey:'partyNew',newWord:'party'})+'</div>'
     +(F.party==='__new'?'<label class="fld"><span>New party name</span><input data-f="partyNew" value="'+esc(F.partyNew)+'" placeholder="Shop or customer name" autocomplete="off"></label><div class="frow"><label class="fld"><span>Phone</span><input type="tel" data-f="partyPhone" value="'+esc(F.partyPhone)+'" autocomplete="off"></label><label class="fld"><span>Address</span><input data-f="partyAddr" value="'+esc(F.partyAddr)+'" autocomplete="off"></label></div>':'')
-    +((F.kind==='sale'||F.kind==='receipt'||F.kind==='empties')?'<label class="fld"><span>Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span></span><input data-f="partyName" value="'+esc(F.partyName)+'" placeholder="Name of the person buying" autocomplete="off"></label>':'');
+    +((F.kind==='sale')?'<label class="fld"><span>Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span></span><input data-f="partyName" value="'+esc(F.partyName)+'" placeholder="Name of the person buying" autocomplete="off"></label>':'');
   var smF='<label class="fld"><span>Salesman</span><select data-f="salesman">'+S.cfg.salesmen.map(function(s){return '<option value="'+esc(s.n)+'" '+(s.n===F.salesman?'selected':'')+'>'+esc(s.n)+'</option>'}).join('')+'</select></label>';
   var supOpts=brandOpts(brandNames(true),F.supplier)+(isAdmin()?'<option value="__new" '+(F.supplier==='__new'?'selected':'')+'>＋ New supplier brand…</option>':'');
   var supF='<label class="fld"><span>Supplier</span><select data-f="supplier" data-resupplier="1">'+supOpts+'</select></label>'+(F.supplier==='__new'?'<label class="fld"><span>New supplier brand name</span><input data-f="supplierNew" value="'+esc(F.supplierNew)+'" autocomplete="off"></label>':'');
   var noteF=(F.hoPre?'<div class="blk" style="padding:8px 10px"><b>'+esc(F.hoPre)+'</b> <span class="hint">\u00b7 fixed, cannot be changed</span></div>':'')+'<label class="fld"><span>'+(F.hoPre?'Extra note (optional)':'Note (optional)')+'</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   if(k==='sale'){
     b='<div class="frow">'+dateF+smF+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'
-     +blk('Cylinders sold','lines','+ Add cylinder','Mix brands, sizes, refills and packages in one entry.')
-     +blk('Empties collected','empties','+ Add empty','Every refill needs an empty of the same size (12 kg for 12 kg, 20 kg for 20 kg). Packages need none. Any company\'s empty is fine.')
-     +'<div class="blk"><div class="frow"><label class="fld"><span>Total amount \u09f3 <span class="hint">(type it and the unit price is set for you)</span></span><input type="number" min="0" inputmode="decimal" data-f="gt" id="f-gt" value="'+(lpgGross()>0?String(lpgGross()):'')+'"></label><div class="fld"><span>Unit price \u09f3</span><div class="big" id="f-unit">\u2014</div></div></div><div class="frow c3"><label class="fld"><span>Discount ৳</span><input type="number" min="0" inputmode="numeric" data-f="discount" value="'+esc(F.discount)+'"></label>'
-     +'<label class="fld"><span>Total ৳</span><div class="big" id="tot">৳0</div></label><label class="fld"><span>Cash received ৳</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label></div>'
-     +'<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="allcash">All cash</button><button type="button" class="chip" data-act="allcredit">All on credit</button></div>'
-     +'<div class="sumbar" style="margin-top:10px" id="info"></div></div>'
+     +'<div class="sg"><div class="sg-l">'+blk('Cylinders sold','lines','+ Add cylinder','Mix brands, sizes, refills and packages in one entry.','<div class="frow"><label class="fld"><span>Total amount \u09f3 <span class="hint">(type it and the unit price is set for you)</span></span><input type="number" min="0" inputmode="decimal" data-f="gt" id="f-gt" value="'+(lpgGross()>0?String(lpgGross()):'')+'"></label><div class="fld"><span>Unit price \u09f3</span><div class="big" id="f-unit">\u2014</div></div></div>')
+     +blk('Empties collected','empties','+ Add empty','Every refill needs an empty of the same size (12 kg for 12 kg, 20 kg for 20 kg). Packages need none. Any company\'s empty is fine.')+'</div><div class="sg-r"><label class="fld"><span>Discount \u09f3</span><input type="number" min="0" inputmode="numeric" data-f="discount" value="'+esc(F.discount)+'"></label>'
+     +'<label class="fld"><span>Total \u09f3</span><div class="big" id="tot">\u09f30</div></label><label class="fld"><span>Cash received \u09f3</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label>'
+     +'<div class="chips"><button type="button" class="chip" data-act="allcash">All cash</button><button type="button" class="chip" data-act="allcredit">All on credit</button></div><div id="f-warn" class="warnr"></div>'
+     +'<div class="sumbar" id="info"></div></div></div>'
      +(isAdmin()?'<div class="frow"><label class="fld"><span>Empties for refills</span><select data-f="pend"><option value="" '+(F.pend?'':'selected')+'>Must be received now</option><option value="1" '+(F.pend?'selected':'')+'>Will be returned later (admin)</option></select></label></div>':'')
      +(isAdmin()?'<div class="frow"><label class="fld"><span>Salesman commission ৳ (adjustable)</span><input type="number" min="0" inputmode="numeric" data-f="salComm" id="salcomm" value="'+esc(F.salComm)+'"></label></div>':'')
      +noteF;
@@ -4905,6 +4912,7 @@ function updTotals(){
       else info.innerHTML='<span>Received <b>'+c.em+'</b></span><span>Given out <b>'+sum(F.outs||[],function(e){return q(e.q)})+'</b></span>'+(c.tot!==0?'<span>'+(c.tot>0?'You pay':'You receive')+' <b>'+money(Math.abs(c.tot))+'</b></span><span>'+(due>0?(c.tot>0?'Still owed':'Still to receive'):'Settled')+' <b class="'+(due>0?'neg':'')+'">'+money(Math.max(due,0))+'</b></span>':'<span>Even swap, no money</span>');
     }
   }
+  (function(){var wr=$('#f-warn');if(wr&&F.kind==='sale'){var gr=lpgGross(),dd=q(F.discount),ms=[];if(dd>gr*0.05+0.005)ms.push('Discount is more than 5% of the bill. The most allowed is '+money(Math.floor(gr*5)/100)+'. This entry cannot be saved.');var nt=calc().tot;if(!F.party&&q(F.paid)<nt-0.005)ms.push('A walk-in customer cannot have a credit balance. Take the full amount or pick a party.');wr.innerHTML=ms.map(function(m){return '<div class="warnb">'+esc(m)+'</div>'}).join('')}})();
   (function(){var g=$('#f-gt'),un=$('#f-unit');if(F.kind==='sale'){var Qs=sum(F.lines,function(l){return q(l.q)}),gr=lpgGross();if(g&&document.activeElement!==g)g.value=gr>0?String(gr):'';if(un)un.textContent=(Qs>0&&gr>0)?money(gr/Qs):'\u2014'}})();
   var pb=$('#pbal');
   if(pb&&(F.kind==='sale'||F.kind==='receipt'||F.kind==='empties')){var old=F.id?S.txns.filter(function(x){return x.id===F.id})[0]:null,inv=F.inv||(old&&old.inv)||(INVK[F.kind]?nextInvCode('lpg',F.kind):''),p=party(F.party),bal=null;
@@ -4948,6 +4956,7 @@ function saveForm(){
     if(!(isAdmin()&&F.pend)){for(var z in gs){if(gs[z].miss)return err(z+' kg refill needs a '+z+' kg empty each: '+gs[z].need+' needed, '+gs[z].have+' entered. Tap \u201cAdd missing empties\u201d or mark some as packages.')}}
     if(!needParty())return;
     var tot=calc().tot;
+    if(q(F.discount)>lpgGross()*0.05+0.005)return err('Discount cannot be more than 5% of the bill (most '+money(Math.floor(lpgGross()*5)/100)+').');
     if(q(F.paid)<tot&&!F.party)return err('Walk-in sales must be paid in full. Pick or add a party to sell on credit.');
     t.pend=(isAdmin()&&F.pend)?1:0;t.party=F.party;t.partyName=(F.partyName||'').trim();t.salesman=F.salesman;t.discount=q(F.discount);t.paid=q(F.paid);t.salComm=q(F.salComm);t.no=F.no||nextInv();
     t.lines=ls.map(function(l){return {b:l.b,s:l.s,t:l.t,q:q(l.q),p:q(l.p)}});
@@ -4970,13 +4979,13 @@ function saveForm(){
     if(!needParty())return;
     var cost=Math.abs(sum(ee,function(e){return q(e.q)*q(e.p)})-sum(oo,function(e){return q(e.q)*q(e.p)})+(F.exchDir==='get'?-1:1)*q(F.exch));
     if(q(F.paid)<cost&&!F.party)return err('Pick or add a party to settle later. Walk-in empties must be settled in full.');
-    t.party=F.party;t.partyName=(F.partyName||'').trim();t.paid=q(F.paid);t.exch=q(F.exch);t.exchDir=F.exchDir==='get'?'get':'pay';
+    t.party=F.party;t.paid=q(F.paid);t.exch=q(F.exch);t.exchDir=F.exchDir==='get'?'get':'pay';
     t.outs=oo.map(function(e){return {b:e.b,s:e.s,q:q(e.q),p:q(e.p)}});
     t.empties=F.empties.filter(function(e){return q(e.q)>0}).map(function(e){return {b:e.b,s:e.s,q:q(e.q),p:q(e.p)}});
   }else if(k==='receipt'){
     if(!(q(F.amount)>0))return err('Enter the amount received.');
     if(F.party==='__new'||!F.party)return err('Pick the party who paid.');
-    t.party=F.party;t.partyName=(F.partyName||'').trim();t.amount=q(F.amount);
+    t.party=F.party;t.amount=q(F.amount);
   }else if(k==='payment'){
     if(!(q(F.amount)>0))return err('Enter the amount paid.');
     if(!fixSupplier())return;
@@ -6857,6 +6866,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Find an invoice':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8 \u0996\u09c1\u0981\u099c\u09c1\u09a8','Invoice number':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8 \u09a8\u09ae\u09cd\u09ac\u09b0','Invoice':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8','Products / details':'\u09aa\u09a3\u09cd\u09af / \u09ac\u09bf\u09ac\u09b0\u09a3','Credit party & supplier history':'\u09ac\u09be\u0995\u09bf \u09aa\u09be\u09b0\u09cd\u099f\u09bf \u0993 \u09b8\u09be\u09aa\u09cd\u09b2\u09be\u0987\u09af\u09bc\u09be\u09b0 \u0987\u09a4\u09bf\u09b9\u09be\u09b8','Cash received':'\u09a8\u0997\u09a6 \u0997\u09cd\u09b0\u09b9\u09a3','Invoice numbers':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8 \u09a8\u09ae\u09cd\u09ac\u09b0'});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Reference / name':'\u09b0\u09c7\u09ab\u09be\u09b0\u09c7\u09a8\u09cd\u09b8 / \u09a8\u09be\u09ae','(optional, e.g. a walk-in customer)':'(\u0990\u099a\u09cd\u099b\u09bf\u0995, \u09af\u09c7\u09ae\u09a8 \u0996\u09c1\u099a\u09b0\u09be \u0995\u09cd\u09b0\u09c7\u09a4\u09be)','Name of the person buying':'\u0995\u09cd\u09b0\u09c7\u09a4\u09be\u09b0 \u09a8\u09be\u09ae','Phone':'\u09ab\u09cb\u09a8','Address':'\u09a0\u09bf\u0995\u09be\u09a8\u09be'});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Total amount':'\u09ae\u09cb\u099f \u099f\u09be\u0995\u09be','Unit price':'\u0987\u0989\u09a8\u09bf\u099f \u09ae\u09c2\u09b2\u09cd\u09af','(type it and the unit price is set for you)':'(\u09b2\u09bf\u0996\u09b2\u09c7 \u0987\u0989\u09a8\u09bf\u099f \u09ae\u09c2\u09b2\u09cd\u09af \u0985\u099f\u09cb \u09b8\u09c7\u099f \u09b9\u09ac\u09c7)','Previous balance':'\u0986\u0997\u09c7\u09b0 \u09ac\u09be\u0995\u09bf','Walk-in customer':'\u0996\u09c1\u099a\u09b0\u09be \u0995\u09cd\u09b0\u09c7\u09a4\u09be'});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'A walk-in customer cannot have a credit balance. Take the full amount or pick a party.':'\u0996\u09c1\u099a\u09b0\u09be \u0995\u09cd\u09b0\u09c7\u09a4\u09be\u09b0 \u09ac\u09be\u0995\u09bf \u09b9\u09a4\u09c7 \u09aa\u09be\u09b0\u09c7 \u09a8\u09be\u0964 \u09aa\u09c1\u09b0\u09cb \u099f\u09be\u0995\u09be \u09a8\u09bf\u09a8 \u09ac\u09be \u09aa\u09be\u09b0\u09cd\u099f\u09bf \u09ac\u09c7\u099b\u09c7 \u09a8\u09bf\u09a8\u0964'});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
