@@ -150,6 +150,20 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .sg-r .sumbar{flex-direction:column;gap:6px}.sg-r .sumbar span{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .warnb{background:rgba(220,38,38,.12);color:#c0211f;font-weight:800;border-radius:8px;padding:8px 10px;margin-top:4px;font-size:13px}
 html[data-theme="dark"] .warnb{color:#ff8a86;background:rgba(255,138,134,.15)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
+.tile{flex:1 1 150px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
+.tile i{display:block;font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
+.tile b{font-size:16px;display:block;overflow-wrap:anywhere}
+.tile.gr{background:rgba(21,128,61,.07);border-color:rgba(21,128,61,.3)}.tile.rd{background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.35)}
+#pbal{font-size:inherit;color:inherit}
+.gtbar{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(21,128,61,.06);border:1px dashed rgba(21,128,61,.4)}
+.gtbar .hint{margin-top:6px;font-size:12px}.gtbar .big{font-size:22px;font-weight:800;padding-top:4px}
+.sg-r{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;align-self:start}
+.sg-r .ph{font-weight:800;font-size:14px;margin-bottom:2px}
+@media(min-width:700px){.sg-r{position:sticky;top:0}}
+.sg-r .sumbar{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+.sg-l .row .fld.wide{flex:1 1 100%}.sg-l .row .fld{flex:1 1 38%}
+@media(min-width:700px){.sg-l .row .fld.wide{flex:3 1 170px}.sg-l .row .fld{flex:1 1 80px}}
 .gr b{color:#0b6b3a;font-weight:800}.rd b{color:#c0211f;font-weight:800}
 html[data-theme="dark"] .gr b{color:#6ee7a0}html[data-theme="dark"] .rd b{color:#ff8a86}
 #e-unit,#f-unit{font-weight:700}
@@ -2647,9 +2661,9 @@ function drawE(){
     return fundBlock('data-e',E.fund,E.proj,w,inflow);
   };
   if(k==='sale'){
-    b='<div class="frow">'+dateF+(dist?coF:'')+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items sold','lines','+ Add item',null,gtF())+'</div><div class="sg-r">'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Cash received ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>'+fund(true)+noteF;
+    b='<div class="frow">'+dateF+(dist?coF:'')+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items sold','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Cash received ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>'+fund(true)+noteF;
   }else if(k==='purchase'){
-    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items bought','lines','+ Add item',null,gtF())+'</div><div class="sg-r">'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>';
+    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items bought','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>';
     if(hasComm(ty))b+='<div class="blk"><div class="bh"><b>Commission from company</b><span class="hint">Never deducted from what you owe until settled</span></div><div class="frow"><label class="fld"><span>Basis</span><select data-e="commBasis" data-redraw="1"><option value="amt" '+(E.commBasis==='amt'?'selected':'')+'>Total amount</option><option value="unit" '+(E.commBasis==='unit'?'selected':'')+'>Per unit</option></select></label>'+ef('commission',E.commBasis==='unit'?'Commission ৳ per unit':'Commission ৳',E.commission,'number')+'</div></div>';
     b+=fund(false)+noteF;
   }else if(k==='receipt'){
@@ -2725,7 +2739,7 @@ function readE(){
 }
 function entBefore(t,fn){var keep=S.ent;if(t)S.ent=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.ent=keep}}
 function txnBefore(t,fn){var keep=S.txns;if(t)S.txns=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.txns=keep}}
-function hdLine(inv,nm,bal,lab){return '<span class="gr">Invoice <b>'+esc(inv||'\u2014')+'</b></span> \u00b7 <span class="gr">Party <b>'+esc(nm||'\u2014')+'</b></span>'+(bal!=null?' \u00b7 <span class="'+(Math.abs(bal)>0.004?'rd':'gr')+'">'+lab+' <b>'+money(bal)+'</b></span>':'')}
+function hdLine(inv,nm,bal,lab){return '<div class="tiles"><div class="tile gr"><i>Invoice no.</i><b>'+esc(inv||'\u2014')+'</b></div><div class="tile gr"><i>Party</i><b>'+esc(nm||'\u2014')+'</b></div>'+(bal!=null?'<div class="tile '+(Math.abs(bal)>0.004?'rd':'gr')+'"><i>'+lab+'</i><b>'+money(bal)+'</b></div>':'')+'</div>'}
 function eHead(){
   var w=E.w,k=E.kind,old=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null,inv=E.inv||(old&&old.inv)||nextInvCode(w,k),nm='',bal=null,lab='Previous balance';
   if(k==='sale'||k==='receipt'){var pid=E.party;
@@ -2742,7 +2756,7 @@ function eDist(){
   E.lines.forEach(function(l){l.p=p});
   $$('#sheetroot [data-er="lines"][data-k="p"]').forEach(function(el){el.value=p});
 }
-function gtF(){var g=eTotE()+q(E.discount);return '<div class="frow">'+ef('gt','Total amount \u09f3 <span class="hint">(type it and the unit price is set for you)</span>',g>0?String(Math.round(g*100)/100):'','number','id="e-gt"')+'<div class="fld"><span>Unit price \u09f3</span><div class="big" id="e-unit">\u2014</div></div></div>'}
+function gtF(){var g=eTotE()+q(E.discount);return '<div class="gtbar"><div class="frow">'+ef('gt','Total amount \u09f3',g>0?String(Math.round(g*100)/100):'','number','id="e-gt"')+'<div class="fld"><span>Unit price \u09f3</span><div class="big" id="e-unit">\u2014</div></div></div><div class="hint">Type a total and the unit price is spread over all items.</div></div>'}
 function eDue(){
   if(E&&(E.kind==='sale'||E.kind==='receipt'||E.kind==='purchase'||E.kind==='payment'))return eHead();
   var w=E.w;
@@ -4828,8 +4842,8 @@ function drawForm(){
   var noteF=(F.hoPre?'<div class="blk" style="padding:8px 10px"><b>'+esc(F.hoPre)+'</b> <span class="hint">\u00b7 fixed, cannot be changed</span></div>':'')+'<label class="fld"><span>'+(F.hoPre?'Extra note (optional)':'Note (optional)')+'</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   if(k==='sale'){
     b='<div class="frow">'+dateF+smF+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'
-     +'<div class="sg"><div class="sg-l">'+blk('Cylinders sold','lines','+ Add cylinder','Mix brands, sizes, refills and packages in one entry.','<div class="frow"><label class="fld"><span>Total amount \u09f3 <span class="hint">(type it and the unit price is set for you)</span></span><input type="number" min="0" inputmode="decimal" data-f="gt" id="f-gt" value="'+(lpgGross()>0?String(lpgGross()):'')+'"></label><div class="fld"><span>Unit price \u09f3</span><div class="big" id="f-unit">\u2014</div></div></div>')
-     +blk('Empties collected','empties','+ Add empty','Every refill needs an empty of the same size (12 kg for 12 kg, 20 kg for 20 kg). Packages need none. Any company\'s empty is fine.')+'</div><div class="sg-r"><label class="fld"><span>Discount \u09f3</span><input type="number" min="0" inputmode="numeric" data-f="discount" value="'+esc(F.discount)+'"></label>'
+     +'<div class="sg"><div class="sg-l">'+blk('Cylinders sold','lines','+ Add cylinder','Mix brands, sizes, refills and packages in one entry.','<div class="gtbar"><div class="frow"><label class="fld"><span>Total amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-f="gt" id="f-gt" value="'+(lpgGross()>0?String(lpgGross()):'')+'"></label><div class="fld"><span>Unit price \u09f3</span><div class="big" id="f-unit">\u2014</div></div></div><div class="hint">Type a total and the unit price is spread over all items.</div></div>')
+     +blk('Empties collected','empties','+ Add empty','Every refill needs an empty of the same size (12 kg for 12 kg, 20 kg for 20 kg). Packages need none. Any company\'s empty is fine.')+'</div><div class="sg-r"><div class="ph">Payment</div><label class="fld"><span>Discount \u09f3</span><input type="number" min="0" inputmode="numeric" data-f="discount" value="'+esc(F.discount)+'"></label>'
      +'<label class="fld"><span>Total \u09f3</span><div class="big" id="tot">\u09f30</div></label><label class="fld"><span>Cash received \u09f3</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label>'
      +'<div class="chips"><button type="button" class="chip" data-act="allcash">All cash</button><button type="button" class="chip" data-act="allcredit">All on credit</button></div><div id="f-warn" class="warnr"></div>'
      +'<div class="sumbar" id="info"></div></div></div>'
