@@ -2641,7 +2641,7 @@ function eRowHTML(n,r,i){
   h+=((cold&&(k==='cin'||k==='cout'))||ty==='brick')?'':'<label class="fld"><span>'+(cold?(k==='cin'?'Pocket (chamber \u00b7 floor \u00b7 pocket)':'From pocket'):(k==='xfer'||n==='use'||k==='sale'||k==='cout'?'From warehouse':'Warehouse'))+'</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n+(stc&&l.cap?' \u2014 free '+nfmt(l.cap-pocketUsed(stc,l.id)):'')]}),r.loc,'\u2014')+(cold?'':'<option value="__new" '+(r.loc==='__new'?'selected':'')+'>＋ New warehouse…</option>')+'</select></label>'+(r.loc==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln" value="'+esc(r.ln||'')+'" autocomplete="off"></label>':'');
   if(k==='xfer'&&ty!=='brick')h+='<label class="fld"><span>To warehouse</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc2" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n]}),r.loc2,'—')+'<option value="__new" '+(r.loc2==='__new'?'selected':'')+'>＋ New warehouse…</option></select></label>'+(r.loc2==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln2" value="'+esc(r.ln2||'')+'" autocomplete="off"></label>':'');
   h+='<label class="fld"><span>'+(adj?'Qty ± ':'Qty')+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" '+(adj?'':'min="0"')+' data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label>';
-  if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+(ty==='rice'?'per bag':'each'):'Cost ৳ '+(ty==='rice'?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
+  if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+(ty==='rice'?'per bag':'each'):'Cost ৳ '+(ty==='rice'?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>'+((n==='lines'&&(k==='sale'||k==='purchase'))?'<label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>':'');
   return h+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">×</button></div>';
 }
 function eBlk(title,n,add,hint,extra){
@@ -2756,7 +2756,7 @@ function eDist(){
   E.lines.forEach(function(l){l.p=p});
   $$('#sheetroot [data-er="lines"][data-k="p"]').forEach(function(el){el.value=p});
 }
-function gtF(){var g=eTotE()+q(E.discount);return '<div class="gtbar"><div class="frow">'+ef('gt','Total amount \u09f3',g>0?String(Math.round(g*100)/100):'','number','id="e-gt"')+'<div class="fld"><span>Unit price \u09f3</span><div class="big" id="e-unit">\u2014</div></div></div><div class="hint">Type a total and the unit price is spread over all items.</div></div>'}
+function gtF(){var g=eTotE()+q(E.discount);return '<div class="gtbar"><div class="frow">'+ef('gt','Total amount \u09f3 (all items)',g>0?String(Math.round(g*100)/100):'','number','id="e-gt"')+'<div class="fld"><span>Unit price \u09f3</span><div class="big" id="e-unit">\u2014</div></div></div><div class="hint">Each item has its own Amount. Or type the total of all items here and the unit price is spread over them.</div></div>'}
 function eDue(){
   if(E&&(E.kind==='sale'||E.kind==='receipt'||E.kind==='purchase'||E.kind==='payment'))return eHead();
   var w=E.w;
@@ -2775,7 +2775,7 @@ function updE(){
   var t=$('#etot'),pe=$('#e-paid');
   if(pe&&(k==='sale'||k==='purchase')){var tt0=eTotE(),pv0=pe.value===''?(E.paidTouched?0:tt0):q(pe.value);pe.classList.toggle('lessred',pv0<tt0-0.005)}
   if(k==='sale'||k==='purchase'){
-    var tot=eTotE();(function(){var g=$('#e-gt'),Qs=sum(E.lines,function(l){return q(l.q)}),gr=tot+q(E.discount);if(g&&document.activeElement!==g)g.value=gr>0?String(Math.round(gr*100)/100):'';var un=$('#e-unit');if(un)un.textContent=(Qs>0&&gr>0)?money(gr/Qs):'\u2014'})();if(pe&&!E.paidTouched&&document.activeElement!==pe){pe.value=tot>0?String(tot):''}
+    var tot=eTotE();$$('#sheetroot [data-la]').forEach(function(a){if(document.activeElement===a)return;var lr=E.lines[+a.dataset.la];if(lr){var v=q(lr.q)*q(lr.p);a.value=v>0?String(Math.round(v*100)/100):''}});(function(){var g=$('#e-gt'),Qs=sum(E.lines,function(l){return q(l.q)}),gr=tot+q(E.discount);if(g&&document.activeElement!==g)g.value=gr>0?String(Math.round(gr*100)/100):'';var un=$('#e-unit');if(un)un.textContent=(Qs>0&&gr>0)?money(gr/Qs):'\u2014'})();if(pe&&!E.paidTouched&&document.activeElement!==pe){pe.value=tot>0?String(tot):''}
     var paid=pe?(pe.value===''?(E.paidTouched?0:tot):q(pe.value)):0;if(pe&&!E.paidTouched)paid=tot;
     var due=tot-paid;
     (function(){var wr=$('#e-warn'),dc=$('[data-e=discount]'),gr2=tot+q(E.discount),ms=[];
@@ -4065,7 +4065,8 @@ function wingChange(el){
 }
 function wingInput(el){
   if(E&&el.closest&&el.closest('#sheetroot')){
-    readE();if(el.id==='e-gt'){eDist();readE()}if(el.id==='e-paid')E.paidTouched=true;updE();return true;
+    readE();if(el.dataset&&el.dataset.la!=null){var lr=E.lines[+el.dataset.la],qq=lr?q(lr.q):0;if(lr&&qq>0&&el.value!==''){lr.p=String(Math.round(q(el.value)/qq*1e8)/1e8);var pi=$('#sheetroot [data-er="lines"][data-k="p"][data-i="'+el.dataset.la+'"]');if(pi)pi.value=lr.p}}
+    if(el.id==='e-gt'){eDist();readE()}if(el.id==='e-paid')E.paidTouched=true;updE();return true;
   }
   return false;
 }
@@ -4816,7 +4817,7 @@ var SZS=[['12','12 kg'],['20','20 kg']],TYS=[['refill','Refill'],['package','Pac
 function rowHTML(n,r,i){
   var h='<div class="row">';
   if(n==='lines'&&F.kind==='sale')h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b" data-reprice="1">'+brandOpts(brandNames(true),r.b)+(isAdmin()?'<option value="__new" '+(r.b==='__new'?'selected':'')+'>＋ New brand…</option>':'')+'</select></label>'+(r.b==='__new'?'<label class="fld"><span>New brand name</span><input data-r="lines" data-i="'+i+'" data-k="bn" value="'+esc(r.bn||'')+'" autocomplete="off"></label>':'')+segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)
-    +'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
+    +'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label><label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>';
   else if(n==='lines'&&F.kind==='purchase')h+=segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)+'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Cost ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
   else if(n==='lines'&&(F.kind==='adjust'||F.kind==='wxfer'))h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('lines',i,'s',r.s,SZS)
     +((F.kind==='wxfer'&&F.mode==='e')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Filled':'Filled ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="f" value="'+esc(r.f)+'"></label>')+((F.kind==='wxfer'&&F.mode==='f')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Empty':'Empty ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="e" value="'+esc(r.e)+'"></label>');
@@ -4842,7 +4843,7 @@ function drawForm(){
   var noteF=(F.hoPre?'<div class="blk" style="padding:8px 10px"><b>'+esc(F.hoPre)+'</b> <span class="hint">\u00b7 fixed, cannot be changed</span></div>':'')+'<label class="fld"><span>'+(F.hoPre?'Extra note (optional)':'Note (optional)')+'</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   if(k==='sale'){
     b='<div class="frow">'+dateF+smF+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'
-     +'<div class="sg"><div class="sg-l">'+blk('Cylinders sold','lines','+ Add cylinder','Mix brands, sizes, refills and packages in one entry.','<div class="gtbar"><div class="frow"><label class="fld"><span>Total amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-f="gt" id="f-gt" value="'+(lpgGross()>0?String(lpgGross()):'')+'"></label><div class="fld"><span>Unit price \u09f3</span><div class="big" id="f-unit">\u2014</div></div></div><div class="hint">Type a total and the unit price is spread over all items.</div></div>')
+     +'<div class="sg"><div class="sg-l">'+blk('Cylinders sold','lines','+ Add cylinder','Mix brands, sizes, refills and packages in one entry.','<div class="gtbar"><div class="frow"><label class="fld"><span>Total amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-f="gt" id="f-gt" value="'+(lpgGross()>0?String(lpgGross()):'')+'"></label><div class="fld"><span>Unit price \u09f3</span><div class="big" id="f-unit">\u2014</div></div></div><div class="hint">Each cylinder has its own Amount. Or type the total of all items here and the unit price is spread over them.</div></div>')
      +blk('Empties collected','empties','+ Add empty','Every refill needs an empty of the same size (12 kg for 12 kg, 20 kg for 20 kg). Packages need none. Any company\'s empty is fine.')+'</div><div class="sg-r"><div class="ph">Payment</div><label class="fld"><span>Discount \u09f3</span><input type="number" min="0" inputmode="numeric" data-f="discount" value="'+esc(F.discount)+'"></label>'
      +'<label class="fld"><span>Total \u09f3</span><div class="big" id="tot">\u09f30</div></label><label class="fld"><span>Cash received \u09f3</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label>'
      +'<div class="chips"><button type="button" class="chip" data-act="allcash">All cash</button><button type="button" class="chip" data-act="allcredit">All on credit</button></div><div id="f-warn" class="warnr"></div>'
@@ -4927,6 +4928,7 @@ function updTotals(){
     }
   }
   (function(){var wr=$('#f-warn');if(wr&&F.kind==='sale'){var gr=lpgGross(),dd=q(F.discount),ms=[];if(dd>gr*0.05+0.005)ms.push('Discount is more than 5% of the bill. The most allowed is '+money(Math.floor(gr*5)/100)+'. This entry cannot be saved.');var nt=calc().tot;if(!F.party&&q(F.paid)<nt-0.005)ms.push('A walk-in customer cannot have a credit balance. Take the full amount or pick a party.');wr.innerHTML=ms.map(function(m){return '<div class="warnb">'+esc(m)+'</div>'}).join('')}})();
+  $$('#sheetroot [data-la]').forEach(function(a){if(document.activeElement===a)return;var lr=(F.lines||[])[+a.dataset.la];if(lr){var v=q(lr.q)*q(lr.p);a.value=v>0?String(Math.round(v*100)/100):''}});
   (function(){var g=$('#f-gt'),un=$('#f-unit');if(F.kind==='sale'){var Qs=sum(F.lines,function(l){return q(l.q)}),gr=lpgGross();if(g&&document.activeElement!==g)g.value=gr>0?String(gr):'';if(un)un.textContent=(Qs>0&&gr>0)?money(gr/Qs):'\u2014'}})();
   var pb=$('#pbal');
   if(pb&&(F.kind==='sale'||F.kind==='receipt'||F.kind==='empties')){var old=F.id?S.txns.filter(function(x){return x.id===F.id})[0]:null,inv=F.inv||(old&&old.inv)||(INVK[F.kind]?nextInvCode('lpg',F.kind):''),p=party(F.party),bal=null;
@@ -5200,6 +5202,7 @@ document.addEventListener('input',function(ev){
   if(wingInput(el))return;
   if(!F||!el.closest('#sheetroot'))return;
   readForm();
+  if(el.dataset.la!=null&&F.lines){var lr=F.lines[+el.dataset.la],qq=lr?q(lr.q):0;if(lr&&qq>0&&el.value!==''){lr.p=String(Math.round(q(el.value)/qq*1e8)/1e8);lr.pt=true;var pi=$('#sheetroot [data-r="lines"][data-k="p"][data-i="'+el.dataset.la+'"]');if(pi)pi.value=lr.p}}
   if(el.id==='f-gt'){lpgDist();readForm()}
   if(el.dataset.k==='p'&&el.dataset.r){var r=F[el.dataset.r][+el.dataset.i];if(r)r.pt=true}
   if(el.id==='paid')F.paidTouched=true;
