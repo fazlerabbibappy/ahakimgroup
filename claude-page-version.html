@@ -150,6 +150,9 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .sg-r .sumbar{flex-direction:column;gap:6px}.sg-r .sumbar span{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .warnb{background:rgba(220,38,38,.12);color:#c0211f;font-weight:800;border-radius:8px;padding:8px 10px;margin-top:4px;font-size:13px}
 html[data-theme="dark"] .warnb{color:#ff8a86;background:rgba(255,138,134,.15)}
+.navbtns{display:inline-flex;gap:4px;margin-right:8px}.navbtns .btn{min-width:34px;font-size:18px;line-height:1;padding:4px 10px;font-weight:800}.navbtns .btn:disabled{opacity:.35;cursor:default}
+.repb{font-weight:800;border-color:currentColor}
+.rail .hobold,.rail .hobold span{font-weight:800}.rail .hobold{border-left:3px solid #0b6b3a}
 .sugg{display:flex;flex-direction:column;gap:6px;margin-top:10px}.sg-i{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}.sg-i:hover{border-color:#0b6b3a}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
 .tile{flex:1 1 150px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
@@ -780,7 +783,10 @@ function defaultsW(){
 S.W=defaultsW();S.ent=[];S.trash=[];S.wing=null;S.wtab={};S.wd0=false;
 function W0(){return S.W}
 function wShown(w){if(!w||w.type!=='stockb')return true;return w.hide!==1&&w.status!=='closed'}
-function repWings(){return S.W.wings.filter(wShown)}
+var WORD=['rice','brick','pump','lpg'];
+function repWings(){return S.W.wings.filter(wShown).map(function(w,i){return {w:w,i:i,o:(WORD.indexOf(w.type)<0?99:WORD.indexOf(w.type))}}).sort(function(a,b){return a.o-b.o||a.i-b.i}).map(function(x){return x.w})}
+function wHasEntries(id){return id==='lpg'?S.txns.length>0:S.ent.some(function(t){return t.w===id})}
+function rptWings(){return repWings().filter(function(w){return wHasEntries(w.id)})}
 function wing(id){return S.W.wings.filter(function(w){return w.id===id})[0]||null}
 function wname(id){if(id==='ho')return 'Head Office';var w=wing(id);return w?w.name:id}
 function wtype(id){var w=wing(id);return w?w.type:(id==='ho'?'ho':'')}
@@ -2985,7 +2991,7 @@ function wingBal(id){
   var pp=engParties(id),sp=engSups(id);return {recv:sum(pp,function(p){return Math.max(0,p.total)}),pay:sum(Object.keys(sp),function(k){return Math.max(0,sp[k].due)})};
 }
 function consol(p){
-  var rg=xrange(p),mv=allMoves(),rows=repWings().map(function(w){
+  var rg=xrange(p),mv=allMoves(),rows=rptWings().map(function(w){
     var s=wingSum(w.id,rg.from,rg.to),b=wingBal(w.id);
     return {id:w.id,n:w.name,ty:w.type,st:w.status,sales:s.sales,pur:s.purchases,exp:s.exp,net:s.net,cash:wingCash(w.id,mv),recv:b.recv,pay:b.pay,ho:hoNet(w.id,mv)};
   });
@@ -3674,8 +3680,8 @@ function rcDetail(list,extra){
 var RC=[
  ['Summary',[
   ['wings','Wing-wise summary','Sales, purchases, expenses, net, cash, receivable and payable for each wing',function(rg){
-    var wl=repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}),mv=allMoves();
-    var rows=wl.map(function(w){var m=wingSum(w.id,rg.from,rg.to),b=wingBal(w.id);return [w.name,m.sales,m.purchases,m.exp,m.net,wingCash(w.id,mv),b.recv,b.pay]});
+    var wl=rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}),mv=allMoves();
+    var rows=wl.map(function(w){var m=wingSum(w.id,rg.from,rg.to),b=wingBal(w.id);return [w.name,m.sales,m.purchases,m.exp,m.net,wingCash(w.id,mv),b.recv,b.pay]}).filter(function(r){return r.slice(1).some(function(x){return Math.abs(q(x))>0.004})});
     return {head:['Wing','Sales','Purchases','Expenses','Net result','Cash now','Customers owe','Owed to suppliers'],num:[1,2,3,4,5,6,7],rows:rows,foot:['Total'].concat([1,2,3,4,5,6,7].map(function(i){return sum(rows,function(r){return r[i]})}))}}],
   ['daily','Day-by-day summary','For each day: number of entries, sales, purchases, expenses, received and paid',function(rg){
     var L=rcEnts(),by={};L.forEach(function(x){var d=x.t.date,o=by[d]||(by[d]={n:0,s:0,p:0,e:0,r:0,y:0}),a=q(anyAmt(x.t,x.s)),k=x.t.kind;o.n++;if(k==='sale')o.s+=a;else if(k==='purchase')o.p+=a;else if(k==='expense')o.e+=a;else if(k==='receipt')o.r+=a;else if(k==='payment')o.y+=a});
@@ -3720,7 +3726,7 @@ var RC=[
  ['Stock',[
   ['itembal','Item-wise balance','Stock of every item: opening, in/out during the period and closing, by wing',function(rg){
     var rows=[],bf=addDays(rg.from,-1);
-    repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){
+    rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){
       if(w.id==='lpg'){var a=stockMap(bf),b=stockMap(rg.to);S.cfg.brands.forEach(function(br){var x=a[br.n]||{},y=b[br.n]||{};[['f12','Filled 12 kg'],['f20','Filled 20 kg'],['e12','Empty 12 kg'],['e20','Empty 20 kg']].forEach(function(k){if(!br.own&&k[0][0]==='f')return;var o=q(x[k[0]]),c=q(y[k[0]]);if(o||c)rows.push([w.name,br.n+' · '+k[1],'cyl',o,c-o,c])})});return}
       var a2=engStock(w.id,bf),b2=engStock(w.id,rg.to);wdat(w.id).items.forEach(function(it){var o=a2[it.id]?a2[it.id].tot:0,c=b2[it.id]?b2[it.id].tot:0;rows.push([w.name,eiName(w.id,it.id),eiUnit(w.id,it.id)||'',o,c-o,c])})});
     return {head:['Wing','Item','Unit','Opening','Change','Closing'],num:[],qty:[3,4,5],rows:rows}}]
@@ -3747,7 +3753,7 @@ var RC=[
     if(wgT)add('Breakdown of expenses','Total wing expenses','',wgT,'small');
     var an0=Object.keys(byA).sort(function(a,b){return byA[b]-byA[a]});
     if(an0.length){an0.forEach(function(n){add('Expenses by Head Office account',n,'Head Office and wing expenses paid from this account',byA[n])});add('Expenses by Head Office account','Total paid from Head Office accounts','',sum(an0,function(n){return byA[n]}),'tot')}
-    repWings().filter(function(w){return !wf||w.id===wf}).forEach(function(w){
+    rptWings().filter(function(w){return !wf||w.id===wf}).forEach(function(w){
       var l=per.filter(function(m){return m.w===w.id}),i2=sum(l.filter(function(m){return m.amt>0}),function(m){return m.amt}),o2=-sum(l.filter(function(m){return m.amt<0}),function(m){return m.amt});
       if(i2)add('Cash flows to Head Office',w.name,'Money into Head Office',i2);
       if(o2)add('Cash flows to Head Office',w.name,'Money paid out of Head Office for the wing',-o2);
@@ -3759,7 +3765,7 @@ var RC=[
     function span(f){return mv.filter(function(m){return m.date>=rg.from&&m.date<=rg.to&&f(m)})}
     function before(f){return sum(mv.filter(function(m){return m.date<rg.from&&f(m)}),function(m){return m.amt})}
     shownAccts().forEach(function(a){var f=function(m){return m.acct===a.id};line('HO · '+a.n,q(a.open)+before(f),span(f))});
-    repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){var f=function(m){return m.w===w.id&&!m.acct};line(w.name+' (cash)',q(w.cash)+before(f),span(f))});
+    rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){var f=function(m){return m.w===w.id&&!m.acct};line(w.name+' (cash)',q(w.cash)+before(f),span(f))});
     return {head:['Account','Opening','Money in','Money out','Closing'],num:[1,2,3,4],rows:rows,foot:['Total'].concat([1,2,3,4].map(function(i){return sum(rows,function(r){return r[i]})}))}}],
   ['acctstmt','Account statements','Every movement of each Head Office account, with running balance',function(rg){
     var mv=allMoves(),rows=[];
@@ -3767,27 +3773,27 @@ var RC=[
       mv.filter(function(m){return m.acct===a.id&&m.date>=rg.from&&m.date<=rg.to&&(!S.rw||S.rw==='*'||m.w===S.rw)}).sort(function(x,y){return skey(x.t)>skey(y.t)?1:-1}).forEach(function(m){run+=m.amt;rows.push([a.n,m.date+' '+rcTm(m.t),wname(m.w)+' · '+anyKind(m.t,m.src)+' · '+anyTitle(m.t,m.src),'',m.amt,run])})});
     return {head:['Account','Date / time','Details','','Amount (+in / −out)','Balance'],num:[4,5],rows:rows}}],
   ['fundpos','Fund position (now)','Balance of every Head Office account and wing position',function(){
-    var mv=allMoves(),rows=shownAccts().map(function(a){return ['HO · '+a.n,acctBal(a.id,mv)]}).concat(repWings().map(function(w){return [w.name+' (business cash)',wingCash(w.id,mv)]}));
+    var mv=allMoves(),rows=shownAccts().map(function(a){return ['HO · '+a.n,acctBal(a.id,mv)]}).concat(rptWings().map(function(w){return [w.name+' (business cash)',wingCash(w.id,mv)]}));
     return {head:['Account','Balance'],num:[1],rows:rows,foot:['Total',sum(rows,function(r){return r[1]})]}}],
   ['wingho','Wings with Head Office','What each wing owes Head Office or Head Office owes the wing',function(){
-    var mv=allMoves();return {head:['Wing','Position with HO','Meaning'],num:[1],rows:repWings().map(function(w){var h=hoNet(w.id,mv);return [w.name,Math.abs(h),h>0?'wing owes HO':h<0?'HO owes wing':'settled']})}}],
+    var mv=allMoves();return {head:['Wing','Position with HO','Meaning'],num:[1],rows:rptWings().map(function(w){var h=hoNet(w.id,mv);return [w.name,Math.abs(h),h>0?'wing owes HO':h<0?'HO owes wing':'settled']})}}],
   ['fixed','Fixed accounts (admin)','Fixed accounts with balance and bank earnings booked',function(){
     if(!isAdmin())return {head:['Fixed accounts'],num:[],rows:[['Only the admin can see this report']]};
     var mv=allMoves();return {head:['Account','Bank','A/C no.','Balance','Earnings booked'],num:[3,4],rows:fixedAccts().map(function(a){return [a.n,a.bank||'',a.acno||'',acctBal(a.id,mv),sum(S.ent.filter(function(t){return t.kind==='income'&&t.fund===a.id}),function(t){return q(t.amount)})]})}}]
  ]],
  ['Parties & suppliers',[
   ['partybal','Party-wise balance','Every party with its balance now (positive = owes us), by wing',function(){
-    var rows=[];repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){
+    var rows=[];rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){
       if(w.id==='lpg'){var ps=partyStats();S.cfg.parties.forEach(function(pt){var o=ps[pt.id];if(o&&(Math.abs(o.bal)>0.005||o.sales))rows.push([w.name,pt.n,pt.phone||'',o.last||'',o.bal])})}
       else engParties(w.id).forEach(function(o){if(Math.abs(o.total)>0.005||o.last)rows.push([w.name,o.p.n,o.p.phone||'',o.last||'',o.total])})});
     return {head:['Wing','Party','Phone','Last entry','Balance'],num:[4],rows:rows,foot:['Total','','','',sum(rows,function(r){return r[4]})]}}],
   ['supbal','Supplier / company-wise balance','Every supplier or company with the amount we owe now (positive = we owe), by wing',function(){
-    var rows=[];repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){
+    var rows=[];rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){
       if(w.id==='lpg'){var ss=supplierStats();Object.keys(ss).forEach(function(k){rows.push([w.name,k,ss[k].last||'',ss[k].due])})}
       else{var sp=engSups(w.id);Object.keys(sp).forEach(function(k){if(Math.abs(sp[k].due)>0.005||sp[k].last)rows.push([w.name,k,sp[k].last||'',sp[k].due])})}});
     return {head:['Wing','Supplier / company','Last entry','Balance'],num:[3],rows:rows,foot:['Total','','',sum(rows,function(r){return r[3]})]}}],
   ['phist','Credit party & supplier history','Every bill, payment and credit with invoice number, products and note, with the balance after each entry',function(rg){
-    var rows=[],wl=repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw});
+    var rows=[],wl=rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw});
     wl.forEach(function(wi){var w=wi.id,lp=w==='lpg',pool=(lp?S.txns:S.ent.filter(function(t){return t.w===w})).slice().sort(function(a,b){return skey(a)>skey(b)?1:-1}),run={};
       pool.forEach(function(t){
         var isP=t.kind==='sale'||t.kind==='receipt',isS=t.kind==='purchase'||t.kind==='payment';if(!isP&&!isS)return;
@@ -3802,10 +3808,10 @@ var RC=[
     rows.sort(function(a,b){return a[0]<b[0]?-1:1});
     return {head:['Date','Wing','Party / supplier','Type','Invoice','Products','Billed','Paid / received','Balance after','Note'],num:[6,7,8],rows:rows,foot:['Total','','','','','',sum(rows,function(r){return q(r[6])}),sum(rows,function(r){return q(r[7])}),'','']}}],
   ['recv','Customers owe the group','Parties with a balance due, as of today',function(){
-    var rows=[];repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){if(w.id==='lpg'){var b=wingBal('lpg');if(b.recv)rows.push([w.name,'All LPG parties',b.recv])}else engParties(w.id).filter(function(p){return p.total>0}).forEach(function(p){rows.push([w.name,p.n,p.total])})});
+    var rows=[];rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){if(w.id==='lpg'){var b=wingBal('lpg');if(b.recv)rows.push([w.name,'All LPG parties',b.recv])}else engParties(w.id).filter(function(p){return p.total>0}).forEach(function(p){rows.push([w.name,p.n,p.total])})});
     return {head:['Wing','Party','Amount due'],num:[2],rows:rows,foot:['Total','',sum(rows,function(r){return r[2]})]}}],
   ['pay','Group owes suppliers','Suppliers with a balance due, as of today',function(){
-    var rows=[];repWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){if(w.id==='lpg'){var b=wingBal('lpg');if(b.pay)rows.push([w.name,'All LPG suppliers',b.pay])}else{var sp=engSups(w.id);Object.keys(sp).filter(function(k){return sp[k].due>0}).forEach(function(k){rows.push([w.name,k,sp[k].due])})}});
+    var rows=[];rptWings().filter(function(w){return !S.rw||S.rw==='*'||w.id===S.rw}).forEach(function(w){if(w.id==='lpg'){var b=wingBal('lpg');if(b.pay)rows.push([w.name,'All LPG suppliers',b.pay])}else{var sp=engSups(w.id);Object.keys(sp).filter(function(k){return sp[k].due>0}).forEach(function(k){rows.push([w.name,k,sp[k].due])})}});
     return {head:['Wing','Supplier','Amount due'],num:[2],rows:rows,foot:['Total','',sum(rows,function(r){return r[2]})]}}]
  ]],
  ['Control',[
@@ -4318,7 +4324,7 @@ function lpgTabs(){
 function tabsFor(){return S.wing?wingTabs():[]}
 function renderNav(){
   $('#nav').innerHTML='<div class="brandbox"><b>'+esc(brandName())+'</b><span>'+esc(S.cfg.address)+'</span>'+(S.wing?'<span class="wlab">'+esc(wname(S.wing))+'</span>':'')+'</div>'+
-    (function(){var tb=tabsFor(),big=tb.length>5,btn=function(t,c){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(c||'')+(S.tab===t[0]?' on':'')+'">'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'};
+    (function(){var tb=tabsFor(),big=tb.length>5,btn=function(t,c){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(c||'')+(t[0]==='gotoho'?' hobold':'')+(S.tab===t[0]?' on':'')+'">'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'};
       if(!big)return tb.map(function(t){return btn(t)}).join('');
       var rest=tb.slice(4),inRest=rest.some(function(t){return t[0]===S.tab});
       return tb.slice(0,4).map(function(t){return btn(t)}).join('')+rest.map(function(t){return btn(t,'nrest')}).join('')+'<button data-act="navmore" class="nmore'+(inRest?' on':'')+'" aria-label="More">'+ICON.more+'<span>More</span></button>'})()+
@@ -4369,11 +4375,27 @@ function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
 }
 function banner(){
-  var h='<div class="who"><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='ceo'?'Owner (view only)':S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs">'+(isAdmin()?'<button type="button" class="btn sm cenb" data-act="censet">⚙ Central Settings</button>':'')+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
+  var nh=S.nh||[],ni=S.nhi==null?-1:S.nhi,h='<div class="who"><span class="navbtns"><button type="button" class="btn sm" data-act="navback" aria-label="Back" title="Back"'+(ni>0?'':' disabled')+'>\u2039</button><button type="button" class="btn sm" data-act="navfwd" aria-label="Forward" title="Forward"'+(ni<nh.length-1?'':' disabled')+'>\u203a</button></span><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='ceo'?'Owner (view only)':S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs"><button type="button" class="btn sm repb" data-act="toprep">Reports</button>'+(isAdmin()?'<button type="button" class="btn sm cenb" data-act="censet">⚙ Central Settings</button>':'')+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
   if(S.mem)h+='<div class="notice">Storage is not connected in this view, so entries stay in this tab only and are lost on reload. Open the published link to save data.</div>';
   else if(S.lag&&!S.loaded)h+='<div class="notice">Still trying to reach saved data. Figures may be out of date.</div>';
   if(!S.canWrite)h+='<div class="notice">You have view-only access. Ask the owner for Contributor access to add entries.</div>';
   return h;
+}
+function navRec(){
+  var nh=S.nh||(S.nh=[]);if(S.nhi==null)S.nhi=-1;
+  var k=[S.wing||'',S.tab||'',S.sub||'',S.sbg||''].join('|');
+  if(nh[S.nhi]&&nh[S.nhi].k===k)return;
+  S.nh=nh=nh.slice(0,S.nhi+1);nh.push({k:k,w:S.wing,t:S.tab,s:S.sub,g:S.sbg});
+  if(nh.length>60)nh.shift();S.nhi=nh.length-1;
+}
+function navGo(d){
+  var nh=S.nh||[],i=(S.nhi==null?-1:S.nhi)+d;if(i<0||i>=nh.length)return;
+  var e=nh[i];S.nhi=i;S.wing=e.w;S.tab=e.t;S.sub=e.s;S.sbg=e.g;S.confirm=null;closeSheet();render();window.scrollTo(0,0);
+}
+function topReports(){
+  if(hoAny()&&(isAdmin()||hoTabOK('hrep'))){S.wing='ho';S.tab='hrep';S.sub=null;S.sbg=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return}
+  var r=S.wing?tabsFor().filter(function(t){return t[0]==='rep'||t[0]==='more'})[0]:null;
+  if(r){S.tab=r[0];S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0)}else toast('No reports are available for your account')
 }
 function render(){
   var app=$('.app'),v=$('#view');
@@ -4381,6 +4403,7 @@ function render(){
   app.classList.toggle('noauth',!S.user||!S.wing);
   applyWingAttr();
   if(!S.user){
+    S.nh=[];S.nhi=-1;
     $('#nav').innerHTML='';
     var k=authKey()+':'+S.loginErr+':'+S.lag;
     if(S.authDrawn!==k){v.innerHTML=vAuth();S.authDrawn=k}
@@ -4389,6 +4412,7 @@ function render(){
   S.authDrawn='';
   if(!S.wing){S.tab='home';$('#nav').innerHTML=''}
   else{if(!(tabsFor().some(function(t){return t[0]===S.tab})||(S.tab==='settings'&&isAdmin()))){S.tab='home';S.sub=null}renderNav()}
+  navRec();
   var t=S.tab,html='';
   if(!S.wing)html=S.sbg?vStockGroup():vLauncher();else if(S.wing==='ho')html=vHO();else if(S.wing!=='lpg')html=(wtype(S.wing)==='cold'?srDupBanner(S.wing):'')+vE();
   else if(t==='activity')html=isAdmin()?vActivity('lpg'):'';
@@ -5199,6 +5223,9 @@ document.addEventListener('click',function(ev){
   else if(a==='expcat'){S.expCat=v;render()}
   else if(a==='hpsel'){S.hps={w:el.dataset.w,k:el.dataset.k,v:el.dataset.v};S.hpf='';S.hpt='';render()}
   else if(a==='hpclr'){S.hps=null;render()}
+  else if(a==='navback'){navGo(-1)}
+  else if(a==='navfwd'){navGo(1)}
+  else if(a==='toprep'){topReports()}
   else if(a==='rbm'){S.rbm=v;S.rbp='';render()}
   else if(a==='rbd'){S.rbd=v;render()}
   else if(a==='prodp'){var tdy=today();if(v==='all'){S.pdm='all'}else{S.pdm='';S.pdt=tdy;S.pdf=v==='today'?tdy:tdy.slice(0,8)+'01'}render()}
