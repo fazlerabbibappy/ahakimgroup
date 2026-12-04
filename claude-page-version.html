@@ -1028,7 +1028,7 @@ function eTitle(t){
   var k=t.kind;
   if(k==='lnin'||k==='lnpay'){var ln=loanOf(t.loan);return (ln?ln.n:'Loan')+(k==='lnpay'&&q(t.interest)>0?' \u00b7 incl. interest '+money(t.interest):'')+(k==='lnpay'&&q(t.discount)>0?' \u00b7 discount '+money(t.discount):'')}
   if(k==='trip'){var pt=eparty(t.w,t.party),tk=truckOf(t.w,t.truck);return (tk?tk.n:'Truck')+' \u00b7 '+(t.rt||(pt?pt.n:'Trip'))}
-  if(k==='sale'||k==='receipt'||k==='rent'||k==='cin'||k==='cout'||k==='loan'){var p=eparty(t.w,t.party);return p?p.n:'Walk-in / cash'}
+  if(k==='sale'||k==='receipt'||k==='rent'||k==='cin'||k==='cout'||k==='loan'){var p=eparty(t.w,t.party),pn=(t.partyName||'').trim();return p?p.n+(pn?' ('+pn+')':''):'Walk-in / cash'+(pn?' \u00b7 '+pn:'')}
   if(k==='badj'){if(t.party){var pb=eparty(t.w,t.party);return (pb?pb.n:'Party')+(t.co?' · '+t.co:'')}return t.sup||'—'}
   if(k==='purchase'||k==='payment'||k==='commrec'||k==='commadj')return t.sup||'—';
   if(k==='expense')return t.cat||'Expense';
@@ -2254,7 +2254,7 @@ function itemsFor(w,kind,co){
 function blankE(kind,w,pre){
   pre=pre||{};
   var ty=wtype(w),d=wdat(w),co=pre.co||(d.cos[0]?d.cos[0].n:'');
-  var e={kind:kind,w:w,id:'',ts:0,date:S.day&&S.tab==='log'?S.day:today(),time:hm(),party:pre.party||'',partyNew:'',co:isDist(ty)?co:'',sup:pre.sup||(isDist(ty)&&(kind==='purchase'||kind==='commrec'||kind==='commadj'||kind==='payment')?co:(d.sups[0]?d.sups[0].n:'')),supNew:'',lines:[],use:[],discount:'',paid:'',paidTouched:false,amount:'',commission:'',commBasis:'amt',commRate:'',method:'cash',cat:wcats(w)[0]||'',paidTo:'',note:'',fund:defFund(),proj:'',qty:'',days:'1',rate:d.rent?String(d.rent):'',from:'',to:'',err:'',who:'party',dir:'inc',truck:pre.truck!=null?pre.truck:(kind==='trip'&&d.trucks&&d.trucks[0]?d.trucks[0].id:''),truckNew:'',rt:'',ld:'',lot:'',sea:'',mark:'',basis:'day',rateSrc:'',charges:[],serial:'',agent:'',empty:'',partyPhone:'',partyAddr:'',lch:'',lfl:'',lpk:'',transport:'own',transFee:'',truckNo:'',disc:'',bagFee:null,rentTotal:''};
+  var e={kind:kind,w:w,id:'',ts:0,date:S.day&&S.tab==='log'?S.day:today(),time:hm(),party:pre.party||'',partyNew:'',partyName:'',co:isDist(ty)?co:'',sup:pre.sup||(isDist(ty)&&(kind==='purchase'||kind==='commrec'||kind==='commadj'||kind==='payment')?co:(d.sups[0]?d.sups[0].n:'')),supNew:'',lines:[],use:[],discount:'',paid:'',paidTouched:false,amount:'',commission:'',commBasis:'amt',commRate:'',method:'cash',cat:wcats(w)[0]||'',paidTo:'',note:'',fund:defFund(),proj:'',qty:'',days:'1',rate:d.rent?String(d.rent):'',from:'',to:'',err:'',who:'party',dir:'inc',truck:pre.truck!=null?pre.truck:(kind==='trip'&&d.trucks&&d.trucks[0]?d.trucks[0].id:''),truckNew:'',rt:'',ld:'',lot:'',sea:'',mark:'',basis:'day',rateSrc:'',charges:[],serial:'',agent:'',empty:'',partyPhone:'',partyAddr:'',lch:'',lfl:'',lpk:'',transport:'own',transFee:'',truckNo:'',disc:'',bagFee:null,rentTotal:''};
   if(ty==='cold'&&kind==='cin'){e.terms=termsText(w);e.agentId='';e.disc=q(cdat(w).discBag)?String(q(cdat(w).discBag)):'';e.sea=seasonNow(w);var rc=rateFor(w,d.items[0]?d.items[0].id:'','',e.sea,null);e.rate=rc.rate?String(rc.rate):''}
   if(kind==='sale'||kind==='purchase'||kind==='cin'||kind==='cout'||kind==='adjust'||kind==='prod')e.lines.push(newERow(kind,kind==='purchase'?e.sup:e.co));
   if(kind==='prod'&&ty==='rice')e.use.push({it:(d.items.filter(function(i){return i.kind==='raw'})[0]||{}).id||'',q:'',loc:''});
@@ -2269,7 +2269,7 @@ function blankE(kind,w,pre){
 }
 function formFromEnt(t){
   var e=blankE(t.kind,t.w,{});e.fund=t.fund||'';if(t.kind==='cin'&&t.rentOverride)e.rentTotal=String(t.rentDue);if(t.charges)e.charges=t.charges.map(function(c){return {n:c.n,a:c.a,auto:c.auto,cnt:c.cnt,lc:c.lc}});e.time=t.time||clock(t.ts)||hm();
-  ['id','ts','date','time','party','co','sup','discount','paid','amount','commission','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
+  ['id','ts','date','time','party','partyName','co','sup','discount','paid','amount','commission','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
   e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
   if(t.kind==='purchase'&&t.commBasis==='unit')e.commission=t.commRate;
   if(t.kind==='badj'){e.who=t.party?'party':'sup';e.dir=q(t.amount)<0?'dec':'inc';e.amount=Math.abs(q(t.amount))}
@@ -2471,7 +2471,7 @@ function eBlk(title,n,add,hint){
 function drawE(){
   var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),b='',title=(E.id?'Edit ':'New ')+(EK[k]||k).toLowerCase();
   var dateF=ef('date','Date',E.date,'date')+ef('time','Time',E.time,'time');
-  var partyF='<div class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'})+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"'):'');
+  var partyF='<div class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'})+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"')+((ty==='cold'&&k==='cin')?'':ef('partyPhone','Phone',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Address',E.partyAddr,'','autocomplete="off"')):'')+((k==='sale'||k==='receipt')?ef('partyName','Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span>',E.partyName,'','autocomplete="off" placeholder="Name of the person buying"'):'');
   var bk=bucketed(ty),bl=bucketNames(w).map(function(n){return [n,n]}),CL=ty==='stockb'?'Item':'Company';
   var coF=dist?'<label class="fld"><span>Company</span><select data-e="co" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.co)+'</select></label>':'';
   var coAllF=bk?'<label class="fld"><span>'+CL+'</span><select data-e="co">'+sOpts(bl,E.co,'Not item-specific')+'</select></label>':'';
@@ -2661,6 +2661,7 @@ function saveE(){
   var g1=fundPolicyGuard(t,E)||stockGuardE(t,E.id)||cashGuard(entMoves(t),E.id,'ent');
   if(g1){E.err=g1;var el1=$('#e-err');if(el1)el1.textContent=g1;return}
   t.note=E.hoPre?hoJoin(E.hoPre,E.note):(E.note||'').trim();
+  if(k==='sale'||k==='receipt')t.partyName=(E.partyName||'').trim();
   if((k==='sale'||k==='purchase'||k==='trip'||(k==='cout'&&ty==='cold'))&&!E.id)t.no=nextNo(w,k);else if(E.no)t.no=E.no;
   if(INVK[k]){var o0=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null;t.inv=(o0&&o0.inv)||nextInvCode(w,k)}
   var now=Date.now();
@@ -2708,7 +2709,7 @@ function invWrap(w,html,o){
   return '<div class="invpage" style="--ac:'+esc(L.invColor||'#111111')+';font-size:'+(q(L.invFs)||13)+'px"><div class="invmain">'+html+'</div>'+invSlips(w,o)+'</div>';
 }
 function invEnt(t,h){
-  var w=t.w,p=eparty(w,t.party),o={no:t.inv||t.no,date:t.date,time:t.time||clock(t.ts),party:p?p.n:'',phone:p?p.phone:''};
+  var w=t.w,p=eparty(w,t.party),o={no:t.inv||t.no,date:t.date,time:t.time||clock(t.ts),party:p?p.n:'',phone:p?p.phone:'',ref:t.partyName||''};
   if(t.kind==='sale'){var tot=eTotal(t);o.paid=tot>0&&tot-q(t.paid)<=0.005;o.total=tot;o.items=(t.lines||[]).map(function(l){return [eiName(w,l.it),q(l.q)+' '+eiUnit(w,l.it)]})}
   else if(t.kind==='cout'){o.paid=q(t.amount)>0&&q(t.amount)-q(t.paid)<=0.005;o.total=q(t.amount);o.ref=t.lot?'SR '+t.lot:'';o.items=(t.lines||[]).map(function(l){return [eiName(w,l.it),nfmt(q(l.q))+' bags']})}
   else if(t.kind==='trip'){var tk=truckOf(w,t.truck);o.paid=q(t.amount)>0&&q(t.amount)-q(t.paid)<=0.005;o.total=q(t.amount);o.vehicle=tk?tk.n:'';o.driver=tk?tk.driver:'';o.ref=t.rt||'';o.items=[[t.ld||'Load','']]}
@@ -2736,7 +2737,7 @@ function eInvDoc0(t){
      +'<div class="dmeta">Previous balance: <b>'+money(bb)+'</b> \u00b7 Balance after this bill: <b>'+money(bb+duc)+'</b>'+(lo?' \u00b7 Left in SR after this: <b>'+nfmt(lo.rem)+' bags</b>':'')+'</div>'+(t.note?'<div style="margin-top:8px">Note: '+esc(t.note)+'</div>':'')+'<div class="dmeta" style="margin-top:10px">যোগাযোগ / Contact: '+esc(coldOffice(t.w).phone)+'</div>'+coldSigs(pc?pc.n:'',t.w,'sr')+ftr()}
   var w=t.w,L=layOf(w),p=eparty(w,t.party),dist=isDist(wtype(w)),tot=eTotal(t),due=tot-q(t.paid);
   return hdrW(L.invTitle+' '+(t.no||''),(L.invSub?esc(L.invSub)+'<br>':'')+'Date: '+nice(t.date)+(L.invTime!=0&&(t.time||clock(t.ts))?' \u00b7 Time: '+(t.time||clock(t.ts)):''),w)
-   +'<div class="bill"><div><b>'+esc(L.lblBill)+'</b><br>'+esc(p?p.n:'Walk-in / cash customer')+(p&&p.addr?'<br>'+esc(p.addr):'')+(p&&p.phone?'<br>'+esc(p.phone):'')+'</div>'+(dist&&t.co?'<div style="text-align:right"><b>Company</b><br>'+esc(t.co)+'</div>':'')+'</div>'
+   +'<div class="bill"><div><b>'+esc(L.lblBill)+'</b><br>'+esc(p?p.n:'Walk-in / cash customer')+(t.partyName?'<br>'+esc(t.partyName):'')+(p&&p.addr?'<br>'+esc(p.addr):'')+(p&&p.phone?'<br>'+esc(p.phone):'')+'</div>'+(dist&&t.co?'<div style="text-align:right"><b>Company</b><br>'+esc(t.co)+'</div>':'')+'</div>'
    +dtbl([esc(L.cItem),esc(L.cQty),esc(L.cRate),esc(L.cAmt)],(t.lines||[]).map(function(l){return [esc(eiName(w,l.it)),q(l.q)+' '+esc(eiUnit(w,l.it)),money(l.p),money(q(l.q)*q(l.p))]}),'lrrr',null)
    +'<table class="sumt"><tbody>'+(q(t.discount)?'<tr><td>'+esc(L.lblDisc)+'</td><td class="r">\u2212 '+money(t.discount)+'</td></tr>':'')+'<tr class="tot"><td>'+esc(L.lblTotal)+'</td><td class="r">'+money(tot)+'</td></tr><tr><td>'+esc(L.lblRecv)+'</td><td class="r">'+money(t.paid)+'</td></tr>'+(due>0?'<tr><td><b>'+esc(L.lblDue)+'</b></td><td class="r"><b>'+money(due)+'</b></td></tr>':'')+'</tbody></table>'
    +invExtras(w,t.note)+ftr();
@@ -4244,7 +4245,7 @@ function chart14(){
 }
 /* --- daily log --- */
 function txnTitle(t){
-  if(t.kind==='sale'||t.kind==='receipt'||t.kind==='empties'){var p=party(t.party);return p?p.n:(t.partyName||'Walk-in / cash')}
+  if(t.kind==='sale'||t.kind==='receipt'||t.kind==='empties'){var p=party(t.party),pn=(t.partyName||'').trim();return p?p.n+(pn?' ('+pn+')':''):(pn||'Walk-in / cash')}
   if(t.kind==='purchase'||t.kind==='payment'||t.kind==='commrec'||t.kind==='commadj')return t.supplier;
   if(t.kind==='expense')return t.cat||'Expense';
   if(t.kind==='wxfer')return lwhName(t.from)+' → '+lwhName(t.to);
@@ -4560,7 +4561,7 @@ function sHistory(){
 /* ---------- entry forms ---------- */
 function blankForm(kind,pre){
   pre=pre||{};
-  var f={kind:kind,time:hm(),date:S.day&&S.tab==='log'?S.day:today(),party:pre.party||'',partyNew:'',salesman:S.cfg.salesmen[0]?S.cfg.salesmen[0].n:'',supplier:pre.sup||(brandNames(true)[0]||''),supplierNew:'',
+  var f={kind:kind,time:hm(),date:S.day&&S.tab==='log'?S.day:today(),party:pre.party||'',partyNew:'',partyPhone:'',partyAddr:'',partyName:'',salesman:S.cfg.salesmen[0]?S.cfg.salesmen[0].n:'',supplier:pre.sup||(brandNames(true)[0]||''),supplierNew:'',
     lines:[],empties:[],discount:'',paid:'',paidTouched:false,salComm:'',scTouched:false,commission:'',commMode:'later',method:'cash',pend:'',commBasis:'total',exch:'',exchDir:'pay',note:'',ref:'',amount:'',cat:cats()[0],paidTo:'',fund:defFund(),proj:''};
   if(kind==='sale'||kind==='purchase')f.lines.push(newLine(f));
   if(kind==='empties'){f.empties.push(newEmpty());f.outs=[]}
@@ -4596,7 +4597,7 @@ function openForm(kind,pre){if(isCeo()){toast('Owner accounts are view only');re
   F=blankForm(kind,pre);F.err='';F.viaHO=!!(pre&&pre.viaHO);if(F.viaHO){F.hoPre='Entry from Head Office by '+(S.user?S.user.name:'');F.note=''}drawForm()}
 function formFromTxn(t){
   var f=blankForm(t.kind,{});f.fund=t.fund||'';f.time=t.time||clock(t.ts)||hm();
-  ['id','ts','date','party','salesman','supplier','discount','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','fund','proj','from','to'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
+  ['id','ts','date','party','partyName','salesman','supplier','discount','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','fund','proj','from','to'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
   if(t.kind==='purchase')f.commMode='later';if(t.kind==='purchase'&&t.commBasis==='cyl')f.commission=t.commRate;
   f.lines=clone(t.lines||[]).map(function(l){l.pt=true;if(t.kind==='purchase'&&l.t!=='package')l.t='refill';return l});
   if(t.viaHO){var hs2=hoSplit(t.note);f.hoPre=hs2.pre||('Entry from Head Office by '+(t.by?t.by.name:''));f.note=hs2.extra;f.viaHO=true}
@@ -4629,7 +4630,8 @@ function drawForm(){
   var dateF='<label class="fld"><span>Date</span><input type="date" data-f="date" value="'+esc(F.date)+'"></label><label class="fld"><span>Time</span><input type="time" data-f="time" value="'+esc(F.time||'')+'"></label>';
   var pOpts='<option value="">Walk-in / cash customer</option>'+S.cfg.parties.map(function(p){return '<option value="'+p.id+'" '+(F.party===p.id?'selected':'')+'>'+esc(p.n)+'</option>'}).join('')+'<option value="__new" '+(F.party==='__new'?'selected':'')+'>＋ New party…</option>';
   var partyF='<div class="fld"><span>Party</span>'+pk('data-f="party"',pkParties(S.cfg.parties),F.party,{blank:'Walk-in / cash customer',ph:'Walk-in, or type a name / address…',newKey:'partyNew',newWord:'party'})+'</div>'
-    +(F.party==='__new'?'<label class="fld"><span>New party name</span><input data-f="partyNew" value="'+esc(F.partyNew)+'" placeholder="Shop or customer name" autocomplete="off"></label>':'');
+    +(F.party==='__new'?'<label class="fld"><span>New party name</span><input data-f="partyNew" value="'+esc(F.partyNew)+'" placeholder="Shop or customer name" autocomplete="off"></label><div class="frow"><label class="fld"><span>Phone</span><input type="tel" data-f="partyPhone" value="'+esc(F.partyPhone)+'" autocomplete="off"></label><label class="fld"><span>Address</span><input data-f="partyAddr" value="'+esc(F.partyAddr)+'" autocomplete="off"></label></div>':'')
+    +((F.kind==='sale'||F.kind==='receipt'||F.kind==='empties')?'<label class="fld"><span>Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span></span><input data-f="partyName" value="'+esc(F.partyName)+'" placeholder="Name of the person buying" autocomplete="off"></label>':'');
   var smF='<label class="fld"><span>Salesman</span><select data-f="salesman">'+S.cfg.salesmen.map(function(s){return '<option value="'+esc(s.n)+'" '+(s.n===F.salesman?'selected':'')+'>'+esc(s.n)+'</option>'}).join('')+'</select></label>';
   var supOpts=brandOpts(brandNames(true),F.supplier)+(isAdmin()?'<option value="__new" '+(F.supplier==='__new'?'selected':'')+'>＋ New supplier brand…</option>':'');
   var supF='<label class="fld"><span>Supplier</span><select data-f="supplier" data-resupplier="1">'+supOpts+'</select></label>'+(F.supplier==='__new'?'<label class="fld"><span>New supplier brand name</span><input data-f="supplierNew" value="'+esc(F.supplierNew)+'" autocomplete="off"></label>':'');
@@ -4729,7 +4731,7 @@ function saveForm(){
   function needParty(){
     if(F.party==='__new'){var nm=(F.partyNew||'').trim();if(!nm)return err('Type the new party name.');
       var ex=S.cfg.parties.filter(function(p){return p.n.toLowerCase()===nm.toLowerCase()})[0];
-      if(ex)F.party=ex.id;else{var p={id:uid(),n:nm,phone:'',opening:0};S.cfg.parties.push(p);S.cfgDirty=true;persistCfg();F.party=p.id}}
+      if(ex)F.party=ex.id;else{var p={id:uid(),n:nm,phone:(F.partyPhone||'').trim(),addr:(F.partyAddr||'').trim(),opening:0};S.cfg.parties.push(p);S.cfgDirty=true;persistCfg();F.party=p.id}}
     return true;
   }
   function fixSupplier(){
@@ -4755,7 +4757,7 @@ function saveForm(){
     if(!needParty())return;
     var tot=calc().tot;
     if(q(F.paid)<tot&&!F.party)return err('Walk-in sales must be paid in full. Pick or add a party to sell on credit.');
-    t.pend=(isAdmin()&&F.pend)?1:0;t.party=F.party;t.salesman=F.salesman;t.discount=q(F.discount);t.paid=q(F.paid);t.salComm=q(F.salComm);t.no=F.no||nextInv();
+    t.pend=(isAdmin()&&F.pend)?1:0;t.party=F.party;t.partyName=(F.partyName||'').trim();t.salesman=F.salesman;t.discount=q(F.discount);t.paid=q(F.paid);t.salComm=q(F.salComm);t.no=F.no||nextInv();
     t.lines=ls.map(function(l){return {b:l.b,s:l.s,t:l.t,q:q(l.q),p:q(l.p)}});
     t.empties=F.empties.filter(function(e){return q(e.q)>0}).map(function(e){return {b:e.b,s:e.s,q:q(e.q)}});
   }else if(k==='purchase'){
@@ -4776,13 +4778,13 @@ function saveForm(){
     if(!needParty())return;
     var cost=Math.abs(sum(ee,function(e){return q(e.q)*q(e.p)})-sum(oo,function(e){return q(e.q)*q(e.p)})+(F.exchDir==='get'?-1:1)*q(F.exch));
     if(q(F.paid)<cost&&!F.party)return err('Pick or add a party to settle later. Walk-in empties must be settled in full.');
-    t.party=F.party;t.paid=q(F.paid);t.exch=q(F.exch);t.exchDir=F.exchDir==='get'?'get':'pay';
+    t.party=F.party;t.partyName=(F.partyName||'').trim();t.paid=q(F.paid);t.exch=q(F.exch);t.exchDir=F.exchDir==='get'?'get':'pay';
     t.outs=oo.map(function(e){return {b:e.b,s:e.s,q:q(e.q),p:q(e.p)}});
     t.empties=F.empties.filter(function(e){return q(e.q)>0}).map(function(e){return {b:e.b,s:e.s,q:q(e.q),p:q(e.p)}});
   }else if(k==='receipt'){
     if(!(q(F.amount)>0))return err('Enter the amount received.');
     if(F.party==='__new'||!F.party)return err('Pick the party who paid.');
-    t.party=F.party;t.amount=q(F.amount);
+    t.party=F.party;t.partyName=(F.partyName||'').trim();t.amount=q(F.amount);
   }else if(k==='payment'){
     if(!(q(F.amount)>0))return err('Enter the amount paid.');
     if(!fixSupplier())return;
@@ -5321,7 +5323,7 @@ function docTxn(t){
   var h=hdr(d[0],'Ref: <b>'+esc(no)+'</b> · '+nice(t.date)+(t.time?' · '+esc(t.time):''));
   var meta=[];
   if(t.kind==='wxfer'){meta.push('<b>From:</b> '+esc(lwhName(t.from)),'<b>To:</b> '+esc(lwhName(t.to)))}
-  else if(t.kind==='receipt'||t.kind==='empties'){var p=party(t.party);meta.push('<b>Party:</b> '+esc(p?p.n:(t.partyName||'Walk-in / cash')))}
+  else if(t.kind==='receipt'||t.kind==='empties'){var p=party(t.party);meta.push('<b>Party:</b> '+esc(p?p.n+(t.partyName?' ('+t.partyName+')':''):(t.partyName||'Walk-in / cash')))}
   else if(t.kind==='purchase'||t.kind==='payment'||t.kind==='commrec'||t.kind==='commadj')meta.push('<b>Supplier:</b> '+esc(t.supplier||''));
   else if(t.kind==='expense'){meta.push('<b>Category:</b> '+esc(t.cat||''));if(t.paidTo)meta.push('<b>Paid to:</b> '+esc(t.paidTo))}
   if(['purchase','empties','adjust'].indexOf(t.kind)>=0)meta.push('<b>Warehouse:</b> '+esc(lwhName(lwhOf(t))));
@@ -5343,7 +5345,7 @@ function docTxn(t){
 function docInvoice(t){return invLpg(t,docInvoice0(t))}
 function docInvoice0(t){
   var L=layOf('lpg'),p=party(t.party),tot=saleTotal(t),due=tot-q(t.paid),h=hdr(L.invTitle,L.invSub?esc(L.invSub):'')+(t.superseded?'<div class="dsub">SUPERSEDED: this invoice was later revised</div>':(t.history&&t.history.length?'<div class="dsub">Revised invoice (version '+(t.history.length+1)+')</div>':''));
-  h+='<div class="dgrid"><div><b>'+esc(L.lblBill)+'</b><br>'+(p?esc(p.n)+(p.phone?'<br>Tel: '+esc(p.phone):'')+(p.addr?'<br>'+esc(p.addr):''):'Walk-in / cash customer')+'</div><div class="dr"><b>Invoice no:</b> '+invNo(t)+'<br><b>Date:</b> '+nice(t.date)+(L.invTime!=0&&(t.time||t.ts)?' \u00b7 '+(t.time||clock(t.ts)):'')+(t.salesman?'<br><b>Salesman:</b> '+esc(t.salesman):'')+'<br><b>Warehouse:</b> '+esc(lwhName(lwhOf(t)))+'</div></div>';
+  h+='<div class="dgrid"><div><b>'+esc(L.lblBill)+'</b><br>'+(p?esc(p.n)+(t.partyName?'<br>'+esc(t.partyName):'')+(p.phone?'<br>Tel: '+esc(p.phone):'')+(p.addr?'<br>'+esc(p.addr):''):(t.partyName?esc(t.partyName):'Walk-in / cash customer'))+'</div><div class="dr"><b>Invoice no:</b> '+(t.inv||invNo(t))+'<br><b>Date:</b> '+nice(t.date)+(L.invTime!=0&&(t.time||t.ts)?' \u00b7 '+(t.time||clock(t.ts)):'')+(t.salesman?'<br><b>Salesman:</b> '+esc(t.salesman):'')+'<br><b>Warehouse:</b> '+esc(lwhName(lwhOf(t)))+'</div></div>';
   h+=dtbl(['#',esc(L.cItem),'Type',esc(L.cQty),esc(L.cRate),esc(L.cAmt)],(t.lines||[]).map(function(l,i){return [i+1,esc(l.b)+' '+l.s+' kg',l.t==='package'?'Package (cylinder + gas)':'Refill (gas only)',q(l.q),money(l.p),money(q(l.q)*q(l.p))]}),'llrrrr');
   if((t.empties||[]).length)h+='<div class="dsub">Empty cylinders received</div>'+dtbl(['Brand','Size','Qty'],t.empties.map(function(e){return [esc(e.b),e.s+' kg',q(e.q)]}),'llr');
   var rows=[['Subtotal',money(tot+q(t.discount))]];
@@ -6653,6 +6655,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)BN[k]=o[k]})({"Dark style": "ডার্ক স্টাইল", "Apple (black and grey)": "অ্যাপল (কালো ও ধূসর)", "Classic green": "ক্লাসিক সবুজ", "How dark mode looks. Apple style is neutral black and grey with blue; Classic green keeps the green tint. Saved on this device only.": "ডার্ক মোড কেমন দেখাবে। অ্যাপল স্টাইল নিরপেক্ষ কালো ও ধূসর, নীল রঙসহ; ক্লাসিক সবুজে সবুজ আভা থাকে। শুধু এই ডিভাইসে সংরক্ষিত।"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Expenses by Head Office account": "প্রধান কার্যালয়ের অ্যাকাউন্ট অনুযায়ী খরচ", "Head Office and wing expenses paid from this account": "এই অ্যাকাউন্ট থেকে পরিশোধিত প্রধান কার্যালয় ও শাখার খরচ", "Total paid from Head Office accounts": "প্রধান কার্যালয়ের অ্যাকাউন্ট থেকে মোট পরিশোধ", "Head Office account": "প্রধান কার্যালয়ের অ্যাকাউন্ট"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Find an invoice':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8 \u0996\u09c1\u0981\u099c\u09c1\u09a8','Invoice number':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8 \u09a8\u09ae\u09cd\u09ac\u09b0','Invoice':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8','Products / details':'\u09aa\u09a3\u09cd\u09af / \u09ac\u09bf\u09ac\u09b0\u09a3','Credit party & supplier history':'\u09ac\u09be\u0995\u09bf \u09aa\u09be\u09b0\u09cd\u099f\u09bf \u0993 \u09b8\u09be\u09aa\u09cd\u09b2\u09be\u0987\u09af\u09bc\u09be\u09b0 \u0987\u09a4\u09bf\u09b9\u09be\u09b8','Cash received':'\u09a8\u0997\u09a6 \u0997\u09cd\u09b0\u09b9\u09a3','Invoice numbers':'\u0987\u09a8\u09ad\u09df\u09c7\u09b8 \u09a8\u09ae\u09cd\u09ac\u09b0'});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Reference / name':'\u09b0\u09c7\u09ab\u09be\u09b0\u09c7\u09a8\u09cd\u09b8 / \u09a8\u09be\u09ae','(optional, e.g. a walk-in customer)':'(\u0990\u099a\u09cd\u099b\u09bf\u0995, \u09af\u09c7\u09ae\u09a8 \u0996\u09c1\u099a\u09b0\u09be \u0995\u09cd\u09b0\u09c7\u09a4\u09be)','Name of the person buying':'\u0995\u09cd\u09b0\u09c7\u09a4\u09be\u09b0 \u09a8\u09be\u09ae','Phone':'\u09ab\u09cb\u09a8','Address':'\u09a0\u09bf\u0995\u09be\u09a8\u09be'});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
