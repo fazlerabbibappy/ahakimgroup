@@ -1429,6 +1429,7 @@ function rbTypes(){
   var lp=ids.indexOf('lpg')>=0,pur=ids.some(function(w){return w==='lpg'||(WK[wtype(w)]&&WK[wtype(w)].indexOf('purchase')>=0)}),pr=ids.some(function(w){return w!=='lpg'&&wHasProd(w)});
   var t=[['sales','Sales']];if(pur)t.push(['purchases','Purchases']);t.push(['inv','Inventory'],['exp','Expenses']);
   if(isAdmin())t.push(['party','Party / supplier']);
+  if(ids.some(function(w){return wtype(w)==='cold'}))t.push(['agent','Agents']);
   t.push(['product','Product']);if(pr)t.push(['prod','Production']);t.push(['other','Other reports']);
   return t;
 }
@@ -1436,6 +1437,7 @@ function rbGroups(m){
   var lp=rbWings().indexOf('lpg')>=0;
   if(m==='sales')return [['product','Product wise']].concat(lp?[['cat','Category (refill / package / empties)']]:[],[['party','Party wise'],['day','Day wise'],['list','Every invoice']]);
   if(m==='purchases')return [['product','Product wise'],['party','Supplier wise'],['day','Day wise'],['list','Every invoice']];
+  if(m==='agent')return [['sum','Summary of all agents'],['det','Detailed: every SR and loan, agent by agent']];
   if(m==='exp')return [['head','Head wise'],['day','Day wise'],['list','Every entry']];
   return [];
 }
@@ -1500,6 +1502,26 @@ function rbExp(){
   else{rows=L.map(function(x){return [(x.date+' '+x.time).trim(),wname(x.w),x.head,x.payee,x.note,x.amt]});d={head:['Date','Wing','Head','Paid to','Note','Amount'],num:[5],rows:rows,foot:['Total','','','','',sum(rows,function(r){return r[5]})]}}
   d.title='Expenses · '+(rbGroups('exp').filter(function(x){return x[0]===g})[0]||[0,''])[1];d.sub=rbSub();return d;
 }
+function rbAgent(){
+  var rg=rbRange(),ws=rbWings().filter(function(w){return wtype(w)==='cold'}),g=rbGroup('agent'),multi=ws.length>1,d;
+  var sts=[];ws.forEach(function(w){agentStats(w,rg.from,rg.to).forEach(function(x){sts.push({w:w,x:x})})});
+  if(g==='sum'){
+    var rows=sts.map(function(z){var x=z.x;return [multi?wname(z.w):'',x.a?x.a.code:'—',x.a?x.a.name:'No agent',x.a?x.a.phone||'':'',x.srs.length,x.bags,x.out,x.rem,x.taken,x.used,x.bal,x.earned,x.paid,x.due,x.loanGiven,x.loanOut]});
+    var head=['Wing','Agent code','Agent','Phone','SRs','Total bags','Taken out','In store','Empty bags taken','Empty bags used','Empty bags balance','Commission earned','Commission paid','Commission due','Loan given','Loan due'];
+    var keep=multi?head.map(function(h,i){return i}):head.map(function(h,i){return i}).filter(function(i){return i>0});
+    var cut=function(r){return keep.map(function(i){return r[i]})};
+    var foot=['Total','','','',sum(rows,function(r){return r[4]}),sum(rows,function(r){return r[5]}),sum(rows,function(r){return r[6]}),sum(rows,function(r){return r[7]}),sum(rows,function(r){return r[8]}),sum(rows,function(r){return r[9]}),sum(rows,function(r){return r[10]}),sum(rows,function(r){return r[11]}),sum(rows,function(r){return r[12]}),sum(rows,function(r){return r[13]}),sum(rows,function(r){return r[14]}),sum(rows,function(r){return r[15]})];
+    var num=[],qty=[];keep.forEach(function(oi,ni){if(oi>=11)num.push(ni);else if(oi>=4)qty.push(ni)});
+    d={head:cut(head),num:num,qty:qty,rows:rows.map(cut),foot:cut(foot)};
+    d.title='All agents · summary';
+  }else{
+    var rows2=[],tb=0,te=0,tr=0,tg=0,tl=0;
+    sts.forEach(function(z){var x=z.x,a=x.a;agSrRows(z.w,x,a).forEach(function(r){rows2.push([(multi?wname(z.w)+' · ':'')+(a?a.code+' '+a.name:'No agent'),r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8]]);tb+=r[4];te+=r[5];tr+=r[6];tg+=r[7];tl+=r[8]})});
+    d={head:['Agent','SR','Date','Party','Phone','Bags','Empty bags','In store','Loan given','Loan due'],num:[8,9],qty:[5,6,7],rows:rows2,foot:['Total','','','','',tb,te,tr,tg,tl]};
+    d.title='All agents · every SR with bags, empty bags and loan';
+  }
+  d.sub=rbSub();return d;
+}
 function rbInv(){
   var ws=rbWings(),rows=[],hasEmpty=false;
   ws.forEach(function(w){
@@ -1515,6 +1537,7 @@ function rbData(){
   if(m==='sales')return rbTrade('sale');
   if(m==='purchases')return rbTrade('purchase');
   if(m==='exp')return rbExp();
+  if(m==='agent')return rbAgent();
   if(m==='inv')return rbInv();
   if(m==='party')return rbParty();
   if(m==='product')return rbProduct();
@@ -1794,6 +1817,9 @@ function sysAlerts(wf){
     function chk(t,w){if(!t.editedAt||t.editedAt<cut)return;if(role(t)==='admin')return;
       add('warn',w,'Edited by '+(t.editedBy||'staff')+' \u00b7 '+(t.inv||t.no||(EK[t.kind]||t.kind)),(role(t)==='moderator'?'Moderator ':'')+(t.editedBy||'Someone')+' edited this '+((EK[t.kind]||KINDS[t.kind]||t.kind)+'').toLowerCase()+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the invoice number to review it.','log')}
     S.ent.forEach(function(t){chk(t,t.w)});S.txns.forEach(function(t){chk(t,'lpg')});
+    S.ent.forEach(function(t){if(!t.editedAt||t.editedAt<cut||!t.history||!t.history.length)return;var pv=t.history[t.history.length-1];if((pv.agentId||'')===(t.agentId||''))return;
+      var ag=function(id,w){var a=id?cdat(w).agents.filter(function(x){return x.id===id})[0]:null;return a?a.code+' \u00b7 '+a.name:'no agent'};
+      add('bad',t.w,'Agent changed \u00b7 '+(t.no||t.inv||(EK[t.kind]||t.kind)),(t.editedBy||'Someone')+' changed the agent from '+ag(pv.agentId,t.w)+' to '+ag(t.agentId,t.w)+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the number to review it.','log')});
   })();
   var na=A.nAck||0;A.sort(function(a,b){return (a.sev==='bad'?0:1)-(b.sev==='bad'?0:1)});A.nAck=na;return A;
 }
@@ -1973,7 +1999,7 @@ function siSheet(code){
   var inp=function(id,label,val,dis,ph){return '<label class="fld"><span>'+label+'</span><input id="'+id+'" type="number" inputmode="decimal" min="0" value="'+esc(val)+'"'+(dis||lock?' disabled':'')+(ph?' placeholder="'+ph+'"':'')+'></label>'};
   var dl=d.dolils.filter(function(x){return x.lot===code&&x.status!=='cancelled'})[0];
   var h='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Store in"><header><h2>Store in \u2014 lot '+esc(code)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
-   +'<div class="notice" style="margin:0 0 10px"><b>'+esc(p?p.n:'')+'</b> \u00b7 '+nfmt(o.in)+' bags \u00b7 empty bags given: <b>'+nfmt(o.empty)+'</b> \u00b7 transport: <b>'+(us?'ours':'customer\'s own')+'</b>'+(done?' \u00b7 <span class="pill ok">Stored in '+nice(si.date||'')+' '+esc(si.time||'')+'</span>':' \u00b7 <span class="pill warn">Waiting for Store in</span>')+'</div>'
+   +'<div class="notice" style="margin:0 0 10px"><b>'+esc(p?p.n:'')+'</b> \u00b7 '+nfmt(o.in)+' bags \u00b7 agent: <b>'+esc(t.agent||'\u2014')+(t.agentId&&agentName(w,t.agentId)?' \u00b7 '+esc(agentName(w,t.agentId)):'')+'</b> \u00b7 empty bags given: <b>'+nfmt(o.empty)+'</b> \u00b7 transport: <b>'+(us?'ours':'customer\'s own')+'</b>'+(done?' \u00b7 <span class="pill ok">Stored in '+nice(si.date||'')+' '+esc(si.time||'')+'</span>':' \u00b7 <span class="pill warn">Waiting for Store in</span>')+'</div>'
    +(lock?'<div class="notice" style="margin:0 0 10px"><b>View only.</b> '+SI_LOCKMSG+'</div>':'')+'<div class="hint" style="margin-bottom:8px">Allocate all the costs of this SR here. When you complete Store in, the agreement (dolil) is made and the SR can be billed.</div>'
    +'<div class="blk"><div class="bh"><b>Storage rent</b> <span class="hint">bags \u00d7 rent per bag</span></div><div class="frow"><label class="fld"><span>Number of bags</span><input id="si-bg" value="'+nfmt(o.in)+'" disabled></label>'+inp('si-rb','Rent \u09f3 per bag'+(adm?'':' (admin can edit)'),q(t.rate)||'',!adm)+'<label class="fld"><span>Storage amount \u09f3</span><input id="si-am" value="'+esc(String(Math.round(rentAmt('season',o.in,1,q(t.rate)))))+'" disabled></label>'+inp('si-dc','Discount \u09f3 per bag'+(adm?'':' (admin only)'),q(t.disc)||'',!adm)+'</div>'+(adm?'<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Set a fixed total amount instead (optional)</summary><div class="frow">'+inp('si-rt','Fixed total storage amount \u09f3 (empty = bags \u00d7 rent)',t.rentOverride?t.rentDue:'',false,'')+'</div></details>':'')+'</div>'
    +(o.emptyGiven?'<div class="blk"><div class="bh"><b>Empty bags</b> <span class="hint">given with this SR \u2014 the number is required; allocate the cost per bag here and it fills in at store-out</span></div><div class="frow">'+inp('si-eb','Number of empty bags',o.empty||'',(o.emptyBilled>0)||(!adm&&o.empty>0&&done))+inp('si-ep','Empty bag price \u09f3 per bag',q(t.ebPrice)||'',(o.emptyBilled>0)||(!adm&&q(t.ebPrice)>0&&done))+'<label class="fld"><span>Empty bag cost \u09f3</span><input id="si-et" value="'+esc(String(Math.round(q(o.empty)*q(t.ebPrice)*100)/100))+'" disabled></label></div></div>':'')
@@ -2013,33 +2039,35 @@ function vEStoreIn(w){
    +'<div class="sec"><h2>Passed Store in (ready for billing)</h2></div>'+tb(dn,true,'None yet.');
 }
 
+function agByCode(w,c){c=String(c||'').trim().toLowerCase();if(!c)return null;return cdat(w).agents.filter(function(a){return String(a.code).toLowerCase()===c})[0]||null}
 function agentName(w,id){var a=cdat(w).agents.filter(function(x){return x.id===id})[0];return a?a.name:''}
 function inRange(d,f,t){return (!f||d>=f)&&(!t||d<=t)}
 function lastEbPrice(w){var l=entsOf(w).filter(function(t){return t.kind==='cout'&&q(t.ebPrice)>0}).sort(function(a,b){return (b.ts||0)-(a.ts||0)})[0];return l?q(l.ebPrice):0}
 function agentStats(w,f,t){
   var d=cdat(w),L=lotsOf(w).list,En=entsOf(w);
   var mk=function(a,srs,iss,pays){var ob=(a&&!f)?q(a.openComm):0,oe=(a&&!f)?q(a.openEmpty):0,bags=sum(srs,function(o){return o.in}),used=sum(srs,function(o){return o.empty}),taken=sum(iss,function(x){return q(x.qty)})+oe,earned=a?sum(srs,function(o){return o.in*q(o.t.agRate!=null?o.t.agRate:a.rate)}):0,pd=sum(pays,function(e){return q(e.amount)});
-    return {a:a,srs:srs,iss:iss,pays:pays,bags:bags,out:sum(srs,function(o){return o.out}),rem:sum(srs,function(o){return o.rem}),used:used,taken:taken,bal:taken-used,earned:earned,paid:pd,due:earned+ob-pd,openComm:ob,openEmpty:oe}};
+    var lg=0,lo=0;srs.forEach(function(o){var L0=srLoanOf(w,o.code);lg+=L0.given;lo+=L0.out});
+    return {a:a,srs:srs,iss:iss,pays:pays,loanGiven:lg,loanOut:lo,bags:bags,out:sum(srs,function(o){return o.out}),rem:sum(srs,function(o){return o.rem}),used:used,taken:taken,bal:taken-used,earned:earned,paid:pd,due:earned+ob-pd,openComm:ob,openEmpty:oe}};
   var out=d.agents.map(function(a){return mk(a,L.filter(function(o){return o.t.agentId===a.id&&inRange(o.date,f,t)}),d.agIssue.filter(function(x){return x.agent===a.id&&inRange(x.date,f,t)}),En.filter(function(e){return e.kind==='expense'&&e.agentId===a.id&&inRange(e.date,f,t)}))});
   var un=L.filter(function(o){return !o.t.agentId&&inRange(o.date,f,t)});if(un.length)out.push(mk(null,un,[],[]));
   return out;
 }
 function agReport(w){
   var f=S.agf||'',t=S.agt||'',st=agentStats(w,f,t);
-  var head=['Agent code','Agent name','Phone','SRs','Bags entered','Bags taken out','In store now','Empty bags taken','Empty bags used (store-in count)','Empty bags balance with agent','Commission \u09f3/bag','Commission earned','Commission paid','Commission due'];
-  var rows=st.map(function(x){return [x.a?x.a.code:'\u2014',x.a?x.a.name:'No agent',x.a?x.a.phone||'':'',x.srs.length,x.bags,x.out,x.rem,x.taken,x.used,x.bal,x.a?q(x.a.rate):'',x.earned,x.paid,x.due]});
-  var tot=['','Total','',sum(st,function(x){return x.srs.length}),sum(st,function(x){return x.bags}),sum(st,function(x){return x.out}),sum(st,function(x){return x.rem}),sum(st,function(x){return x.taken}),sum(st,function(x){return x.used}),sum(st,function(x){return x.bal}),'',sum(st,function(x){return x.earned}),sum(st,function(x){return x.paid}),sum(st,function(x){return x.due})];
+  var head=['Agent code','Agent name','Phone','SRs','Bags entered','Bags taken out','In store now','Empty bags taken','Empty bags used (store-in count)','Empty bags balance with agent','Commission \u09f3/bag','Commission earned','Commission paid','Commission due','Loan given','Loan due'];
+  var rows=st.map(function(x){return [x.a?x.a.code:'\u2014',x.a?x.a.name:'No agent',x.a?x.a.phone||'':'',x.srs.length,x.bags,x.out,x.rem,x.taken,x.used,x.bal,x.a?q(x.a.rate):'',x.earned,x.paid,x.due,x.loanGiven,x.loanOut]});
+  var tot=['','Total','',sum(st,function(x){return x.srs.length}),sum(st,function(x){return x.bags}),sum(st,function(x){return x.out}),sum(st,function(x){return x.rem}),sum(st,function(x){return x.taken}),sum(st,function(x){return x.used}),sum(st,function(x){return x.bal}),'',sum(st,function(x){return x.earned}),sum(st,function(x){return x.paid}),sum(st,function(x){return x.due}),sum(st,function(x){return x.loanGiven}),sum(st,function(x){return x.loanOut})];
   return {head:head,rows:rows,tot:tot,f:f,t:t};
 }
 function vEAgents(w){
   var d=cdat(w),R=agReport(w),per=(R.f||R.t)?nice(R.f||'2000-01-01')+' \u2013 '+nice(R.t||today()):'All time';
   PR.agrep=function(){var fm=function(r,tot){return r.map(function(v,i){return i>=3&&i!==10&&typeof v==='number'?(i>=11?money(v):nfmt(v)):(i===10&&v!==''?money(v):esc(String(v==null?'':v)))})};
-    return {title:'Agent report',file:w+'-agent-report-'+today()+'.html',html:'<style>@page{size:A4 landscape}</style><div style="font-size:10.5px">'+hdrW('Agent Summary Report',per,w)+dtbl(R.head,R.rows.map(function(r){return fm(r)}),'lllrrrrrrrrrrr',fm(R.tot))+ftr()+'</div>'}};
+    return {title:'Agent report',file:w+'-agent-report-'+today()+'.html',html:'<style>@page{size:A4 landscape}</style><div style="font-size:10.5px">'+hdrW('Agent Summary Report',per,w)+dtbl(R.head,R.rows.map(function(r){return fm(r)}),'lllrrrrrrrrrrrrr',fm(R.tot))+ftr()+'</div>'}};
   CV.agrep=function(){return {file:w+'-agent-report-'+today()+'.csv',rows:[R.head].concat(R.rows,[R.tot])}};
-  var rows=R.rows.map(function(r,i){var a=r[0]!=='\u2014'?d.agents.filter(function(x){return x.code===r[0]})[0]:null;return '<tr>'+r.map(function(v,j){var c=j>=3&&typeof v==='number'?'<td class="num">'+(j>=11?money(v):nfmt(v))+'</td>':'<td>'+(j===0&&a?'<button class="link" data-act="agentopen" data-v="'+a.id+'"><b>'+esc(v)+'</b></button>':j===10&&v!==''?money(v):esc(String(v==null?'':v)))+'</td>';return c}).join('')+'</tr>'}).join('');
+  var rows=R.rows.map(function(r,i){var a=r[0]!=='\u2014'?d.agents.filter(function(x){return x.code===r[0]})[0]:null;return '<tr>'+r.map(function(v,j){var c=j>=3&&typeof v==='number'?'<td class="num">'+(j>=11?money(v):nfmt(v))+'</td>':'<td>'+(j===0&&a?'<button class="link" data-act="agentopen" data-v="'+a.id+'"><b>'+esc(v)+'</b></button>':j===10&&v!==''?money(v):esc(String(v==null?'':v)))+'</td>';return c}).join('')+'<td>'+(a&&S.canWrite?'<button class="btn sm" data-act="agissue" data-v="'+a.id+'">Issue empty bags</button>':'')+'</td></tr>'}).join('');
   return eTop('Agents','Agent list, commission and empty bag account',prtBtn('agrep','Print report')+csvBtn('agrep')+(S.canWrite?'<button class="btn pri" data-act="agedit" data-v="">+ Add agent</button>':''))
    +'<div class="frow" style="margin-bottom:10px"><label class="fld"><span>From</span><input type="date" id="agf" value="'+esc(S.agf||'')+'"></label><label class="fld"><span>To</span><input type="date" id="agt" value="'+esc(S.agt||'')+'"></label></div><div class="hint" style="margin-bottom:8px">Period: <b>'+per+'</b> (leave both empty for all time)</div>'
-   +'<div class="tw"><table><thead><tr>'+R.head.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+(rows||'<tr><td colspan="14" class="hint">No agents yet. Press \u201c+ Add agent\u201d.</td></tr>')+'</tbody>'+(R.rows.length?'<tfoot><tr class="tot">'+R.tot.map(function(v,j){return '<td'+(j>=3?' class="num"':'')+'>'+(j>=3&&typeof v==='number'?'<b>'+(j>=11?money(v):nfmt(v))+'</b>':esc(String(v||'')))+'</td>'}).join('')+'</tr></tfoot>':'')+'</table></div>';
+   +'<div class="tw"><table><thead><tr>'+R.head.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'<th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="17" class="hint">No agents yet. Press \u201c+ Add agent\u201d.</td></tr>')+'</tbody>'+(R.rows.length?'<tfoot><tr class="tot">'+R.tot.map(function(v,j){return '<td'+(j>=3?' class="num"':'')+'>'+(j>=3&&typeof v==='number'?'<b>'+(j>=11?money(v):nfmt(v))+'</b>':esc(String(v||'')))+'</td>'}).join('')+'<td></td></tr></tfoot>':'')+'</table></div>';
 }
 function agEdit(id){
   var w=S.wing,d=cdat(w),a=id?d.agents.filter(function(x){return x.id===id})[0]:null;if(id&&!a)return;if(id&&!isAdmin()){toast('Only the main admin can edit an agent');return}
@@ -2054,19 +2082,26 @@ function agSaveF(id){
   else{rec.id=pid('ag');rec.ts=Date.now();rec.by=S.user.name;d.agents.push(rec);logEvent('settings','Agent added: '+c+' '+n,null,null,w)}
   persistW();return '';
 }
+var AGH=['SR','Date','Customer','Phone','Bags','Empty bags','In store','Loan given','Loan due','Commission'];
+function agSrRows(w,x,a){return x.srs.map(function(o){var p=eparty(w,o.party),L0=srLoanOf(w,o.code);return [o.code,o.date,p?p.n:'',p?p.phone||'':'',o.in,o.empty,o.rem,L0.given,L0.out,o.in*q(o.t.agRate!=null?o.t.agRate:(a?q(a.rate):0))]})}
+function agSrTot(rows){return ['Total','','','',sum(rows,function(r){return r[4]}),sum(rows,function(r){return r[5]}),sum(rows,function(r){return r[6]}),sum(rows,function(r){return r[7]}),sum(rows,function(r){return r[8]}),sum(rows,function(r){return r[9]})]}
+function agLoanRows(w,x){var out=[];x.srs.forEach(function(o){var p=eparty(w,o.party),L0=srLoanOf(w,o.code);if(!L0.loans.length)return;L0.loans.forEach(function(t){out.push([o.code,p?p.n:'',nice(t.date)+' '+(t.time||''),q(t.qty),q(t.amount),q(t.paid)])});out.push([o.code,p?p.n:'','Repaid later','',0,L0.later]);out.push([o.code,p?p.n:'','Loan still due','',L0.out,''])});return out}
+function agFmR(r){return r.map(function(v,i){return i<4?esc(String(v==null?'':v)):(i>=7?money(v):nfmt(v))})}
 function agSheet(id){
   var w=S.wing,d=cdat(w),x=agentStats(w,'','').filter(function(z){return z.a&&z.a.id===id})[0];if(!x)return;var a=x.a;S.agOpen=id;
   PR.agst=function(){return {title:'Agent '+a.code,file:w+'-agent-'+a.code+'-'+today()+'.html',html:hdrW('Agent Statement',esc(a.code+' \u00b7 '+a.name+(a.phone?' \u00b7 '+a.phone:'')),w)
-    +dtbl(['Measure','Value'],[['Bags entered',nfmt(x.bags)],['Bags taken out',nfmt(x.out)],['In store now',nfmt(x.rem)],['Opening empty bags with agent',nfmt(x.openEmpty)],['Opening commission due',money(x.openComm)],['Empty bags taken (incl. opening)',nfmt(x.taken)],['Empty bags used (store-in count)',nfmt(x.used)],['Empty bags balance with agent',nfmt(x.bal)],['Commission rate',money(a.rate)+' per bag'],['Commission earned',money(x.earned)],['Commission paid',money(x.paid)],['Commission due',money(x.due)]],'lr')
-    +'<div class="dsub">SRs</div>'+dtbl(['SR','Date','Customer','Bags','Empty bags','In store','Commission'],x.srs.map(function(o){var p=eparty(w,o.party);return [esc(o.code),nice(o.date),esc(p?p.n:''),nfmt(o.in),nfmt(o.empty),nfmt(o.rem),money(o.in*q(o.t.agRate!=null?o.t.agRate:a.rate))]}),'lllrrrr')
+    +dtbl(['Measure','Value'],[['SRs',nfmt(x.srs.length)],['Bags entered (total bags under this code)',nfmt(x.bags)],['Bags taken out',nfmt(x.out)],['In store now',nfmt(x.rem)],['Opening empty bags with agent',nfmt(x.openEmpty)],['Opening commission due',money(x.openComm)],['Empty bags taken (incl. opening)',nfmt(x.taken)],['Empty bags used (store-in count)',nfmt(x.used)],['Empty bags balance with agent',nfmt(x.bal)],['Commission rate',money(a.rate)+' per bag'],['Commission earned',money(x.earned)],['Commission paid',money(x.paid)],['Commission due',money(x.due)],['Loan given on this code',money(x.loanGiven)],['Loan still due on this code',money(x.loanOut)]],'lr')
+    +(function(){var rows=agSrRows(w,x,a),tt=agSrTot(rows),lr=agLoanRows(w,x);return '<div class="dsub">SRs under this code</div>'+dtbl(AGH,rows.map(function(r){var f=agFmR(r);f[1]=nice(r[1]);return f}),'lllllrrrrr',agFmR(tt))+'<div class="dsub">Loans on this code</div>'+dtbl(['SR','Party','Date / detail','Bags','Loan','Paid / repaid'],lr.map(function(r){return [esc(r[0]),esc(r[1]),esc(r[2]),r[3]===''?'':nfmt(r[3]),r[4]?money(r[4]):'',r[5]===''?'':money(r[5])]}),'lllrrr')})()
     +'<div class="dsub">Empty bags taken by the agent</div>'+dtbl(['Date','Bags','Note'],x.iss.map(function(i){return [nice(i.date)+' '+esc(i.time||''),nfmt(q(i.qty)),esc(i.note||'')]}),'lrl')
     +'<div class="dsub">Commission paid</div>'+dtbl(['Date','Amount'],x.pays.map(function(e){return [nice(e.date),money(e.amount)]}),'lr')+ftr()}};
-  CV.agst=function(){return {file:w+'-agent-'+a.code+'.csv',rows:[['SR','Date','Customer','Bags','Empty bags','In store','Commission']].concat(x.srs.map(function(o){var p=eparty(w,o.party);return [o.code,o.date,p?p.n:'',o.in,o.empty,o.rem,o.in*q(o.t.agRate!=null?o.t.agRate:a.rate)]}))}};
+  CV.agst=function(){var rows=agSrRows(w,x,a);return {file:w+'-agent-'+a.code+'.csv',rows:[AGH].concat(rows,[agSrTot(rows)])}};
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Agent"><header><h2>Agent '+esc(a.code)+' \u00b7 '+esc(a.name)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
    +'<div class="hint">'+esc([a.phone,a.addr].filter(Boolean).join(' \u00b7 '))+' \u00b7 commission '+money(a.rate)+' per bag</div>'
-   +'<div class="grid g3" style="margin-top:8px">'+stat('Bags entered',nfmt(x.bags),nfmt(x.srs.length)+' SRs \u00b7 '+nfmt(x.rem)+' in store')+stat('Empty bags',nfmt(x.bal)+' with agent','taken '+nfmt(x.taken)+' \u00b7 used '+nfmt(x.used))+stat('Commission due',money(x.due),'earned '+money(x.earned)+' \u00b7 paid '+money(x.paid))+'</div>'
+   +'<div class="grid g3" style="margin-top:8px">'+stat('Bags entered',nfmt(x.bags),nfmt(x.srs.length)+' SRs \u00b7 '+nfmt(x.rem)+' in store')+stat('Empty bags',nfmt(x.bal)+' with agent','taken '+nfmt(x.taken)+' \u00b7 used '+nfmt(x.used))+stat('Commission due',money(x.due),'earned '+money(x.earned)+' \u00b7 paid '+money(x.paid))+stat('Loan due on this code',money(x.loanOut),'given '+money(x.loanGiven))+'</div>'
    +'<div class="chips" style="margin:10px 0">'+(S.canWrite?'<button class="btn" data-act="agissue" data-v="'+id+'">Give empty bags</button><button class="btn" data-act="agpay" data-v="'+id+'">Pay commission</button>':'')+(isAdmin()?'<button class="btn" data-act="agedit" data-v="'+id+'">Edit agent</button>':'')+prtBtn('agst','Print statement')+csvBtn('agst')+'</div>'
-   +'<div class="sec"><h2>SRs from this agent</h2></div><div class="tw"><table><thead><tr><th>SR</th><th>Date</th><th>Customer</th><th>Bags</th><th>Empty bags</th><th>In store</th><th>Commission</th></tr></thead><tbody>'+(x.srs.map(function(o){var p=eparty(w,o.party);return '<tr><td><button class="link" data-act="lotopen" data-v="'+esc(o.code)+'"><b>'+esc(o.code)+'</b></button></td><td>'+nice(o.date)+'</td><td>'+esc(p?p.n:'')+'</td><td class="num">'+nfmt(o.in)+'</td><td class="num">'+nfmt(o.empty)+'</td><td class="num">'+nfmt(o.rem)+'</td><td class="num">'+money(o.in*q(o.t.agRate!=null?o.t.agRate:a.rate))+'</td></tr>'}).join('')||'<tr><td colspan="7" class="hint">None yet.</td></tr>')+'</tbody></table></div>'
+   +(function(){var rows=agSrRows(w,x,a),tt=agSrTot(rows),lr=agLoanRows(w,x);
+     return '<div class="sec"><h2>SRs from this agent</h2></div><div class="tw"><table><thead><tr>'+AGH.map(function(h,k){return '<th'+(k>=4?' class="r"':'')+'>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+(rows.map(function(r){return '<tr>'+r.map(function(v,k){return k===0?'<td><button class="link" data-act="lotopen" data-v="'+esc(v)+'"><b>'+esc(v)+'</b></button></td>':k===1?'<td>'+nice(v)+'</td>':k<4?'<td>'+esc(v)+'</td>':'<td class="num">'+(k>=7?money(v):nfmt(v))+'</td>'}).join('')+'</tr>'}).join('')||'<tr><td colspan="10" class="hint">None yet.</td></tr>')+'</tbody>'+(rows.length?'<tfoot><tr class="tot">'+tt.map(function(v,k){return '<td'+(k>=4?' class="num"':'')+'>'+(k>=4?'<b>'+(k>=7?money(v):nfmt(v))+'</b>':esc(v))+'</td>'}).join('')+'</tr></tfoot>':'')+'</table></div>'
+     +'<div class="sec"><h2>Loans on this agent’s code</h2></div><div class="tw"><table><thead><tr><th>SR</th><th>Party</th><th>Date / detail</th><th class="r">Bags</th><th class="r">Loan</th><th class="r">Paid / repaid</th></tr></thead><tbody>'+(lr.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="num">'+(r[3]===''?'':nfmt(r[3]))+'</td><td class="num">'+(r[4]?money(r[4]):'')+'</td><td class="num">'+(r[5]===''?'':money(r[5]))+'</td></tr>'}).join('')||'<tr><td colspan="6" class="hint">No loans.</td></tr>')+'</tbody></table></div>'})()
    +'<div class="sec"><h2>Empty bags taken by the agent</h2></div><div class="tw"><table><thead><tr><th>Date</th><th>Bags</th><th>Note</th><th></th></tr></thead><tbody>'+(x.iss.map(function(i){return '<tr><td>'+nice(i.date)+' '+esc(i.time||'')+'</td><td class="num">'+nfmt(q(i.qty))+'</td><td>'+esc(i.note||'')+'</td><td>'+rqBtn('agisdel',i.id,'Delete',' data-ag="'+id+'"')+'</td></tr>'}).join('')||'<tr><td colspan="4" class="hint">None.</td></tr>')+'</tbody></table></div>'
    +'<div class="sec"><h2>Commission paid</h2></div><div class="tw"><table><thead><tr><th>Date</th><th>Amount</th></tr></thead><tbody>'+(x.pays.map(function(e){return '<tr><td>'+nice(e.date)+'</td><td class="num">'+money(e.amount)+'</td></tr>'}).join('')||'<tr><td colspan="2" class="hint">None.</td></tr>')+'</tbody></table></div>'
    +'</div></div></div>';
@@ -2138,7 +2173,7 @@ function loanHtml(w,o){
    +'</div>';
 }
 function loanGive(code){
-  var w=S.wing,o=lotsOf(w).map[code];if(!o||!o.party)return 'SR not found.';if(siLocked(o))return SI_LOCKMSG;
+  var w=S.wing,o=lotsOf(w).map[code];if(!o||!o.party)return 'SR not found.';if(!o.t.agentId)return 'A loan cannot be given without an agent code. Open the SR, add the agent code, then give the loan.';if(siLocked(o))return SI_LOCKMSG;
   var b=q($('#ln-b').value),r=q($('#ln-r').value),p=q($('#ln-p').value),da=q(($('#ln-a')||{}).value);
   if(da>0){b=b>0?b:o.in;r=Math.round(da/b*10000)/10000}
   if(b<=0||r<=0)return 'Enter the loan amount, or the bags and the loan per bag.';var am=da>0?Math.round(da*100)/100:Math.round(b*r*100)/100;if(p<0||p>am+1e-9)return 'Repaid at once cannot be more than the loan.';
@@ -2201,13 +2236,13 @@ function coldLocRows(w){
 }
 function coldInDoc(t){
   var w=t.w,p=eparty(w,t.party),o=lotsOf(w).map[t.no],ll=lotLoc(w,t.no,o),tot=sum(t.lines||[],function(l){return q(l.q)}),oc=coldOffice(w),L=layOf(w);
-  var terms=esc(t.terms!=null&&t.terms!==''?t.terms:termsText(w));
-  var agent=(t.agent||'')+(t.agentId&&agentName(w,t.agentId)?' · '+agentName(w,t.agentId):'');
+  var terms=esc(termsText(w));
+  var agent=(t.agent||'')+(!t.agHide&&t.agentId&&agentName(w,t.agentId)?' · '+agentName(w,t.agentId):'');
   var by=t.by&&t.by.name?t.by.name:'';
   function kv(r){return '<tr>'+r.map(function(c,i){return i%2?'<td>'+c+'</td>':'<th>'+c+'</th>'}).join('')+'</tr>'}
   function copy(label,office){
     var rows=[
-      ['এসআর / SR no.','<b style="font-size:13px">'+esc(srLabel(t))+'</b>','মৌসুম / Season',esc(t.sea||'')],
+      ['এসআর / SR no.','<b style="font-size:20px;letter-spacing:.5px">'+esc(srLabel(t))+'</b>','মৌসুম / Season',esc(t.sea||'')],
       ['তারিখ ও সময় / Date, time',nice(t.date)+' · '+esc(t.time||clock(t.ts)||''),'এজেন্ট কোড / Agent code',esc(agent)],
       ['গ্রাহক / Customer',esc(p?p.n:''),'মোবাইল / Phone',esc(p&&p.phone||'')],
       ['ঠিকানা / Address',esc(p&&p.addr||''),'খালি বস্তা / Empty bags',t.empty?nfmt(q(t.empty)):(t.emptyGiven?'Given':'—')],
@@ -2216,7 +2251,7 @@ function coldInDoc(t){
     if(office)rows.push(['ভাড়া / Rate per bag',money(t.rate)+(q(t.agRate)?' · Agent rate '+money(t.agRate):''),'ভাড়া প্রাপ্য / Rent due',money(t.rentDue||0)+(q(t.transFee)?' · Transport '+money(t.transFee):'')],['এন্ট্রি / Entered by',esc(by)+(t.ts?' · '+new Date(t.ts).toLocaleString('en-GB'):''),'সংশোধন / Last edit',t.editedAt?esc(t.editedBy||'')+' · '+new Date(t.editedAt).toLocaleString('en-GB'):'—']);
     var prods=(t.lines||[]).map(function(l){return esc(eiName(w,l.it))+' <b>'+nfmt(q(l.q))+'</b>'}).join(' · ');
     var sigs=(L.sigsSR||[]).filter(function(x){return String(x).trim()});
-    return '<div class="cc"><div class="cch"><div class="ccl">'+esc(label)+'</div>'+hdrW(L.srTitle,'এসআর / SR: <b>'+esc(srLabel(t))+'</b>',w)+'</div>'
+    return '<div class="cc"><div class="cch"><div class="ccl">'+esc(label)+'</div>'+hdrW(L.srTitle,'এসআর / SR: <b style="font-size:22px">'+esc(srLabel(t))+'</b>',w)+'</div>'
       +'<table class="ccT">'+rows.map(kv).join('')+'</table>'
       +'<table class="ccT"><tr><th style="width:24%">পণ্য ও বস্তা / Products and bags</th><td>'+prods+'</td><th style="width:13%">মোট / Total</th><td style="width:12%"><b>'+nfmt(tot)+'</b></td></tr></table>'
       +'<div class="cct"><b>'+esc(L.termsHead)+'</b> '+terms+'</div>'
@@ -2580,7 +2615,7 @@ function blankE(kind,w,pre){
 function formFromEnt(t){
   var e=blankE(t.kind,t.w,{});e.fund=t.fund||'';if(t.kind==='cin'&&t.rentOverride)e.rentTotal=String(t.rentDue);if(t.charges)e.charges=t.charges.map(function(c){return {n:c.n,a:c.a,auto:c.auto,cnt:c.cnt,lc:c.lc}});e.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','time','inv','party','partyName','co','sup','discount','paid','amount','commission','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
-  e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
+  e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';e.agentCode=t.agent||'';e.agHide=t.agHide?'1':'';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
   if(t.kind==='purchase'&&t.commBasis==='unit')e.commission=t.commRate;
   if(t.kind==='badj'){e.who=t.party?'party':'sup';e.dir=q(t.amount)<0?'dec':'inc';e.amount=Math.abs(q(t.amount))}
   return e;
@@ -2837,11 +2872,11 @@ function drawE(){
       var pp0=E.party&&E.party!=='__new'?eparty(w,E.party):null;
       b='<div class="notice" style="margin:0 0 12px;font-size:16px">SR number: <b style="font-size:22px">'+esc(E.id?(E.no||''):lotYear(w)+'-'+nextSerial(w))+'</b>'+(E.id?'':' <span class="hint">(given automatically when you save)</span>')+'</div><div class="frow">'+dateF+partyF+'</div>'
        +(E.party==='__new'?'<div class="frow">'+ef('partyPhone','Customer phone / contact',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Customer address',E.partyAddr,'','autocomplete="off"')+'</div>':(pp0?'<div class="hint">'+esc(pp0.addr||'No address')+' \u00b7 '+esc(pp0.phone||'No phone')+'</div>':''))
-       +'<div class="frow"><label class="fld"><span>Season (fixed in Setup)</span><input value="'+esc(E.sea||seasonNow(w))+'" disabled></label>'+'<label class="fld"><span>Agent code <b style="color:#c0211f">* required</b></span><select data-e="agentId">'+sOpts(cdat(w).agents.map(function(a){return [a.id,a.code+' \u00b7 '+a.name]}),E.agentId,'Choose the agent\u2026')+'</select></label></div>'+(cdat(w).agents.length?'':'<div class="hint">No agents yet. Add them first in the Agents tab.</div>')
+       +'<div class="frow"><label class="fld"><span>Season (fixed in Setup)</span><input value="'+esc(E.sea||seasonNow(w))+'" disabled></label>'+'<label class="fld"><span>Agent code <b style="color:#c0211f">* required</b></span><select data-e="agentCode">'+sOpts(cdat(w).agents.map(function(a){return [a.code,a.code]}),E.agentCode,'Choose the agent code\u2026')+'</select></label></div><div class="frow"><div class="fld"><span>Agent name</span><div id="agnm" style="font-weight:700;padding:8px 0">'+(function(){var a=agByCode(w,E.agentCode);return a?esc(a.name):(E.agentCode?'<span style="color:#c0211f">No agent with this code</span>':'<span class="hint">Appears when you choose the code</span>')})()+'</div></div><label class="fld"><span>Agent name on the printed SR</span><select data-e="agHide">'+sOpts([['','Show the agent name'],['1','Hide the agent name']],E.agHide?'1':'',null)+'</select></label></div>'+(cdat(w).agents.length?'':'<div class="hint">No agents yet. Add them first in the Agents tab.</div>')
        +eBlk('Number of bags (potato stored)','lines','+ Add product')
        +'<div class="frow"><label class="fld"><span>Empty bags given to the customer?</span><select data-e="emptyOn">'+sOpts([['','No empty bags given'],['1','Yes, empty bags given']],E.emptyOn?'1':'',null)+'</select></label>'+ef('empty','Number of empty bags (optional now \u2014 required at Store in)',E.empty,'number')+'</div>'
        +'<div class="frow"><label class="fld"><span>Transport</span><select data-e="transUs">'+sOpts([['','Customer\'s own transport'],['1','Our transport']],E.transUs?'1':'',null)+'</select></label>'+ef('truckNo','Truck / driver (optional)',E.truckNo,'','autocomplete="off"')+'</div><div class="hint">If the transport is ours, its cost is added later at Store in.</div>'
-       +'<div id="tnote" class="hint"></div><label class="fld wide" style="margin-top:8px"><span>Agreement points (printed under the SR invoice \u2014 you can edit them here)</span><textarea data-e="terms" rows="7" style="width:100%">'+esc(E.terms||'')+'</textarea></label><div class="sumbar" id="etot"></div>'
+       +'<div id="tnote" class="hint"></div><div class="hint" style="margin-top:8px">The agreement points are fixed and printed on every SR. They can only be changed in Settings.</div><div class="sumbar" id="etot"></div>'
        +(E.id?'<div class="hint">SR number: <b>'+esc(E.no||'')+'</b>. It never changes.</div>':'<div class="hint">The SR number is given automatically: <b>'+esc(lotYear(w))+'-'+esc(nextSerial(w))+'</b> (next in this season). It never changes, whatever is taken out later.</div>')
        +noteF;
     }else{
@@ -2915,6 +2950,7 @@ function updE(){
     if(t)t.innerHTML='<span class="gt">Total <b>'+money(tot)+'</b></span><span class="'+(due>0.005?'gp red':'gp')+'">'+(k==='sale'?'Cash received ':'Paid ')+'<b>'+money(paid)+'</b></span>'+(due>0?'<span class="neg red">'+(k==='sale'?'On credit ':'Still due ')+'<b>'+money(due)+'</b></span>':'')+(k==='purchase'&&isDist(wtype(E.w))&&(q(E.commission)>0)?'<span>Commission <b>'+money(E.commBasis==='unit'?q(E.commission)*sum(E.lines,function(l){return q(l.q)}):q(E.commission))+'</b></span>':'');
   }else if(k==='cin'&&wtype(E.w)==='cold'&&t){
     var tn=$('#tnote');if(tn)tn.innerHTML=E.transUs?'Transport by us is noted \u2014 its cost will be added later at Store in.':'';
+    var an0=$('#agnm');if(an0&&E.kind==='cin'){var ag1=agByCode(E.w,E.agentCode);an0.innerHTML=ag1?esc(ag1.name):(E.agentCode?'<span style="color:#c0211f">No agent with this code</span>':'<span class="hint">Appears when you choose the code</span>')}
     var cq=sum(E.lines,function(l){return q(l.q)});t.innerHTML='<span>Bags <b>'+nfmt(cq)+'</b></span>'+(E.emptyOn&&q(E.empty)?'<span>Empty bags <b>'+nfmt(q(E.empty))+'</b></span>':'')+'<span>'+(E.transUs?'Transport: ours (cost to be added)':'Transport: customer\'s own')+'</span>';
   }else if(k==='cout'&&wtype(E.w)==='cold'&&t){
     var cq2=sum(E.lines,function(l){return q(l.q)}),rn2=rentAmt('season',cq2,1,E.rate),dsc=q(E.disc)*cq2,tot2=coutAmt(E),pp2=pe?(E.paidTouched?q(pe.value):tot2):0;
@@ -2979,7 +3015,7 @@ function saveE(){
     else if(k==='trip'){party();trk(true);t.amount=q(E.amount);if(t.amount<=0&&!err)err='Enter the freight amount.';t.paid=E.paidTouched?q(E.paid):(E.paid===''?t.amount:q(E.paid));if(t.paid>t.amount&&!err)err='Received is more than the freight.';if(!t.party&&t.paid<t.amount&&!err)err='Choose a customer for credit, or collect the full amount.';t.rt=(E.rt||'').trim();t.ld=(E.ld||'').trim()}
     else if(k==='rent'){party();t.qty=q(E.qty);t.days=q(E.days);t.rate=q(E.rate);t.basis=E.basis||'day';if(E.lot)t.lot=E.lot;t.amount=rentAmt(t.basis,t.qty,t.days,t.rate);if(t.amount<=0&&!err)err='Enter quantity, days and rate.';t.paid=E.paidTouched?q(E.paid):(E.paid===''?t.amount:q(E.paid));if(t.paid>t.amount&&!err)err='Paid is more than the rent.';if(!t.party&&t.paid<t.amount&&!err)err='Choose a party for credit.'}
     else if(k==='cin'||k==='cout'){party();
-      if(ty==='cold'&&k==='cin'){if(!E.agentId&&!err)err='Choose the agent code. It is required for every SR.';t.sea=E.id?(E.sea||seasonNow(w)):seasonNow(w);var ag0=E.agentId?cdat(w).agents.filter(function(a){return a.id===E.agentId})[0]:null,po0=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null;t.agentId=ag0?ag0.id:'';if(ag0){t.agent=ag0.code;t.agRate=(po0&&po0.agentId===ag0.id&&po0.agRate!=null)?po0.agRate:q(ag0.rate)}else{t.agent=(E.agent||'').trim();delete t.agRate}t.terms=(E.terms||'').trim();if(q(E.empty)>0)E.emptyOn='1';t.emptyGiven=!!E.emptyOn;t.empty=E.emptyOn?q(E.empty):0;if(t.empty<0&&!err)err='Empty bags cannot be negative.';t.rate=q(E.rate);t.rentDue=rentAmt('season',sum(E.lines,function(l){return q(l.q)}),1,t.rate);if(isAdmin()&&q(E.rentTotal)>0){t.rentDue=q(E.rentTotal);var tq0=sum(E.lines,function(l){return q(l.q)});if(tq0>0)t.rate=Math.round(t.rentDue/tq0*10000)/10000;t.rentOverride=1}t.transport=E.transUs?'us':'own';t.transFee=t.transport==='us'?q(E.transFee):0;if(E.id){var po=S.ent.filter(function(x){return x.id===E.id})[0],plo=po&&po.no?lotsOf(w).map[po.no]:null;if(plo&&plo.transDone&&(po.transport!==t.transport||q(po.transFee)!==q(t.transFee))&&!err)err='The transport cost of this SR is already billed and is locked. Cancel that store-out bill first.'}t.truckNo=t.transport==='us'?(E.truckNo||'').trim():'';t.bagFee=E.id&&E.bagFee!=null?q(E.bagFee):q(cdat(w).bagFee);t.disc=q(E.disc);if(t.disc>t.rate&&!err)err='Discount per bag cannot be more than the rent per bag.';if(t.transFee<0&&!err)err='Transport fare cannot be negative.';if(!t.party&&!err)err='Choose or add the customer who owns this potato.';
+      if(ty==='cold'&&k==='cin'){var agx=agByCode(w,E.agentCode);if(!agx&&!err)err=E.agentCode?'There is no agent with the code \u201c'+E.agentCode+'\u201d. Add the agent first in the Agents tab.':'Enter the agent code. It is required for every SR.';E.agentId=agx?agx.id:'';t.agHide=E.agHide?1:0;t.sea=E.id?(E.sea||seasonNow(w)):seasonNow(w);var ag0=E.agentId?cdat(w).agents.filter(function(a){return a.id===E.agentId})[0]:null,po0=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null;t.agentId=ag0?ag0.id:'';if(ag0){t.agent=ag0.code;t.agRate=(po0&&po0.agentId===ag0.id&&po0.agRate!=null)?po0.agRate:q(ag0.rate)}else{t.agent=(E.agent||'').trim();delete t.agRate}t.terms='';if(q(E.empty)>0)E.emptyOn='1';t.emptyGiven=!!E.emptyOn;t.empty=E.emptyOn?q(E.empty):0;if(t.empty<0&&!err)err='Empty bags cannot be negative.';t.rate=q(E.rate);t.rentDue=rentAmt('season',sum(E.lines,function(l){return q(l.q)}),1,t.rate);if(isAdmin()&&q(E.rentTotal)>0){t.rentDue=q(E.rentTotal);var tq0=sum(E.lines,function(l){return q(l.q)});if(tq0>0)t.rate=Math.round(t.rentDue/tq0*10000)/10000;t.rentOverride=1}t.transport=E.transUs?'us':'own';t.transFee=t.transport==='us'?q(E.transFee):0;if(E.id){var po=S.ent.filter(function(x){return x.id===E.id})[0],plo=po&&po.no?lotsOf(w).map[po.no]:null;if(plo&&plo.transDone&&(po.transport!==t.transport||q(po.transFee)!==q(t.transFee))&&!err)err='The transport cost of this SR is already billed and is locked. Cancel that store-out bill first.'}t.truckNo=t.transport==='us'?(E.truckNo||'').trim():'';t.bagFee=E.id&&E.bagFee!=null?q(E.bagFee):q(cdat(w).bagFee);t.disc=q(E.disc);if(t.disc>t.rate&&!err)err='Discount per bag cannot be more than the rent per bag.';if(t.transFee<0&&!err)err='Transport fare cannot be negative.';if(!t.party&&!err)err='Choose or add the customer who owns this potato.';
         if(!err&&sum(E.lines,function(l){return q(l.q)})<=0)err='Enter the number of bags.';
         if(!E.id&&!err){t.no=freshSR(w);if(!t.no)err='Could not give a unique SR number. Please try again.'}}
       if(ty==='cold'&&k==='cout'){t.lot=E.lot||'';t.qty=sum(E.lines,function(l){return q(l.q)});t.days=0;t.rate=q(E.rate);t.basis='season';t.rentAmt=rentAmt('season',t.qty,1,t.rate);t.charges=(E.charges||[]).filter(function(c){return (c.n||'').trim()||q(c.a)}).map(function(c){var o={n:(c.n||'').trim()||'Charge',a:q(c.a)};if(c.auto){o.auto=c.auto;if(c.cnt)o.cnt=c.cnt}if(c.lc)o.lc=c.lc;return o});(function(){var bc=t.charges.filter(function(c){return c.auto==='bag'})[0];if(bc){if(q(E.ebPrice)<=0&&!err)err='Enter the empty bag price for this store-out.';t.ebPrice=q(E.ebPrice);bc.a=Math.round(q(bc.cnt)*q(E.ebPrice)*100)/100;bc.n='Empty bag fare ('+q(bc.cnt)+' bags \u00d7 '+q(E.ebPrice)+')'}})();t.emptyBilled=sum(t.charges.filter(function(c){return c.auto==='bag'}),function(c){return q(c.cnt)});t.transBilled=t.charges.some(function(c){return c.auto==='trans'})?1:0;t.disc=q(E.disc);t.discAmt=Math.round(t.disc*t.qty*100)/100;if(t.disc>t.rate&&!err)err='Discount per bag cannot be more than the rent per bag.';if(t.charges.some(function(c){return c.a<0})&&!err)err='Charges cannot be negative.';t.amount=Math.round((t.rentAmt+chgTotal(t.charges)-t.discAmt)*100)/100;if(t.amount<0&&!err)err='The bill cannot be negative.';t.paid=E.paidTouched?q(E.paid):(E.paid===''?t.amount:q(E.paid));if(t.paid>t.amount&&!err)err='Paid is more than the bill.';if(!t.lot&&!err)err='Choose the SR being released.';if(t.lot&&!err){var lv0=lotsOf(w).map[t.lot];if(lv0&&!lv0.siDone)err='SR '+t.lot+' has not passed Store in yet. Complete its Store in (cost allocation) first.'}if(t.lot&&!err){var lv=lotsOf(w).map[t.lot];if(lv&&lv.t.transport==='us'){var ownTr=0;if(E.id){var oe0=S.ent.filter(function(x){return x.id===E.id})[0];if(oe0&&oe0.transBilled)ownTr=1}var hasTr=t.charges.some(function(c){return q(c.a)>0&&(c.auto==='trans'||(c.lc&&lv.lc.some(function(x){return x.id===c.lc&&x.kind==='trans'})))});if(!lv.transDone&&!hasTr&&!ownTr)err='Transport cost is missing for SR '+t.lot+' (our transport). The bill cannot be saved without it.'+(isAdmin()?' Enter it in the transport charge row.':' Ask the admin to enter it.');var tc0=t.charges.filter(function(c){return c.auto==='trans'})[0];if(!err&&tc0&&q(lv.t.transFee)>0&&q(tc0.a)!==q(lv.t.transFee)&&!isAdmin())err='The transport cost is fixed at store-in (৳'+q(lv.t.transFee)+') and cannot be changed by staff.'}}
