@@ -1530,6 +1530,15 @@ function lotsOf(w){
   list.forEach(function(o){o.rem=o.in-o.out;var si0=(cdat(w).lotin||{})[o.code];o.si=si0||null;if(si0){var ov={};['rate','rentDue','rentOverride','bagFee','transFee','truckNo','disc','ebPrice'].forEach(function(k){if(si0[k]!=null)ov[k]=si0[k]});o.t=Object.assign({},o.t,ov)}o.siDone=!!(si0&&si0.done)||o.out>0;if(si0&&si0.empty!=null)o.empty=q(si0.empty);o.emptyGiven=!!(o.t.emptyGiven||q(o.t.empty)>0||(si0&&q(si0.empty)>0));o.lc=((wdat(w).lotchg||{})[o.code]||[]).map(function(x){return Object.assign({billed:!!o.lcDone[x.id]},x)});o.transDone=!!o.transBilled||o.lc.some(function(x){return x.kind==='trans'&&x.billed});o.rents=all.filter(function(t){return (t.kind==='rent'||(t.kind==='cout'&&t.rentAmt!=null))&&t.lot===o.code});o.billed=sum(o.rents,function(t){return q(t.amount)});o.dolil=((wdat(w).dolils)||[]).filter(function(x){return x.lot===o.code&&x.status!=='cancelled'})[0]||null});
   return {map:L,list:list};
 }
+function brickSeason(w){return String((wdat(w)||{}).season||'')}
+function bSeasons(w){var m={};entsOf(w).forEach(function(t){m[t.season||'']=1});var c=brickSeason(w);if(c)m[c]=1;return Object.keys(m).sort().reverse()}
+function bSel(w){if(wtype(w)!=='brick')return 'all';var l=bSeasons(w),v=S.bs;if(v==='all')return 'all';if(v!=null&&l.indexOf(v)>=0)return v;return brickSeason(w)||'all'}
+function bFilter(w,list){var s=bSel(w);return s==='all'?list:list.filter(function(t){return (t.season||'')===s})}
+function bBar(w){
+  if(wtype(w)!=='brick')return '';var l=bSeasons(w),s=bSel(w);
+  return '<div class="chips" style="margin:0 0 12px;align-items:center"><span class="hint">Season</span><button class="chip '+(s==='all'?'on':'')+'" data-act="bseason" data-v="all">All seasons</button>'+l.map(function(x){return '<button class="chip '+(s===x?'on':'')+'" data-act="bseason" data-v="'+esc(x)+'">'+(x?esc(x):'No season')+(x&&x===brickSeason(w)?' (current)':'')+'</button>'}).join('')+'</div>';
+}
+function bLabel(w){var s=bSel(w);return s==='all'?'all seasons':(s?'season '+s:'no season')}
 function seasonNow(w){var d=cdat(w);if(d.season)return String(d.season);var y=+today().slice(2,4);return y+'-'+(y+1)}
 function lotYear(w){return seasonNow(w).split('-')[0].trim()}
 function lotPad(w){return Math.max(1,Math.min(8,cdat(w).lotPad||5))}
@@ -2124,18 +2133,18 @@ function vEStock(w){
 }
 function vEExp(w){
   var m=S.month||(S.month=monthOf(today())),adm=isAdmin();
-  var all=entsOf(w).filter(function(t){return t.kind==='expense'&&monthOf(t.date)===m}).sort(function(a,b){return skey(b)>skey(a)?1:-1});
+  var all=bFilter(w,entsOf(w).filter(function(t){return t.kind==='expense'&&monthOf(t.date)===m})).sort(function(a,b){return skey(b)>skey(a)?1:-1});
   var cats={};all.forEach(function(t){var c=t.cat||'Other';cats[c]=(cats[c]||0)+q(t.amount)});
   var total=sum(all,function(t){return q(t.amount)});
   PR.eexp=function(){return {title:'Expense report',file:w+'-expenses-'+m+'.html',html:hdrW('Expense Report',new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),w)+dtbl(['Date','Category','Description','Paid to','Fund','Amount'],all.map(function(t){return [dts(t),esc(t.cat||''),esc(t.note||''),esc(t.paidTo||''),esc(acctName(t.fund)),money(t.amount)]}),'lllllr',['Total','','','','',money(total)])+ftr()}};
   return eTop('Expenses',new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),prtBtn('eexp','Print expenses')+(canK('expense')?'<button class="btn pri" data-act="enew" data-v="expense">+ Add expense</button>':''))
-   +'<div class="dnav"><button class="btn" data-act="month" data-v="-1">‹</button><input type="month" id="monthin" value="'+m+'" data-act="monthin"><button class="btn" data-act="month" data-v="1">›</button></div>'
+   +bBar(w)+'<div class="dnav"><button class="btn" data-act="month" data-v="-1">‹</button><input type="month" id="monthin" value="'+m+'" data-act="monthin"><button class="btn" data-act="month" data-v="1">›</button></div>'
    +'<div class="grid g3" style="margin-top:12px">'+stat('Total expenses',money(total),all.length+' entries')+'</div>'
    +'<div class="card" style="margin-top:14px"><h3>By category</h3>'+hbars(Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]}).map(function(k){return {l:k,v:cats[k],t:money(cats[k])}}))+'</div>'
    +'<div class="sec"><h2>All expenses</h2></div>'+(all.length?all.map(function(t){return eCard(t,{date:true})}).join(''):'<div class="empty"><b>No expenses recorded for this month</b></div>');
 }
 function vERep(w){
-  var ty=wtype(w),p=S.xp||'month',rg=xrange(p),list=entsOf(w).filter(function(t){return t.date>=rg.from&&t.date<=rg.to}),r=engSummary(w,list,rg.from,rg.to),d=wdat(w);
+  var ty=wtype(w),p=S.xp||'month',rg=xrange(p),list=bFilter(w,entsOf(w).filter(function(t){return t.date>=rg.from&&t.date<=rg.to})),r=engSummary(w,list,rg.from,rg.to),d=wdat(w);
   var ttl=xttl(p);
   var byItem={},byCo={},cat={};
   list.forEach(function(t){
@@ -2144,11 +2153,11 @@ function vERep(w){
   });
   var sp=engSups(w),dist=isDist(ty);
   var plRows=[[ty==='cold'?'Rent billed':ty==='logistics'?'Freight earned':'Sales',money(r.sales)],['Other income','+ '+money(r.other)]].concat(hasComm(ty)?[['Commission received','+ '+money(r.commRec)]]:[],(ty==='cold'||ty==='logistics')?[]:[['Purchases','− '+money(r.purchases)],['Stock in hand: change in value',dvRow(r.dv)]],[['Expenses','− '+money(r.exp)],['Net result',money(r.net)],['Cash in',money(r.cashIn)],['Cash out',money(r.cashOut)]]);
-  PR.erep=function(){return {title:'Report',file:w+'-report-'+p+'.html',html:hdrW('Business Report',esc(ttl)+(p==='all'?'':' · '+nice(rg.from)+' to '+nice(rg.to)),w)+dtbl(['Measure','Amount'],plRows,'lr')
+  PR.erep=function(){return {title:'Report',file:w+'-report-'+p+'.html',html:hdrW('Business Report',esc(ttl)+(p==='all'?'':' · '+nice(rg.from)+' to '+nice(rg.to))+(ty==='brick'?' · '+esc(bLabel(w)):''),w)+dtbl(['Measure','Amount'],plRows,'lr')
      +(Object.keys(byItem).length?'<div class="dsub">Sold by item</div>'+dtbl(['Item','Qty','Amount'],Object.keys(byItem).map(function(k){return [esc(eiName(w,k)),byItem[k].q,money(byItem[k].a)]}),'lrr'):'')
      +(Object.keys(cat).length?'<div class="dsub">Expenses by category</div>'+dtbl(['Category','Amount'],Object.keys(cat).map(function(k){return [esc(k),money(cat[k])]}),'lr'):'')+ftr()}};
   return eTop('Reports',esc(ttl),prtBtn('erep','Print report'))
-   +'<div class="chips" style="margin-bottom:14px">'+xpChips(p,'xp')+'</div>'
+   +bBar(w)+'<div class="chips" style="margin-bottom:14px">'+xpChips(p,'xp')+'</div>'
    +'<div class="grid g4">'+stat(ty==='cold'?'Rent billed':'Sales',money(r.sales),r.qty?r.qty+' units':'')+stat('Expenses',money(r.exp),'')+stat('Net result',money(r.net),'')+stat('Cash in / out',money(r.cashIn)+' / '+money(r.cashOut),'')+'</div>'
    +'<div class="sec"><h2>Result</h2></div><div class="tw"><table><tbody>'+plRows.map(function(x,i){return '<tr'+(x[0]==='Net result'?' class="tot"':'')+'><td>'+x[0]+'</td><td class="num">'+x[1]+'</td></tr>'}).join('')+'</tbody></table></div>'
    +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>Sold by item</h3>'+hbars(Object.keys(byItem).sort(function(a,b){return byItem[b].a-byItem[a].a}).map(function(k){return {l:eiName(w,k),v:byItem[k].a,t:money(byItem[k].a)+' <span class="hint">'+byItem[k].q+'</span>'}}))+'</div><div class="card"><h3>Expenses by category</h3>'+hbars(Object.keys(cat).sort(function(a,b){return cat[b]-cat[a]}).map(function(k){return {l:k,v:cat[k],t:money(cat[k])}}))+'</div></div>';
@@ -2241,7 +2250,7 @@ function layCards(w){
 function vESetup(w){
   var ty=wtype(w),d=wdat(w),dist=isDist(ty),wi=wing(w),sec=S.wsec||'items';
   var secs=ty==='logistics'?[['trucks','Trucks'],['parties','Parties'],['cats','Expense categories'],['gen','General']]:[['items','Products'],dist?['cos','Companies']:null,['locs','Warehouses'],['parties','Parties'],!dist?['sups','Suppliers']:null,['cats','Expense categories'],['gen','General']].filter(Boolean);
-  if(ty==='brick')secs=secs.filter(function(x){return x[0]!=='locs'});
+  if(ty==='brick'){secs=secs.filter(function(x){return x[0]!=='locs'});secs.splice(1,0,['season','Season'])}
   if(ty==='cold'){secs=[['terms','Agreement points'],['chambers','Capacity & chambers'],['layout','Invoice & dolil layout'],['gen','General']]}else secs.splice(secs.length-1,0,['layout','Print layout']);
   if(secs.every(function(s){return s[0]!==sec}))sec=secs[0][0];
   var b='';
@@ -2250,6 +2259,9 @@ function vESetup(w){
      +'<div class="sec"><h2>Products</h2></div>'+(d.items.length?d.items.map(function(i,ix){return '<div class="row">'+(dist?'<span class="pill mute">'+esc(i.co)+'</span>':'')+'<label class="fld wide"><span>Name</span><input data-ecfg="item" data-i="'+ix+'" data-k="n" value="'+esc(i.n)+'"></label><label class="fld"><span>Unit</span><input data-ecfg="item" data-i="'+ix+'" data-k="u" value="'+esc(i.u)+'"></label>'+kgbF('','data-ecfg="item" data-i="'+ix+'" data-k="kgb"',i.kgb)+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" data-ecfg="item" data-i="'+ix+'" data-k="open" value="'+q(i.open)+'"'+(isAdmin()?'':' disabled')+'></label>'+openLocF('','data-ecfg="item" data-i="'+ix+'" data-k="openLoc"',d,ty,i.openLoc,1)+'<button class="x" data-act="eitemdel" data-v="'+ix+'" aria-label="Remove product">×</button></div>'}).join(''):'<div class="empty"><b>No products yet</b></div>');
   }else if(sec==='cos'){
     b='<div class="card"><h3>Add a company</h3><div class="frow"><label class="fld"><span>Company name</span><input id="nc-n" autocomplete="off"></label><label class="fld"><span>Opening you owe \u09f3'+(isAdmin()?'':' (admin only)')+'</span><input id="nc-o" type="number" inputmode="decimal" placeholder="0"'+(isAdmin()?'':' disabled')+'></label></div><div style="margin-top:10px"><button class="btn pri" data-act="ecoadd">Add company</button></div></div><div class="sec"><h2>Companies</h2></div><div class="card">'+(d.cos.length?d.cos.map(function(c,ix){return '<div class="row"><label class="fld wide"><span>Name</span><input data-ecfg="co" data-i="'+ix+'" data-k="n" value="'+esc(c.n)+'"'+(usedCo(w,c.n)?' disabled':'')+'></label><label class="fld"><span>Opening you owe ৳</span><input type="number" inputmode="decimal" data-ecfg="co" data-i="'+ix+'" data-k="open" value="'+q(c.open)+'"'+(isAdmin()?'':' disabled')+'></label>'+(usedCo(w,c.n)?'<span class="hint">in use</span>':'<button class="x" data-act="ecodel" data-v="'+ix+'" aria-label="Remove">×</button>')+'</div>'}).join(''):'<div class="hint">No companies yet.</div>')+'</div>';
+  }else if(sec==='season'&&ty==='brick'){
+    var sl=bSeasons(w).filter(Boolean);
+    b='<div class="card"><h3>Season</h3><div class="hint" style="margin-bottom:8px">The season chosen here is stamped automatically on every production, expense and sale entry made after it is set. Staff cannot change it. Start the new season here when it begins; the old seasons stay in the reports.</div><div class="frow"><label class="fld"><span>Current season (for example 2026-27)</span><input data-ecfg="season" value="'+esc(d.season||'')+'" placeholder="2026-27" autocomplete="off"'+(isAdmin()?'':' disabled')+'></label></div>'+(d.season?'':'<div class="notice" style="margin-top:10px">No season is set yet. Entries are saved without a season until you set one.</div>')+'<div class="hint" style="margin-top:10px">Seasons with entries: '+(sl.length?sl.map(esc).join(', '):'none yet')+'. An entry\'s season can be changed only by the admin, when editing that entry.</div></div>';
   }else if(sec==='locs'){
     b='<div class="card"><h3>Add a warehouse</h3><div class="frow"><label class="fld"><span>Warehouse name</span><input id="nl-n" autocomplete="off" placeholder="e.g. Godown 3"></label></div><div style="margin-top:10px"><button class="btn pri" data-act="elocadd">Add warehouse</button></div></div><div class="sec"><h2>Warehouses</h2></div><div class="card">'+d.locs.map(function(l,ix){return '<div class="row"><label class="fld wide"><span>Name</span><input data-ecfg="loc" data-i="'+ix+'" data-k="n" value="'+esc(l.n)+'"></label><button class="x" data-act="elocdel" data-v="'+ix+'" aria-label="Remove">×</button></div>'}).join('')+'</div>';
   }else if(sec==='chambers'){
@@ -2351,7 +2363,7 @@ function blankE(kind,w,pre){
 function formFromEnt(t){
   var e=blankE(t.kind,t.w,{});e.fund=t.fund||'';if(t.kind==='cin'&&t.rentOverride)e.rentTotal=String(t.rentDue);if(t.charges)e.charges=t.charges.map(function(c){return {n:c.n,a:c.a,auto:c.auto,cnt:c.cnt,lc:c.lc}});e.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','time','party','co','sup','discount','paid','amount','commission','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
-  e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
+  e.season=t.season||'';e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
   if(t.kind==='purchase'&&t.commBasis==='unit')e.commission=t.commRate;
   if(t.kind==='badj'){e.who=t.party?'party':'sup';e.dir=q(t.amount)<0?'dec':'inc';e.amount=Math.abs(q(t.amount))}
   return e;
@@ -2574,7 +2586,7 @@ function drawE(){
   }else if(k==='payment'){
     b='<div class="frow">'+dateF+supSel+'</div><div class="frow">'+ef('amount','Amount paid ৳',E.amount,'number')+'</div>'+fund(false)+noteF;
   }else if(k==='expense'){
-    b='<div class="frow">'+dateF+'<div class="fld"><span>Expense head</span>'+pk('data-e="cat" data-redraw="1"',headItems(w,E.cat),E.cat,{ph:'Type to search, or add a new head\u2026',newKey:'catNew',newWord:'expense head'})+'</div></div>'+(E.cat==='__new'?'<div class="frow">'+ef('catNew','New expense head name',E.catNew,'','autocomplete="off"')+'</div>':'')+'<div class="frow">'+ef('amount','Amount ৳ (minus = refund / money back)',E.amount,'number','data-neg="1"')+'<div class="fld"><span>Paid to (optional)</span>'+pkt('data-e="paidTo"',payeeItems(E.cat),E.paidTo,{ph:'Name \u2014 type to search or add'})+'</div></div>'+fund(false)+noteF;
+    b='<div class="frow">'+dateF+'<div class="fld"><span>Expense head</span>'+pk('data-e="cat" data-redraw="1"',headItems(w,E.cat),E.cat,{ph:'Type to search, or add a new head\u2026',newKey:'catNew',newWord:'expense head'})+'</div></div>'+(E.cat==='__new'?'<div class="frow">'+ef('catNew','New expense head name',E.catNew,'','autocomplete="off"')+'</div>':'')+'<div class="hint" style="margin:-4px 0 8px">Expense heads shown here belong to <b>'+esc(wname(w))+'</b> only. Type a new name to create a head for this wing.</div><div class="frow">'+ef('amount','Amount ৳ (minus = refund / money back)',E.amount,'number','data-neg="1"')+'<div class="fld"><span>Paid to (optional)</span>'+pkt('data-e="paidTo"',payeeItems(E.cat),E.paidTo,{ph:'Name \u2014 type to search or add'})+'</div></div>'+fund(false)+noteF;
   }else if(k==='income'){
     b='<div class="frow">'+dateF+(w==='ho'?'<label class="fld"><span>Type of income</span><select data-e="cat">'+sOpts(hoIncs().map(function(c){return [c,c]}),E.cat)+'</select></label>':ef('cat','Income from (e.g. Scrap, Misc)',E.cat==='Salaries'?'':E.cat,'','autocomplete="off"'))+'</div><div class="frow">'+ef('amount','Amount ৳',E.amount,'number')+'</div>'+fund(true)+noteF;
   }else if(k==='commrec'){
@@ -2631,6 +2643,7 @@ function drawE(){
   if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+ef('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   else if(ty==='logistics'&&(k==='expense'||k==='income'))b=b.replace('</div>','</div><div class="frow">'+truckSel+'</div>');
   var tot=(k==='sale'||k==='purchase')?'<div class="sumbar" id="etot"></div>':((k==='rent'||k==='trip'||(k==='cout'&&ty==='cold'))?'<div class="sumbar" id="etot"></div>':'');
+  if(ty==='brick')b='<div class="hint" style="margin-bottom:8px">Season: <b>'+esc((E.id?E.season:brickSeason(w))||'not set')+'</b>'+(E.id?'':' (added automatically)')+'</div>'+(E.id&&isAdmin()?'<div class="frow">'+ef('season','Season (admin only)',E.season,'','autocomplete="off"')+'</div>':'')+b;
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+b+tot+'<div class="err" id="e-err">'+esc(E.err||'')+'</div></div><footer><div class="hint">'+(E.id?'The earlier version is kept.':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="esave">Save</button></div></footer></div></div>';
   updE();
 }
@@ -2750,6 +2763,7 @@ function saveE(){
     t.history=h;t.editedBy=S.user.name;t.editedAt=now;
     logEvent('edit','Edited '+EK[k]+' ('+wname(w)+')',old?snap:null,null,w);
   }else{t.id=uid();t.ts=now;t.by={id:S.user.id,name:S.user.name};if(E.viaHO)t.viaHO=1}
+  if(ty==='brick'){var bs0=E.id?(isAdmin()?String(E.season||''):String((S.ent.filter(function(x){return x.id===E.id})[0]||{}).season||'')):brickSeason(w);if(bs0)t.season=bs0;else delete t.season}
   if(ty==='cold'&&k==='cout'&&t.lot){var nl={ch:(E.lch||'').trim(),fl:(E.lfl||'').trim(),pk:(E.lpk||'').trim()};t.locText=locText(nl);var ol=cdat(w).lotloc[t.lot]||{};if((ol.ch||'')!==nl.ch||(ol.fl||'')!==nl.fl||(ol.pk||'')!==nl.pk){setLoc(w,t.lot,nl);E._locChanged=true}}
   if(E._newParty||E._newSup||E._newTruck||E._locChanged)persistW();
   putEnt(t);if(t.kind==='cin'&&t.no&&wtype(w)==='cold'&&srDupes(w).indexOf(t.no)>=0)setTimeout(function(){toast('WARNING: SR number '+t.no+' is already used by another SR!')},300);if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
@@ -3807,14 +3821,21 @@ function hxData(){
   var wl=[{id:'ho'}].concat(repWings().filter(function(w){return w.id!=='ho'}));
   var byW=wl.map(function(w){var l=rows.filter(function(x){return x.w===w.id});return {n:wname(w.id),c:l.length,a:sum(l,function(x){return x.amt})}}).filter(function(o){return o.c||(!f&&0)});
   byW.sort(function(a,b){return b.a-a.a});
-  return {rows:rows,tot:sum(rows,function(x){return x.amt}),byW:byW,byH:grp(function(x){return x.head}),byP:grp(function(x){return x.payee}),p:p,rg:rg,f:f,hh:hh,heads:allHeads};
+  var byWH=wl.map(function(w){var l=rows.filter(function(x){return x.w===w.id});if(!l.length)return null;var m={};l.forEach(function(x){var o=m[x.head]||(m[x.head]={n:x.head,c:0,a:0});o.c++;o.a+=x.amt});return {id:w.id,n:wname(w.id),c:l.length,a:sum(l,function(x){return x.amt}),heads:Object.keys(m).map(function(h){return m[h]}).sort(function(a,b){return b.a-a.a})}}).filter(Boolean).sort(function(a,b){return b.a-a.a});
+  return {byWH:byWH,rows:rows,tot:sum(rows,function(x){return x.amt}),byW:byW,byH:grp(function(x){return x.head}),byP:grp(function(x){return x.payee}),p:p,rg:rg,f:f,hh:hh,heads:allHeads};
+}
+function wingHeadsHTML(d,print){
+  if(!d.byWH.length)return '';
+  return '<div class="'+(print?'dsub':'sec')+'">'+(print?'Expenses of each wing, by head':'<h2>Each wing and its own expense heads</h2>')+'</div>'
+   +d.byWH.map(function(g){return (print?'<div class="dsub">'+esc(g.n)+' \u00b7 '+money(g.a)+'</div>':'<div class="sec" style="margin-top:14px"><h3>'+esc(g.n)+' <span class="hint">'+g.c+' entries \u00b7 total '+money(g.a)+'</span></h3></div>')+dtbl(['Expense head','Entries','Total'],g.heads.map(function(o){return [esc(o.n),String(o.c),money(o.a)]}),'lrr',['Total of '+esc(g.n),String(g.c),money(g.a)])}).join('')
+   +'<div class="card" style="margin-top:12px"><b>All wings together: '+money(d.tot)+'</b> <span class="hint">'+d.rows.length+' entries</span></div>';
 }
 function vHExp(){
   var d=hxData(),tg=hxTargets(),ttl=xttl(d.p),sel=tg.some(function(x){return x.id===S.hxw})?S.hxw:(tg[0]?tg[0].id:'');S.hxw=sel;
   var head=['Date','Wing','Expense head','Paid to','Note','Amount'];
   PR.hexp=function(){return {title:'Expense report',file:'expenses-'+d.p+'-'+today()+'.html',html:'<style>@page{size:A4 landscape}</style>'+hdrW('Total Expense Report',ttl+(d.f?' · '+wname(d.f):' · all wings')+(d.hh?' · head: '+esc(d.hh):'')+((S.hxq||'').trim()?' · search “'+esc(S.hxq.trim())+'”':''),'ho')
     +'<div class="dsub">By wing</div>'+dtbl(['Wing','Entries','Total expense'],d.byW.map(function(o){return [esc(o.n),String(o.c),money(o.a)]}),'lrr',['Total',String(d.rows.length),money(d.tot)])
-    +'<div class="dsub">By expense head</div>'+dtbl(['Expense head','Entries','Total'],d.byH.map(function(o){return [esc(o.n),String(o.c),money(o.a)]}),'lrr',['Total',String(d.rows.length),money(d.tot)])
+    +wingHeadsHTML(d,true)
     +(d.byP.length?'<div class="dsub">By person (paid to)</div>'+dtbl(['Paid to','Entries','Total'],d.byP.map(function(o){return [esc(o.n),String(o.c),money(o.a)]}),'lrr'):'')
     +'<div class="dsub">All entries</div>'+dtbl(head,d.rows.map(function(x){return [nice(x.date),esc(wname(x.w)),esc(x.head),esc(x.payee),esc(x.note),money(x.amt)]}),'lllllr',['Total','','','','',money(d.tot)])+ftr()}};
   CV.hexp=function(){return {file:'expenses-'+d.p+'-'+today()+'.csv',rows:[head.concat(['Entered by'])].concat(d.rows.map(function(x){return [x.date,wname(x.w),x.head,x.payee,x.note,x.amt,(x.via?'via Head Office · ':'')+x.by]}))}};
@@ -3825,7 +3846,7 @@ function vHExp(){
    +'<div class="frow" style="margin-bottom:10px"><label class="fld"><span class="vh">Search</span><input type="search" id="hxq" placeholder="Search head, name, wing, note or amount" value="'+esc(S.hxq||'')+'" autocomplete="off"></label><label class="fld"><span class="vh">Wing</span><select id="hxf"><option value="">All wings and Head Office</option><option value="ho" '+(d.f==='ho'?'selected':'')+'>Head Office</option>'+S.W.wings.filter(function(w){return w.id!=='ho'}).map(function(w){return '<option value="'+w.id+'" '+(d.f===w.id?'selected':'')+'>'+esc(w.name)+'</option>'}).join('')+'</select></label><label class="fld"><span class="vh">Expense head</span><select id="hxh"><option value="">All expense heads</option>'+d.heads.map(function(h){return '<option value="'+esc(h)+'" '+(d.hh===h?'selected':'')+'>'+esc(h)+'</option>'}).join('')+'</select></label></div>'
    +'<div class="grid g3">'+stat('Total expense · '+ttl+(d.hh?' · '+d.hh:''),money(d.tot),d.rows.length+' entries (refunds reduce the total)')+stat('Head Office own',money(sum(d.rows.filter(function(x){return x.w==='ho'}),function(x){return x.amt})),'Head Office as a wing')+stat('Made by Head Office for wings',money(sum(d.rows.filter(function(x){return x.via}),function(x){return x.amt})),d.rows.filter(function(x){return x.via}).length+' entries')+'</div>'
    +'<div class="sec"><h2>By wing</h2></div>'+(d.byW.length?dtbl(['Wing','Entries','Total expense'],d.byW.map(function(o){return [esc(o.n),String(o.c),money(o.a)]}),'lrr',['Total',String(d.rows.length),money(d.tot)]):'<div class="hint">No expenses in this period.</div>')
-   +(d.byH.length?'<div class="sec"><h2>By expense head</h2></div>'+dtbl(['Expense head','Entries','Total'],d.byH.map(function(o){return [esc(o.n),String(o.c),money(o.a)]}),'lrr'):'')
+   +wingHeadsHTML(d,false)
    +(d.byP.length?'<div class="sec"><h2>By person (paid to)</h2></div>'+dtbl(['Paid to','Entries','Total'],d.byP.map(function(o){return [esc(o.n),String(o.c),money(o.a)]}),'lrr'):'')
    +'<div class="sec"><h2>All entries</h2></div>'+(shown.length?dtbl(head,shown.map(function(x){return [nice(x.date),esc(wname(x.w))+(x.via?' <span class="hint">via HO</span>':''),esc(x.head),esc(x.payee),esc(x.note),money(x.amt)]}),'lllllr'):'<div class="hint">Nothing matches.</div>')+(d.rows.length>shown.length?'<div class="hint">Showing the latest 300 of '+d.rows.length+'. Print or download to get all.</div>':'');
 }
@@ -3876,7 +3897,7 @@ function ecfgChange(el){
   else if(c==='incT'){if(isAdmin()&&v.trim()){var il3=hoIncs().slice();il3[i]=v.trim();wdat('ho').incs=il3}}
   else if(c==='ebOQ'){if(isAdmin())cdat(w).ebOpenQty=Math.max(0,q(v))}
   else if(c==='ebOC'){if(isAdmin())cdat(w).ebOpenCost=Math.max(0,q(v))}
-  else if(c==='season'){d.season=v.trim().replace(/\s+/g,'')}
+  else if(c==='season'){if(!isAdmin()){toast('Only the admin can change the season');render();return}d.season=v.trim().replace(/\s+/g,'');logEvent('settings','Season of '+wname(w)+' set to '+(d.season||'(none)'),null,null,w)}
   else if(c==='ophone'){d.officePhone=v.trim()}
   else if(c==='oaddr'){d.officeAddr=v.trim()}
   else if(c==='lotP'){d.lotPad=Math.max(1,Math.min(8,Math.round(q(v))||5))}
@@ -3936,6 +3957,7 @@ function wingClick(a,v,el,ev){
   case 'incadd':{if(!adm())return true;var nn=($('#inc-n').value||'').trim();if(!nn)return true;var dh=wdat('ho'),il=hoIncs().slice();if(il.some(function(x){return x.toLowerCase()===nn.toLowerCase()})){toast('Already there');return true}il.push(nn);dh.incs=il;persistW();render();return true}
   case 'incdel':{if(!adm())return true;var dh2=wdat('ho'),il2=hoIncs().slice();il2.splice(+v,1);dh2.incs=il2.length?il2:DEFINC.slice();persistW();render();return true}
   case 'wkind':S.wk=v;render();return true;
+  case 'bseason':S.bs=v;render();return true;
   case 'invsamp':{var sd=today(),sh='',blank=function(h){var i=h.indexOf('<tbody>'),j=h.indexOf('</tbody>',i);if(i<0||j<0)return h;return h.slice(0,i)+h.slice(i,j).replace(/<td class="r">0 ?<\/td>/g,'<td class="r"></td>').replace(/<td class="r">\u09f30<\/td>/g,'<td class="r"></td>')+h.slice(j)};S._samp=A.k==='paid'?2:1;
     try{
       if(v==='lpg'){sh=blank(docInvoice({id:'sample',kind:'sale',date:sd,time:'',no:'',party:'',salesman:'',lines:[{b:'',s:'12',t:'refill',q:0,p:0},{b:'',s:'12',t:'refill',q:0,p:0},{b:'',s:'12',t:'refill',q:0,p:0}],empties:[],discount:0,paid:0,ts:Date.now()}))}
@@ -6689,6 +6711,7 @@ Object.assign(BN,{"No option matches":"কোনো অপশন মেলেন
 Object.assign(BN,{"Soft Islamic patterns on the home banner, side bar, background and empty pages. Saved on this device only.":"হোম ব্যানার, সাইড বার, পটভূমি ও খালি পাতায় হালকা ইসলামি নকশা। শুধু এই ডিভাইসে সংরক্ষিত থাকে।"});
 Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থেকে লুকান","Show in dashboard":"ড্যাশবোর্ডে দেখান","Hidden from dashboard and reports":"ড্যাশবোর্ড ও রিপোর্ট থেকে লুকানো","A closed wing keeps all its records, but no new entries can be added until it is reopened. A closed or hidden stock business disappears from the dashboards and reports; only the admin can close, reopen, hide or show it.":"বন্ধ শাখার সব রেকর্ড থাকে, কিন্তু আবার চালু না করা পর্যন্ত নতুন এন্ট্রি যোগ করা যায় না। বন্ধ বা লুকানো স্টক ব্যবসা ড্যাশবোর্ড ও রিপোর্ট থেকে সরে যায়; শুধু অ্যাডমিন বন্ধ, চালু, লুকানো বা দেখানো করতে পারেন।"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Preparing the full backup…": "পূর্ণ ব্যাকআপ তৈরি হচ্ছে…", "Only the main admin can download a full backup": "শুধু প্রধান অ্যাডমিন পূর্ণ ব্যাকআপ ডাউনলোড করতে পারেন", "Only the main admin can restore": "শুধু প্রধান অ্যাডমিন পুনরুদ্ধার করতে পারেন", "Bring everything back from a full backup file: settings, the wing list and layouts, every wing's entries, the deleted entries, the activity history and (optionally) the accounts. Entries in the file are written back; entries made after the backup was taken are kept. Settings and the wing list are replaced by the file's.": "পূর্ণ ব্যাকআপ ফাইল থেকে সবকিছু ফিরিয়ে আনুন: সেটিংস, শাখার তালিকা ও লেআউট, প্রতিটি শাখার এন্ট্রি, মুছে ফেলা এন্ট্রি, কার্যকলাপের ইতিহাস এবং (ইচ্ছা হলে) অ্যাকাউন্ট। ফাইলের এন্ট্রিগুলো ফিরিয়ে লেখা হবে; ব্যাকআপের পরে করা এন্ট্রি থেকে যাবে। সেটিংস ও শাখার তালিকা ফাইলেরটি দিয়ে বদলে যাবে।", "This file contains": "এই ফাইলে আছে", "Settings: ": "সেটিংস: ", "Businesses (wings): ": "ব্যবসা (শাখা): ", "LPG entries: ": "এলপিজি এন্ট্রি: ", "Other wing entries: ": "অন্য শাখার এন্ট্রি: ", "Deleted entries: ": "মুছে ফেলা এন্ট্রি: ", "Activity history: ": "কার্যকলাপের ইতিহাস: ", "Accounts: ": "অ্যাকাউন্ট: ", "This is an older backup file. It may not contain every wing or the history.": "এটি পুরনো ব্যাকআপ ফাইল। এতে সব শাখা বা ইতিহাস নাও থাকতে পারে।", "Also restore the activity history": "কার্যকলাপের ইতিহাসও পুনরুদ্ধার করুন", "Create the accounts that are missing": "যে অ্যাকাউন্টগুলো নেই সেগুলো তৈরি করুন", "Passwords are never stored in a backup. Each missing account is created with the temporary password below; ask the person to change it. Existing accounts are not touched.": "ব্যাকআপে পাসওয়ার্ড কখনও রাখা হয় না। নেই এমন প্রতিটি অ্যাকাউন্ট নিচের অস্থায়ী পাসওয়ার্ড দিয়ে তৈরি হবে; ব্যবহারকারীকে তা বদলাতে বলুন। বিদ্যমান অ্যাকাউন্টে হাত পড়বে না।", "Temporary password (4 or more characters)": "অস্থায়ী পাসওয়ার্ড (৪ বা তার বেশি অক্ষর)", "Type a temporary password of at least 4 characters": "কমপক্ষে ৪ অক্ষরের একটি অস্থায়ী পাসওয়ার্ড লিখুন", "No full backup has been downloaded yet. Settings → Data → Download full backup (JSON).": "এখনও কোনো পূর্ণ ব্যাকআপ ডাউনলোড হয়নি। সেটিংস → ডেটা → পূর্ণ ব্যাকআপ ডাউনলোড (JSON)।", "Backup": "ব্যাকআপ", "Restoring…": "পুনরুদ্ধার চলছে…", "Creating accounts…": "অ্যাকাউন্ট তৈরি হচ্ছে…", "Restored a backup:": "ব্যাকআপ পুনরুদ্ধার:", "Downloaded a full backup": "পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Season": "মৌসুম", "All seasons": "সব মৌসুম", "No season": "মৌসুম নেই", "(current)": "(বর্তমান)", "Current season (for example 2026-27)": "বর্তমান মৌসুম (যেমন ২০২৬-২৭)", "Season (admin only)": "মৌসুম (শুধু অ্যাডমিন)", "(added automatically)": "(স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে)", "not set": "নির্ধারণ করা হয়নি", "The season chosen here is stamped automatically on every production, expense and sale entry made after it is set. Staff cannot change it. Start the new season here when it begins; the old seasons stay in the reports.": "এখানে যে মৌসুম ঠিক করা হবে তা এরপর থেকে প্রতিটি উৎপাদন, খরচ ও বিক্রির এন্ট্রিতে স্বয়ংক্রিয়ভাবে বসবে। কর্মীরা তা বদলাতে পারবেন না। নতুন মৌসুম শুরু হলে এখানে ঠিক করুন; পুরনো মৌসুম রিপোর্টে থাকবে।", "No season is set yet. Entries are saved without a season until you set one.": "এখনও কোনো মৌসুম ঠিক করা হয়নি। ঠিক না করা পর্যন্ত এন্ট্রি মৌসুম ছাড়াই সংরক্ষিত হবে।", "Only the admin can change the season": "শুধু অ্যাডমিন মৌসুম বদলাতে পারেন", "Each wing and its own expense heads": "প্রতিটি শাখা ও তার নিজস্ব খরচের খাত", "All wings together:": "সব শাখা মিলে:", "Expenses of each wing, by head": "প্রতিটি শাখার খরচ, খাত অনুযায়ী", "Type a new name to create a head for this wing.": "এই শাখার জন্য নতুন খাত বানাতে নতুন নাম লিখুন।", "Expense heads shown here belong to": "এখানে দেখানো খরচের খাতগুলো শুধু"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
