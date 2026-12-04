@@ -1718,7 +1718,8 @@ function lotsOf(w){
 }
 function seasonNow(w){var d=cdat(w);if(d.season)return String(d.season);var y=+today().slice(2,4);return y+'-'+(y+1)}
 function lotYear(w){return seasonNow(w).split('-')[0].trim()}
-function lotPad(w){return Math.max(1,Math.min(8,cdat(w).lotPad||5))}
+function srLabel(t){var n=sum(t.lines||[],function(l){return q(l.q)});return String(t.no||'')+(n>0?'/'+nfmt(n):'')}
+function lotPad(w){return Math.max(1,Math.min(8,cdat(w).lotPad||4))}
 function locText(L){var a=[];if(L.ch)a.push('Chamber '+L.ch);if(L.fl)a.push('Floor '+L.fl);if(L.pk)a.push('Pocket '+L.pk);return a.join(' \u00b7 ')}
 function lotLoc(w,code,o){var d=cdat(w),L=d.lotloc[code];if(L&&(L.ch||L.fl||L.pk))return {ch:L.ch||'',fl:L.fl||'',pk:L.pk||'',text:locText(L),who:L.who||'',by:L.by||'',ts:L.ts||0};
   if(o){var k=Object.keys(o.bal).filter(function(k){return o.bal[k]>0&&k.split('|')[1]})[0];if(k){var lc=d.locs.filter(function(x){return x.id===k.split('|')[1]})[0];if(lc)return {ch:'',fl:'',pk:'',text:lc.n}}}
@@ -2206,7 +2207,7 @@ function coldInDoc(t){
   function kv(r){return '<tr>'+r.map(function(c,i){return i%2?'<td>'+c+'</td>':'<th>'+c+'</th>'}).join('')+'</tr>'}
   function copy(label,office){
     var rows=[
-      ['এসআর / SR no.','<b style="font-size:13px">'+esc(t.no)+'</b>','মৌসুম / Season',esc(t.sea||'')],
+      ['এসআর / SR no.','<b style="font-size:13px">'+esc(srLabel(t))+'</b>','মৌসুম / Season',esc(t.sea||'')],
       ['তারিখ ও সময় / Date, time',nice(t.date)+' · '+esc(t.time||clock(t.ts)||''),'এজেন্ট কোড / Agent code',esc(agent)],
       ['গ্রাহক / Customer',esc(p?p.n:''),'মোবাইল / Phone',esc(p&&p.phone||'')],
       ['ঠিকানা / Address',esc(p&&p.addr||''),'খালি বস্তা / Empty bags',t.empty?nfmt(q(t.empty)):(t.emptyGiven?'Given':'—')],
@@ -2215,7 +2216,7 @@ function coldInDoc(t){
     if(office)rows.push(['ভাড়া / Rate per bag',money(t.rate)+(q(t.agRate)?' · Agent rate '+money(t.agRate):''),'ভাড়া প্রাপ্য / Rent due',money(t.rentDue||0)+(q(t.transFee)?' · Transport '+money(t.transFee):'')],['এন্ট্রি / Entered by',esc(by)+(t.ts?' · '+new Date(t.ts).toLocaleString('en-GB'):''),'সংশোধন / Last edit',t.editedAt?esc(t.editedBy||'')+' · '+new Date(t.editedAt).toLocaleString('en-GB'):'—']);
     var prods=(t.lines||[]).map(function(l){return esc(eiName(w,l.it))+' <b>'+nfmt(q(l.q))+'</b>'}).join(' · ');
     var sigs=(L.sigsSR||[]).filter(function(x){return String(x).trim()});
-    return '<div class="cc"><div class="cch"><div class="ccl">'+esc(label)+'</div>'+hdrW(L.srTitle,'এসআর / SR: <b>'+esc(t.no)+'</b>',w)+'</div>'
+    return '<div class="cc"><div class="cch"><div class="ccl">'+esc(label)+'</div>'+hdrW(L.srTitle,'এসআর / SR: <b>'+esc(srLabel(t))+'</b>',w)+'</div>'
       +'<table class="ccT">'+rows.map(kv).join('')+'</table>'
       +'<table class="ccT"><tr><th style="width:24%">পণ্য ও বস্তা / Products and bags</th><td>'+prods+'</td><th style="width:13%">মোট / Total</th><td style="width:12%"><b>'+nfmt(tot)+'</b></td></tr></table>'
       +'<div class="cct"><b>'+esc(L.termsHead)+'</b> '+terms+'</div>'
@@ -4165,7 +4166,7 @@ function ecfgChange(el){
   else if(c==='season'){if(!isAdmin()){toast('Only the admin can change the season');render();return}d.season=v.trim().replace(/\s+/g,'');logEvent('settings','Season of '+wname(w)+' set to '+(d.season||'(none)'),null,null,w)}
   else if(c==='ophone'){d.officePhone=v.trim()}
   else if(c==='oaddr'){d.officeAddr=v.trim()}
-  else if(c==='lotP'){d.lotPad=Math.max(1,Math.min(8,Math.round(q(v))||5))}
+  else if(c==='lotP'){d.lotPad=Math.max(1,Math.min(8,Math.round(q(v))||4))}
   else if(c==='lay'){var Ly=layOf(w);if(Array.isArray(LAY0[k]))Ly[k]=v.split('\n').map(function(x){return x.trim()}).filter(Boolean);else if(typeof LAY0[k]==='number')Ly[k]=Math.max(0,q(v));else Ly[k]=v.trim()}
   else if(c==='term'){if(v.trim())cdat(w).terms[i]=v.trim()}
   else if(c==='chn'){o=d.ch[i];if(o){o.n=v.trim()||o.n;syncLocs(w)}}
