@@ -1423,6 +1423,7 @@ function coldTotalsHtml(w){
 function sysAlerts(wf){
   var A=[],mv=allMoves(),td=today();
   var ack=(S.W.ho.ack||(S.W.ho.ack={}));function add(sev,w,sec,msg,tab){if(w!=='ho'&&!wingOK(w))return;if(w==='ho'&&!isAdmin())return;if(wf&&w!==wf)return;var key=w+'|'+sec+'|'+msg;if(ack[key]){A.nAck=(A.nAck||0)+1;return}A.push({sev:sev,w:w,sec:sec,msg:msg,tab:tab||'home',key:key})}
+  if(isAdmin()&&!wf&&!S.mem){var bd=bkAgeDays();if(bd===null)add('warn','ho','Backup','No full backup has been downloaded yet. Settings \u2192 Data \u2192 Download full backup (JSON).');else if(bd>=7)add('warn','ho','Backup','Last full backup was '+bd+' days ago. Settings \u2192 Data \u2192 Download full backup (JSON).')}
   accts().forEach(function(a){var b=acctBal(a.id,mv);if(b<-0.005)add('bad','ho','Head Office fund \u00b7 '+a.n,'Fund balance is negative: '+money(b),'funds')});
   S.W.wings.forEach(function(wi){var w=wi.id,ty=wi.type,c=wingCash(w,mv);
     if(c<-0.005)add('bad',w,'Business cash','Cash is negative: '+money(c));
@@ -4397,7 +4398,7 @@ function vSettings(){
   else if(sec==='look')body=lookHTML()+quotesCard()+creditCard();
   else if(sec==='reset')body=resetHTML();
   else if(sec==='data')body='<div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
-    +'<div class="card" style="margin-top:14px"><h3>Restore from a backup file</h3><div class="hint" style="margin-bottom:8px">Settings are replaced and entries from the file are added back.</div><input type="file" id="restorefile" accept=".json,application/json">'+(S.restore?'<div class="notice" style="margin-top:10px">Restore '+S.restore.txns.length+' entries and the settings from this file? <button class="btn sm pri" data-act="restoreok">Yes, restore</button> <button class="btn sm" data-act="restoreno">Cancel</button></div>':'')+'</div>'
+    +restoreCard()
     +'<div class="card" style="margin-top:14px"><h3>Deleting and editing</h3><div class="hint">Only the main admin can edit or delete entries. Every edit keeps the earlier version. Every deletion is kept in <b>Head Office → Deleted entries</b> with who, when and why, and can be restored.</div></div></div>';
   return top(lpgS?'LPG Settings':'Central Settings',lpgS?'Brands, salesmen and expense categories for the LPG wing':'Business details, users and wing access, activity history and backup for the whole group','')+'<div class="chips" style="margin-bottom:14px">'+secs.map(function(s){return '<button class="chip '+(sec===s[0]?'on':'')+'" data-act="setsec" data-v="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div>'+body;
 }
@@ -4807,7 +4808,7 @@ document.addEventListener('click',function(ev){
   else if(a==='back'){S.sub=null;render()}
   else if(a==='partyedit'){if(v&&!isAdmin()){toast('Only the main admin can edit a party');return}openPartyEdit(v)}
   else if(a==='csv'){exportCSV()}
-  else if(a==='json'){saveFile('fr-enterprise-backup.json',JSON.stringify({config:S.cfg,txns:S.txns,wings:S.W,ent:S.ent,deleted:S.trash},null,1))}
+  else if(a==='json'){doBackup()}
   else if(a==='addrow'&&F){readForm();F[el.dataset.n].push(el.dataset.n==='empties'?newEmpty():el.dataset.n==='outs'?newOut():(F.kind==='adjust'||F.kind==='wxfer')?{b:brandNames()[0]||'',s:'12',f:'',e:''}:newLine(F));drawForm()}
   else if(a==='delrow'&&F){readForm();F[el.dataset.n].splice(+el.dataset.i,1);if(!F[el.dataset.n].length&&el.dataset.n==='lines'&&F.kind!=='purchase'&&F.kind!=='adjust'&&F.kind!=='wxfer')F.lines.push(newLine(F));drawForm()}
   else if(a==='seg'&&F){readForm();var r=F[el.dataset.n][+el.dataset.i];r[el.dataset.k]=el.dataset.v;if(el.dataset.n==='lines'&&(F.kind==='sale'||F.kind==='purchase'))prefill(r,F);drawForm()}
@@ -4889,7 +4890,7 @@ document.addEventListener('change',function(ev){
   if(el.dataset&&el.dataset.act==='monthin'){if(el.value){S.month=el.value;render()}return}
   if(wingChange(el))return;
   if(el.dataset&&el.dataset.cfg){cfgChange(el,true);return}
-  if(el.id==='restorefile'&&el.files&&el.files[0]){var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);if(!j||!Array.isArray(j.txns))throw 0;S.restore=j;render()}catch(e){toast('That file is not a valid backup')}};rd.readAsText(el.files[0]);return}
+  if(el.id==='restorefile'&&el.files&&el.files[0]){var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);if(!j||(!Array.isArray(j.txns)&&!Array.isArray(j.ent)&&!j.wings))throw 0;S.restore=j;render()}catch(e){toast('That file is not a valid backup')}};rd.readAsText(el.files[0]);return}
   if(el.id==='hc-w'||el.id==='hc-k'){var hk=hoCashRead();hoCashSheet(hk.w,hk);return}
   if(el.id==='us-pre'){var pr=PRESETS.filter(function(x){return x[0]===el.value})[0];if(pr){$$('#sheetroot [data-perm]').forEach(function(c){var k=c.dataset.perm;if(k.indexOf('wg:')===0||k.indexOf('hof:')===0||k==='onlyOwn')return;c.checked=pr[2].indexOf(k)>=0})}return}
   if(el.id==='us-r'){var pe=$('#us-perms');if(pe)pe.hidden=(el.value==='admin'||el.value==='moderator'||el.value==='ceo');return}
@@ -5428,14 +5429,105 @@ function doQuickAdd(){
   logEvent('settings','Added '+n+' brand'+(n===1?'':'s'));
   S.cfgDirty=true;persistCfg();render();toast(n+' brand'+(n===1?'':'s')+' added');
 }
-function doRestore(){
-  var r=S.restore;if(!r)return;S.restore=null;
-  var c=r.config||{},df=defaults();
-  S.cfg={company:c.company||df.company,group:c.group!=null?c.group:'A. Hakim Group',address:c.address||'',phone:c.phone||'',invNote:c.invNote||'',invPrefix:c.invPrefix||'INV-',cats:c.cats&&c.cats.length?c.cats:df.cats,brands:c.brands||[],salesmen:c.salesmen||[],parties:c.parties||[],lwh:c.lwh,lwhDef:c.lwhDef,credit:c.credit,quotes:c.quotes};
-  S.cfgDirty=true;persistCfg();
-  logEvent('settings','Restored backup: '+r.txns.length+' entries');
-  (async function(){for(var i=0;i<r.txns.length;i++){await putTxn(r.txns[i])}toast('Restored');render()})();
-  render();
+/* ---------- full backup and restore ---------- */
+function bkUsers(){return (S.users||[]).map(function(u){return {id:u.id,name:u.name,role:u.role,on:u.on!==false,perm:u.perm||null}})}
+function bkAudit(){
+  return new Promise(function(res){
+    if(!db||!isAdmin()){res((S.audit||[]).slice());return}
+    var done=false,un=null,t=setTimeout(function(){fin((S.audit||[]).slice())},9000);
+    function fin(v){if(done)return;done=true;clearTimeout(t);try{if(un)un()}catch(e){}res(v)}
+    try{un=db.collection('audit').orderBy('ts','desc').limit(1000000).onSnapshot(function(sn){fin(sn.docs.map(function(d){var x=d.data();x.id=d.id;return x}))},function(){fin((S.audit||[]).slice())})}catch(e){fin((S.audit||[]).slice())}
+    if(done&&un){try{un()}catch(e){}}
+  });
+}
+function bkCounts(j){
+  var tx=(j.txns||[]).length,en=(j.ent||[]).length,dl=(j.deleted||[]).length;
+  return {wings:j.wings&&j.wings.wings?j.wings.wings.length:0,txns:tx,ent:en,deleted:dl,audit:(j.audit||[]).length,users:(j.users||[]).length};
+}
+async function doBackup(){
+  if(!isAdmin()){toast('Only the main admin can download a full backup');return}
+  toast('Preparing the full backup…');
+  var audit=await bkAudit();
+  var j={app:'fr-enterprise-ledger',format:2,at:new Date().toISOString(),by:S.user?S.user.name:'',
+    config:clone(S.cfg),wings:clone(S.W),txns:clone(S.txns),ent:clone(S.ent),deleted:clone(S.trash),audit:audit,users:bkUsers()};
+  j.counts=bkCounts(j);
+  await saveFile('ahakim-group-backup-'+today()+'.json',JSON.stringify(j));
+  S.cfg.bk={at:Date.now(),by:S.user?S.user.name:'',n:j.counts.txns+j.counts.ent};
+  S.cfgDirty=true;persistCfg();logEvent('settings','Downloaded a full backup ('+(j.counts.txns+j.counts.ent)+' entries, '+j.counts.deleted+' deleted, '+j.counts.audit+' history lines)');render();
+}
+function bkAgeDays(){var b=S.cfg&&S.cfg.bk;if(!b||!b.at)return null;return Math.floor((Date.now()-b.at)/86400000)}
+function restoreCard(){
+  var r=S.restore,c=r?bkCounts(r):null,fresh=(S.users||[]).length<=1;
+  var h='<div class="card" style="margin-top:14px"><h3>Restore from a backup file</h3><div class="hint" style="margin-bottom:8px">Bring everything back from a full backup file: settings, the wing list and layouts, every wing\'s entries, the deleted entries, the activity history and (optionally) the accounts. Entries in the file are written back; entries made after the backup was taken are kept. Settings and the wing list are replaced by the file\'s.</div><input type="file" id="restorefile" accept=".json,application/json">';
+  if(S.rsBusy)h+='<div class="notice" style="margin-top:10px" id="rs-prog">'+esc(S.rsBusy)+'</div>';
+  else if(r){
+    h+='<div class="notice" style="margin-top:10px"><b>This file contains</b>'+(r.at?' (backup of '+esc(String(r.at).slice(0,16).replace('T',' '))+(r.by?' by '+esc(r.by):'')+')':'')+':<br>'
+     +'Settings: '+(r.config?'yes':'no')+' · Businesses (wings): '+c.wings+' · LPG entries: '+c.txns+' · Other wing entries: '+c.ent+' · Deleted entries: '+c.deleted+' · Activity history: '+c.audit+' · Accounts: '+c.users
+     +(r.format>=2?'':'<br><span class="hint">This is an older backup file. It may not contain every wing or the history.</span>')
+     +(c.audit?'<div style="margin-top:8px"><label><input type="checkbox" id="rs-aud" checked> Also restore the activity history</label></div>':'')
+     +(c.users?'<div style="margin-top:6px"><label><input type="checkbox" id="rs-acc" '+(fresh?'checked':'')+'> Create the accounts that are missing</label><div class="hint">Passwords are never stored in a backup. Each missing account is created with the temporary password below; ask the person to change it. Existing accounts are not touched.</div><input id="rs-pw" type="text" placeholder="Temporary password (4 or more characters)" style="margin-top:6px"></div>':'')
+     +'<div style="margin-top:10px"><button class="btn sm pri" data-act="restoreok">Yes, restore</button> <button class="btn sm" data-act="restoreno">Cancel</button></div></div>';
+  }
+  return h+'</div>';
+}
+function bkProg(m){S.rsBusy=m;var e=$('#rs-prog');if(e)e.textContent=m}
+async function doRestore(){
+  var r=S.restore;if(!r)return;
+  if(!isAdmin()){toast('Only the main admin can restore');return}
+  var aud=$('#rs-aud'),acc=$('#rs-acc'),pw=$('#rs-pw');
+  var doAud=aud?aud.checked:false,doAcc=acc?acc.checked:false,tpw=pw?pw.value:'';
+  if(doAcc&&tpw.length<4){toast('Type a temporary password of at least 4 characters');return}
+  S.restore=null;bkProg('Restoring…');render();
+  var bad=0,done=0,df=defaults();
+  if(r.config){S.cfg=Object.assign({},df,r.config);S.cfg.company=r.config.company||df.company;S.cfg.group=r.config.group!=null?r.config.group:'A. Hakim Group';S.cfg.brands=r.config.brands||[];S.cfg.salesmen=r.config.salesmen||[];S.cfg.parties=r.config.parties||[];S.cfg.cats=r.config.cats&&r.config.cats.length?r.config.cats:df.cats;S.cfgDirty=true;persistCfg()}
+  if(r.wings){S.W=normW(r.wings);persistW()}
+  var jobs=[];
+  (r.txns||[]).forEach(function(t){jobs.push(['txns',t])});
+  (r.ent||[]).forEach(function(t){jobs.push(['ent',t])});
+  (r.deleted||[]).forEach(function(t){var c=t.src==='ent'?'ent':'txns',x=clone(t);delete x.src;jobs.push([c,x,true])});
+  function localPut(c,t,isDel){
+    var arr=c==='ent'?S.ent:S.txns,i=arr.findIndex(function(x){return x.id===t.id});
+    if(isDel){if(i>=0)arr.splice(i,1);var k=S.trash.findIndex(function(x){return x.id===t.id});var rec=clone(t);rec.src=c;if(k>=0)S.trash[k]=rec;else S.trash.push(rec)}
+    else{if(i>=0)arr[i]=clone(t);else arr.push(clone(t));S.trash=S.trash.filter(function(x){return x.id!==t.id})}
+  }
+  function put(c,id,d){
+    if(!db)return Promise.resolve();
+    var w=db.collection(c).doc(id);return (w.setq||w.set).call(w,d);
+  }
+  for(var i=0;i<jobs.length;i++){
+    var jb=jobs[i];
+    try{await put(jb[0],jb[1].id,jb[1]);localPut(jb[0],jb[1],jb[2]);done++}catch(e){bad++}
+    if(i%20===0)bkProg('Restoring entries '+(i+1)+' of '+jobs.length+'…');
+  }
+  var na=0;
+  if(doAud&&r.audit&&r.audit.length&&db){
+    for(var k=0;k<r.audit.length;k++){var a=r.audit[k];if(!a||!a.id)continue;
+      try{await put('audit',a.id,a);na++}catch(e){}
+      if(k%25===0)bkProg('Restoring the activity history '+(k+1)+' of '+r.audit.length+'…')}
+  }
+  var nu=0;
+  if(doAcc&&r.users&&r.users.length){bkProg('Creating accounts…');try{nu=await restoreAccounts(r.users,tpw)}catch(e){}}
+  try{if(typeof SB!=='undefined'&&SB&&SB.refresh)SB.refresh()}catch(e){}
+  S.rsBusy='';
+  logEvent('settings','Restored a backup: '+done+' entries'+(bad?(' ('+bad+' could not be saved)'):'')+(na?', '+na+' history lines':'')+(nu?', '+nu+' accounts created':''));
+  S.authDrawn='';render();
+  toast('Restored '+done+' entries'+(bad?(', '+bad+' failed'):'')+(nu?', '+nu+' accounts':''));
+}
+async function restoreAccounts(list,pw){
+  var made=0;
+  if(typeof SB!=='undefined'&&SB&&SB.restoreUsers)return SB.restoreUsers(list,pw);
+  var old=clone(S.users||[]);
+  list.forEach(function(x){
+    if(!x||!x.name)return;
+    if((S.users||[]).some(function(u){return String(u.name).toLowerCase()===String(x.name).toLowerCase()}))return;
+    var u={id:(x.id&&!(S.users||[]).some(function(o){return o.id===x.id}))?x.id:uid(),name:x.name,role:x.role||'staff',on:x.on!==false,perm:x.perm||{}};
+    u.salt=uid()+uid();u.hash=hashPw(u.salt,pw);
+    if(u.role==='admin')setRecovery(u);
+    S.users.push(u);made++;
+  });
+  if(!made)return 0;
+  var ok=await persistUsers();if(!ok){S.users=old;return 0}
+  return made;
 }
 function doClearAll(){toast('Entries cannot be deleted.');return;
   var list=S.txns.slice();
@@ -6431,6 +6523,7 @@ BN['via HO']='হেড অফিসের মাধ্যমে';BN['via']='ম
 Object.assign(BN,{"No option matches":"কোনো অপশন মেলেনি","Verse bar":"আয়াতের বার","The Quran verse and translation on the group home page. Only the admin can change this; it applies to everyone.":"গ্রুপের হোম পাতায় কুরআনের আয়াত ও অনুবাদ। শুধু অ্যাডমিন এটি বদলাতে পারেন; সবার জন্য প্রযোজ্য।","Show the verse bar":"আয়াতের বার দেখান","Hide":"লুকান","Artwork":"নকশা","Change with each verse":"প্রতিটি আয়াতে বদলাবে","Eight-point star pattern":"আটকোণা তারার নকশা","Mihrab arch":"মিহরাবের খিলান","Crescent and stars":"চাঁদ ও তারা","Lanterns":"ফানুস","No artwork":"কোনো নকশা নয়"});
 Object.assign(BN,{"Soft Islamic patterns on the home banner, side bar, background and empty pages. Saved on this device only.":"হোম ব্যানার, সাইড বার, পটভূমি ও খালি পাতায় হালকা ইসলামি নকশা। শুধু এই ডিভাইসে সংরক্ষিত থাকে।"});
 Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থেকে লুকান","Show in dashboard":"ড্যাশবোর্ডে দেখান","Hidden from dashboard and reports":"ড্যাশবোর্ড ও রিপোর্ট থেকে লুকানো","A closed wing keeps all its records, but no new entries can be added until it is reopened. A closed or hidden stock business disappears from the dashboards and reports; only the admin can close, reopen, hide or show it.":"বন্ধ শাখার সব রেকর্ড থাকে, কিন্তু আবার চালু না করা পর্যন্ত নতুন এন্ট্রি যোগ করা যায় না। বন্ধ বা লুকানো স্টক ব্যবসা ড্যাশবোর্ড ও রিপোর্ট থেকে সরে যায়; শুধু অ্যাডমিন বন্ধ, চালু, লুকানো বা দেখানো করতে পারেন।"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Preparing the full backup…": "পূর্ণ ব্যাকআপ তৈরি হচ্ছে…", "Only the main admin can download a full backup": "শুধু প্রধান অ্যাডমিন পূর্ণ ব্যাকআপ ডাউনলোড করতে পারেন", "Only the main admin can restore": "শুধু প্রধান অ্যাডমিন পুনরুদ্ধার করতে পারেন", "Bring everything back from a full backup file: settings, the wing list and layouts, every wing's entries, the deleted entries, the activity history and (optionally) the accounts. Entries in the file are written back; entries made after the backup was taken are kept. Settings and the wing list are replaced by the file's.": "পূর্ণ ব্যাকআপ ফাইল থেকে সবকিছু ফিরিয়ে আনুন: সেটিংস, শাখার তালিকা ও লেআউট, প্রতিটি শাখার এন্ট্রি, মুছে ফেলা এন্ট্রি, কার্যকলাপের ইতিহাস এবং (ইচ্ছা হলে) অ্যাকাউন্ট। ফাইলের এন্ট্রিগুলো ফিরিয়ে লেখা হবে; ব্যাকআপের পরে করা এন্ট্রি থেকে যাবে। সেটিংস ও শাখার তালিকা ফাইলেরটি দিয়ে বদলে যাবে।", "This file contains": "এই ফাইলে আছে", "Settings: ": "সেটিংস: ", "Businesses (wings): ": "ব্যবসা (শাখা): ", "LPG entries: ": "এলপিজি এন্ট্রি: ", "Other wing entries: ": "অন্য শাখার এন্ট্রি: ", "Deleted entries: ": "মুছে ফেলা এন্ট্রি: ", "Activity history: ": "কার্যকলাপের ইতিহাস: ", "Accounts: ": "অ্যাকাউন্ট: ", "This is an older backup file. It may not contain every wing or the history.": "এটি পুরনো ব্যাকআপ ফাইল। এতে সব শাখা বা ইতিহাস নাও থাকতে পারে।", "Also restore the activity history": "কার্যকলাপের ইতিহাসও পুনরুদ্ধার করুন", "Create the accounts that are missing": "যে অ্যাকাউন্টগুলো নেই সেগুলো তৈরি করুন", "Passwords are never stored in a backup. Each missing account is created with the temporary password below; ask the person to change it. Existing accounts are not touched.": "ব্যাকআপে পাসওয়ার্ড কখনও রাখা হয় না। নেই এমন প্রতিটি অ্যাকাউন্ট নিচের অস্থায়ী পাসওয়ার্ড দিয়ে তৈরি হবে; ব্যবহারকারীকে তা বদলাতে বলুন। বিদ্যমান অ্যাকাউন্টে হাত পড়বে না।", "Temporary password (4 or more characters)": "অস্থায়ী পাসওয়ার্ড (৪ বা তার বেশি অক্ষর)", "Type a temporary password of at least 4 characters": "কমপক্ষে ৪ অক্ষরের একটি অস্থায়ী পাসওয়ার্ড লিখুন", "No full backup has been downloaded yet. Settings → Data → Download full backup (JSON).": "এখনও কোনো পূর্ণ ব্যাকআপ ডাউনলোড হয়নি। সেটিংস → ডেটা → পূর্ণ ব্যাকআপ ডাউনলোড (JSON)।", "Backup": "ব্যাকআপ", "Restoring…": "পুনরুদ্ধার চলছে…", "Creating accounts…": "অ্যাকাউন্ট তৈরি হচ্ছে…", "Restored a backup:": "ব্যাকআপ পুনরুদ্ধার:", "Downloaded a full backup": "পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
