@@ -12,14 +12,14 @@
   --f-head:'Space Grotesk','Inter','Hind Siliguri',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0d131a; --surface:#151f2a; --surface2:#1a2633; --ink:#e7eef6; --muted:#8fa0b3; --line:#263544;
-  --accent:#6f9fff; --accent-ink:#0a1220; --accent-soft:#1a2c4a;
-  --warn:#f3a265; --warn-soft:#3a2412; --ok:#52c78e; --ok-soft:#12301f; --bad:#ff8f80; --bad-soft:#3b1815;
+  --bg:#1b2630; --surface:#243240; --surface2:#2b3b4b; --ink:#f3f7fa; --muted:#b2c0cd; --line:#3d4f61;
+  --accent:#8db4ff; --accent-ink:#0a1220; --accent-soft:#2a4268;
+  --warn:#f7b57e; --warn-soft:#4a3220; --ok:#6ad9a3; --ok-soft:#1d4a35; --bad:#ff9d90; --bad-soft:#4d2724;
   --shadow:none; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0d131a; --surface:#151f2a; --surface2:#1a2633; --ink:#e7eef6; --muted:#8fa0b3; --line:#263544;
-  --accent:#6f9fff; --accent-ink:#0a1220; --accent-soft:#1a2c4a;
-  --warn:#f3a265; --warn-soft:#3a2412; --ok:#52c78e; --ok-soft:#12301f; --bad:#ff8f80; --bad-soft:#3b1815;
+  --bg:#1b2630; --surface:#243240; --surface2:#2b3b4b; --ink:#f3f7fa; --muted:#b2c0cd; --line:#3d4f61;
+  --accent:#8db4ff; --accent-ink:#0a1220; --accent-soft:#2a4268;
+  --warn:#f7b57e; --warn-soft:#4a3220; --ok:#6ad9a3; --ok-soft:#1d4a35; --bad:#ff9d90; --bad-soft:#4d2724;
   --shadow:none; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;
@@ -355,8 +355,8 @@ nav.rail{overflow-x:auto;grid-auto-columns:minmax(66px,1fr);scrollbar-width:none
 /* ---- Sacred emerald theme: deep green and antique gold on warm ivory ---- */
 @font-face{font-family:'Sutonny BN';src:local('SutonnyOMJ'),local('Sutonny OMJ'),local('SutonnyOMJ Regular'),local('Sutonny');unicode-range:U+0980-09FF,U+200C-200D}
 :root{--bg:#f2f5ef;--surface:#ffffff;--surface2:#f5f8f2;--ink:#0f2a1e;--muted:#56705f;--line:#d6e2d6;--emerald:#0b6b4a;--emerald-soft:#dcf0e4;--emerald-ink:#ffffff;--gold:#b8913b;--ok:#157a4a;--ok-soft:#dcf3e5;--d1:#052117;--d2:#0a3b29;--d3:#12593e;--r1:#0c4a34;--r2:#062a1d;--h2:#0a4a33;--h3:#157150;--shadow:0 1px 2px rgba(7,42,29,.05),0 10px 28px rgba(7,42,29,.07)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08130e;--surface:#0f1f18;--surface2:#142a20;--ink:#e6f0e9;--muted:#8fa99b;--line:#1f3a2d;--emerald:#4fcf93;--emerald-soft:#12382a;--emerald-ink:#04150d;--gold:#d6b25e;--ok:#5fd29a;--ok-soft:#12301f;--shadow:none}}
-:root[data-theme="dark"]{--bg:#08130e;--surface:#0f1f18;--surface2:#142a20;--ink:#e6f0e9;--muted:#8fa99b;--line:#1f3a2d;--emerald:#4fcf93;--emerald-soft:#12382a;--emerald-ink:#04150d;--gold:#d6b25e;--ok:#5fd29a;--ok-soft:#12301f;--shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a2b27;--surface:#243b35;--surface2:#2b463f;--ink:#f1f7f3;--muted:#b4c8bd;--line:#3d5c51;--emerald:#62e2a8;--emerald-soft:#1f4a3a;--emerald-ink:#04150d;--gold:#d6b25e;--ok:#5fd29a;--ok-soft:#12301f;--shadow:none}}
+:root[data-theme="dark"]{--bg:#1a2b27;--surface:#243b35;--surface2:#2b463f;--ink:#f1f7f3;--muted:#b4c8bd;--line:#3d5c51;--emerald:#62e2a8;--emerald-soft:#1f4a3a;--emerald-ink:#04150d;--gold:#d6b25e;--ok:#5fd29a;--ok-soft:#12301f;--shadow:none}
 :root,:root[data-wing]{--accent:var(--emerald)!important;--accent-soft:var(--emerald-soft)!important;--accent-ink:var(--emerald-ink)!important}
 body{background:radial-gradient(900px 420px at 92% -8%,rgba(184,145,59,.12),transparent 62%),radial-gradient(800px 480px at -8% 0,rgba(11,107,74,.12),transparent 62%),var(--bg);background-attachment:fixed}
 h1,h2,h3{letter-spacing:0}
@@ -663,7 +663,7 @@ function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAl
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n0(v){return Math.round(+v||0)}
 function fmt(v){return (n0(v)).toLocaleString('en-IN')}
-function money(v){var x=n0(v);return (x<0?'−':'')+'৳'+Math.abs(x).toLocaleString('en-IN')}
+function money(v){var x=Math.round((+v||0)*100)/100,fr=Math.abs(x%1)>0.0049;return (x<0?'−':'')+'৳'+Math.abs(x).toLocaleString('en-IN',fr?{minimumFractionDigits:2,maximumFractionDigits:2}:{})}
 function q(v){return +v||0}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function pad(n){return String(n).padStart(2,'0')}
@@ -1158,7 +1158,7 @@ function eiName(w,id){var i=eitem(w,id);return i?i.n:'(removed)'}
 function eiUnit(w,id){var i=eitem(w,id);return i?i.u:''}
 function eparty(w,id){return wdat(w).parties.filter(function(p){return p.id===id})[0]}
 function elocName(w,id){if(!id)return '';var l=wdat(w).locs.filter(function(x){return x.id===id})[0];return l?l.n:''}
-function eTotal(t){return sum(t.lines||[],function(l){return q(l.q)*q(l.p)})-q(t.discount)}
+function eTotal(t){return Math.round((sum(t.lines||[],function(l){return q(l.q)*q(l.p)})-q(t.discount))*100)/100}
 function eQty(t){return sum(t.lines||[],function(l){return q(l.q)})}
 function eAmt(t){
   var k=t.kind;
@@ -1336,7 +1336,7 @@ function vEHome(w){
 function eMore(t){
   var w=t.w,h='';
   function tbl(head,rows){return '<div class="tw" style="margin-top:8px"><table><thead><tr>'+head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
-  var hasLoc=wdat(w).locs.length>0;
+  var hasLoc=wdat(w).locs.length>0&&wtype(w)!=='brick';
   function lr(l,full){return '<tr><td>'+esc(eiName(w,l.it))+'</td>'+(hasLoc?'<td>'+esc(elocName(w,l.loc)||'—')+(l.loc2?' → '+esc(elocName(w,l.loc2)):'')+'</td>':'')+'<td class="num">'+q(l.q)+' '+esc(eiUnit(w,l.it))+'</td>'+(full?'<td class="num">'+money(l.p)+'</td><td class="num">'+money(q(l.q)*q(l.p))+'</td>':'')+'</tr>'}
   if((t.use||[]).length)h+=tbl(['Used up'].concat(hasLoc?['From']:[],['Qty']),t.use.map(function(l){return lr(l,false)}));
   if((t.lines||[]).length){
@@ -2113,7 +2113,7 @@ function holdNotice(w){
   return '<div class="notice">This wing is holding <b>'+money(c)+'</b> as its own cash. All funds belong in the Head Office vault.'+(can?' <button class="btn sm pri" data-act="wsweep" data-v="'+w+'">Send it to Head Office</button>':' Ask Head Office to move it.')+'</div>';
 }
 function vEStock(w){
-  var ty=wtype(w),st=engStock(w),d=wdat(w),hasLoc=d.locs.length>0&&!(ty==='cold'&&d.locs.every(function(l){return l.pk})),items=d.items,hasKg=items.some(function(i){return q(i.kgb)>0});
+  var ty=wtype(w),st=engStock(w),d=wdat(w),hasLoc=d.locs.length>0&&ty!=='brick'&&!(ty==='cold'&&d.locs.every(function(l){return l.pk})),items=d.items,hasKg=items.some(function(i){return q(i.kgb)>0});
   var rows=items.map(function(i){var o=st[i.id]||{tot:0,loc:{}};return {i:i,o:o}});
   PR.estock=function(){if(ty==='cold')return {title:'Stock by location',file:w+'-locations-'+today()+'.html',html:coldPrint(w,st)};return {title:'Stock report',file:w+'-stock-'+today()+'.html',html:hdrW(ty==='cold'?'Stored Goods Report':'Stock Report','As of '+nice(today()),w)+dtbl(['Item','Unit'].concat(hasLoc?d.locs.map(function(l){return l.n}).concat(['Unassigned']):[],['Total'].concat(hasKg?['Total kg']:[])),rows.map(function(r){return [esc(r.i.n+(r.i.co?' · '+r.i.co:'')),esc(r.i.u)].concat(hasLoc?d.locs.map(function(l){return String(r.o.loc[l.id]||0)}).concat([String(r.o.loc['']||0)]):[],[String(r.o.tot)].concat(hasKg?[q(r.i.kgb)>0?nfmt(Math.round(r.o.tot*q(r.i.kgb)*100)/100):'']:[]))}),'ll'+new Array((hasLoc?d.locs.length+1:0)+2+(hasKg?1:0)).join('r'))+ftr()}};
   var sbp=ty==='cold'?storeByParty(w):null;
@@ -2241,6 +2241,7 @@ function layCards(w){
 function vESetup(w){
   var ty=wtype(w),d=wdat(w),dist=isDist(ty),wi=wing(w),sec=S.wsec||'items';
   var secs=ty==='logistics'?[['trucks','Trucks'],['parties','Parties'],['cats','Expense categories'],['gen','General']]:[['items','Products'],dist?['cos','Companies']:null,['locs','Warehouses'],['parties','Parties'],!dist?['sups','Suppliers']:null,['cats','Expense categories'],['gen','General']].filter(Boolean);
+  if(ty==='brick')secs=secs.filter(function(x){return x[0]!=='locs'});
   if(ty==='cold'){secs=[['terms','Agreement points'],['chambers','Capacity & chambers'],['layout','Invoice & dolil layout'],['gen','General']]}else secs.splice(secs.length-1,0,['layout','Print layout']);
   if(secs.every(function(s){return s[0]!==sec}))sec=secs[0][0];
   var b='';
@@ -2350,12 +2351,12 @@ function blankE(kind,w,pre){
 function formFromEnt(t){
   var e=blankE(t.kind,t.w,{});e.fund=t.fund||'';if(t.kind==='cin'&&t.rentOverride)e.rentTotal=String(t.rentDue);if(t.charges)e.charges=t.charges.map(function(c){return {n:c.n,a:c.a,auto:c.auto,cnt:c.cnt,lc:c.lc}});e.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','time','party','co','sup','discount','paid','amount','commission','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
-  e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
+  e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
   if(t.kind==='purchase'&&t.commBasis==='unit')e.commission=t.commRate;
   if(t.kind==='badj'){e.who=t.party?'party':'sup';e.dir=q(t.amount)<0?'dec':'inc';e.amount=Math.abs(q(t.amount))}
   return e;
 }
-function eTotE(){return sum(E.lines,function(l){return q(l.q)*q(l.p)})-q(E.discount)}
+function eTotE(){return Math.round((sum(E.lines,function(l){return q(l.q)*q(l.p)})-q(E.discount))*100)/100}
 
 /* ---- party search box (type to search by name, address, phone) ---- */
 var PKL={},pkN=0,pkA=null,pkT=0,pkBT=0;
@@ -2434,6 +2435,7 @@ function pkDraw(){
 var PK_DENY=/^(data-fnt|data-cr|data-qs|data-ecfg|data-nopk|data-lang)$/,PK_IDDENY=/(month|year|period|lang|theme|font|range|^us-|^aj-|^ln-|^dl-)/i;
 function pkEnhance(root){
   if(!root||root.nodeType!==1)return;
+  try{if(root.nodeName==='INPUT'&&root.type==='number'&&!root.hasAttribute('step'))root.setAttribute('step','any');else if(root.querySelectorAll)Array.prototype.forEach.call(root.querySelectorAll('input[type=number]:not([step])'),function(i){i.setAttribute('step','any')})}catch(e){}
   var list=root.nodeName==='SELECT'?[root]:Array.prototype.slice.call(root.querySelectorAll('select'));
   list.forEach(function(sel){
     if(sel.dataset.pkd||sel.multiple||sel.disabled||sel.options.length<2||sel.hasAttribute('data-act')||sel.closest('.pk')||sel.closest('nav'))return;
@@ -2538,8 +2540,8 @@ function eRowHTML(n,r,i){
   var priced=(k==='sale'||k==='purchase'),adj=k==='adjust';
   var h='<div class="row"><label class="fld wide"><span>'+(n==='use'?'Raw material used':'Item')+'</span><select data-er="'+n+'" data-i="'+i+'" data-k="it" data-reprice="1">'+sOpts(its.map(function(x){return [x.id,x.n+' ('+x.u+(q(x.kgb)>0?' \u00b7 '+q(x.kgb)+' kg':'')+')']}),r.it)+'<option value="__new" '+(r.it==='__new'?'selected':'')+'>＋ New item…</option></select></label>'+(r.it==='__new'?'<label class="fld"><span>New item name</span><input data-er="'+n+'" data-i="'+i+'" data-k="nn" value="'+esc(r.nn||'')+'" autocomplete="off"></label><label class="fld"><span>Unit</span><input data-er="'+n+'" data-i="'+i+'" data-k="nu" value="'+esc(r.nu||({cement:'bag',fert:'bag',pump:'litre',brick:'pcs',rice:'bag',cold:'bag'})[ty]||'unit')+'"></label><label class="fld"><span>Kg per bag <span class="hint">(optional)</span></span><input type="number" inputmode="decimal" min="0" placeholder="blank" data-er="'+n+'" data-i="'+i+'" data-k="nk" value="'+esc(r.nk||'')+'"></label>':'');
   var cold=ty==='cold',stc=cold&&k==='cin'?engStock(w):null;
-  h+=(cold&&(k==='cin'||k==='cout'))?'':'<label class="fld"><span>'+(cold?(k==='cin'?'Pocket (chamber \u00b7 floor \u00b7 pocket)':'From pocket'):(k==='xfer'||n==='use'||k==='sale'||k==='cout'?'From warehouse':'Warehouse'))+'</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n+(stc&&l.cap?' \u2014 free '+nfmt(l.cap-pocketUsed(stc,l.id)):'')]}),r.loc,'\u2014')+(cold?'':'<option value="__new" '+(r.loc==='__new'?'selected':'')+'>＋ New warehouse…</option>')+'</select></label>'+(r.loc==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln" value="'+esc(r.ln||'')+'" autocomplete="off"></label>':'');
-  if(k==='xfer')h+='<label class="fld"><span>To warehouse</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc2" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n]}),r.loc2,'—')+'<option value="__new" '+(r.loc2==='__new'?'selected':'')+'>＋ New warehouse…</option></select></label>'+(r.loc2==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln2" value="'+esc(r.ln2||'')+'" autocomplete="off"></label>':'');
+  h+=((cold&&(k==='cin'||k==='cout'))||ty==='brick')?'':'<label class="fld"><span>'+(cold?(k==='cin'?'Pocket (chamber \u00b7 floor \u00b7 pocket)':'From pocket'):(k==='xfer'||n==='use'||k==='sale'||k==='cout'?'From warehouse':'Warehouse'))+'</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n+(stc&&l.cap?' \u2014 free '+nfmt(l.cap-pocketUsed(stc,l.id)):'')]}),r.loc,'\u2014')+(cold?'':'<option value="__new" '+(r.loc==='__new'?'selected':'')+'>＋ New warehouse…</option>')+'</select></label>'+(r.loc==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln" value="'+esc(r.ln||'')+'" autocomplete="off"></label>':'');
+  if(k==='xfer'&&ty!=='brick')h+='<label class="fld"><span>To warehouse</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc2" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n]}),r.loc2,'—')+'<option value="__new" '+(r.loc2==='__new'?'selected':'')+'>＋ New warehouse…</option></select></label>'+(r.loc2==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln2" value="'+esc(r.ln2||'')+'" autocomplete="off"></label>':'');
   h+='<label class="fld"><span>'+(adj?'Qty ± ':'Qty')+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" '+(adj?'':'min="0"')+' data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label>';
   if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+(ty==='rice'?'per bag':'each'):'Cost ৳ '+(ty==='rice'?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
   return h+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">×</button></div>';
@@ -6763,8 +6765,8 @@ function applyAccent(){
   if(!/^#[0-9a-f]{6}$/i.test(c||'')){ks.forEach(function(k){r.style.removeProperty(k)});return}
   var bl={'--d1':22,'--d2':45,'--d3':70,'--r1':55,'--r2':28,'--h2':50,'--h3':78};Object.keys(bl).forEach(function(k){r.style.setProperty(k,'color-mix(in srgb,'+c+' '+bl[k]+'%,#000000)')});
   if(isDarkNow()){
-    r.style.setProperty('--emerald','color-mix(in srgb,'+c+' 55%,#ffffff)');r.style.setProperty('--emerald-soft','color-mix(in srgb,'+c+' 28%,#0b1411)');r.style.setProperty('--emerald-ink','#04100a');
-    r.style.setProperty('--bg','color-mix(in srgb,'+c+' 8%,#070b0a)');r.style.setProperty('--surface2','color-mix(in srgb,'+c+' 12%,#0d1512)');r.style.setProperty('--line','color-mix(in srgb,'+c+' 25%,#1b2420)');
+    r.style.setProperty('--emerald','color-mix(in srgb,'+c+' 55%,#ffffff)');r.style.setProperty('--emerald-soft','color-mix(in srgb,'+c+' 30%,#1c2b26)');r.style.setProperty('--emerald-ink','#04100a');
+    r.style.setProperty('--bg','color-mix(in srgb,'+c+' 10%,#172421)');r.style.setProperty('--surface2','color-mix(in srgb,'+c+' 14%,#22332e)');r.style.setProperty('--line','color-mix(in srgb,'+c+' 25%,#34473f)');
   }else{
     r.style.setProperty('--emerald',c);r.style.setProperty('--emerald-soft','color-mix(in srgb,'+c+' 14%,#ffffff)');r.style.setProperty('--emerald-ink','#ffffff');
     r.style.setProperty('--bg','color-mix(in srgb,'+c+' 6%,#f6f6f3)');r.style.setProperty('--surface2','color-mix(in srgb,'+c+' 5%,#ffffff)');r.style.setProperty('--line','color-mix(in srgb,'+c+' 18%,#e4e4e0)');
