@@ -2158,7 +2158,7 @@ function siSheet(code){
    +'<div class="notice" style="margin:0 0 10px"><b>'+esc(p?p.n:'')+'</b> \u00b7 '+nfmt(o.in)+' bags \u00b7 agent: <b>'+esc(t.agent||'\u2014')+(t.agentId&&agentName(w,t.agentId)?' \u00b7 '+esc(agentName(w,t.agentId)):'')+'</b> \u00b7 empty bags given: <b>'+nfmt(o.empty)+'</b> \u00b7 transport: <b>'+(us?'ours':'customer\'s own')+'</b>'+(done?' \u00b7 <span class="pill ok">Stored in '+nice(si.date||'')+' '+esc(si.time||'')+'</span>':' \u00b7 <span class="pill warn">Waiting for Store in</span>')+'</div>'
    +(lock?'<div class="notice" style="margin:0 0 10px"><b>View only.</b> '+SI_LOCKMSG+'</div>':'')+'<div class="hint" style="margin-bottom:8px">Allocate all the costs of this SR here. When you complete Store in, the agreement (dolil) is made and the SR can be billed.</div>'
    +'<div class="blk"><div class="bh"><b>Storage rent</b> <span class="hint">bags \u00d7 rent per bag</span></div><div class="frow"><label class="fld"><span>Number of bags</span><input id="si-bg" value="'+nfmt(o.in)+'" disabled></label>'+inp('si-rb','Rent \u09f3 per bag'+(adm?'':' (admin can edit)'),q(t.rate)||'',!adm)+'<label class="fld"><span>Storage amount \u09f3</span><input id="si-am" value="'+esc(String(Math.round(rentAmt('season',o.in,1,q(t.rate)))))+'" disabled></label>'+inp('si-dc','Discount \u09f3 per bag'+(adm?'':' (admin only)'),q(t.disc)||'',!adm)+'</div>'+(adm?'<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Set a fixed total amount instead (optional)</summary><div class="frow">'+inp('si-rt','Fixed total storage amount \u09f3 (empty = bags \u00d7 rent)',t.rentOverride?t.rentDue:'',false,'')+'</div></details>':'')+'</div>'
-   +(o.emptyGiven?'<div class="blk"><div class="bh"><b>Empty bags</b> <span class="hint">given with this SR \u2014 the number is required; allocate the cost per bag here and it fills in at store-out</span></div><div class="frow">'+inp('si-eb','Number of empty bags',o.empty||'',(o.emptyBilled>0)||(!adm&&o.empty>0&&done))+inp('si-ep','Empty bag price \u09f3 per bag',q(t.ebPrice)||'',(o.emptyBilled>0)||(!adm&&q(t.ebPrice)>0&&done))+'<label class="fld"><span>Empty bag cost \u09f3</span><input id="si-et" value="'+esc(String(Math.round(q(o.empty)*q(t.ebPrice)*100)/100))+'" disabled></label></div></div>':'')
+   +(o.emptyGiven?'<div class="blk"><div class="bh"><b>Empty bags</b> <span class="hint">given with this SR \u2014 the number is required; allocate the cost per bag here and it fills in at store-out</span></div><div class="frow">'+inp('si-eb','Number of empty bags (default = bags kept; change if fewer were taken)',o.empty||(done?'':o.in)||'',(o.emptyBilled>0)||(!adm&&o.empty>0&&done))+inp('si-ep','Empty bag price \u09f3 per bag',q(t.ebPrice)||'',(o.emptyBilled>0)||(!adm&&q(t.ebPrice)>0&&done))+'<label class="fld"><span>Empty bag cost \u09f3</span><input id="si-et" value="'+esc(String(Math.round(q(o.empty)*q(t.ebPrice)*100)/100))+'" disabled></label></div></div>':'')
    +(us?'<div class="blk"><div class="bh"><b>Transport (ours)</b></div><div class="frow">'+inp('si-tf','Transport fare \u09f3'+(lockT?(o.transDone?' (billed \u2014 locked)':' (set \u2014 admin only to change)'):''),q(t.transFee)||'',lockT)+'<label class="fld"><span>Truck / driver</span><input id="si-tt" value="'+esc(t.truckNo||'')+'" autocomplete="off"'+(lockT?' disabled':'')+'></label></div>'+(q(t.transFee)>0?transNote(w,t.transFee,o.in,code):'<div class="hint">Not entered yet \u2014 required to complete Store in.</div>')+'</div>':'')
    +'<div class="hint" style="margin:6px 0">The position of this SR (chamber, floor, pocket) is entered in the <b>Trace</b> tab, not here.</div>'
    +loanHtml(w,o)
@@ -2923,7 +2923,7 @@ document.addEventListener('change',function(ev){var el=ev.target;if(el.classList
 document.addEventListener('keydown',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var k=ev.key;
   if(!pkA||pkA.inp!==el){if(k==='ArrowDown'){ev.preventDefault();pkOpen(el)}return}
   if(k==='ArrowDown'||k==='ArrowUp'){ev.preventDefault();var n=pkA.rows.length;if(n){pkA.act=pkA.act<0?(k==='ArrowDown'?0:n-1):(pkA.act+(k==='ArrowDown'?1:n-1))%n;pkDraw()}}
-  else if(k==='Enter'){ev.preventDefault();ev.stopPropagation();if(pkA.rows[pkA.act])pkPick(pkA.act);else if(!pkA.hid)pkClose()}
+  else if(k==='Enter'){ev.preventDefault();ev.stopPropagation();var sh0=el.closest('#sheetroot .sheet'),ix=sh0?kbFields(sh0).indexOf(el):-1;if(pkA.rows[pkA.act])pkPick(pkA.act);else if(!pkA.hid)pkClose();if(!(ev.shiftKey||ev.ctrlKey||ev.metaKey||ev.altKey)&&sh0){setTimeout(function(){var sh1=document.querySelector('#sheetroot .sheet');if(!sh1||ix<0)return;var f1=kbFields(sh1),cur=document.activeElement;if(cur&&cur!==document.body&&f1.indexOf(cur)>ix)return;if(f1[ix]&&document.body.contains(el)&&f1[ix]===el)kbNext(el);else if(ix<f1.length-1){var n=f1[ix+1];n.focus();try{if(n.select&&n.tagName==='INPUT'&&!n.classList.contains('pk-fr'))n.select()}catch(e){}}else kbNext(f1[f1.length-1])},160)}}
   else if(k==='Escape'){ev.preventDefault();ev.stopPropagation();if(pkA.hid)pkRevert();else pkClose()}
 },true);
 document.addEventListener('mousedown',function(ev){var t=ev.target;if(t.closest&&t.closest('#pklist'))ev.preventDefault()},true);
@@ -2936,19 +2936,26 @@ document.addEventListener('click',function(ev){var t=ev.target;if(!t.closest)ret
     setTimeout(function(){if(document.body.contains(inp))inp.focus()},0);return}
   if(t.classList&&t.classList.contains('pk-in')&&(!pkA||pkA.inp!==t))pkOpen(t);
 },true);
+function kbFields(sh){return Array.prototype.filter.call(sh.querySelectorAll('input,select,textarea'),function(x){
+    if(x.disabled||x.readOnly||x.type==='hidden'||x.type==='checkbox'||x.type==='radio'||x.type==='file')return false;
+    return x.offsetParent!==null})}
+function kbNext(el){
+  var sh=el.closest&&el.closest('#sheetroot .sheet');if(!sh)return;
+  var fs=kbFields(sh),i=fs.indexOf(el);
+  if(i>=0&&i<fs.length-1){var n=fs[i+1];n.focus();try{if(n.select&&n.tagName==='INPUT'&&!n.classList.contains('pk-fr'))n.select()}catch(e){}}
+  else{var ent=!!(sh.querySelector('#e-err,#f-gt,#f-warn,#e-warn'));var pb=sh.querySelector('footer .btn.pri')||sh.querySelector('footer .btn');if(pb){if(ent&&pb.classList.contains('pri')&&!pb.disabled)pb.click();else pb.focus()}}
+}
 document.addEventListener('keydown',function(ev){
   if(ev.key!=='Enter'||ev.shiftKey||ev.ctrlKey||ev.metaKey||ev.altKey||ev.defaultPrevented)return;
-  var el=ev.target;if(!el||el.tagName!=='INPUT')return;
-  var ty=(el.type||'text').toLowerCase();if(['text','number','date','time','search','tel','email','password'].indexOf(ty)<0)return;
+  var el=ev.target;if(!el||(el.tagName!=='INPUT'&&el.tagName!=='SELECT'&&el.tagName!=='TEXTAREA'))return;
+  var ty=(el.type||'text').toLowerCase();if(el.tagName==='TEXTAREA'&&(ev.shiftKey||!el.closest('#sheetroot .sheet')))return;if(el.tagName==='INPUT'&&['text','number','date','time','search','tel','email','password'].indexOf(ty)<0)return;
   var sh=el.closest&&el.closest('#sheetroot .sheet');if(!sh)return;
-  ev.preventDefault();
-  var fs=Array.prototype.filter.call(sh.querySelectorAll('input,select,textarea'),function(x){
-    if(x.disabled||x.readOnly||x.type==='hidden'||x.type==='checkbox'||x.type==='radio'||x.type==='file')return false;
-    return x.offsetParent!==null});
-  var i=fs.indexOf(el);
-  if(i>=0&&i<fs.length-1){var n=fs[i+1];n.focus();try{if(n.select&&n.tagName==='INPUT'&&!n.classList.contains('pk-fr'))n.select()}catch(e){}}
-  else{var pb=sh.querySelector('footer .btn.pri')||sh.querySelector('footer .btn');if(pb)pb.focus()}
+  ev.preventDefault();kbNext(el);
 },false);
+document.addEventListener('keydown',function(ev){
+  var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in'))||el.classList.contains('pk-fr'))return;
+  if((ev.key===' '||ev.code==='Space')&&(!pkA||pkA.inp!==el)){ev.preventDefault();pkOpen(el)}
+},true);
 window.addEventListener('scroll',function(){if(pkA)pkPos()},true);
 window.addEventListener('resize',function(){if(pkA)pkPos()});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){if(pkA)pkPos()});
@@ -3106,6 +3113,7 @@ function updE(){
     if(t)t.innerHTML='<span class="gt">Total <b>'+money(tot)+'</b></span><span class="'+(due>0.005?'gp red':'gp')+'">'+(k==='sale'?'Cash received ':'Paid ')+'<b>'+money(paid)+'</b></span>'+(due>0?'<span class="neg red">'+(k==='sale'?'On credit ':'Still due ')+'<b>'+money(due)+'</b></span>':'')+(k==='purchase'&&isDist(wtype(E.w))&&(q(E.commission)>0)?'<span>Commission <b>'+money(E.commBasis==='unit'?q(E.commission)*sum(E.lines,function(l){return q(l.q)}):q(E.commission))+'</b></span>':'');
   }else if(k==='cin'&&wtype(E.w)==='cold'&&t){
     var tn=$('#tnote');if(tn)tn.innerHTML=E.transUs?'Transport by us is noted \u2014 its cost will be added later at Store in.':'';
+    if(E.kind==='cin'){var cq0=sum(E.lines,function(l){return q(l.q)});if(E.emptyOn){if(E.empty===''||E.empty==null||String(E.empty)===String(E._emAuto)){E.empty=cq0>0?String(cq0):'';E._emAuto=E.empty;var ei=$('#sheetroot [data-e=empty]');if(ei&&document.activeElement!==ei)ei.value=E.empty}}else if(String(E.empty)===String(E._emAuto)){E.empty='';E._emAuto='';var ei2=$('#sheetroot [data-e=empty]');if(ei2)ei2.value=''}}
     var an0=$('#agnm');if(an0&&E.kind==='cin'){var ag1=agByCode(E.w,E.agentCode);an0.innerHTML=ag1?esc(ag1.name):(E.agentCode?'<span style="color:#c0211f">No agent with this code</span>':'<span class="hint">Appears when you choose the code</span>')}
     var cq=sum(E.lines,function(l){return q(l.q)});t.innerHTML='<span>Bags <b>'+nfmt(cq)+'</b></span>'+(E.emptyOn&&q(E.empty)?'<span>Empty bags <b>'+nfmt(q(E.empty))+'</b></span>':'')+'<span>'+(E.transUs?'Transport: ours (cost to be added)':'Transport: customer\'s own')+'</span>';
   }else if(k==='cout'&&wtype(E.w)==='cold'&&t){
