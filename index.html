@@ -895,7 +895,7 @@ function defaultsW(){
   W.wd.pump1=pumpD();W.wd.pump2=pumpD();
   W.wd.rice={cos:[],items:[{id:'ri1',n:'Paddy',u:'bag',kind:'raw',open:0},{id:'ri2',n:'Rice',u:'bag',kind:'fin',open:0},{id:'ri3',n:'Bran',u:'bag',kind:'fin',open:0},{id:'ri4',n:'Husk',u:'bag',kind:'fin',open:0}],locs:[{id:'rl1',n:'Main godown'},{id:'rl2',n:'Mill yard'}],parties:[],sups:[],cats:null,rent:0};
   W.wd.cold={cos:[],items:[{id:'ki1',n:'Potato',u:'bag',kind:'fin',open:0}],locs:[],parties:[],sups:[],cats:null,rent:0};
-  W.wd.brick={cos:[],items:[{id:'bi1',n:'Bricks (1st class)',u:'pcs',kind:'fin',open:0},{id:'bi2',n:'Bricks (2nd class)',u:'pcs',kind:'fin',open:0}],locs:[],parties:[],sups:[],cats:null,rent:0,season:'26-27'};
+  W.wd.brick={cos:[],items:[{id:'bi1',n:'Bricks (1st class)',u:'pcs',kind:'fin',open:0},{id:'bi2',n:'Bricks (2nd class)',u:'pcs',kind:'fin',open:0}],locs:[],parties:[],sups:[],cats:null,rent:0};
   return W;
 }
 S.W=defaultsW();S.ent=[];S.trash=[];S.wing=null;S.wtab={};S.wd0=false;
@@ -1544,15 +1544,6 @@ function lotsOf(w){
   list.forEach(function(o){o.rem=o.in-o.out;var si0=(cdat(w).lotin||{})[o.code];o.si=si0||null;if(si0){var ov={};['rate','rentDue','rentOverride','bagFee','transFee','truckNo','disc','ebPrice'].forEach(function(k){if(si0[k]!=null)ov[k]=si0[k]});o.t=Object.assign({},o.t,ov)}o.siDone=!!(si0&&si0.done)||o.out>0;if(si0&&si0.empty!=null)o.empty=q(si0.empty);o.emptyGiven=!!(o.t.emptyGiven||q(o.t.empty)>0||(si0&&q(si0.empty)>0));o.lc=((wdat(w).lotchg||{})[o.code]||[]).map(function(x){return Object.assign({billed:!!o.lcDone[x.id]},x)});o.transDone=!!o.transBilled||o.lc.some(function(x){return x.kind==='trans'&&x.billed});o.rents=all.filter(function(t){return (t.kind==='rent'||(t.kind==='cout'&&t.rentAmt!=null))&&t.lot===o.code});o.billed=sum(o.rents,function(t){return q(t.amount)});o.dolil=((wdat(w).dolils)||[]).filter(function(x){return x.lot===o.code&&x.status!=='cancelled'})[0]||null});
   return {map:L,list:list};
 }
-function brickSeason(w){return String((wdat(w)||{}).season||'')}
-function bSeasons(w){var m={};entsOf(w).forEach(function(t){m[t.season||'']=1});var c=brickSeason(w);if(c)m[c]=1;return Object.keys(m).sort().reverse()}
-function bSel(w){if(wtype(w)!=='brick')return 'all';var l=bSeasons(w),v=S.bs;if(v==='all')return 'all';if(v!=null&&l.indexOf(v)>=0)return v;return brickSeason(w)||'all'}
-function bFilter(w,list){var s=bSel(w);return s==='all'?list:list.filter(function(t){return (t.season||'')===s})}
-function bBar(w){
-  if(wtype(w)!=='brick')return '';var l=bSeasons(w),s=bSel(w);
-  return '<div class="chips" style="margin:0 0 12px;align-items:center"><span class="hint">Season</span><button class="chip '+(s==='all'?'on':'')+'" data-act="bseason" data-v="all">All seasons</button>'+l.map(function(x){return '<button class="chip '+(s===x?'on':'')+'" data-act="bseason" data-v="'+esc(x)+'">'+(x?esc(x):'No season')+(x&&x===brickSeason(w)?' (current)':'')+'</button>'}).join('')+'</div>';
-}
-function bLabel(w){var s=bSel(w);return s==='all'?'all seasons':(s?'season '+s:'no season')}
 function seasonNow(w){var d=cdat(w);if(d.season)return String(d.season);var y=+today().slice(2,4);return y+'-'+(y+1)}
 function lotYear(w){return seasonNow(w).split('-')[0].trim()}
 function lotPad(w){return Math.max(1,Math.min(8,cdat(w).lotPad||5))}
@@ -2147,19 +2138,19 @@ function vEStock(w){
 }
 function vEExp(w){
   var m=S.month||(S.month=monthOf(today())),adm=isAdmin();
-  var all=bFilter(w,entsOf(w).filter(function(t){return t.kind==='expense'&&monthOf(t.date)===m})).sort(function(a,b){return skey(b)>skey(a)?1:-1});
+  var all=entsOf(w).filter(function(t){return t.kind==='expense'&&monthOf(t.date)===m}).sort(function(a,b){return skey(b)>skey(a)?1:-1});
   var cats={};all.forEach(function(t){var c=t.cat||'Other';cats[c]=(cats[c]||0)+q(t.amount)});
   var total=sum(all,function(t){return q(t.amount)});
   PR.eexp=function(){return {title:'Expense report',file:w+'-expenses-'+m+'.html',html:hdrW('Expense Report',new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),w)+dtbl(['Date','Category','Description','Paid to','Fund','Amount'],all.map(function(t){return [dts(t),esc(t.cat||''),esc(t.note||''),esc(t.paidTo||''),esc(acctName(t.fund)),money(t.amount)]}),'lllllr',['Total','','','','',money(total)])+ftr()}};
   return eTop('Expenses',new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),prtBtn('eexp','Print expenses')+(canK('expense')?'<button class="btn pri" data-act="enew" data-v="expense">+ Add expense</button>':''))
-   +bBar(w)+'<div class="dnav"><button class="btn" data-act="month" data-v="-1">‹</button><input type="month" id="monthin" value="'+m+'" data-act="monthin"><button class="btn" data-act="month" data-v="1">›</button></div>'
+   +'<div class="dnav"><button class="btn" data-act="month" data-v="-1">‹</button><input type="month" id="monthin" value="'+m+'" data-act="monthin"><button class="btn" data-act="month" data-v="1">›</button></div>'
    +'<div class="grid g3" style="margin-top:12px">'+stat('Total expenses',money(total),all.length+' entries')+'</div>'
    +'<div class="card" style="margin-top:14px"><h3>By category</h3>'+hbars(Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]}).map(function(k){return {l:k,v:cats[k],t:money(cats[k])}}))+'</div>'
    +'<div class="sec"><h2>All expenses</h2></div>'+(all.length?all.map(function(t){return eCard(t,{date:true})}).join(''):'<div class="empty"><b>No expenses recorded for this month</b></div>');
 }
 function vERep(w){return vERep0(w)+partyCreditCard(w)}
 function vERep0(w){
-  var ty=wtype(w),p=S.xp||'month',rg=xrange(p),list=bFilter(w,entsOf(w).filter(function(t){return t.date>=rg.from&&t.date<=rg.to})),r=engSummary(w,list,rg.from,rg.to),d=wdat(w);
+  var ty=wtype(w),p=S.xp||'month',rg=xrange(p),list=entsOf(w).filter(function(t){return t.date>=rg.from&&t.date<=rg.to}),r=engSummary(w,list,rg.from,rg.to),d=wdat(w);
   var ttl=xttl(p);
   var byItem={},byCo={},cat={};
   list.forEach(function(t){
@@ -2168,11 +2159,11 @@ function vERep0(w){
   });
   var sp=engSups(w),dist=isDist(ty);
   var plRows=[[ty==='cold'?'Rent billed':ty==='logistics'?'Freight earned':'Sales',money(r.sales)],['Other income','+ '+money(r.other)]].concat(hasComm(ty)?[['Commission received','+ '+money(r.commRec)]]:[],(ty==='cold'||ty==='logistics')?[]:[['Purchases','− '+money(r.purchases)],['Stock in hand: change in value',dvRow(r.dv)]],[['Expenses','− '+money(r.exp)],['Net result',money(r.net)],['Cash in',money(r.cashIn)],['Cash out',money(r.cashOut)]]);
-  PR.erep=function(){return {title:'Report',file:w+'-report-'+p+'.html',html:hdrW('Business Report',esc(ttl)+(p==='all'?'':' · '+nice(rg.from)+' to '+nice(rg.to))+(ty==='brick'?' · '+esc(bLabel(w)):''),w)+dtbl(['Measure','Amount'],plRows,'lr')
+  PR.erep=function(){return {title:'Report',file:w+'-report-'+p+'.html',html:hdrW('Business Report',esc(ttl)+(p==='all'?'':' · '+nice(rg.from)+' to '+nice(rg.to)),w)+dtbl(['Measure','Amount'],plRows,'lr')
      +(Object.keys(byItem).length?'<div class="dsub">Sold by item</div>'+dtbl(['Item','Qty','Amount'],Object.keys(byItem).map(function(k){return [esc(eiName(w,k)),byItem[k].q,money(byItem[k].a)]}),'lrr'):'')
      +(Object.keys(cat).length?'<div class="dsub">Expenses by category</div>'+dtbl(['Category','Amount'],Object.keys(cat).map(function(k){return [esc(k),money(cat[k])]}),'lr'):'')+creditDoc(w)+ftr()}};
   return eTop('Reports',esc(ttl),prtBtn('erep','Print report'))
-   +bBar(w)+'<div class="chips" style="margin-bottom:14px">'+xpChips(p,'xp')+'</div>'
+   +'<div class="chips" style="margin-bottom:14px">'+xpChips(p,'xp')+'</div>'
    +'<div class="grid g4">'+stat(ty==='cold'?'Rent billed':'Sales',money(r.sales),r.qty?r.qty+' units':'')+stat('Expenses',money(r.exp),'')+stat('Net result',money(r.net),'')+stat('Cash in / out',money(r.cashIn)+' / '+money(r.cashOut),'')+'</div>'
    +'<div class="sec"><h2>Result</h2></div><div class="tw"><table><tbody>'+plRows.map(function(x,i){return '<tr'+(x[0]==='Net result'?' class="tot"':'')+'><td>'+x[0]+'</td><td class="num">'+x[1]+'</td></tr>'}).join('')+'</tbody></table></div>'
    +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>Sold by item</h3>'+hbars(Object.keys(byItem).sort(function(a,b){return byItem[b].a-byItem[a].a}).map(function(k){return {l:eiName(w,k),v:byItem[k].a,t:money(byItem[k].a)+' <span class="hint">'+byItem[k].q+'</span>'}}))+'</div><div class="card"><h3>Expenses by category</h3>'+hbars(Object.keys(cat).sort(function(a,b){return cat[b]-cat[a]}).map(function(k){return {l:k,v:cat[k],t:money(cat[k])}}))+'</div></div>';
@@ -2265,7 +2256,7 @@ function layCards(w){
 function vESetup(w){
   var ty=wtype(w),d=wdat(w),dist=isDist(ty),wi=wing(w),sec=S.wsec||'items';
   var secs=ty==='logistics'?[['trucks','Trucks'],['parties','Parties'],['cats','Expense categories'],['gen','General']]:[['items','Products'],dist?['cos','Companies']:null,['locs','Warehouses'],['parties','Parties'],!dist?['sups','Suppliers']:null,['cats','Expense categories'],['gen','General']].filter(Boolean);
-  if(ty==='brick'){secs=secs.filter(function(x){return x[0]!=='locs'});secs.splice(1,0,['season','Season'])}
+  if(ty==='brick')secs=secs.filter(function(x){return x[0]!=='locs'});
   if(ty==='cold'){secs=[['terms','Agreement points'],['chambers','Capacity & chambers'],['layout','Invoice & dolil layout'],['gen','General']]}else secs.splice(secs.length-1,0,['layout','Print layout']);
   if(secs.every(function(s){return s[0]!==sec}))sec=secs[0][0];
   var b='';
@@ -2274,10 +2265,6 @@ function vESetup(w){
      +'<div class="sec"><h2>Products</h2></div>'+(d.items.length?d.items.map(function(i,ix){return '<div class="row">'+(dist?'<span class="pill mute">'+esc(i.co)+'</span>':'')+'<label class="fld wide"><span>Name</span><input data-ecfg="item" data-i="'+ix+'" data-k="n" value="'+esc(i.n)+'"></label><label class="fld"><span>Unit</span><input data-ecfg="item" data-i="'+ix+'" data-k="u" value="'+esc(i.u)+'"></label>'+kgbF('','data-ecfg="item" data-i="'+ix+'" data-k="kgb"',i.kgb)+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" data-ecfg="item" data-i="'+ix+'" data-k="open" value="'+q(i.open)+'"'+(isAdmin()?'':' disabled')+'></label>'+openLocF('','data-ecfg="item" data-i="'+ix+'" data-k="openLoc"',d,ty,i.openLoc,1)+'<button class="x" data-act="eitemdel" data-v="'+ix+'" aria-label="Remove product">×</button></div>'}).join(''):'<div class="empty"><b>No products yet</b></div>');
   }else if(sec==='cos'){
     b='<div class="card"><h3>Add a company</h3><div class="frow"><label class="fld"><span>Company name</span><input id="nc-n" autocomplete="off"></label><label class="fld"><span>Opening you owe \u09f3'+(isAdmin()?'':' (admin only)')+'</span><input id="nc-o" type="number" inputmode="decimal" placeholder="0"'+(isAdmin()?'':' disabled')+'></label></div><div style="margin-top:10px"><button class="btn pri" data-act="ecoadd">Add company</button></div></div><div class="sec"><h2>Companies</h2></div><div class="card">'+(d.cos.length?d.cos.map(function(c,ix){return '<div class="row"><label class="fld wide"><span>Name</span><input data-ecfg="co" data-i="'+ix+'" data-k="n" value="'+esc(c.n)+'"'+(usedCo(w,c.n)?' disabled':'')+'></label><label class="fld"><span>Opening you owe ৳</span><input type="number" inputmode="decimal" data-ecfg="co" data-i="'+ix+'" data-k="open" value="'+q(c.open)+'"'+(isAdmin()?'':' disabled')+'></label>'+(usedCo(w,c.n)?'<span class="hint">in use</span>':'<button class="x" data-act="ecodel" data-v="'+ix+'" aria-label="Remove">×</button>')+'</div>'}).join(''):'<div class="hint">No companies yet.</div>')+'</div>';
-  }else if(sec==='season'&&ty==='brick'){
-    var sl=bSeasons(w).filter(Boolean);
-    b='<div class="card"><h3>Season</h3><div class="hint" style="margin-bottom:8px">The season chosen here is stamped automatically on every production, expense and sale entry made after it is set. Staff cannot change it. Start the new season here when it begins; the old seasons stay in the reports.</div><div class="frow"><label class="fld"><span>Current season (for example 2026-27)</span><input data-ecfg="season" value="'+esc(d.season||'')+'" placeholder="2026-27" autocomplete="off"'+(isAdmin()?'':' disabled')+'></label></div>'+(d.season?'':'<div class="notice" style="margin-top:10px">No season is set yet. Entries are saved without a season until you set one.</div>')+'<div class="hint" style="margin-top:10px">Seasons with entries: '+(sl.length?sl.map(esc).join(', '):'none yet')+'. An entry\'s season can be changed only by the admin, when editing that entry.</div></div>'
-     +(function(){var nn=entsOf(w).filter(function(t){return !t.season}).length;if(!d.season)return '';return '<div class="card" style="margin-top:14px"><h3>Existing entries</h3><div class="hint" style="margin-bottom:8px">'+nn+' entries have no season yet. Put them in season <b>'+esc(d.season)+'</b>?</div>'+(S.bapply?'<div class="notice">Update '+nn+' entries to season '+esc(d.season)+'? <button class="btn sm pri" data-act="bapplyok">Yes, update</button> <button class="btn sm" data-act="bapplyno">Cancel</button></div>':(nn?'<button class="btn" data-act="bapply">Apply season '+esc(d.season)+' to existing entries</button>':'<div class="hint">All entries already have a season.</div>'))+'</div>'})();
   }else if(sec==='locs'){
     b='<div class="card"><h3>Add a warehouse</h3><div class="frow"><label class="fld"><span>Warehouse name</span><input id="nl-n" autocomplete="off" placeholder="e.g. Godown 3"></label></div><div style="margin-top:10px"><button class="btn pri" data-act="elocadd">Add warehouse</button></div></div><div class="sec"><h2>Warehouses</h2></div><div class="card">'+d.locs.map(function(l,ix){return '<div class="row"><label class="fld wide"><span>Name</span><input data-ecfg="loc" data-i="'+ix+'" data-k="n" value="'+esc(l.n)+'"></label><button class="x" data-act="elocdel" data-v="'+ix+'" aria-label="Remove">×</button></div>'}).join('')+'</div>';
   }else if(sec==='chambers'){
@@ -2379,7 +2366,7 @@ function blankE(kind,w,pre){
 function formFromEnt(t){
   var e=blankE(t.kind,t.w,{});e.fund=t.fund||'';if(t.kind==='cin'&&t.rentOverride)e.rentTotal=String(t.rentDue);if(t.charges)e.charges=t.charges.map(function(c){return {n:c.n,a:c.a,auto:c.auto,cnt:c.cnt,lc:c.lc}});e.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','time','party','co','sup','discount','paid','amount','commission','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
-  e.season=t.season||'';e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
+  e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
   if(t.kind==='purchase'&&t.commBasis==='unit')e.commission=t.commRate;
   if(t.kind==='badj'){e.who=t.party?'party':'sup';e.dir=q(t.amount)<0?'dec':'inc';e.amount=Math.abs(q(t.amount))}
   return e;
@@ -2659,7 +2646,6 @@ function drawE(){
   if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+ef('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   else if(ty==='logistics'&&(k==='expense'||k==='income'))b=b.replace('</div>','</div><div class="frow">'+truckSel+'</div>');
   var tot=(k==='sale'||k==='purchase')?'<div class="sumbar" id="etot"></div>':((k==='rent'||k==='trip'||(k==='cout'&&ty==='cold'))?'<div class="sumbar" id="etot"></div>':'');
-  if(ty==='brick')b='<div class="hint" style="margin-bottom:8px">Season: <b>'+esc((E.id?E.season:brickSeason(w))||'not set')+'</b>'+(E.id?'':' (added automatically)')+'</div>'+(E.id&&isAdmin()?'<div class="frow">'+ef('season','Season (admin only)',E.season,'','autocomplete="off"')+'</div>':'')+b;
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+b+tot+'<div class="err" id="e-err">'+esc(E.err||'')+'</div></div><footer><div class="hint">'+(E.id?'The earlier version is kept.':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="esave">Save</button></div></footer></div></div>';
   updE();
 }
@@ -2779,7 +2765,6 @@ function saveE(){
     t.history=h;t.editedBy=S.user.name;t.editedAt=now;
     logEvent('edit','Edited '+EK[k]+' ('+wname(w)+')',old?snap:null,null,w);
   }else{t.id=uid();t.ts=now;t.by={id:S.user.id,name:S.user.name};if(E.viaHO)t.viaHO=1}
-  if(ty==='brick'){var bs0=E.id?(isAdmin()?String(E.season||''):String((S.ent.filter(function(x){return x.id===E.id})[0]||{}).season||'')):brickSeason(w);if(bs0)t.season=bs0;else delete t.season}
   if(ty==='cold'&&k==='cout'&&t.lot){var nl={ch:(E.lch||'').trim(),fl:(E.lfl||'').trim(),pk:(E.lpk||'').trim()};t.locText=locText(nl);var ol=cdat(w).lotloc[t.lot]||{};if((ol.ch||'')!==nl.ch||(ol.fl||'')!==nl.fl||(ol.pk||'')!==nl.pk){setLoc(w,t.lot,nl);E._locChanged=true}}
   if(E._newParty||E._newSup||E._newTruck||E._locChanged)persistW();
   putEnt(t);if(t.kind==='cin'&&t.no&&wtype(w)==='cold'&&srDupes(w).indexOf(t.no)>=0)setTimeout(function(){toast('WARNING: SR number '+t.no+' is already used by another SR!')},300);if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
@@ -3958,7 +3943,7 @@ function wingInput(el){
 function wingClick(a,v,el,ev){
   var A=el.dataset,w=S.wing,ty=w?wtype(w):'',d=w&&w!=='ho'?wdat(w):null;
   function adm(){if(!isAdmin()){toast('Only the main admin can do this');return false}return true}
-  var ADM=['bapply','bapplyok','bapplyno','winghide','accflag','redeem','redeemok','eitemadd','eitemdel','ecoadd','ecodel','elocadd','elocdel','ecatadd','ecatdel','esupadd2','acctedit','acctsave','acctdel','wingadd','wingaddok','wingren','renok','wingtog','empedit','empsave','restore'];
+  var ADM=['winghide','accflag','redeem','redeemok','eitemadd','eitemdel','ecoadd','ecodel','elocadd','elocdel','ecatadd','ecatdel','esupadd2','acctedit','acctsave','acctdel','wingadd','wingaddok','wingren','renok','wingtog','empedit','empsave','restore'];
   if(ADM.indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return true}
   switch(a){
   case 'qaopen':qaSheet(v);return true;
@@ -3978,13 +3963,7 @@ function wingClick(a,v,el,ev){
   case 'incadd':{if(!adm())return true;var nn=($('#inc-n').value||'').trim();if(!nn)return true;var dh=wdat('ho'),il=hoIncs().slice();if(il.some(function(x){return x.toLowerCase()===nn.toLowerCase()})){toast('Already there');return true}il.push(nn);dh.incs=il;persistW();render();return true}
   case 'incdel':{if(!adm())return true;var dh2=wdat('ho'),il2=hoIncs().slice();il2.splice(+v,1);dh2.incs=il2.length?il2:DEFINC.slice();persistW();render();return true}
   case 'wkind':S.wk=v;render();return true;
-  case 'bseason':S.bs=v;render();return true;
   case 'pview':S.pview=v;render();return true;
-  case 'bapply':S.bapply=1;render();return true;
-  case 'bapplyno':S.bapply=0;render();return true;
-  case 'bapplyok':{var wb=S.wing,sn=brickSeason(wb),n=0;if(!sn){toast('Set the season first');return true}
-    S.bapply=0;S.ent.forEach(function(t){if(t.w===wb&&!t.season){var c=clone(t);c.season=sn;putEnt(c);n++}});
-    logEvent('settings','Season '+sn+' applied to '+n+' existing entries of '+wname(wb),null,null,wb);toast(n+' entries updated to season '+sn);render();return true}
   case 'invsamp':{var sd=today(),sh='',blank=function(h){var i=h.indexOf('<tbody>'),j=h.indexOf('</tbody>',i);if(i<0||j<0)return h;return h.slice(0,i)+h.slice(i,j).replace(/<td class="r">0 ?<\/td>/g,'<td class="r"></td>').replace(/<td class="r">\u09f30<\/td>/g,'<td class="r"></td>')+h.slice(j)};S._samp=A.k==='paid'?2:1;
     try{
       if(v==='lpg'){sh=blank(docInvoice({id:'sample',kind:'sale',date:sd,time:'',no:'',party:'',salesman:'',lines:[{b:'',s:'12',t:'refill',q:0,p:0},{b:'',s:'12',t:'refill',q:0,p:0},{b:'',s:'12',t:'refill',q:0,p:0}],empties:[],discount:0,paid:0,ts:Date.now()}))}
@@ -4174,7 +4153,6 @@ function normW(d){
     var at=W.wings.length;for(var j=di-1;j>=0;j--){var ix=-1;W.wings.forEach(function(w,k){if(w.id===D.wings[j].id)ix=k});if(ix>=0){at=ix+1;break}}
     W.wings.splice(at,0,dw);W.wd[dw.id]=D.wd[dw.id]}});
   W.wings.forEach(function(w){if(!W.wd[w.id])W.wd[w.id]=D.wd[w.id]||{cos:[],items:[],locs:[],parties:[],sups:[],cats:null,rent:0};if(w.type==='logistics'&&!Array.isArray(W.wd[w.id].trucks))W.wd[w.id].trucks=[];if(w.type==='cold'){var cd=W.wd[w.id];if(!Array.isArray(cd.ch))cd.ch=[];if(!Array.isArray(cd.rates))cd.rates=[];if(!Array.isArray(cd.dolils))cd.dolils=[];if(cd.capTotal==null)cd.capTotal=400000}});
-  W.wings.forEach(function(w){if(w.type==='brick'&&W.wd[w.id]&&!W.wd[w.id].season)W.wd[w.id].season='26-27'});
   if(!W.ho)W.ho=D.ho;if(!W.ho.accounts)W.ho.accounts=[];if(!W.ho.emps)W.ho.emps=[];if(!W.ho.projects)W.ho.projects=[];
   return W;
 }
@@ -4947,7 +4925,7 @@ function exportCSV(){
   });
   saveFile('cylinder-ledger-entries.csv','﻿'+rows.map(function(r){return r.map(csvEsc).join(',')}).join('\n'));
 }
-var ADMIN_ACTS=['bapply','bapplyok','bapplyno','winghide','logopick','logodel','addlwh','rmlwh','accflag','redeem','redeemok','rqask','rsask','rsgo','doldel','sidel','locdel','layreset','agisdel','truckedit','trucksave','truckdel','partyedit','epartyedit','ppsave','ppdel','empedit','empsave','acctedit','acctsave','acctdel','del','delok','restore','restoreok','wingtog','wingren','renok','wingaddok','wingadd','sbadd','userdel','useredit','usernew','usersave','userkey','userrole','rmsm','rmbrand','addbrand','smadd','catadd','catdel','ecatadd','ecatdel','eitemdel','eitemadd','ecoadd','ecodel','elocadd','elocdel','termadd','termdel','termreset','lcdel','alertreset','chadd','chfloor','chpocket','pkdel','chdel','rateadd','ratedel','resetall','resetallok','clearall','clearok','auditclear'];
+var ADMIN_ACTS=['winghide','logopick','logodel','addlwh','rmlwh','accflag','redeem','redeemok','rqask','rsask','rsgo','doldel','sidel','locdel','layreset','agisdel','truckedit','trucksave','truckdel','partyedit','epartyedit','ppsave','ppdel','empedit','empsave','acctedit','acctsave','acctdel','del','delok','restore','restoreok','wingtog','wingren','renok','wingaddok','wingadd','sbadd','userdel','useredit','usernew','usersave','userkey','userrole','rmsm','rmbrand','addbrand','smadd','catadd','catdel','ecatadd','ecatdel','eitemdel','eitemadd','ecoadd','ecodel','elocadd','elocdel','termadd','termdel','termreset','lcdel','alertreset','chadd','chfloor','chpocket','pkdel','chdel','rateadd','ratedel','resetall','resetallok','clearall','clearok','auditclear'];
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]');if(!el)return;
   var a=el.dataset.act,v=el.dataset.v;
