@@ -1722,7 +1722,7 @@ function invFill(){
 }
 function invFind(term,wf){
   var q0=String(term||'').trim().toLowerCase(),out=[];if(!q0)return out;
-  function hit(t){return String(t.inv||'').toLowerCase().indexOf(q0)>=0||(String(t.no||'').toLowerCase().indexOf(q0)>=0)}
+  function hit(t){return String(t.inv||'').toLowerCase().indexOf(q0)>=0||(String(t.no||'').toLowerCase().indexOf(q0)>=0)||(String(t.lot||'').toLowerCase().indexOf(q0)>=0)}
   var ho=!wf&&(isAdmin()||isCeo());if(!wf&&!ho)return out;
   S.ent.forEach(function(t){if((wf?t.w===wf:wingOK(t.w))&&hit(t)&&visible(t))out.push({t:t,src:'ent',w:t.w})});
   S.txns.forEach(function(t){if((wf?wf==='lpg':wingOK('lpg'))&&hit(t)&&visible(t))out.push({t:t,src:'txns',w:'lpg'})});
@@ -1730,9 +1730,9 @@ function invFind(term,wf){
 }
 function invSearchCard(wf){
   var term=S.isq||'',res=term.trim()?invFind(term,wf):[];
-  var h='<div class="card" style="margin-top:14px"><h3>Find an invoice</h3><div class="hint" style="margin-bottom:8px">Type an invoice number, for example INV-SALE/AIRB01 or just the end of it. '+(wf?'Searches this wing only. ':'Head Office search: every wing. ')+((isAdmin()||perm('edAny')||perm('edOwn'))?'You can open and edit the entry from the result.':'You can view the entry here; editing needs permission from the admin.')+'</div><input type="search" id="isq" placeholder="Invoice number" value="'+esc(term)+'" autocomplete="off">';
+  var cold=!!wf&&wf!=='lpg'&&wtype(wf)==='cold',lab=cold?'SR number':(wf?'invoice number':'invoice or SR number');var h='<div class="card" style="margin-top:14px"><h3>Find '+(cold?'an SR number':(wf?'an invoice':'an invoice or SR number'))+'</h3><div class="hint" style="margin-bottom:8px">'+(cold?'Type an SR number or just the end of it. You will see the store-in and everything taken out against it. ':'Type an invoice number, for example INV-SALE/AIRB01'+(wf?'':', or an SR number')+' or just the end of it. ')+(wf?'Searches this wing only. ':'Head Office search: every wing. ')+((isAdmin()||perm('edAny')||perm('edOwn'))?'You can open and edit the entry from the result.':'You can view the entry here; editing needs permission from the admin.')+'</div><input type="search" id="isq" placeholder="'+(cold?'SR number':(wf?'Invoice number':'Invoice or SR number'))+'" value="'+esc(term)+'" autocomplete="off">';
   if(term.trim()){
-    h+=res.length?'<div style="margin-top:10px">'+res.slice(0,25).map(function(r){S.open[r.t.id]=true;return '<div class="hint" style="margin-top:8px">'+esc(wname(r.w))+'</div>'+(r.src==='ent'?eCard(r.t,{date:true}):entryCard(r.t))}).join('')+(res.length>25?'<div class="hint">Showing 25 of '+res.length+'. Type more of the number.</div>':'')+'</div>':'<div class="hint" style="margin-top:10px">No invoice matches that number.</div>';
+    h+=res.length?'<div style="margin-top:10px">'+res.slice(0,25).map(function(r){S.open[r.t.id]=true;return '<div class="hint" style="margin-top:8px">'+esc(wname(r.w))+'</div>'+(r.src==='ent'?eCard(r.t,{date:true}):entryCard(r.t))}).join('')+(res.length>25?'<div class="hint">Showing 25 of '+res.length+'. Type more of the number.</div>':'')+'</div>':'<div class="hint" style="margin-top:10px">Nothing matches that number.</div>';
   }
   return h+'</div>';
 }
