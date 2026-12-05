@@ -1073,8 +1073,7 @@ function eTitle(t){
   if(k==='purchase'||k==='payment'||k==='commrec'||k==='commadj')return t.sup||'—';
   if(k==='expense')return t.cat||'Expense';
   if(k==='fundx')return fundName(t.from)+' → '+fundName(t.to);
-  if(k==='shift')return 'To '+wname(t.toW);
-  if(k==='shin')return 'From '+wname(t.fromW);
+  if(k==='shift'||k==='shin'){var sw=k==='shift'?t.w:t.fromW;return (k==='shift'?'To ':'From ')+wname(k==='shift'?t.toW:t.fromW)+' \u2014 '+(t.lines||[]).map(function(l){var it=k==='shift'?l.it:l.it;return eiName(k==='shift'?t.w:t.w,it)+' '+nfmt(q(l.q))+' '+eiUnit(t.w,l.it)}).join(', ')}
   if(k==='income')return t.cat||'Income';
   if(k==='prod')return 'Production';
   if(k==='xfer')return 'Stock transfer';
