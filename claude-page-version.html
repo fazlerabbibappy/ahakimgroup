@@ -1279,7 +1279,7 @@ function eCard(t,opts){
   if(t.kind==='sale'||t.kind==='purchase')sub.push(eQty(t)+' units');
   if(t.co&&t.kind==='sale')sub.push(t.co);
   return '<div class="entry"><div class="hd" data-act="toggle" data-v="'+t.id+'" style="cursor:pointer"><div class="ttl"><span class="pill '+EPILL[t.kind]+'">'+EK[t.kind]+'</span> '+((t.inv||((t.kind==='sale'||t.kind==='purchase'||t.kind==='cout'||t.kind==='cin')&&t.no))?'<span class="hint"><b>'+esc(t.inv||t.no)+'</b></span> ':'')+(opts.noTitle?'':esc(eTitle(t)))+'<div class="meta">'+dts(t)+' · '+esc(sub.join(' · '))+(sub.length?' · ':'')+'by '+postedByN(t)+(t.viaHO?' \u00b7 <b>via Head Office</b>':'')+'</div></div><div class="amt">'+(a==null?'':money(a))+(due>0?'<small class="neg">'+money(due)+' credit</small>':'')+(opts.running!=null?'<small>Balance '+money(opts.running)+'</small>':'')+'</div></div>'
-   +(open?'<div class="more">'+eMore(t)+(t.editedAt?'<div class="hint" style="margin-top:6px">Edited by '+esc(t.editedBy||'')+' · '+new Date(t.editedAt).toLocaleString('en-GB')+'</div>':'')+eVer(t)+'<div class="btns">'+((t.history||[]).length?'<button class="btn sm" data-act="vers" data-v="'+t.id+'">'+(S.vers[t.id]?'Hide':'View')+' previous versions ('+t.history.length+')</button>':'')+((t.kind==='sale'||t.kind==='trip'||(t.kind==='cout'&&t.rentAmt!=null)||(t.kind==='cin'&&wtype(t.w)==='cold'))?'<button class="btn sm" data-act="einv" data-v="'+t.id+'">Print invoice</button>':'')+(t.virt?'<span class="hint">Received from '+esc(wname(t.fromW))+'. Edit or delete it in the sending pump.</span>':(canEditEnt(t)?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'<span class="hint">Only the main admin can edit or delete entries.</span>')+delUI(t,'ent'))+'</div></div>':'')+'</div>';
+   +(open?'<div class="more">'+eMore(t)+(t.editedAt?'<div class="hint" style="margin-top:6px">Edited by '+esc(t.editedBy||'')+' · '+new Date(t.editedAt).toLocaleString('en-GB')+'</div>':'')+eVer(t)+'<div class="btns">'+((t.history||[]).length?'<button class="btn sm" data-act="vers" data-v="'+t.id+'">'+(S.vers[t.id]?'Hide':'View')+' previous versions ('+t.history.length+')</button>':'')+(t.virt?'':'<button class="btn sm" data-act="einv" data-v="'+t.id+'">'+(hasInvDoc(t)?'Print invoice':'Print voucher')+'</button>')+(t.virt?'<span class="hint">Received from '+esc(wname(t.fromW))+'. Edit or delete it in the sending pump.</span>':(canEditEnt(t)?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'<span class="hint">Only the main admin can edit or delete entries.</span>')+delUI(t,'ent'))+'</div></div>':'')+'</div>';
 }
 function vELog(w){
   var d=S.day||(S.day=today()),f=S.filter||'all',ty=wtype(w),all=entsOf(w).filter(function(x){return x.date===d&&visible(x)}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
@@ -3295,7 +3295,27 @@ function invLpg(t,h){
   var its=(t.lines||[]).map(function(l){return [l.b+' '+l.s+' kg'+(l.t==='package'?' pkg':' refill'),String(q(l.q))]}).concat((t.empties||[]).map(function(e){return ['Empty '+e.b+' '+e.s+' kg',String(q(e.q))]}));
   return invWrap('lpg',h,{no:t.inv||invNo(t),date:t.date,time:t.time||clock(t.ts),party:p?p.n:'',phone:p?p.phone:'',paid:S._samp?S._samp===2:(tot>0&&tot-q(t.paid)<=0.005&&!t.superseded),total:tot,items:its});
 }
+function hasInvDoc(t){return t.kind==='sale'||t.kind==='trip'||(t.kind==='cout'&&t.rentAmt!=null)||(t.kind==='cin'&&wtype(t.w)==='cold')}
+function eVoucher(t){
+  var w=t.w,k=t.kind,a=eAmt(t),ls=t.lines||[],rows=[['Type',esc(EK[k]||k)],['Date and time',nice(t.date)+(t.time||clock(t.ts)?' \u00b7 '+(t.time||clock(t.ts)):'')],['Details',esc(eTitle(t))]];
+  if(t.inv||t.no)rows.unshift(['Number',esc(t.inv||t.no)]);
+  if(t.party){var pp=eparty(w,t.party);if(pp)rows.push(['Party',esc(pp.n)+(pp.phone?' \u00b7 '+esc(pp.phone):'')])}
+  if(t.sup)rows.push(['Supplier / company',esc(t.sup)]);
+  if(t.paidTo)rows.push(['Paid to',esc(t.paidTo)]);
+  if(t.cat)rows.push(['Head',esc(t.cat)]);
+  if(a!=null&&a!=='')rows.push(['Amount','<b>'+money(a)+'</b>']);
+  if(t.paid!=null&&t.paid!==''&&(k==='purchase'||k==='rent'||k==='trip'||k==='loan'||k==='cout'))rows.push(['Paid',money(q(t.paid))]);
+  if(t.note)rows.push(['Note',esc(t.note)]);
+  rows.push(['Entered by',esc(t.by?t.by.name:'')]);
+  var out=hdrW((EK[k]||'Entry')+(t.inv||t.no?' '+(t.inv||t.no):''),'Date: '+nice(t.date)+(t.time||clock(t.ts)?' \u00b7 '+(t.time||clock(t.ts)):''),w)
+   +dtbl(['Particulars','Details'],rows,'ll',null);
+  if(ls.length){var showP=ls.some(function(l){return q(l.p)>0});
+    out+=dtbl(showP?['Item','Quantity','Rate','Amount']:['Item','Quantity'],ls.map(function(l){var r=[esc(eiName(w,l.it)),q(l.q)+' '+esc(eiUnit(w,l.it))];if(showP){r.push(money(l.p));r.push(money(q(l.q)*q(l.p)))}return r}),showP?'lrrr':'lr',null)}
+  out+='<div style="display:flex;justify-content:space-between;margin-top:34px;font-size:12px"><div style="border-top:1px solid #444;padding-top:4px;min-width:30%">Received by</div><div style="border-top:1px solid #444;padding-top:4px;min-width:30%;text-align:right">Authorised signature</div></div>';
+  return out+ftr();
+}
 function eInvDoc0(t){
+  if(!hasInvDoc(t))return eVoucher(t);
   if(t.kind==='cin'&&wtype(t.w)==='cold')return coldInDoc(t);
   if(t.kind==='trip'){var pt=eparty(t.w,t.party),tk=truckOf(t.w,t.truck),du=q(t.amount)-q(t.paid);return hdrW(layOf(t.w).tripTitle+' '+(t.no||''),'Date: '+nice(t.date)+(t.time?' \u00b7 '+t.time:''),t.w)+'<div class="bill"><div><b>Bill to</b><br>'+esc(pt?pt.n:'Cash customer')+(pt&&pt.addr?'<br>'+esc(pt.addr):'')+(pt&&pt.phone?'<br>'+esc(pt.phone):'')+'</div></div>'+dtbl(['Truck','Route','Load','Freight'],[[esc(tk?tk.n:''),esc(t.rt||''),esc(t.ld||''),money(t.amount)]],'lllr',null)+'<table class="sumt"><tbody><tr class="tot"><td>Freight</td><td class="r">'+money(t.amount)+'</td></tr><tr><td>Received</td><td class="r">'+money(t.paid)+'</td></tr>'+(du>0?'<tr><td><b>Balance due</b></td><td class="r"><b>'+money(du)+'</b></td></tr>':'')+'</tbody></table>'+(t.note?'<div style="margin-top:8px">Note: '+esc(t.note)+'</div>':'')+'<div style="margin-top:14px;color:#555">'+esc(S.cfg.invNote||'')+'</div>'+ftr()}
   if(t.kind==='cout'){var pc=eparty(t.w,t.party),duc=q(t.amount)-q(t.paid),lo=lotsOf(t.w).map[t.lot],bb=(function(){var keep=S.ent;S.ent=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{var pp=engParties(t.w).filter(function(z){return z.id===t.party})[0];return pp?pp.total:0}finally{S.ent=keep}})();
@@ -4503,7 +4523,7 @@ function wingClick(a,v,el,ev){
   case 'epartysave':epartySave(v);return true;
   case 'esup':S.sub=v||null;S.tab='sups';render();window.scrollTo(0,0);return true;
   case 'pco':S.pco=v;render();return true;
-  case 'einv':{var it=findEntry('ent',v);if(it)showDoc('Invoice '+(it.no||''),eInvDoc(it),'invoice-'+(it.no||it.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:it.id}:null);return true}
+  case 'einv':{var it=findEntry('ent',v);if(it)showDoc((hasInvDoc(it)?'Invoice ':(EK[it.kind]||'Entry')+' ')+(it.inv||it.no||''),eInvDoc(it),'invoice-'+(it.no||it.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:it.id}:null);return true}
   case 'wsec':S.wsec=v;render();return true;
   case 'alertack':{var ak=el.dataset.k;if(ak){(S.W.ho.ack||(S.W.ho.ack={}))[ak]={by:S.user.name,ts:Date.now()};logEvent('settings','Alert acknowledged: '+ak.split('|').slice(1).join(' \u00b7 '),null,null,ak.split('|')[0]);persistW();render()}return true}
   case 'alertreset':{S.W.ho.ack={};persistW();render();return true}
