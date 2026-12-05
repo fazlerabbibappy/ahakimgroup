@@ -1672,7 +1672,7 @@ function rbGroups(m){
   if(m==='sales')return [['product','Product wise']].concat(lp?[['cat','Category (refill / package / empties)']]:[],[['party','Party wise'],['day','Day wise'],['list','Every invoice']]);
   if(m==='purchases')return [['product','Product wise'],['party','Supplier wise'],['day','Day wise'],['list','Every invoice']];
   if(m==='shift')return [['sum','Totals by product'],['list','Every shift']];
-  if(m==='comp')return [['sum','All companies: bought, paid, loan, sold'],['led','Company account by date'],['sales','Sales of the company'],['pbal','Sales party balances']];
+  if(m==='comp')return [['sum','Supplier summary (with monthly average)'],['sup','Supplier report: purchases, payments, commission'],['led','Company account by date'],['sales','Sales of the company'],['pbal','Sales party balances'],['cpb','Company-wise party balances'],['pdue','Party sales and due, serially']];
   if(m==='inv')return [['now','Present stock'],['sum','Opening, in, out, closing'],['move','In / out date wise']];
   if(m==='bal')return [['cust','Customers (credit parties)'],['sup','Suppliers']];
   if(m==='agent')return [['sum','Summary of all agents'],['det','Detailed: every SR and loan, agent by agent']];
@@ -1820,6 +1820,10 @@ function rbInvMove(){
   }
   d.title='Inventory · '+(g==='move'?'in / out date wise':'opening, in, out, closing');d.sub=rbSub();return d;
 }
+function monthsSpan(from,to,first){
+  var f=first&&first>from?first:from,t=to>today()?today():to;if(f>t)return 1;
+  return Math.max(1,(+t.slice(0,4)-+f.slice(0,4))*12+(+t.slice(5,7)-+f.slice(5,7))+1);
+}
 function rbComp(){
   var rg=rbRange(),ws=rbWings().filter(function(w){return w!=='lpg'&&isDist(wtype(w))}),g=rbGroup('comp'),cc=S.rbcc||'',rows=[];
   function cos(w){return wdat(w).cos.map(function(c){return c.n}).filter(function(n){return !cc||n===cc})}
@@ -1833,9 +1837,11 @@ function rbComp(){
         if(t.kind==='purchase'&&t.sup===n){bq+=eQty(t);bv+=eTotal(t);pd+=q(t.paid)}
         else if(t.kind==='payment'&&t.sup===n)pd+=q(t.amount);
         else if(t.kind==='sale'&&t.co===n){var tt=eTotal(t);sq+=eQty(t);sv+=tt;su+=Math.max(0,tt-q(t.paid))}});
-      rows.push([wname(w),n,bq,bv,pd,sp[n]?sp[n].due:0,sq,sv,su,ce,cr,sp[n]?sp[n].cOut:0])})});
+      var fd='';entsOf(w).forEach(function(t){if(t.kind==='purchase'&&t.sup===n&&inR(t)&&(!fd||t.date<fd))fd=t.date});
+      var mo=bq||bv?monthsSpan(rg.from,rg.to,fd):0;
+      rows.push([wname(w),n,bq,bv,pd,sp[n]?sp[n].due:0,sq,sv,su,ce,cr,sp[n]?sp[n].cOut:0,mo,mo?Math.round(bq/mo*10)/10:0,mo?Math.round(bv/mo):0])})});
     var T=function(i){return sum(rows,function(r){return r[i]})};
-    return {title:'Company report · summary',sub:sub+' · loan / due is as of now',head:['Wing','Company','Bags bought','Bought value','Paid to company','Loan / due to company (now)','Bags sold','Sales value','Sales unpaid (credit)','Commission earned','Commission received','Commission pending (now)'],num:[3,4,5,7,8,9,10,11],qty:[2,6],rows:rows,foot:['Total','',T(2),T(3),T(4),T(5),T(6),T(7),T(8),T(9),T(10),T(11)]};
+    return {title:'Supplier summary · companies',sub:sub+' · loan / due is as of now · monthly average = purchases in the dates chosen divided by the months they cover',head:['Wing','Company','Bags bought','Bought value','Paid to company','Loan / due to company (now)','Bags sold','Sales value','Sales unpaid (credit)','Commission earned','Commission received','Commission pending (now)','Months','Average bags per month','Average purchase per month'],num:[3,4,5,7,8,9,10,11,14],qty:[2,6,12,13],rows:rows,foot:['Total','',T(2),T(3),T(4),T(5),T(6),T(7),T(8),T(9),T(10),T(11),'','','']};
   }
   if(g==='led'){
     var tb=0,tbv=0,tp=0,tce=0,tcr=0;
@@ -1864,6 +1870,90 @@ function rbComp(){
       rows.push(['Total for '+n,'','','',bg,b2,p2,ce2,cr2,Math.round(due*100)/100,Math.round(cm*100)/100,'']);rows.push(['','','','','','','','','','','','']);
     })});
     return {title:'Company account by date',sub:sub+' · every purchase, payment, commission and adjustment with the running loan / due and commission pending',head:['Date','Invoice','Type','Products','Bags bought','Bought value','Paid','Commission earned','Commission received','Loan / due','Commission pending','Note'],num:[5,6,7,8,9,10],qty:[4],rows:rows,foot:['Total of all shown','','','',tb,tbv,tp,tce,tcr,'','','']};
+  }
+
+  var qt=(S.rbq||'').toLowerCase().split(/\s+/).filter(Boolean);
+  function hit(h){h=String(h||'').toLowerCase();return qt.every(function(x){return h.indexOf(x)>=0})}
+  function r1(x){return Math.round(x*100)/100}
+  if(g==='sup'){
+    var sumR=[],pur=[],pay=[],com=[],tot={bq:0,bv:0,pd:0,ce:0,cr:0};
+    ws.forEach(function(w){var cl=wdat(w).cos;cos(w).forEach(function(n){
+      if(qt.length&&!hit(n))return;
+      var co=cl.filter(function(c){return c.n===n})[0]||{},due=q(co.open),cm=0,bq=0,bv=0,pd=0,ce=0,cr=0,fd='',any=false,dueS=q(co.open),cmS=0;
+      var list=entsOf(w).filter(function(t){return t.sup===n&&(t.kind==='purchase'||t.kind==='payment'||t.kind==='commadj'||t.kind==='commrec'||t.kind==='badj')}).sort(function(a,b){return skey(a)>skey(b)?1:-1});
+      list.forEach(function(t){
+        var dD=0,dC=0;
+        if(t.kind==='purchase'){dD=eTotal(t)-q(t.paid);dC=q(t.commission)}else if(t.kind==='payment')dD=-q(t.amount);else if(t.kind==='badj')dD=q(t.amount);else if(t.kind==='commadj')dC=q(t.amount);else if(t.kind==='commrec'){dC=-q(t.amount);if(t.method==='offset')dD=-q(t.amount)}
+        due+=dD;cm+=dC;
+        if(t.date<rg.from){dueS+=dD;cmS+=dC;return}
+        if(t.date>rg.to)return;
+        any=true;
+        if(t.kind==='purchase'){var tt=eTotal(t);bq+=eQty(t);bv+=tt;pd+=q(t.paid);ce+=q(t.commission);if(!fd||t.date<fd)fd=t.date;
+          pur.push([dts(t),t.inv||'',n,prodText(w,t),eQty(t),tt,q(t.paid),tt-q(t.paid),t.note||'']);
+          if(q(t.commission))com.push([dts(t),t.inv||'',n,'Commission earned on purchase'+(t.commBasis==='unit'?' ('+money(t.commRate)+' per bag)':''),q(t.commission),'',r1(cm),'']);}
+        else if(t.kind==='payment'){pd+=q(t.amount);pay.push([dts(t),t.inv||'',n,'Paid to company',q(t.amount),t.note||''])}
+        else if(t.kind==='commadj'){ce+=q(t.amount);com.push([dts(t),t.inv||'',n,'Commission adjustment',q(t.amount),'',r1(cm),t.note||''])}
+        else if(t.kind==='commrec'){cr+=q(t.amount);com.push([dts(t),t.inv||'',n,'Commission received'+(t.method==='offset'?' (set off against loan / due)':' (cash)'),'',q(t.amount),r1(cm),t.note||''])}
+      });
+      if(!any&&!qt.length&&Math.abs(due)<0.005&&Math.abs(cm)<0.005)return;
+      var mo=bq||bv?monthsSpan(rg.from,rg.to,fd):0;
+      tot.bq+=bq;tot.bv+=bv;tot.pd+=pd;tot.ce+=ce;tot.cr+=cr;
+      sumR.push([wname(w),n,bq,bv,pd,r1(dueS),r1(due),ce,cr,r1(cm),mo,mo?r1(bq/mo):0,mo?Math.round(bv/mo):0]);
+    })});
+    var Ts2=function(i){return sum(sumR,function(r){return r[i]})};
+    return {title:'Supplier report'+(cc?' · '+cc:''),nofilter:true,sub:sub+(qt.length?' · search: “'+S.rbq+'”':'')+' · covers, due, commission, and every purchase, payment and commission entry date by date with invoice numbers',
+      head:['Wing','Company','Bags bought','Bought value','Paid to company','Loan / due at start','Loan / due now','Commission earned','Commission received','Commission pending now','Months','Average bags per month','Average purchase per month'],num:[3,4,5,6,7,8,9,12],qty:[2,10,11],rows:sumR,foot:['Total','',Ts2(2),Ts2(3),Ts2(4),'','',Ts2(7),Ts2(8),'','','',''],
+      more:[
+        {title:'Purchases, date by date',head:['Date','Invoice','Company','Products','Bags','Value','Paid','Due on this invoice','Note'],num:[5,6,7],qty:[4],rows:pur,foot:['Total','','','',sum(pur,function(r){return r[4]}),sum(pur,function(r){return r[5]}),sum(pur,function(r){return r[6]}),sum(pur,function(r){return r[7]}),'']},
+        {title:'Payments to the company, date by date',head:['Date','Invoice','Company','Details','Amount','Note'],num:[4],rows:pay,foot:['Total','','','',sum(pay,function(r){return r[4]}),'']},
+        {title:'Commission history',head:['Date','Invoice / ref','Company','What happened','Earned / adjusted','Received','Pending after this','Note'],num:[4,5,6],rows:com,foot:['Total','','','',sum(com,function(r){return q(r[4])}),sum(com,function(r){return q(r[5])}),'','']}
+      ]};
+  }
+  if(g==='cpb'){
+    var cr2=[];
+    ws.forEach(function(w){
+      var ps=engParties(w),cl=bucketNames(w);
+      cl.forEach(function(n){
+        if(cc&&n!==cc)return;if(qt.length&&!hit(n))return;
+        ps.forEach(function(x){
+          var bal=x.by[n]||0,bil=0,pd=0,last='';
+          entsOf(w).forEach(function(t){if(t.party!==x.p.id||t.co!==n)return;if(t.date>last)last=t.date;if(t.date<rg.from||t.date>rg.to)return;if(t.kind==='sale'){bil+=eTotal(t);pd+=q(t.paid)}else if(t.kind==='receipt')pd+=q(t.amount)});
+          if(Math.abs(bal)<0.005&&!bil&&!pd)return;
+          cr2.push([n,wname(w),x.p.n,x.p.phone||'',x.p.addr||'',bil,pd,r1(bal),last?short(last):'']);
+        })})});
+    cr2.sort(function(a,b){return a[0].localeCompare(b[0])||b[7]-a[7]});
+    var Tc=function(i){return sum(cr2,function(r){return r[i]})};
+    return {title:'Company-wise party balances'+(cc?' · '+cc:''),nofilter:true,sub:sub+(qt.length?' · search: “'+S.rbq+'”':'')+' · billed and paid are for the dates chosen; balance is what the party owes for that company now',head:['Company','Wing','Party','Phone','Address','Billed','Paid / received','Balance for this company now','Last entry'],num:[5,6,7],rows:cr2,foot:['Total','','','','',Tc(5),Tc(6),Tc(7),'']};
+  }
+  if(g==='pdue'){
+    var pr=[],gb=0,gp=0;
+    ws.forEach(function(w){
+      var cl=bucketNames(w);
+      engParties(w).forEach(function(x){
+        var p=x.p,hay=[p.n,p.phone,p.addr].join(' '),pHit=!qt.length||hit(hay),cHit=qt.length?cl.filter(function(n){return hit(n)}):[];
+        if(!pHit&&!cHit.length)return;
+        var flt=cc?[cc]:(pHit?null:cHit);
+        var op=p.open||{},open=0;Object.keys(op).forEach(function(k){var cn=k==='_'?'':k;if(!flt||flt.indexOf(cn)>=0)open+=q(op[k])});
+        var ts=entsOf(w).filter(function(t){return t.party===p.id&&(!flt||flt.indexOf(t.co||'')>=0)&&['sale','receipt','badj','rent','trip','cout','loan'].indexOf(t.kind)>=0}).sort(function(a,b){return skey(a)>skey(b)?1:-1});
+        var run=open,body=[],b2=0,p2=0,bq=0;
+        ts.forEach(function(t){
+          var bil=0,pd=0,ty=EK[t.kind]||t.kind;
+          if(t.kind==='sale'){bil=eTotal(t);pd=q(t.paid)}else if(t.kind==='receipt')pd=q(t.amount);else if(t.kind==='badj'){bil=q(t.amount);ty='Balance adjustment'}else{bil=q(t.amount);pd=q(t.paid)}
+          run+=bil-pd;
+          if(t.date<rg.from||t.date>rg.to)return;
+          if(t.date<rg.from){return}
+          b2+=bil;p2+=pd;if(t.kind==='sale')bq+=eQty(t);
+          body.push([dts(t),t.inv||t.no||'',t.co||'',ty,t.kind==='sale'?prodText(w,t):(t.note||''),t.kind==='sale'?eQty(t):'',bil||'',pd||'',r1(run)]);
+        });
+        var before=open;ts.forEach(function(t){if(t.date>=rg.from)return;if(t.kind==='sale')before+=eTotal(t)-q(t.paid);else if(t.kind==='receipt')before-=q(t.amount);else if(t.kind==='badj')before+=q(t.amount);else before+=q(t.amount)-q(t.paid)});
+        if(!body.length&&Math.abs(run)<0.005&&Math.abs(before)<0.005)return;
+        pr.push(['§§'+p.n,wname(w)+(p.phone?' · '+p.phone:'')+(p.addr?' · '+p.addr:''),'','','','','','',r1(run)]);
+        pr.push(['Due before these dates','','','','','','','',r1(before)]);
+        body.forEach(function(r){pr.push(r)});
+        pr.push(['Total for '+p.n,'','','','',bq,b2,p2,r1(run)]);pr.push(['','','','','','','','','']);
+        gb+=b2;gp+=p2;
+      })});
+    return {title:'Party sales and due report'+(cc?' · '+cc:''),nofilter:true,sub:sub+(qt.length?' · search: “'+S.rbq+'”':'')+' · every sale, payment and adjustment in order with the running due. Type a party or company name in the search box.',head:['Date','Invoice','Company','Type','Products / note','Bags','Billed','Paid / received','Due after this'],num:[6,7,8],qty:[5],rows:pr,foot:['Total of all shown','','','','','',gb,gp,'']};
   }
   if(g==='sales'){
     var tx=rbTx('sale').filter(function(r){return r.t.kind==='sale'&&ws.indexOf(r.w)>=0&&(!cc||r.t.co===cc)});
@@ -2005,7 +2095,7 @@ function rbCard(lockW){
        +'<label class="fld"><span>Party of '+esc(wname(cw))+' ('+lst.length+')</span><select id="rbcp"><option value="">Choose a party\u2026</option>'+lst.map(function(x){return '<option value="'+esc(x.id)+'" '+(cur===x.id?'selected':'')+'>'+esc(x.n)+(x.ph?' \u00b7 '+esc(x.ph):'')+' \u00b7 '+(x.bal>0?'owes '+money(x.bal):x.bal<0?'advance '+money(-x.bal):'settled')+'</option>'}).join('')+'</select></label>'}
   }else if(m==='comp'){
     var cnames={};rbWings().forEach(function(w){if(w!=='lpg'&&isDist(wtype(w)))wdat(w).cos.forEach(function(c){cnames[c.n]=1})});
-    h+='<label class="fld" style="margin:6px 0"><span>Company (leave on all to see every company)</span><select id="rbcc"><option value="">All companies</option>'+Object.keys(cnames).sort().map(function(n){return '<option value="'+esc(n)+'"'+(S.rbcc===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>';
+    h+='<label class="fld" style="margin:6px 0"><span>Company (or type a name in the search box above — type to search)</span><select id="rbcc"><option value="">All companies</option>'+Object.keys(cnames).sort().map(function(n){return '<option value="'+esc(n)+'"'+(S.rbcc===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>';
   }else if(m==='bal'){
     var onlyB=S.rbcr!=='all';h+='<div class="chips" style="margin:6px 0"><button class="chip '+(onlyB?'on':'')+'" data-act="rbcr" data-v="credit">Only parties with a balance</button><button class="chip '+(onlyB?'':'on')+'" data-act="rbcr" data-v="all">All parties</button></div>';
   }else if(m==='party'){
@@ -3034,7 +3124,7 @@ function wingIni(w){var x=wing(w);if(!x)return 'IN';if(x.ini)return String(x.ini
   var skip={'m/s':1,'ms':1,'ltd':1,'ltd.':1,'limited':1,'and':1,'&':1,'the':1};
   var ws=(x.name||'').split(/[\s]+/).filter(function(a){return a&&!skip[a.toLowerCase()]});
   var r=ws.map(function(a){return /^([A-Za-z]\.)+[A-Za-z]?\.?$/.test(a)?a.replace(/[^A-Za-z]/g,''):a.replace(/[^A-Za-z0-9]/g,'').charAt(0)}).join('').toUpperCase();return r||'IN'}
-var INVK={sale:'SALE',purchase:'PUR',receipt:'RCT',payment:'PAY',trip:'TRIP',cout:'BILL',rent:'RENT'};
+var INVK={sale:'SALE',purchase:'PUR',receipt:'RCT',payment:'PAY',trip:'TRIP',cout:'BILL',rent:'RENT',commrec:'COM',commadj:'CADJ'};
 function wingCode(w){
   if(w==='lpg')return 'LPG';
   var used={},res=null;
