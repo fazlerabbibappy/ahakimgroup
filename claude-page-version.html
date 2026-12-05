@@ -492,6 +492,7 @@ html[data-dstyle=apple]:root[data-theme="dark"] .hero,html[data-dstyle=apple]:ro
 .doc .sign{display:flex;justify-content:space-between;gap:20px;margin-top:38px}
 .doc .sign div{border-top:1px solid #111;padding-top:4px;min-width:170px;text-align:center;font-size:12px}
 .doc .invpage{display:flex;flex-direction:column;min-height:273mm}
+.doc .wide th,.doc .wide td{font-size:10.5px;padding:3px 4px;line-height:1.25}
 .doc .fit1.t1 th,.doc .fit1.t1 td{padding:2px 6px;font-size:11.5px;line-height:1.25}
 .doc .fit1.t1 .dmeta{margin:2px 0 5px}.doc .fit1.t1 h2{margin:4px 0 5px}.doc .fit1.t1 .lh{padding-bottom:5px;margin-bottom:5px}.doc .fit1.t1 .dsub{margin:8px 0 3px}.doc .fit1.t1 table{margin:3px 0}.doc .fit1.t1 .sealrow{height:11mm;margin-top:3px}
 .doc .fit1.t2 th,.doc .fit1.t2 td{padding:1px 5px;font-size:10px;line-height:1.15}
@@ -1624,28 +1625,43 @@ function rbComp(){
   var sub=rbSub()+(cc?' · company: '+cc:' · all companies');
   if(g==='sum'){
     ws.forEach(function(w){var sp=engSups(w);cos(w).forEach(function(n){
-      var bq=0,bv=0,pd=0,sq=0,sv=0,su=0;
+      var bq=0,bv=0,pd=0,sq=0,sv=0,su=0,ce=0,cr=0;
       entsOf(w).forEach(function(t){if(!inR(t))return;
+        if(t.kind==='purchase'&&t.sup===n)ce+=q(t.commission);else if(t.kind==='commadj'&&t.sup===n)ce+=q(t.amount);else if(t.kind==='commrec'&&t.sup===n)cr+=q(t.amount);
         if(t.kind==='purchase'&&t.sup===n){bq+=eQty(t);bv+=eTotal(t);pd+=q(t.paid)}
         else if(t.kind==='payment'&&t.sup===n)pd+=q(t.amount);
         else if(t.kind==='sale'&&t.co===n){var tt=eTotal(t);sq+=eQty(t);sv+=tt;su+=Math.max(0,tt-q(t.paid))}});
-      rows.push([wname(w),n,bq,bv,pd,sp[n]?sp[n].due:0,sq,sv,su])})});
+      rows.push([wname(w),n,bq,bv,pd,sp[n]?sp[n].due:0,sq,sv,su,ce,cr,sp[n]?sp[n].cOut:0])})});
     var T=function(i){return sum(rows,function(r){return r[i]})};
-    return {title:'Company report · summary',sub:sub+' · loan / due is as of now',head:['Wing','Company','Bags bought','Bought value','Paid to company','Loan / due to company (now)','Bags sold','Sales value','Sales unpaid (credit)'],num:[3,4,5,7,8],qty:[2,6],rows:rows,foot:['Total','',T(2),T(3),T(4),T(5),T(6),T(7),T(8)]};
+    return {title:'Company report · summary',sub:sub+' · loan / due is as of now',head:['Wing','Company','Bags bought','Bought value','Paid to company','Loan / due to company (now)','Bags sold','Sales value','Sales unpaid (credit)','Commission earned','Commission received','Commission pending (now)'],num:[3,4,5,7,8,9,10,11],qty:[2,6],rows:rows,foot:['Total','',T(2),T(3),T(4),T(5),T(6),T(7),T(8),T(9),T(10),T(11)]};
   }
   if(g==='led'){
-    var tb=0,tbv=0,tp=0;
-    ws.forEach(function(w){cos(w).forEach(function(n){
-      var R=hpRows(w,false,n),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});
-      if(!rr.length&&Math.abs(R.now)<0.005&&cc==='')return;
-      rows.push(['§§'+n,wname(w),'','','','','','Due now: '+money(R.now),'']);
-      if(S.hp==='all'&&Math.abs(R.open)>0.004)rows.push(['Opening balance and other entries','','','','','','',R.open,'']);
-      var bg=0;
-      rr.forEach(function(r){var bags=r.t.kind==='purchase'?eQty(r.t):'';if(bags)bg+=bags;rows.push([dts(r.t),r.inv||'',r.type,r.prod,bags,r.tot||'',r.pd||'',Math.round((r.bal+R.open)*100)/100,r.note||''])});
-      var b2=sum(rr,function(r){return q(r.tot)}),p2=sum(rr,function(r){return q(r.pd)});tb+=bg;tbv+=b2;tp+=p2;
-      rows.push(['Total for '+n,'','','',bg,b2,p2,R.now,'']);rows.push(['','','','','','','','','']);
+    var tb=0,tbv=0,tp=0,tce=0,tcr=0;
+    ws.forEach(function(w){var cl=wdat(w).cos;cos(w).forEach(function(n){
+      var co=cl.filter(function(c){return c.n===n})[0]||{},due=q(co.open),cm=0,open=null,body=[],bg=0,b2=0,p2=0,ce2=0,cr2=0;
+      var list=entsOf(w).filter(function(t){return t.sup===n&&(t.kind==='purchase'||t.kind==='payment'||t.kind==='commadj'||t.kind==='commrec'||t.kind==='badj')}).sort(function(a,b){return skey(a)>skey(b)?1:-1});
+      list.forEach(function(t){
+        var tot=0,pd=0,ce=0,cr=0,bags='',ty=EK[t.kind]||t.kind,pr='';
+        if(t.kind==='purchase'){tot=eTotal(t);pd=q(t.paid);ce=q(t.commission);bags=eQty(t);pr=prodText(w,t);due+=tot-pd}
+        else if(t.kind==='payment'){pd=q(t.amount);due-=pd}
+        else if(t.kind==='badj'){due+=q(t.amount)}
+        else if(t.kind==='commadj'){ce=q(t.amount);ty='Commission adjustment'}
+        else if(t.kind==='commrec'){cr=q(t.amount);ty='Commission received'+(t.method==='offset'?' (offset against due)':'');pr=t.method==='offset'?'Settled against the loan / due':'';if(t.method==='offset')due-=cr}
+        cm+=ce-cr;
+        if(t.date<rg.from){return}
+        body.push([dts(t),t.inv||t.no||'',ty,pr,bags,tot||'',pd||'',ce||'',cr||'',Math.round(due*100)/100,Math.round(cm*100)/100,t.note||'']);
+        if(bags)bg+=bags;b2+=tot;p2+=pd;ce2+=ce;cr2+=cr;
+      });
+      if(!body.length&&Math.abs(due)<0.005&&Math.abs(cm)<0.005&&cc==='')return;
+      // balances at the start of the dates chosen
+      var dueS=q(co.open),cmS=0;list.forEach(function(t){if(t.date>=rg.from)return;if(t.kind==='purchase'){dueS+=eTotal(t)-q(t.paid);cmS+=q(t.commission)}else if(t.kind==='payment')dueS-=q(t.amount);else if(t.kind==='badj')dueS+=q(t.amount);else if(t.kind==='commadj')cmS+=q(t.amount);else if(t.kind==='commrec'){cmS-=q(t.amount);if(t.method==='offset')dueS-=q(t.amount)}});
+      rows.push(['§§'+n,wname(w),'','','','','','','',due,cm,'Loan / due and commission pending now']);
+      if(Math.abs(dueS)>0.004||Math.abs(cmS)>0.004)rows.push(['Balance at the start of these dates','','','','','','','','',Math.round(dueS*100)/100,Math.round(cmS*100)/100,'']);
+      body.forEach(function(r){rows.push(r)});
+      tb+=bg;tbv+=b2;tp+=p2;tce+=ce2;tcr+=cr2;
+      rows.push(['Total for '+n,'','','',bg,b2,p2,ce2,cr2,Math.round(due*100)/100,Math.round(cm*100)/100,'']);rows.push(['','','','','','','','','','','','']);
     })});
-    return {title:'Company account by date',sub:sub+' · every purchase, payment and adjustment with the running loan / due',head:['Date','Invoice','Type','Products','Bags bought','Bought value','Paid','Loan / due','Note'],num:[5,6,7],qty:[4],rows:rows,foot:['Total of all shown','','','',tb,tbv,tp,'','']};
+    return {title:'Company account by date',sub:sub+' · every purchase, payment, commission and adjustment with the running loan / due and commission pending',head:['Date','Invoice','Type','Products','Bags bought','Bought value','Paid','Commission earned','Commission received','Loan / due','Commission pending','Note'],num:[5,6,7,8,9,10],qty:[4],rows:rows,foot:['Total of all shown','','','',tb,tbv,tp,tce,tcr,'','','']};
   }
   if(g==='sales'){
     var tx=rbTx('sale').filter(function(r){return r.t.kind==='sale'&&ws.indexOf(r.w)>=0&&(!cc||r.t.co===cc)});
@@ -1695,11 +1711,13 @@ function rbBal(){
   return {title:(isP?'Customer / credit party balances':'Supplier balances'),sub:rbSub()+' · billed and paid are for the dates chosen; balance is as of now · type a name in the search box to see one party’s every transaction',head:['Wing',isP?'Party':'Supplier','Details','Entries','Billed','Paid / received','Balance now','Last entry'],num:[4,5,6],qty:[3],small:[2],rows:rows,foot:['Total','','','',sum(rows,function(r){return q(r[4])}),sum(rows,function(r){return q(r[5])}),sum(rows,function(r){return q(r[6])}),'']};
 }
 function rbFull(){
-  var rg=rbRange(),ws=rbWings(),sales=rbTx('sale'),pur=rbTx('purchase'),ex=expRows(),rows=[],T=[0,0,0,0,0,0,0,0];
+  var rg=rbRange(),ws=rbWings(),sales=rbTx('sale'),pur=rbTx('purchase'),ex=expRows(),rows=[],T=[0,0,0,0,0,0,0,0,0,0,0];
   ws.forEach(function(w){
     var sl=sales.filter(function(r){return r.w===w}),pu=pur.filter(function(r){return r.w===w});
     var v=[sum(sl,function(r){return r.net}),sum(sl,function(r){return Math.max(0,r.net-r.paid)}),sum(sl,function(r){return Math.min(r.paid,r.net)}),sum(pu,function(r){return r.net}),sum(pu,function(r){return Math.max(0,r.net-r.paid)}),
       sum(ex.filter(function(x){return x.w===w&&x.date>=rg.from&&x.date<=rg.to}),function(x){return x.amt}),sum(rbCreditList(w),function(x){return Math.max(0,x.bal)}),(w==='lpg'?0:(function(){var sp=engSups(w);return sum(Object.keys(sp),function(k){return Math.max(0,sp[k].due)})})())];
+    var ce=0,cr=0,cp=0;if(w!=='lpg'){entsOf(w).forEach(function(t){if(t.date<rg.from||t.date>rg.to)return;if(t.kind==='purchase')ce+=q(t.commission);else if(t.kind==='commadj')ce+=q(t.amount);else if(t.kind==='commrec')cr+=q(t.amount)});var sp2=engSups(w);cp=sum(Object.keys(sp2),function(k){return sp2[k].cOut})}
+    v.push(ce,cr,cp);
     v.forEach(function(x,i){T[i]+=x});rows.push([wname(w)].concat(v));
   });
   var more=[],inv=[],sh=[];
@@ -1710,7 +1728,7 @@ function rbFull(){
     else{var st=engStock(w);wdat(w).items.forEach(function(i){var v=(st[i.id]||{tot:0}).tot,x=m[i.id]||{i:0,o:0};if(v||x.i||x.o)inv.push([wname(w),i.n,i.u,nfmt(v),shiftable(w)?(x.i?nfmt(x.i):'0'):'',shiftable(w)?(x.o?nfmt(x.o):'0'):''])})}
   });
   more.push({title:'Available inventory and fuel shifted (stock is as of now, shifting is for the dates chosen)',head:['Wing','Item','Unit','Available now','Shifted in','Shifted out'],qty:[3,4,5],num:[],rows:inv});
-  return {title:'Full summary',sub:rbSub()+' · balances and stock are as of now',head:['Wing','Total sales','Credit sales (unpaid)','Cash received on sales','Total purchases','Purchases on credit','Total expenses','Party balances to receive','Supplier balances to pay'],num:[1,2,3,4,5,6,7,8],qty:[],rows:rows,foot:['All wings'].concat(T),more:more};
+  return {title:'Full summary',sub:rbSub()+' · balances and stock are as of now',head:['Wing','Total sales','Credit sales (unpaid)','Cash received on sales','Total purchases','Purchases on credit','Total expenses','Party balances to receive','Supplier balances to pay','Commission earned','Commission received','Commission pending (now)'],num:[1,2,3,4,5,6,7,8,9,10,11],qty:[],rows:rows,foot:['All wings'].concat(T),more:more};
 }
 function rbInv(){
   var ws=rbWings(),rows=[],hasEmpty=false,hasSh=ws.some(shiftable);
@@ -4271,7 +4289,8 @@ function rcOK(id){if(isAdmin()||isCeo())return true;if(RCADM.indexOf(id)>=0)retu
 function rcFind(id){var r=null;RC.forEach(function(g){g[1].forEach(function(x){if(x[0]===id)r=x})});return r}
 function rcDef(id){var x=rcFind(id),rg=xrange(S.hp||'month'),d=x[3](rg);d.id=id;d.title=x[1];d.sub=xttl(S.hp||'month')+((id!=='hocash'&&S.rw&&S.rw!=='*')?' · '+wname(S.rw):' · All wings');return d}
 function rcCell(d,c,i){if(typeof c==='string'&&c.indexOf('\u00a7\u00a7')===0)return '<b>'+esc(c.slice(2))+'</b>';if((d.small||[]).indexOf(i)>=0)return '<small style="opacity:.75">'+esc(c==null?'':c)+'</small>';return (d.num||[]).indexOf(i)>=0&&c!==''&&c!=null?money(c):esc(c==null?'':c)}
-function rcHtml(d){
+function rcHtml(d){var h=rcHtml0(d);return d.head&&d.head.length>=10?'<div class="wide">'+h+'</div>':h}
+function rcHtml0(d){
   if(d.green)return hdrW(d.title,esc(d.sub),'ho')+rcGreen(d)+ftr();
   var al=d.head.map(function(h,i){return (d.num||[]).indexOf(i)>=0||(d.qty||[]).indexOf(i)>=0?'r':'l'}).join('');
   return hdrW(d.title,esc(d.sub),'ho')+dtbl(d.head.map(esc),d.rows.map(function(r){return r.map(function(c,i){return rcCell(d,c,i)})}),al,d.foot?d.foot.map(function(c,i){return rcCell(d,c,i)}):null)+(d.more||[]).map(function(m){var al2=m.head.map(function(h,i){return (m.num||[]).indexOf(i)>=0||(m.qty||[]).indexOf(i)>=0?'r':'l'}).join('');return '<div class="dsub" style="margin-top:14px"><b>'+esc(m.title)+'</b></div>'+dtbl(m.head.map(esc),m.rows.map(function(r){return r.map(function(c,i){return rcCell(m,c,i)})}),al2,null)}).join('')+ftr();
