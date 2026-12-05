@@ -144,6 +144,18 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .x:hover{color:var(--bad)}
 .lalert{display:block;width:100%;margin:14px 0 0;padding:12px 16px;border-radius:14px;border:1px solid #f0b4b4;background:#fdecec;color:#9b1c1c;font-weight:600;text-align:left;cursor:pointer}:root[data-theme="dark"] .lalert{background:#3a1717;border-color:#7a2e2e;color:#ffb4b4}.alertc .fi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.alertc.ok{color:var(--muted)}
 .sumbar{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted)}
+.rk{display:flex;gap:10px;align-items:center;margin:8px 0}.rk .rn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+.rk .rb{flex:1;min-width:0}.rk .rt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}.rk .bar{height:7px;border-radius:5px;background:color-mix(in srgb,var(--accent) 14%,transparent);margin-top:4px;overflow:hidden}.rk .bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.rkb .rn{flex-basis:34px;height:34px;font-size:15px}.rkb .rt{font-size:16px}.rkb .bar{height:10px}
+.cembox{margin-top:16px;padding:22px 24px;border:2px solid var(--accent)}.cembox .chead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}.cembox .chead h2{margin:0;font-size:22px}.cembox .chead .btn{margin-left:auto}
+.cembox .bigstats .stat .v{font-size:28px}.cembox h3{font-size:16px}.cembox .item2{padding:11px 0;font-size:15.5px}
+.paybox{margin:10px 0;padding:12px 14px 14px;border:2px solid var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,var(--card,transparent))}
+.paybox .payrem{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px;margin-bottom:8px;font-size:13px;color:var(--muted)}
+.paybox .payrem b{font-size:21px;color:var(--text,inherit);font-weight:800}
+.paybox .payrem .pv b{font-size:15px;color:#c0211f}
+.paybox .fld{margin:0}.paybox .fld>span{font-weight:700;color:var(--accent)}
+.paybox input{font-size:22px!important;font-weight:800;padding:12px 14px!important;border:2px solid var(--accent)!important;border-radius:12px!important;background:var(--card,#fff)}
+.paybox input:focus{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 28%,transparent)!important;outline:none}
 .sumbar b{color:var(--ink)}
 .sg{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:10px}.sg-r{display:flex;flex-direction:column;gap:8px;align-content:start}.sg-r .frow{grid-template-columns:minmax(0,1fr)}
 @media(min-width:700px){.sg{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.sheet:has(.sg){width:min(980px,96vw)}}
@@ -1224,13 +1236,38 @@ function quick(w){
   if(ty==='cold')ks=ks.filter(function(k){return k==='cin'}).concat(ks.filter(function(k){return k!=='cin'}));
   return ks.slice(0,7).map(function(k,i){return '<button class="act'+(i===0?' main':'')+'" data-act="enew" data-v="'+k+'"><b>'+lab[k]+'</b><span>'+EK[k]+'</span></button>'+(ty==='cold'&&k==='cin'?siBtn:'')}).join('')+(ty==='cold'&&!ks.some(function(k){return k==='cin'})?siBtn:'')+(ty==='logistics'&&S.canWrite?'<button class="act" data-act="qaopen" data-v="truck"><b>Add truck</b><span>Register a new truck</span></button>':'')+(ty==='cold'?'<button class="act" data-act="tab" data-v="lots"><b>SRs &amp; Dolil</b><span>Stock codes and agreements</span></button>':'')+shBtn;
 }
+function coSoldRows(w,from,to){
+  var m={};bucketNames(w).forEach(function(c){m[c]={c:c,q:0,v:0,n:0}});
+  entsOf(w).forEach(function(t){if(t.kind!=='sale'||t.date<from||t.date>to)return;var c=t.co||'',o=m[c]||(m[c]={c:c||'Other',q:0,v:0,n:0});o.q+=eQty(t);o.v+=eTotal(t);o.n++});
+  return Object.keys(m).map(function(k){return m[k]}).filter(function(o){return o.c!=='Other'||o.q>0}).sort(function(a,b){return b.q-a.q||b.v-a.v});
+}
+function coSoldHtml(w,big){
+  var td=today(),rows=coSoldRows(w,monthOf(td)+'-01',td),mx=rows.length?Math.max(1,rows[0].q):1,ty=wtype(w),u=ty==='cement'?'bags':'units',tq=sum(rows,function(o){return o.q}),tv=sum(rows,function(o){return o.v});
+  return '<div class="hint" style="margin-bottom:6px">Total this month <b>'+nfmt(tq)+' '+u+'</b> \u00b7 <b>'+money(tv)+'</b></div>'+rows.map(function(o,i){
+    return '<div class="rk'+(big?' rkb':'')+'"><span class="rn">'+(i+1)+'</span><div class="rb"><div class="rt"><span>'+esc(o.c)+'</span><b>'+nfmt(o.q)+' '+u+' \u00b7 '+money(o.v)+'</b></div><div class="bar"><i style="width:'+Math.round(o.q/mx*100)+'%"></i></div></div></div>'}).join('')||'<div class="hint">No sales this month</div>';
+}
+function coBalHtml(w,ps){
+  var cos=bucketNames(w),un=sum(ps,function(x){return Math.max(0,x.un)});
+  return cos.map(function(c){var v=sum(ps,function(x){return Math.max(0,x.by[c]||0)}),n=ps.filter(function(x){return (x.by[c]||0)>0.005}).length;return {c:c,v:v,n:n}}).sort(function(a,b){return b.v-a.v}).map(function(r){return '<button class="item2" data-act="plc" data-v="'+esc(r.c)+'" data-w="'+esc(w)+'"><span>'+esc(r.c)+' <span class="hint">'+r.n+' '+(r.n===1?'party':'parties')+'</span></span><b class="num '+(r.v>0?'neg':'')+'">'+money(r.v)+'</b></button>'}).join('')
+   +(un>0.005?'<div class="item2"><span>Other / unallocated</span><b class="num neg">'+money(un)+'</b></div>':'');
+}
+function hoCementCard(){
+  var td=today();
+  return S.W.wings.filter(function(wg){return wtype(wg.id)==='cement'}).map(function(wg){
+    var w=wg.id,all=entsOf(w),rt=engSummary(w,all.filter(function(t){return t.date===td}),td,td),ps=engParties(w),tot=sum(ps,function(x){return Math.max(0,x.total)}),
+      credit=sum(all.filter(function(t){return t.date===td&&t.kind==='sale'}),function(t){return eTotal(t)-q(t.paid)}),paidIn=sum(all.filter(function(t){return t.date===td&&(t.kind==='sale'||t.kind==='receipt')}),function(t){return t.kind==='sale'?q(t.paid):q(t.amount)});
+    return '<div class="card cembox"><div class="chead"><h2>'+esc(wg.name)+' \u00b7 daily update</h2><span class="hint">'+esc(nice(td))+'</span><button class="btn sm" data-act="enter" data-v="'+esc(w)+'">Open wing</button></div>'
+     +'<div class="grid g4 bigstats">'+stat('Cement sold today',nfmt(rt.qty)+' bags',money(rt.sales))+stat('Money collected today',money(paidIn),'Cash on sales and party receipts')+stat('Given on credit today',money(credit),'')+stat('Purchases / expenses today',money(rt.purchases)+' / '+money(rt.exp),'')+'</div>'
+     +'<div class="cols2" style="margin-top:16px"><div><h3>Credit party balance \u00b7 all companies together</h3><div class="stat" style="margin:4px 0 10px"><div class="v neg">'+money(tot)+'</div><div class="s">Owed to you by credit parties, company-wise below</div></div>'+coBalHtml(w,ps)+'</div>'
+     +'<div><h3>Cement sold this month \u00b7 company ranking</h3>'+coSoldHtml(w,true)+'</div></div></div>'}).join('');
+}
 function coBalCard(w,ps){
-  var ty=wtype(w);if(!bucketed(ty))return '';
-  var cos=bucketNames(w),tot=sum(ps,function(x){return Math.max(0,x.total)}),rows=cos.map(function(c){return {c:c,v:sum(ps,function(x){return Math.max(0,x.by[c]||0)}),n:ps.filter(function(x){return (x.by[c]||0)>0.005}).length}});
-  var un=sum(ps,function(x){return Math.max(0,x.un)});
-  return '<div class="card" style="margin-top:14px"><h3>Credit party balance \u00b7 all '+(ty==='stockb'?'items':'companies')+' together</h3><div class="stat" style="margin:6px 0 10px"><div class="v neg">'+money(tot)+'</div><div class="s">Owed to you by all credit parties</div></div>'
-   +rows.map(function(r){return '<button class="item2" data-act="plc" data-v="'+esc(r.c)+'"><span>'+esc(r.c)+' <span class="hint">'+r.n+' '+(r.n===1?'party':'parties')+'</span></span><b class="num '+(r.v>0?'neg':'')+'">'+money(r.v)+'</b></button>'}).join('')
-   +(un>0.005?'<div class="item2"><span>Other / unallocated</span><b class="num neg">'+money(un)+'</b></div>':'')+'</div>';
+  if(!bucketed(wtype(w)))return '';var tot=sum(ps,function(x){return Math.max(0,x.total)});
+  return '<div class="card" style="margin-top:14px"><h3>Credit party balance \u00b7 all '+(wtype(w)==='stockb'?'items':'companies')+' together</h3><div class="stat" style="margin:6px 0 10px"><div class="v neg">'+money(tot)+'</div><div class="s">Owed to you by all credit parties</div></div>'+coBalHtml(w,ps)+'</div>';
+}
+function coSoldCard(w){
+  if(!bucketed(wtype(w)))return '';
+  return '<div class="card" style="margin-top:14px"><h3>Sold this month \u00b7 '+(wtype(w)==='stockb'?'item':'company')+' ranking</h3>'+coSoldHtml(w,false)+'</div>';
 }
 function vEHome(w){
   var ty=wtype(w),td=today(),m=monthOf(td),mv=allMoves(),all=entsOf(w);
@@ -1245,7 +1282,7 @@ function vEHome(w){
   return eTop(wname(w),wBadge(w)+(wingOpen(w)?'':' <span class="pill bad">Closed</span>'),'<button class="btn" data-act="prt" data-v="eday">Daily report</button>')
    +alertsCard(w)+holdNotice(w)+'<div class="actions">'+quick(w)+'</div>'+invSearchCard(w)
    +'<div class="grid g4" style="margin-top:14px">'+cards+'</div>'
-   +coBalCard(w,ps)
+   +coBalCard(w,ps)+coSoldCard(w)
    +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>'+(ty==='cold'?'Rent billed':'Sales')+', last 14 days</h3>'+barChart(labs,vals,'Last 14 days')+'</div>'
    +'<div class="card"><h3>Parties with the highest balance</h3>'+(top5.length?top5.map(function(p){return '<button class="item2" data-act="eparty" data-v="'+p.p.id+'"><span>'+esc(p.p.n)+'</span><b class="num neg">'+money(p.total)+'</b></button>'}).join(''):'<div class="hint">No open credit balances.</div>')+'</div></div>'
    +'<div class="sec"><h2>Recent activity</h2></div>'+(recent.length?'<div class="card feed">'+recent.map(function(t){var a=eAmt(t);return '<div class="fi"><div style="min-width:0"><span class="pill '+EPILL[t.kind]+'">'+EK[t.kind]+'</span> <b>'+esc(eTitle(t))+'</b><div class="hint">'+dts(t)+' · '+postedBy(t)+'</div></div><b class="num">'+(a==null?'':money(a))+'</b></div>'}).join('')+'</div>':'<div class="empty"><b>No entries yet</b>Use the buttons above to record your first entry.</div>')
@@ -3113,15 +3150,15 @@ function drawE(){
     return fundBlock('data-e',E.fund,E.proj,w,inflow);
   };
   if(k==='sale'){
-    b='<div class="frow">'+dateF+(dist?coF:'')+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items sold','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Cash received ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>'+fund(true)+noteF;
+    b='<div class="frow">'+dateF+(dist?coF:'')+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items sold','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+efp('paid','Cash received ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>'+fund(true)+noteF;
   }else if(k==='purchase'){
-    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items bought','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+ef('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>';
+    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items bought','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+efp('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>';
     if(hasComm(ty))b+='<div class="blk"><div class="bh"><b>Commission from company</b><span class="hint">Never deducted from what you owe until settled</span></div><div class="frow"><label class="fld"><span>Basis</span><select data-e="commBasis" data-redraw="1"><option value="amt" '+(E.commBasis==='amt'?'selected':'')+'>Total amount</option><option value="unit" '+(E.commBasis==='unit'?'selected':'')+'>Per unit</option></select></label>'+ef('commission',E.commBasis==='unit'?'Commission ৳ per unit':'Commission ৳',E.commission,'number')+'</div></div>';
     b+=fund(false)+noteF;
   }else if(k==='receipt'){
-    b='<div class="frow">'+dateF+partyF+'</div>'+(bk?'<div class="frow">'+coAllF+'</div>':'')+'<div id="pbal" class="hint"></div><div class="frow">'+ef('amount','Amount received ৳',E.amount,'number')+'</div>'+fund(true)+noteF;
+    b='<div class="frow">'+dateF+partyF+'</div>'+(bk?'<div class="frow">'+coAllF+'</div>':'')+'<div id="pbal" class="hint"></div><div class="frow">'+efp('amount','Amount received ৳',E.amount,'number')+'</div>'+fund(true)+noteF;
   }else if(k==='payment'){
-    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div><div class="frow">'+ef('amount','Amount paid ৳',E.amount,'number')+'</div>'+fund(false)+noteF;
+    b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div><div class="frow">'+efp('amount','Amount paid ৳',E.amount,'number')+'</div>'+fund(false)+noteF;
   }else if(k==='expense'){
     b='<div class="frow">'+dateF+'<div class="fld"><span>Expense head</span>'+pk('data-e="cat" data-redraw="1"',headItems(w,E.cat),E.cat,{ph:'Type to search, or add a new head\u2026',newKey:'catNew',newWord:'expense head'})+'</div></div>'+(E.cat==='__new'?'<div class="frow">'+ef('catNew','New expense head name',E.catNew,'','autocomplete="off"')+'</div>':'')+'<div class="hint" style="margin:-4px 0 8px">Expense heads shown here belong to <b>'+esc(wname(w))+'</b> only. Type a new name to create a head for this wing.</div><div class="frow">'+ef('amount','Amount ৳ (minus = refund / money back)',E.amount,'number','data-neg="1"')+'<div class="fld"><span>Paid to (optional)</span>'+pkt('data-e="paidTo"',payeeItems(E.cat),E.paidTo,{ph:'Name \u2014 type to search or add'})+'</div></div>'+fund(false)+noteF;
   }else if(k==='income'){
@@ -3154,7 +3191,7 @@ function drawE(){
        +'<div class="blk"><div class="bh"><b>Rent</b></div><div class="frow">'+ef('rate','Rent ৳ per bag'+(isAdmin()?'':' (fixed)'),E.rate,'number',isAdmin()?'':'disabled')+ef('disc','Discount ৳ per bag'+(isAdmin()?'':' (admin only)'),E.disc,'number',isAdmin()?'':'disabled')+'</div>'+(E.lot&&E.rateSrc?'<div class="hint">Rate taken from: '+esc(E.rateSrc)+'. You can change it for this bill.</div>':'')+'<div class="hint">Rent = <b>'+money(rentAmt('season',rq,1,E.rate))+'</b> for '+nfmt(rq)+' bags'+(q(E.disc)?', discount <b>'+money(q(E.disc)*rq)+'</b>':'')+'</div></div>'
        +'<div class="blk"><div class="bh"><b>Other charges on this bill</b><span class="chips"><button type="button" class="btn sm" data-act="echg" data-v="Truck fare">+ Truck fare</button><button type="button" class="btn sm" data-act="echg" data-v="Empty bag fare">+ Empty bag fare</button><button type="button" class="btn sm" data-act="echg" data-v="">+ Other</button></span></div><datalist id="chgl"><option value="Truck fare"><option value="Empty bag fare"><option value="Loading / unloading"><option value="Other"></datalist>'
        +(E.charges||[]).map(function(c,i){var lk=c.auto&&!isAdmin()?' disabled':'';return '<div class="row"><label class="fld wide"><span>Charge'+(c.auto?' (fixed)':'')+'</span><input list="chgl" data-er="charges" data-i="'+i+'" data-k="n" value="'+esc(c.n)+'" autocomplete="off"'+lk+'></label><label class="fld"><span>Amount ৳</span><input type="number" min="0" inputmode="decimal" data-er="charges" data-i="'+i+'" data-k="a" value="'+esc(c.a)+'"'+lk+'></label>'+(lk?'':'<button type="button" class="x" data-act="edelrow" data-n="charges" data-i="'+i+'" aria-label="Remove">\u00d7</button>')+'</div>'}).join('')+'</div>'
-       +(E.lot?coutLoanBlk(w):'')+'<div class="frow">'+ef('paid','Paid now ৳ (for the bill)',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
+       +(E.lot?coutLoanBlk(w):'')+'<div class="frow">'+efp('paid','Paid now ৳ (for the bill)',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
     }else{
     if(ty==='cold'&&k==='cin'){
       var pp0=E.party&&E.party!=='__new'?eparty(w,E.party):null;
@@ -3173,13 +3210,13 @@ function drawE(){
     }
   }else if(k==='rent'){
     var lotR='';if(ty==='cold'){lotR='<div class="frow"><label class="fld wide"><span>SR (stock code)</span><select data-e="lot">'+sOpts(lotsOf(w).list.map(function(o){return [o.code,lotName(w,o)+' \u00b7 '+nfmt(o.rem)+' in store']}),E.lot,'No lot (manual bill)')+'</select></label></div>'+(E.lot&&E.rateSrc?'<div class="hint">Rate taken from: '+esc(E.rateSrc)+'. You can change it.</div>':'')}
-    b=lotR+'<div class="frow">'+dateF+partyF+'</div><div class="frow">'+ef('qty','Quantity stored (units)',E.qty,'number')+ef('days','Days stored',E.days,'number')+ef('rate','Rent ৳ '+(BASIS[E.basis||'day']||'per unit per day'),E.rate,'number')+(ty==='cold'?'<label class="fld"><span>Rent basis</span><select data-e="basis" data-redraw="1">'+sOpts(Object.keys(BASIS).map(function(x){return [x,BASIS[x]]}),E.basis||'day')+'</select></label>':'')+'</div><div class="frow">'+ef('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
+    b=lotR+'<div class="frow">'+dateF+partyF+'</div><div class="frow">'+ef('qty','Quantity stored (units)',E.qty,'number')+ef('days','Days stored',E.days,'number')+ef('rate','Rent ৳ '+(BASIS[E.basis||'day']||'per unit per day'),E.rate,'number')+(ty==='cold'?'<label class="fld"><span>Rent basis</span><select data-e="basis" data-redraw="1">'+sOpts(Object.keys(BASIS).map(function(x){return [x,BASIS[x]]}),E.basis||'day')+'</select></label>':'')+'</div><div class="frow">'+efp('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   }else if(k==='fundx'){
     var refs=freeAccts().concat(fixedAccts()).map(function(a){return ['a:'+a.id,'HO · '+acctName(a.id)+(a.fixed?' (fixed)':'')]}).concat(S.W.wings.map(function(x){return ['w:'+x.id,x.name+' (business cash)']}));
     b='<div class="frow">'+dateF+'</div><div class="frow"><label class="fld"><span>From</span><select data-e="from">'+sOpts(refs,E.from)+'</select></label><label class="fld"><span>To</span><select data-e="to">'+sOpts(refs,E.to)+'</select></label></div><div class="frow">'+ef('amount','Amount ৳',E.amount,'number')+'</div>'+noteF;
   }
   var truckSel=ty==='logistics'?'<label class="fld"><span>Truck</span><select data-e="truck" data-redraw="1">'+sOpts((d.trucks||[]).map(function(x){return [x.id,x.n]}),E.truck,k==='trip'?'Select truck':'No specific truck (general)')+'<option value="__new" '+(E.truck==='__new'?'selected':'')+'>\uff0b New truck\u2026</option></select></label>'+(E.truck==='__new'?ef('truckNew','New truck name / number',E.truckNew,'','autocomplete="off"'):''):'';
-  if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+ef('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
+  if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+efp('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   else if(ty==='logistics'&&(k==='expense'||k==='income'))b=b.replace('</div>','</div><div class="frow">'+truckSel+'</div>');
   var tot=(k==='sale'||k==='purchase')?'':((k==='rent'||k==='trip'||(k==='cout'&&ty==='cold'))?'<div class="sumbar" id="etot"></div>':'');
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+b+tot+'<div class="err" id="e-err">'+esc(E.err||'')+'</div></div><footer><div class="hint">'+(E.id?'The earlier version is kept.':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="esave">Save</button></div></footer></div></div>';
@@ -3194,6 +3231,15 @@ function readE(){
 function entBefore(t,fn){var keep=S.ent;if(t)S.ent=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.ent=keep}}
 function txnBefore(t,fn){var keep=S.txns;if(t)S.txns=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.txns=keep}}
 function hdLine(inv,nm,bal,lab){return '<div class="tiles"><div class="tile gr"><i>Invoice no.</i><b>'+esc(inv||'\u2014')+'</b></div><div class="tile gr"><i>Party</i><b>'+esc(nm||'\u2014')+'</b></div>'+(bal!=null?'<div class="tile '+(Math.abs(bal)>0.004?'rd':'gr')+'"><i>'+lab+'</i><b>'+money(bal)+'</b></div>':'')+'</div>'}
+function prevOn(){return isAdmin()&&((S.cfg&&S.cfg.prevBal)||'show')!=='hide'}
+function payRemHtml(tot,lab,bal,blab){
+  return (tot!=null?'<span>'+lab+' <b>'+money(tot)+'</b></span>':'')+(bal!=null&&prevOn()?'<span class="pv">'+blab+' <b>'+money(bal)+'</b></span>':'')}
+function prevBalE(){
+  var w=E.w,k=E.kind,old=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null;
+  if(k==='sale'||k==='receipt'){var pid=E.party;if(pid&&pid!=='__new'){var x=entBefore(old,function(){return engParties(w).filter(function(y){return y.p.id===pid})[0]});if(x)return {b:x.total,l:'Previous balance'}}}
+  else if((k==='purchase'||k==='payment')&&E.sup&&E.sup!=='__new'){var sp=entBefore(old,function(){return engSups(w)[E.sup]});if(sp)return {b:sp.due,l:'We owe (previous)'}}
+  return null}
+function efp(k,label,val,type,extra){return '<div class="paybox"><div class="payrem" id="e-rem"></div>'+ef(k,label,val,type,extra)+'</div>'}
 function eHead(){
   var w=E.w,k=E.kind,old=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null,inv=E.inv||(old&&old.inv)||nextInvCode(w,k),nm='',bal=null,lab='Previous balance';
   if(k==='sale'||k==='receipt'){var pid=E.party;
@@ -3202,7 +3248,7 @@ function eHead(){
     else nm=k==='sale'?('Walk-in customer'+(E.partyName?' \u2014 '+E.partyName:'')):''}
   else{var sn=E.sup&&E.sup!=='__new'?E.sup:(E.sup==='__new'?(E.supNew||'New supplier'):'');nm=sn;
     if(E.sup&&E.sup!=='__new'){var sp=entBefore(old,function(){return engSups(w)[E.sup]});if(sp){bal=sp.due;lab='We owe (previous)'}}}
-  return hdLine(inv,nm,bal,lab);
+  return hdLine(inv,nm,null,lab);
 }
 function eDist(){
   var v=q(($('#e-gt')||{}).value),Q=sum(E.lines,function(l){return q(l.q)});
@@ -3217,7 +3263,7 @@ function eDue(){
   if(E.kind==='receipt'||E.kind==='sale'){
     var pid=E.party;if(!pid||pid==='__new')return '';
     var x=engParties(w).filter(function(y){return y.p.id===pid})[0];if(!x)return '';
-    var h='Current balance: <b>'+money(x.total)+'</b>';
+    if(!prevOn())return '';var h='Current balance: <b>'+money(x.total)+'</b>';
     if(bucketed(wtype(w))){var o=Object.keys(x.by).filter(function(c){return x.by[c]}).map(function(c){return esc(c)+' '+money(x.by[c])});if(o.length)h+=' · '+o.join(' · ')}
     return h;
   }
@@ -3226,6 +3272,13 @@ function eDue(){
 }
 function updE(){
   if(!E)return;var k=E.kind,pb=$('#pbal');if(pb)pb.innerHTML=eDue();
+  (function(){var rm=$('#e-rem');if(!rm)return;var tt=null,lb='Total cost';
+    if(k==='sale'||k==='purchase'){tt=eTotE();lb=k==='sale'?'Total to collect':'Total to pay'}
+    else if(k==='trip')tt=q(E.amount),lb='Freight total';
+    else if(k==='rent')tt=rentAmt(E.basis||'day',E.qty,E.days,E.rate),lb='Rent total';
+    else if(k==='cout'&&wtype(E.w)==='cold')tt=coutAmt(E),lb='Total to collect';
+    var pv=(k==='sale'||k==='receipt'||k==='purchase'||k==='payment')?prevBalE():null;
+    rm.innerHTML=payRemHtml(tt,lb,pv?pv.b:null,pv?pv.l:'')||'<span class="hint">Enter the amount below</span>'})();
   var t=$('#etot'),pe=$('#e-paid');
   if(pe&&(k==='sale'||k==='purchase')){var tt0=eTotE(),pv0=pe.value===''?(E.paidTouched?0:tt0):q(pe.value);pe.classList.toggle('lessred',pv0<tt0-0.005)}
   if(k==='sale'||k==='purchase'){
@@ -3601,6 +3654,7 @@ function vHOHome(){
    +alertsCard(null)+hoInvHTML()+hoPartyCard()+((isAdmin()||isCeo())?invSearchCard(null):'')
    +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
    +'<div class="grid g4">'+stat('Funds held by Head Office',cashOK?money(funds):'\u2013',cashOK?shownAccts().length+(shownAccts().length===1?' account':' accounts'):'No cashflow access')+stat('Net result · '+ttl,money(c.tot.net),'All wings, after Head Office costs')+stat('Customers owe the group',money(c.tot.recv),'')+stat('Group owes suppliers',money(c.tot.pay),'')+'</div>'
+   +hoCementCard()
    +'<div class="sec"><h2>Wing by wing · '+ttl+'</h2></div><div class="tw"><table><thead><tr><th>Wing</th><th>Sales</th><th>Expenses</th><th>Net</th><th>Cash</th><th>Owed to us</th><th>HO balance</th></tr></thead><tbody>'
    +c.rows.map(function(r){return '<tr><td><button class="lnk" data-act="enter" data-v="'+r.id+'">'+esc(r.n)+'</button>'+(r.st==='closed'?' <span class="pill bad">Closed</span>':'')+'</td><td class="num">'+money(r.sales)+'</td><td class="num">'+money(r.exp)+'</td><td class="num"><b class="'+(r.net<0?'neg':'')+'">'+money(r.net)+'</b></td><td class="num">'+mc(r.cash)+'</td><td class="num">'+money(r.recv)+'</td><td class="num">'+(!cashOK?'\u2013':r.ho?money(Math.abs(r.ho))+'<div class="hint">'+(r.ho>0?'wing owes HO':'HO owes wing')+'</div>':'–')+'</td></tr>'}).join('')
    +'<tr><td>Head Office own costs</td><td></td><td class="num">'+money(c.hoExp)+'</td><td class="num">'+money(c.hoInc-c.hoExp)+'</td><td></td><td></td><td></td></tr>'
@@ -4616,7 +4670,7 @@ function wingClick(a,v,el,ev){
   case 'epartysave':epartySave(v);return true;
   case 'esup':S.sub=v||null;S.tab='sups';render();window.scrollTo(0,0);return true;
   case 'pco':S.pco=v;render();return true;
-  case 'plc':S.plc=v;S.tab='parties';S.sub=null;render();window.scrollTo(0,0);return true;
+  case 'plc':if(el&&el.dataset&&el.dataset.w&&S.wing!==el.dataset.w){S.wing=el.dataset.w;S.pview='all'}S.plc=v;S.tab='parties';S.sub=null;render();window.scrollTo(0,0);return true;
   case 'einv':{var it=findEntry('ent',v);if(it)showDoc((hasInvDoc(it)?'Invoice ':(EK[it.kind]||'Entry')+' ')+(it.inv||it.no||''),eInvDoc(it),'invoice-'+(it.no||it.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:it.id}:null);return true}
   case 'wsec':S.wsec=v;render();return true;
   case 'alertack':{var ak=el.dataset.k;if(ak){(S.W.ho.ack||(S.W.ho.ack={}))[ak]={by:S.user.name,ts:Date.now()};logEvent('settings','Alert acknowledged: '+ak.split('|').slice(1).join(' \u00b7 '),null,null,ak.split('|')[0]);persistW();render()}return true}
@@ -5129,6 +5183,10 @@ function quotesCard(){
   var c=qCfg(),arts=[['rotate','Change with each verse'],['star','Eight-point star pattern'],['arch','Mihrab arch'],['moon','Crescent and stars'],['lantern','Lanterns'],['none','No artwork']];
   return '<div class="card" style="margin-top:14px"><h3>Verse bar</h3><div class="hint" style="margin-bottom:10px">The Quran verse and translation on the group home page. Only the admin can change this; it applies to everyone.</div><div class="frow"><label class="fld"><span>Show the verse bar</span><select data-qs="show"><option value="1"'+(c.show?' selected':'')+'>Show</option><option value="0"'+(c.show?'':' selected')+'>Hide</option></select></label><label class="fld"><span>Artwork</span><select data-qs="art">'+arts.map(function(x){return '<option value="'+x[0]+'"'+(c.art===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div></div>';
 }
+function prevBalCard(){
+  if(!isAdmin())return '';var m=(S.cfg&&S.cfg.prevBal)||'show';
+  return '<div class="card" style="margin-top:14px"><h3>Previous balance on entry forms</h3><div class="hint" style="margin-bottom:10px">When a known party is chosen, the payment box shows that party\u2019s previous balance. Only the admin and moderators can ever see it. Switch it off here to hide it from everyone.</div><div class="frow"><label class="fld"><span>Show previous balance (admin / moderator)</span><select data-pb="1">'+[['show','Show'],['hide','Hide for everyone']].map(function(x){return '<option value="'+x[0]+'"'+(m===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label></div></div>';
+}
 function creditCard(){
   if(!isAdmin())return '';
   var c=S.cfg.credit||{},m=c.mode||'show';
@@ -5215,7 +5273,7 @@ function vSettings(){
     +(accts().length?'<div class="tw"><table><thead><tr><th>Account</th><th>Balance</th><th>Fixed</th><th>In cashflow</th><th>Wings can use</th></tr></thead><tbody>'+accts().map(function(a){var cfv=a.fixed?a.cf===true:a.cf!==false,wuv=!a.fixed&&a.wingUse!==false;return '<tr><td>'+esc(a.n)+'</td><td class="num">'+money(acctBal(a.id,mvp))+'</td><td><button class="btn sm '+(a.fixed?'pri':'')+'" data-act="accflag" data-v="'+a.id+':fixed"'+dis+'>'+yn(a.fixed)+'</button></td><td><button class="btn sm '+(cfv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':cf"'+dis+'>'+yn(cfv)+'</button></td><td><button class="btn sm '+(wuv?'pri':'')+'" data-act="accflag" data-v="'+a.id+':wu"'+dis+(a.fixed?' disabled':'')+'>'+yn(wuv)+'</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty"><b>No accounts yet</b></div>')
     +(isAdmin()?'':'<div class="hint" style="margin-top:8px">Only the admin can change this.</div>')+'</div>'}
   else if(sec==='history')body=sHistory();
-  else if(sec==='look')body=lookHTML()+quotesCard()+creditCard();
+  else if(sec==='look')body=lookHTML()+quotesCard()+prevBalCard()+creditCard();
   else if(sec==='reset')body=resetHTML();
   else if(sec==='data')body='<div class="card"><h3>Invoice numbers</h3><div class="hint">New entries get an invoice number automatically. Press this once to number the old ones.</div><div class="chips" style="margin-top:8px"><button class="btn" data-act="invfill">Add invoice numbers to old entries</button></div></div><div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
     +restoreCard()
@@ -5348,7 +5406,7 @@ function drawForm(){
     b='<div class="frow">'+dateF+smF+'</div><div class="frow">'+partyF+'</div><div id="pbal" class="hint"></div>'
      +'<div class="sg"><div class="sg-l">'+blk('Cylinders sold','lines','+ Add cylinder','Mix brands, sizes, refills and packages in one entry.','<div class="gtbar"><div class="frow"><label class="fld"><span>Total amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-f="gt" id="f-gt" value="'+(lpgGross()>0?String(lpgGross()):'')+'"></label><div class="fld"><span>Unit price \u09f3</span><div class="big" id="f-unit">\u2014</div></div></div><div class="hint">Each cylinder has its own Amount. Or type the total of all items here and the unit price is spread over them.</div></div>')
      +blk('Empties collected','empties','+ Add empty','Every refill needs an empty of the same size (12 kg for 12 kg, 20 kg for 20 kg). Packages need none. Any company\'s empty is fine.')+'</div><div class="sg-r"><div class="ph">Payment</div><label class="fld"><span>Discount \u09f3</span><input type="number" min="0" inputmode="numeric" data-f="discount" value="'+esc(F.discount)+'"></label>'
-     +'<label class="fld"><span>Total \u09f3</span><div class="big" id="tot">\u09f30</div></label><label class="fld"><span>Cash received \u09f3</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label>'
+     +'<label class="fld"><span>Total \u09f3</span><div class="big" id="tot">\u09f30</div></label><div class="paybox"><div class="payrem" id="f-rem"></div><label class="fld"><span>Cash received \u09f3</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label></div>'
      +'<div class="chips"><button type="button" class="chip" data-act="allcash">All cash</button><button type="button" class="chip" data-act="allcredit">All on credit</button></div><div id="f-warn" class="warnr"></div>'
      +'<div class="sumbar" id="info"></div></div></div>'
      +(isAdmin()?'<div class="frow"><label class="fld"><span>Empties for refills</span><select data-f="pend"><option value="" '+(F.pend?'':'selected')+'>Must be received now</option><option value="1" '+(F.pend?'selected':'')+'>Will be returned later (admin)</option></select></label></div>':'')
@@ -5361,7 +5419,7 @@ function drawForm(){
      +(isAdmin()?'<div class="frow"><label class="fld"><span>Empties for refills</span><select data-f="pend"><option value="" '+(F.pend?'':'selected')+'>Must be sent back now</option><option value="1" '+(F.pend?'selected':'')+'>Will be sent later (admin)</option></select></label></div>':'')
      +'<div class="blk"><div class="frow"><label class="fld"><span>Commission type</span><select data-f="commBasis"><option value="total" '+(F.commBasis!=='cyl'?'selected':'')+'>Fixed amount</option><option value="cyl" '+(F.commBasis==='cyl'?'selected':'')+'>Per cylinder</option></select></label><label class="fld"><span>'+(F.commBasis==='cyl'?'Commission ৳ per cylinder':'Commission earned ৳ (adjustable)')+'</span><input type="number" min="0" inputmode="decimal" data-f="commission" value="'+esc(F.commission)+'"></label>'
      +'<div class="hint" style="align-self:end">Commission is not deducted from what you owe. It stays as "to receive" until the company pays it, or you set it off.</div></div>'
-     +'<div class="frow" style="margin-top:10px"><label class="fld"><span>Invoice ৳</span><div class="big" id="tot">৳0</div></label><label class="fld"><span>Paid now ৳</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label></div>'
+     +'<div class="frow" style="margin-top:10px"><label class="fld"><span>Invoice ৳</span><div class="big" id="tot">৳0</div></label></div><div class="paybox"><div class="payrem" id="f-rem"></div><label class="fld"><span>Paid now ৳</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label></div>'
      +'<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="allcash">Paid in full</button><button type="button" class="chip" data-act="allcredit">On credit</button></div>'
      +'<div class="sumbar" style="margin-top:10px" id="info"></div></div>'
      +'<div class="frow"><label class="fld"><span>Invoice / ref no. (optional)</span><input data-f="ref" value="'+esc(F.ref)+'"></label>'+noteF+'</div>';
@@ -5423,6 +5481,7 @@ function updTotals(){
     if(k==='sale'&&!F.scTouched){var sm0=S.cfg.salesmen.filter(function(x){return x.n===F.salesman})[0];F.salComm=String(Math.round(c.cyl*q(sm0&&sm0.rate)));var sc0=$('#salcomm');if(sc0)sc0.value=F.salComm}
     if(!F.paidTouched&&paid){F.paid=net>0?String(Math.round(net*100)/100):'';paid.value=F.paid}
     if(t)t.textContent=money(c.tot);
+    (function(){var rm=$('#f-rem');if(!rm)return;var p0=F.party&&F.party!=='__new'?party(F.party):null,old0=F.id?S.txns.filter(function(x){return x.id===F.id})[0]:null,bl=null;if(p0&&k==='sale')bl=txnBefore(old0,function(){var z=partyStats()[p0.id];return z?z.bal:0});rm.innerHTML=payRemHtml(net,k==='sale'?'Total to collect':'Total to pay',bl,'Previous balance')})();
     var due=net-q(F.paid);
     if(info){
       if(k==='sale')info.innerHTML='<span>Packages <b>'+c.pk+'</b></span><span>Refills <b>'+c.rf+'</b></span><span>Empties entered <b>'+c.em+'</b></span>'+gapHTML()+'<span>'+(due>0?'On credit':due<0?'Advance':'Settled')+' <b class="'+(due>0?'neg':'')+'">'+money(Math.abs(due))+'</b></span>';
@@ -5436,8 +5495,8 @@ function updTotals(){
   var pb=$('#pbal');
   if(pb&&(F.kind==='sale'||F.kind==='receipt'||F.kind==='empties')){var old=F.id?S.txns.filter(function(x){return x.id===F.id})[0]:null,inv=F.inv||(old&&old.inv)||(INVK[F.kind]?nextInvCode('lpg',F.kind):''),p=party(F.party),bal=null;
     if(p)bal=txnBefore(old,function(){var z=partyStats()[p.id];return z?z.bal:0});
-    pb.innerHTML=hdLine(inv,p?p.n:(F.party==='__new'?((F.partyNew||'').trim()||'New party'):('Walk-in customer'+(F.partyName?' \u2014 '+F.partyName:''))),bal,'Previous balance')}
-  else if(pb){var p2=party(F.party);pb.textContent=p2?'Current balance: '+money(partyStats()[p2.id].bal)+(partyStats()[p2.id].bal>0?' (owes you)':''):''}
+    pb.innerHTML=hdLine(inv,p?p.n:(F.party==='__new'?((F.partyNew||'').trim()||'New party'):('Walk-in customer'+(F.partyName?' \u2014 '+F.partyName:''))),null,'Previous balance')}
+  else if(pb){var p2=party(F.party);pb.textContent=p2&&prevOn()?'Current balance: '+money(partyStats()[p2.id].bal)+(partyStats()[p2.id].bal>0?' (owes you)':''):''}
 }
 function saveForm(){
   if(F&&F.id&&!canEditEnt(S.txns.filter(function(x){return x.id===F.id})[0])){toast('You cannot edit this entry');return}
@@ -5744,6 +5803,7 @@ document.addEventListener('change',function(ev){
   if(el.dataset&&el.dataset.fnt){if(el.dataset.fnt==='en'){S.fen=el.value;lsSet('cl_fen',el.value)}else{S.fbn=el.value;lsSet('cl_fbn',el.value)}applyFonts();render();return}
   if(el.dataset&&el.dataset.logoup){logoUpload(el.files&&el.files[0]);try{el.value=''}catch(x){}return}
   if(el.dataset&&el.dataset.qs){if(!isAdmin()){toast('Only the admin can change this');render();return}var qc=S.cfg.quotes||(S.cfg.quotes={show:true,art:'rotate'});if(el.dataset.qs==='show')qc.show=el.value==='1';else qc.art=el.value;S.cfgDirty=true;persistCfg();logEvent('settings','Verse bar changed ('+(qc.show===false?'hidden':'shown')+', '+(qc.art||'rotate')+')');render();toast('Saved');return}
+  if(el.dataset&&el.dataset.pb){if(!isAdmin()){toast('Only the admin can change this');render();return}S.cfg.prevBal=el.value;S.cfgDirty=true;persistCfg();logEvent('settings','Previous balance on entry forms: '+(el.value==='hide'?'hidden':'shown'));render();toast('Saved');return}
   if(el.dataset&&el.dataset.cr){if(!isAdmin()){toast('Only the admin can change this');render();return}var cr=S.cfg.credit||(S.cfg.credit={mode:'show',name:''});if(el.dataset.cr==='mode')cr.mode=el.value;else cr.name=el.value.trim();S.cfgDirty=true;persistCfg();logEvent('settings','Creator credit changed ('+(cr.mode||'show')+', '+creditName()+')');render();toast('Saved');return}
   if(el.id==='hrm-q'){S.hrmQ=el.value;render();return}
   if(el.id==='hxf'){S.hxf=el.value;render();return}
