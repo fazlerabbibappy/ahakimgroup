@@ -492,6 +492,10 @@ html[data-dstyle=apple]:root[data-theme="dark"] .hero,html[data-dstyle=apple]:ro
 .doc .sign{display:flex;justify-content:space-between;gap:20px;margin-top:38px}
 .doc .sign div{border-top:1px solid #111;padding-top:4px;min-width:170px;text-align:center;font-size:12px}
 .doc .invpage{display:flex;flex-direction:column;min-height:273mm}
+.doc .fit1.t1 th,.doc .fit1.t1 td{padding:2px 6px;font-size:11.5px;line-height:1.25}
+.doc .fit1.t1 .dmeta{margin:2px 0 5px}.doc .fit1.t1 h2{margin:4px 0 5px}.doc .fit1.t1 .lh{padding-bottom:5px;margin-bottom:5px}.doc .fit1.t1 .dsub{margin:8px 0 3px}.doc .fit1.t1 table{margin:3px 0}.doc .fit1.t1 .sealrow{height:11mm;margin-top:3px}
+.doc .fit1.t2 th,.doc .fit1.t2 td{padding:1px 5px;font-size:10px;line-height:1.15}
+.doc .fit1.t2 .lh h1,.doc .fit1.t2 .lh .lrow h1{font-size:18px}.doc .fit1.t2 .lh .lrow svg.glogo{height:40px}.doc .fit1.t2 .lh .lrow img.plogo{max-height:40px}.doc .fit1.t2 .lh div{font-size:10.5px;margin-top:0}.doc .fit1.t2 h2{font-size:13px;margin:2px 0 3px}.doc .fit1.t2 .sign{margin-top:12px}.doc .fit1.t2 .sealrow{height:8mm}.doc .fit1.t2 .dmeta{font-size:11px;margin:1px 0 3px}
 .doc .invmain{position:relative}
 .doc .invpage .lh h1,.doc .invpage h2{color:var(--ac)}
 .doc .invpage th{background:color-mix(in srgb,var(--ac) 12%,#fff)}
@@ -3470,7 +3474,7 @@ function eVoucher(t){
   if(ls.length){var showP=ls.some(function(l){return q(l.p)>0});
     out+=dtbl(showP?['Item','Quantity','Rate','Amount']:['Item','Quantity'],ls.map(function(l){var r=[esc(eiName(w,l.it)),q(l.q)+' '+esc(eiUnit(w,l.it))];if(showP){r.push(money(l.p));r.push(money(q(l.q)*q(l.p)))}return r}),showP?'lrrr':'lr',null)}
   out+='<div style="display:flex;justify-content:space-between;margin-top:34px;font-size:12px"><div style="border-top:1px solid #444;padding-top:4px;min-width:30%">Received by</div><div style="border-top:1px solid #444;padding-top:4px;min-width:30%;text-align:right">Authorised signature</div></div>';
-  return out+ftr();
+  return '<div class="fit1">'+out+ftr()+'</div>';
 }
 function eInvDoc0(t){
   if(!hasInvDoc(t))return eVoucher(t);
@@ -6239,7 +6243,7 @@ function dailyDoc(d){
    +'<div class="dsub">Closing stock · '+nice(d)+'</div>'+stockRowsDoc(stockMap(d))+ftr();
 }
 function wantFit(title){return /^(Invoice|Old invoice|Dolil(?! register)|SR creation(?! sheet))/i.test(title||'')}
-function fitDocs(){document.querySelectorAll('.fit1').forEach(function(d){d.style.zoom='';var ow=d.style.width;d.style.width='186mm';var h=d.scrollHeight,H=273*96/25.4-6;d.style.width=ow;if(h>H)d.style.zoom=Math.max(.4,H/h)})}
+function fitDocs(){document.querySelectorAll('.fit1').forEach(function(d){d.classList.remove('t1','t2');d.style.zoom='';var ow=d.style.width;d.style.width='186mm';var h=d.scrollHeight,H=273*96/25.4-6;if(h>H){d.classList.add('t1');h=d.scrollHeight}if(h>H){d.classList.add('t2');h=d.scrollHeight}d.style.width=ow;if(h>H)d.style.zoom=Math.max(.25,H/h)})}
 function printDirect(){return layOf(S.wing||'ho').printMode!=='download'}
 function showDocA(){S._dauto=true;showDoc.apply(null,arguments)}
 function showDoc(title,inner,file,edit){
@@ -6261,7 +6265,7 @@ function printDoc(title,inner){
 function fullDoc(title,inner){
   var bn=S.lang==='bn';var fitOn=inner.indexOf('class="fit1"')>=0;if(bn){inner=trHTML(inner);title=tx(title)}else if(S.lang==='both'){inner=trHTML(inner);var tb=bnTx(title);if(tb!==title)title=title+' / '+tb}
   var css=($('#docstyle')||{}).textContent||'';
-  return '<!doctype html><html lang="'+(bn?'bn':'en')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap"><style>@page{size:A4;margin:12mm}body{margin:0;background:#e9edf2}.bar{padding:10px 16px;font:14px Arial,sans-serif;text-align:center}.bar button{padding:8px 18px;font-size:14px;cursor:pointer}'+css+'@media print{body{background:#fff}.bar{display:none}.doc{padding:0;width:auto;max-width:none;min-height:0;box-shadow:none;border-radius:0}}</style></head><body><div class="bar"><button onclick="window.print()">'+(bn?'প্রিন্ট / PDF হিসেবে সংরক্ষণ':'Print / Save as PDF')+'</button></div><div class="doc">'+inner+'</div>'+(fitOn?'<script>function fit1(){document.querySelectorAll(".fit1").forEach(function(d){d.style.zoom="";var ow=d.style.width;d.style.width="186mm";var h=d.scrollHeight,H=273*96/25.4-6;d.style.width=ow;if(h>H)d.style.zoom=Math.max(.4,H/h)})}window.addEventListener("load",fit1);window.addEventListener("beforeprint",fit1);fit1()<\/script>':'')+'<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},700)})<\/script></body></html>';
+  return '<!doctype html><html lang="'+(bn?'bn':'en')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap"><style>@page{size:A4;margin:12mm}body{margin:0;background:#e9edf2}.bar{padding:10px 16px;font:14px Arial,sans-serif;text-align:center}.bar button{padding:8px 18px;font-size:14px;cursor:pointer}'+css+'@media print{body{background:#fff}.bar{display:none}.doc{padding:0;width:auto;max-width:none;min-height:0;box-shadow:none;border-radius:0}}</style></head><body><div class="bar"><button onclick="window.print()">'+(bn?'প্রিন্ট / PDF হিসেবে সংরক্ষণ':'Print / Save as PDF')+'</button></div><div class="doc">'+inner+'</div>'+(fitOn?'<script>function fit1(){document.querySelectorAll(".fit1").forEach(function(d){d.classList.remove("t1","t2");d.style.zoom="";var ow=d.style.width;d.style.width="186mm";var h=d.scrollHeight,H=273*96/25.4-6;if(h>H){d.classList.add("t1");h=d.scrollHeight}if(h>H){d.classList.add("t2");h=d.scrollHeight}d.style.width=ow;if(h>H)d.style.zoom=Math.max(.25,H/h)})}window.addEventListener("load",fit1);window.addEventListener("beforeprint",fit1);fit1()<\/script>':'')+'<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},700)})<\/script></body></html>';
 }
 
 var KP={wxfer:'adjust',sale:'sale',purchase:'purchase',empties:'empties',receipt:'receipt',payment:'payment',expense:'expense',adjust:'adjust',commrec:'commission',commadj:'commission'};
