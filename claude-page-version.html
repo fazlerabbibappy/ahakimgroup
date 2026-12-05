@@ -1607,19 +1607,33 @@ function rbInvMove(){
   d.title='Inventory · '+(g==='move'?'in / out date wise':'opening, in, out, closing');d.sub=rbSub();return d;
 }
 function rbBal(){
-  var rg=rbRange(),ws=rbWings(),g=rbGroup('bal'),onlyB=S.rbcr!=='all',rows=[];
+  var rg=rbRange(),ws=rbWings(),g=rbGroup('bal'),isP=g==='cust',onlyB=S.rbcr!=='all',qt=(S.rbq||'').toLowerCase().split(/\s+/).filter(Boolean),rows=[];
+  function listOf(w){var list=[];
+    if(isP){if(w==='lpg')S.cfg.parties.forEach(function(p){list.push({v:p.id,n:p.n,ph:p.phone||'',ad:p.addr||p.address||'',nt:p.note||p.notes||''})});
+      else wdat(w).parties.forEach(function(p){list.push({v:p.id,n:p.n,ph:p.phone||'',ad:p.addr||'',nt:p.note||p.notes||''})})}
+    else if(w==='lpg'){var sp={};S.txns.forEach(function(t){if(t.kind==='purchase'&&t.supplier)sp[t.supplier]=1});Object.keys(sp).forEach(function(n){list.push({v:n,n:n,ph:'',ad:'',nt:''})})}
+    else{var dd=wdat(w);(isDist(wtype(w))?dd.cos:dd.sups).forEach(function(x){list.push({v:x.n,n:x.n,ph:x.phone||'',ad:x.addr||'',nt:x.note||x.notes||''})})}
+    return list}
+  function info(x){return [x.ph?'Phone: '+x.ph:'',x.ad?'Address: '+x.ad:'',x.nt?'Notes: '+x.nt:''].filter(Boolean).join(' · ')}
+  if(qt.length){
+    var any=false,tb=0,tp=0;
+    ws.forEach(function(w){listOf(w).forEach(function(x){
+      var hay=(x.n+' '+x.ph+' '+x.ad+' '+x.nt).toLowerCase();if(!qt.every(function(t){return hay.indexOf(t)>=0}))return;
+      var R=hpRows(w,isP,x.v),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});any=true;
+      rows.push(['§§'+x.n,wname(w),x.ph?'Phone: '+x.ph:'',x.ad?'Address: '+x.ad:'',x.nt?'Notes: '+x.nt:'','',R.now,'Balance now']);
+      if(S.hp==='all'&&Math.abs(R.open)>0.004)rows.push(['Opening balance and other entries','','','','','',R.open,'']);
+      rr.forEach(function(r){rows.push([dts(r.t),r.inv||'',r.type,r.prod+(r.ref?' · '+r.ref:''),r.tot||'',r.pd||'',Math.round((r.bal+R.open)*100)/100,r.note||''])});
+      var b=sum(rr,function(r){return q(r.tot)}),p=sum(rr,function(r){return q(r.pd)});tb+=b;tp+=p;
+      rows.push(['Total for '+x.n,'','','',b,p,R.now,'']);rows.push(['','','','','','','',''])});});
+    return {title:(isP?'Customer / credit party':'Supplier')+' details',sub:rbSub()+' · search: “'+S.rbq+'” · every transaction of the matching parties',head:['Date / name','Invoice / wing','Type / phone','Products / address','Billed','Paid / received','Balance','Note'],num:[4,5,6],rows:rows,foot:any?['Total of all shown','','','',tb,tp,'','']:null,nofilter:true};
+  }
   ws.forEach(function(w){
-    var isP=g==='cust',list=[];
-    if(isP)rbCreditList(w).forEach(function(x){list.push({v:x.id,n:x.n,ph:x.ph})});
-    else if(w==='lpg'){var sp={};S.txns.forEach(function(t){if(t.kind==='purchase'&&t.supplier)sp[t.supplier]=1});Object.keys(sp).forEach(function(n){list.push({v:n,n:n,ph:''})})}
-    else{var dd=wdat(w);(isDist(wtype(w))?dd.cos:dd.sups).forEach(function(x){list.push({v:x.n,n:x.n,ph:x.phone||''})})}
-    list.forEach(function(x){var R=hpRows(w,isP,x.v),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});
-      var bil=sum(rr,function(r){return q(r.tot)}),pd=sum(rr,function(r){return q(r.pd)});
-      if(onlyB&&Math.abs(R.now)<0.005)return;if(!onlyB&&!rr.length&&Math.abs(R.now)<0.005&&false)return;
-      rows.push([wname(w),x.n,x.ph,rr.length,bil,pd,R.now,rr.length?rr[rr.length-1].date:''])});
+    listOf(w).forEach(function(x){var R=hpRows(w,isP,x.v),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});
+      if(onlyB&&Math.abs(R.now)<0.005)return;
+      rows.push([wname(w),x.n,info(x),rr.length,sum(rr,function(r){return q(r.tot)}),sum(rr,function(r){return q(r.pd)}),R.now,rr.length?rr[rr.length-1].date:''])});
   });
   rows.sort(function(a,b){return q(b[6])-q(a[6])});
-  return {title:(g==='cust'?'Customer / credit party balances':'Supplier balances'),sub:rbSub()+' · billed and paid are for the dates chosen; balance is as of now',head:['Wing',g==='cust'?'Party':'Supplier','Phone','Entries','Billed','Paid / received','Balance now','Last entry'],num:[4,5,6],qty:[3],rows:rows,foot:['Total','','','',sum(rows,function(r){return q(r[4])}),sum(rows,function(r){return q(r[5])}),sum(rows,function(r){return q(r[6])}),'']};
+  return {title:(isP?'Customer / credit party balances':'Supplier balances'),sub:rbSub()+' · billed and paid are for the dates chosen; balance is as of now · type a name in the search box to see one party’s every transaction',head:['Wing',isP?'Party':'Supplier','Details','Entries','Billed','Paid / received','Balance now','Last entry'],num:[4,5,6],qty:[3],small:[2],rows:rows,foot:['Total','','','',sum(rows,function(r){return q(r[4])}),sum(rows,function(r){return q(r[5])}),sum(rows,function(r){return q(r[6])}),'']};
 }
 function rbFull(){
   var rg=rbRange(),ws=rbWings(),rows=[],sales=rbTx('sale'),pur=rbTx('purchase'),ex=expRows(),many=ws.length>1;
@@ -1653,7 +1667,7 @@ function rbInv(){
 }
 function rbData(){
   var d=rbData0(),t=(S.rbq||'').toLowerCase().split(/\s+/).filter(Boolean);
-  if(!d||!t.length||!d.rows)return d;
+  if(!d||!t.length||!d.rows||d.nofilter)return d;
   var rows=d.rows.filter(function(r){var h=r.join(' ').toLowerCase();return t.every(function(x){return h.indexOf(x)>=0})});
   var foot=d.foot&&d.foot.map(function(c,i){return typeof c==='number'?sum(rows,function(r){return q(String(r[i]).replace(/,/g,''))}):c});
   var o={};Object.keys(d).forEach(function(k){o[k]=d[k]});o.rows=rows;o.foot=foot;o.sub=d.sub+' \u00b7 search: \u201c'+S.rbq+'\u201d';return o;
@@ -4174,7 +4188,7 @@ var RCCASH=['hocash','cashflow','acctstmt','fundpos','wingho','fixed'],RCADM=['d
 function rcOK(id){if(isAdmin()||isCeo())return true;if(RCADM.indexOf(id)>=0)return false;if(RCCASH.indexOf(id)>=0)return perm('ho_cash');return true}
 function rcFind(id){var r=null;RC.forEach(function(g){g[1].forEach(function(x){if(x[0]===id)r=x})});return r}
 function rcDef(id){var x=rcFind(id),rg=xrange(S.hp||'month'),d=x[3](rg);d.id=id;d.title=x[1];d.sub=xttl(S.hp||'month')+((id!=='hocash'&&S.rw&&S.rw!=='*')?' · '+wname(S.rw):' · All wings');return d}
-function rcCell(d,c,i){return (d.num||[]).indexOf(i)>=0&&c!==''&&c!=null?money(c):esc(c==null?'':c)}
+function rcCell(d,c,i){if(typeof c==='string'&&c.indexOf('\u00a7\u00a7')===0)return '<b>'+esc(c.slice(2))+'</b>';if((d.small||[]).indexOf(i)>=0)return '<small style="opacity:.75">'+esc(c==null?'':c)+'</small>';return (d.num||[]).indexOf(i)>=0&&c!==''&&c!=null?money(c):esc(c==null?'':c)}
 function rcHtml(d){
   if(d.green)return hdrW(d.title,esc(d.sub),'ho')+rcGreen(d)+ftr();
   var al=d.head.map(function(h,i){return (d.num||[]).indexOf(i)>=0||(d.qty||[]).indexOf(i)>=0?'r':'l'}).join('');
@@ -4186,7 +4200,7 @@ function rcGreen(d){
   d.rows.forEach(function(r,i){if(r[0]!==sec){flush();sec=r[0]}var f=d.fl[i],wrap=function(x){return f==='small'?'<span style="font-size:.78em;color:#4b5b52">'+x+'</span>':f==='tot'?'<b style="color:'+G+'">'+x+'</b>':x};buf.push([wrap(esc(r[1])),wrap(esc(r[2])),wrap(money(r[3]))])});
   flush();return h;
 }
-function rcRows(d){return [[d.title],[d.sub],[]].concat([d.head]).concat(d.rows).concat(d.foot?[d.foot]:[])}
+function rcRows(d){return [[d.title],[d.sub],[]].concat([d.head]).concat(d.rows.map(function(r){return r.map(function(c){return typeof c==='string'&&c.indexOf('\u00a7\u00a7')===0?c.slice(2):c})})).concat(d.foot?[d.foot]:[])}
 function rcReg(){
   RC.forEach(function(g){g[1].forEach(function(x){var id=x[0],fn=function(){return rcDef(id)};
     PR['rc_'+id]=function(){var d=fn();return {title:d.title,file:id+'-'+d.sub.replace(/[^0-9A-Za-z]+/g,'-')+'.html',html:rcHtml(d)}};
