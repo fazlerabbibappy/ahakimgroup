@@ -1814,6 +1814,17 @@ function rbData(){
   var foot=d.foot&&d.foot.map(function(c,i){return typeof c==='number'?sum(rows,function(r){return q(String(r[i]).replace(/,/g,''))}):c});
   var o={};Object.keys(d).forEach(function(k){o[k]=d[k]});o.rows=rows;o.foot=foot;o.sub=d.sub+' \u00b7 search: \u201c'+S.rbq+'\u201d';return o;
 }
+function rbSuggest(){
+  var d=rbData0(),m={},out=[];if(!d||!d.rows)return out;
+  d.rows.forEach(function(r){r.forEach(function(c,i){
+    if((d.num||[]).indexOf(i)>=0||(d.qty||[]).indexOf(i)>=0)return;
+    var t=String(c==null?'':c).trim();if(!t||t.length>50||/^[\d\s,.:\u09e6-\u09ef\u09f3\u2212+-]+$/.test(t)||/^\d{4}-\d\d-\d\d/.test(t))return;
+    m[t]=(m[t]||0)+1;
+    t.split(/[\s\/,()\u00b7\u2014-]+/).forEach(function(w){if(w.length>=3&&!/^\d/.test(w))m[w]=(m[w]||0)+1})
+  })});
+  out=Object.keys(m).sort(function(a,b){return m[b]-m[a]||a.localeCompare(b)});
+  return out.slice(0,300);
+}
 function rbData0(){
   var m=rbMode();
   if(m==='sales')return rbTrade('sale');
@@ -1846,7 +1857,7 @@ function rbCard(lockW){
    +(lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
    +'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
    +(groups.length?'<div class="hint">Show it</div><div class="chips" style="margin:6px 0 10px">'+groups.map(function(x){return '<button class="chip '+(g===x[0]?'on':'')+'" data-act="rbg" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
-   +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to show only matching rows" value="'+esc(S.rbq||'')+'" autocomplete="off"></label>'
+   +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to search (e.g. fresh) \u2014 leave empty to show the whole report" value="'+esc(S.rbq||'')+'" autocomplete="off" list="rbqs"><datalist id="rbqs">'+rbSuggest().map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></label>'
    +((m==='inv'&&rbGroup('inv')==='now')?'':'<div class="hint">Dates</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div>');
   if(m==='cparty'){
     var cw=(S.rw&&S.rw!=='*')?S.rw:'';
