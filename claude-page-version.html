@@ -1224,6 +1224,14 @@ function quick(w){
   if(ty==='cold')ks=ks.filter(function(k){return k==='cin'}).concat(ks.filter(function(k){return k!=='cin'}));
   return ks.slice(0,7).map(function(k,i){return '<button class="act'+(i===0?' main':'')+'" data-act="enew" data-v="'+k+'"><b>'+lab[k]+'</b><span>'+EK[k]+'</span></button>'+(ty==='cold'&&k==='cin'?siBtn:'')}).join('')+(ty==='cold'&&!ks.some(function(k){return k==='cin'})?siBtn:'')+(ty==='logistics'&&S.canWrite?'<button class="act" data-act="qaopen" data-v="truck"><b>Add truck</b><span>Register a new truck</span></button>':'')+(ty==='cold'?'<button class="act" data-act="tab" data-v="lots"><b>SRs &amp; Dolil</b><span>Stock codes and agreements</span></button>':'')+shBtn;
 }
+function coBalCard(w,ps){
+  var ty=wtype(w);if(!bucketed(ty))return '';
+  var cos=bucketNames(w),tot=sum(ps,function(x){return Math.max(0,x.total)}),rows=cos.map(function(c){return {c:c,v:sum(ps,function(x){return Math.max(0,x.by[c]||0)}),n:ps.filter(function(x){return (x.by[c]||0)>0.005}).length}});
+  var un=sum(ps,function(x){return Math.max(0,x.un)});
+  return '<div class="card" style="margin-top:14px"><h3>Credit party balance \u00b7 all '+(ty==='stockb'?'items':'companies')+' together</h3><div class="stat" style="margin:6px 0 10px"><div class="v neg">'+money(tot)+'</div><div class="s">Owed to you by all credit parties</div></div>'
+   +rows.map(function(r){return '<button class="item2" data-act="plc" data-v="'+esc(r.c)+'"><span>'+esc(r.c)+' <span class="hint">'+r.n+' '+(r.n===1?'party':'parties')+'</span></span><b class="num '+(r.v>0?'neg':'')+'">'+money(r.v)+'</b></button>'}).join('')
+   +(un>0.005?'<div class="item2"><span>Other / unallocated</span><b class="num neg">'+money(un)+'</b></div>':'')+'</div>';
+}
 function vEHome(w){
   var ty=wtype(w),td=today(),m=monthOf(td),mv=allMoves(),all=entsOf(w);
   var rm=engSummary(w,all.filter(function(t){return monthOf(t.date)===m}),m+'-01',m+'-31'),rt=engSummary(w,all.filter(function(t){return t.date===td}),td,td);
@@ -1237,6 +1245,7 @@ function vEHome(w){
   return eTop(wname(w),wBadge(w)+(wingOpen(w)?'':' <span class="pill bad">Closed</span>'),'<button class="btn" data-act="prt" data-v="eday">Daily report</button>')
    +alertsCard(w)+holdNotice(w)+'<div class="actions">'+quick(w)+'</div>'+invSearchCard(w)
    +'<div class="grid g4" style="margin-top:14px">'+cards+'</div>'
+   +coBalCard(w,ps)
    +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>'+(ty==='cold'?'Rent billed':'Sales')+', last 14 days</h3>'+barChart(labs,vals,'Last 14 days')+'</div>'
    +'<div class="card"><h3>Parties with the highest balance</h3>'+(top5.length?top5.map(function(p){return '<button class="item2" data-act="eparty" data-v="'+p.p.id+'"><span>'+esc(p.p.n)+'</span><b class="num neg">'+money(p.total)+'</b></button>'}).join(''):'<div class="hint">No open credit balances.</div>')+'</div></div>'
    +'<div class="sec"><h2>Recent activity</h2></div>'+(recent.length?'<div class="card feed">'+recent.map(function(t){var a=eAmt(t);return '<div class="fi"><div style="min-width:0"><span class="pill '+EPILL[t.kind]+'">'+EK[t.kind]+'</span> <b>'+esc(eTitle(t))+'</b><div class="hint">'+dts(t)+' · '+postedBy(t)+'</div></div><b class="num">'+(a==null?'':money(a))+'</b></div>'}).join('')+'</div>':'<div class="empty"><b>No entries yet</b>Use the buttons above to record your first entry.</div>')
@@ -1851,14 +1860,17 @@ function invSearchCard(wf){
 }
 function vEParties(w){
   var ty=wtype(w),dist=bucketed(ty),ps=engParties(w),s=(S.psearch||'').toLowerCase(),cos=bucketNames(w);
-  var list=ps.filter(function(x){return (S.pview==='all'||Math.abs(x.total)>0.005)&&(!s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0)});
-  var tot=sum(ps,function(x){return Math.max(0,x.total)});
+  var lc=dist?(S.plc||'all'):'all';if(lc!=='all'&&lc!=='_'&&cos.indexOf(lc)<0)lc='all';
+  var bv=function(x){return lc==='all'?x.total:lc==='_'?x.un:(x.by[lc]||0)};
+  var list=ps.filter(function(x){return (S.pview==='all'||Math.abs(bv(x))>0.005)&&(!s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0)});
+  var tot=sum(ps,function(x){return Math.max(0,bv(x))});
   var colTot={};cos.forEach(function(c){colTot[c]=sum(ps,function(x){return Math.max(0,x.by[c]||0)})});
   PR.eparties=function(){return {title:'Party balances',file:w+'-party-balances-'+today()+'.html',html:hdrW('Party Credit Balances','As of '+nice(today()),w)+dtbl(['Party'].concat(dist?cos:[],dist?['Other / unallocated']:[],['Total balance']),ps.filter(function(x){return Math.abs(x.total)>0.005}).map(function(x){return [esc(x.p.n)].concat(dist?cos.map(function(c){return money(x.by[c]||0)}):[],dist?[money(x.un)]:[],[money(x.total)])}),'l'+(dist?new Array(cos.length+2).join('r'):'')+'r',['Total owed'].concat(dist?cos.map(function(c){return money(colTot[c])}):[],dist?['']:[],[money(tot)]))+ftr()}};
   return eTop(ty==='rice'?'Buyers':'Parties','Credit balances'+(dist?(ty==='stockb'?' by item and all together':' by company and all together'):''),prtBtn('eparties','Print balances')+(perm('receipt')?'<button class="btn pri" data-act="epartyedit" data-v="">+ Add party</button>':''))
-   +'<div class="grid g3"><div class="stat"><div class="l">Total credit party balance</div><div class="v">'+money(tot)+'</div></div><div class="stat"><div class="l">Credit parties</div><div class="v">'+ps.filter(function(x){return x.total>0}).length+'</div></div>'+(dist?'<div class="stat"><div class="l">'+(ty==='stockb'?'Items':'Companies')+'</div><div class="v">'+cos.length+'</div></div>':'')+'</div>'
+   +'<div class="grid g3"><div class="stat"><div class="l">Total credit party balance'+(lc==='all'?'':' \u00b7 '+esc(lc==='_'?'Other':lc))+'</div><div class="v">'+money(tot)+'</div></div><div class="stat"><div class="l">Credit parties</div><div class="v">'+ps.filter(function(x){return bv(x)>0}).length+'</div></div>'+(dist?'<div class="stat"><div class="l">'+(ty==='stockb'?'Items':'Companies')+'</div><div class="v">'+cos.length+'</div></div>':'')+'</div>'
+   +(dist?'<div class="chips" style="margin-top:14px"><button class="chip '+(lc==='all'?'on':'')+'" data-act="plc" data-v="all">'+(ty==='stockb'?'All items':'All companies')+'</button>'+cos.map(function(c){return '<button class="chip '+(lc===c?'on':'')+'" data-act="plc" data-v="'+esc(c)+'">'+esc(c)+' \u00b7 '+money(colTot[c])+'</button>'}).join('')+'</div>':'')
    +pviewBar()+'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch||'')+'"></label>'
-   +(list.length?'<div class="list">'+list.sort(function(a,b){return b.total-a.total}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+'</div><div class="sb">'+(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):esc(x.p.phone||''))+(x.last?' · last '+short(x.last):'')+'</div></div><div class="bal '+(x.total>0?'neg':'zero')+'">'+money(x.total)+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+((S.pview||'credit')==='credit'&&ps.length?'No credit parties':'No parties yet')+'</b>'+((S.pview||'credit')==='credit'&&ps.length?'Nobody owes you now. Switch to All parties to see every party.':'Add a party, or type a new name while recording a sale.')+'</div>');
+   +(list.length?'<div class="list">'+list.sort(function(a,b){return bv(b)-bv(a)}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+'</div><div class="sb">'+(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):esc(x.p.phone||''))+(x.last?' · last '+short(x.last):'')+'</div></div><div class="bal '+(bv(x)>0?'neg':'zero')+'">'+money(bv(x))+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+((S.pview||'credit')==='credit'&&ps.length?'No credit parties':'No parties yet')+'</b>'+((S.pview||'credit')==='credit'&&ps.length?'Nobody owes you now. Switch to All parties to see every party.':'Add a party, or type a new name while recording a sale.')+'</div>');
 }
 function vEParty(w){
   var x=engParties(w).filter(function(y){return y.p.id===S.sub})[0];if(!x){S.sub=null;return vEParties(w)}
@@ -4604,6 +4616,7 @@ function wingClick(a,v,el,ev){
   case 'epartysave':epartySave(v);return true;
   case 'esup':S.sub=v||null;S.tab='sups';render();window.scrollTo(0,0);return true;
   case 'pco':S.pco=v;render();return true;
+  case 'plc':S.plc=v;S.tab='parties';S.sub=null;render();window.scrollTo(0,0);return true;
   case 'einv':{var it=findEntry('ent',v);if(it)showDoc((hasInvDoc(it)?'Invoice ':(EK[it.kind]||'Entry')+' ')+(it.inv||it.no||''),eInvDoc(it),'invoice-'+(it.no||it.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:it.id}:null);return true}
   case 'wsec':S.wsec=v;render();return true;
   case 'alertack':{var ak=el.dataset.k;if(ak){(S.W.ho.ack||(S.W.ho.ack={}))[ak]={by:S.user.name,ts:Date.now()};logEvent('settings','Alert acknowledged: '+ak.split('|').slice(1).join(' \u00b7 '),null,null,ak.split('|')[0]);persistW();render()}return true}
