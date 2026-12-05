@@ -1652,6 +1652,13 @@ function rbInv(){
   return {title:'Inventory report',sub:'As of today · '+((S.rw&&S.rw!=='*')?wname(S.rw):'All wings'),head:head,qty:qty,num:[],rows:rows.map(function(r){return keep.map(function(oi,ni){var c=r[oi];return oi>=3&&c!==''?nfmt(c):c})}),foot:null};
 }
 function rbData(){
+  var d=rbData0(),t=(S.rbq||'').toLowerCase().split(/\s+/).filter(Boolean);
+  if(!d||!t.length||!d.rows)return d;
+  var rows=d.rows.filter(function(r){var h=r.join(' ').toLowerCase();return t.every(function(x){return h.indexOf(x)>=0})});
+  var foot=d.foot&&d.foot.map(function(c,i){return typeof c==='number'?sum(rows,function(r){return q(String(r[i]).replace(/,/g,''))}):c});
+  var o={};Object.keys(d).forEach(function(k){o[k]=d[k]});o.rows=rows;o.foot=foot;o.sub=d.sub+' \u00b7 search: \u201c'+S.rbq+'\u201d';return o;
+}
+function rbData0(){
   var m=rbMode();
   if(m==='sales')return rbTrade('sale');
   if(m==='purchases')return rbTrade('purchase');
@@ -1683,6 +1690,7 @@ function rbCard(lockW){
    +(lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
    +'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
    +(groups.length?'<div class="hint">Show it</div><div class="chips" style="margin:6px 0 10px">'+groups.map(function(x){return '<button class="chip '+(g===x[0]?'on':'')+'" data-act="rbg" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
+   +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to show only matching rows" value="'+esc(S.rbq||'')+'" autocomplete="off"></label>'
    +((m==='inv'&&rbGroup('inv')==='now')?'':'<div class="hint">Dates</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div>');
   if(m==='cparty'){
     var cw=(S.rw&&S.rw!=='*')?S.rw:'';
@@ -5543,7 +5551,7 @@ document.addEventListener('click',function(ev){
   else if(a==='navback'){navGo(-1)}
   else if(a==='navfwd'){navGo(1)}
   else if(a==='toprep'){topReports()}
-  else if(a==='rbm'){S.rbm=v;S.rbp='';S.rbg='';render()}
+  else if(a==='rbm'){S.rbm=v;S.rbp='';S.rbg='';S.rbq='';render()}
   else if(a==='rbd'){S.rbd=v;render()}
   else if(a==='rbg'){S.rbg=v;render()}
   else if(a==='prodp'){var tdy=today();if(v==='all'){S.pdm='all'}else{S.pdm='';S.pdt=tdy;S.pdf=v==='today'?tdy:tdy.slice(0,8)+'01'}render()}
@@ -5558,6 +5566,7 @@ document.addEventListener('input',function(ev){
   if(el.id==='rbp'){S.rbp=el.value;render();return}
   if(el.id==='rbcp'){S.hps=el.value&&S.rw&&S.rw!=='*'?{w:S.rw,k:'P',v:el.value}:null;render();return}
   if(el.id==='rbo'){S.rbo=el.value;render();return}
+  if(el.id==='rbq'){S.rbq=el.value;render();var rq=$('#rbq');if(rq){rq.focus();rq.setSelectionRange(rq.value.length,rq.value.length)}return}
   if(el.id==='hpq'){S.hpq=el.value;S.hps=null;render();var hq=$('#hpq');if(hq){hq.focus();hq.setSelectionRange(hq.value.length,hq.value.length)}return}
   if(el.id==='hpf'||el.id==='hpt'){S[el.id]=el.value;render();return}
   if(el.id==='pdf'||el.id==='pdt'){S.pdm='';S[el.id]=el.value;render();return}
