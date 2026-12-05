@@ -758,7 +758,7 @@ var WCOL={logistics:'#c2410c',lpg:'#1457d2',cement:'#475569',fert:'#15803d',ho:'
 var EK={sale:'Sale',purchase:'Purchase',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',commrec:'Commission received',commadj:'Commission adjustment',adjust:'Stock adjustment',prod:'Production',xfer:'Stock transfer',cin:'SR created',loan:'Loan given',cout:'Store out',rent:'Rent billed',fundx:'Fund transfer',income:'Other income',badj:'Balance adjustment',trip:'Trip / freight',lnin:'Loan received',lnpay:'Loan repayment'};
 var EPILL={trip:'ok',badj:'mute',sale:'',purchase:'warn',receipt:'ok',payment:'warn',expense:'bad',commrec:'ok',commadj:'warn',adjust:'mute',prod:'ok',xfer:'mute',cin:'ok',loan:'warn',cout:'warn',rent:'',fundx:'warn',income:'ok',lnin:'ok',lnpay:'warn'};
 var WK={logistics:['trip','expense','receipt','income','badj'],cement:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],fert:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],pump:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj','income'],stockb:['sale','purchase','receipt','payment','expense','xfer','adjust','badj','income'],rice:['sale','purchase','prod','xfer','receipt','payment','expense','adjust','badj'],cold:['cin','cout','receipt','expense','income','badj'],brick:['prod','sale','receipt','expense','income','badj'],ho:['fundx','expense','income']};
-var EKP={sale:'sale',rent:'sale',cin:'sale',cout:'sale',prod:'sale',xfer:'sale',income:'sale',loan:'sale',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',commrec:'commission',commadj:'commission',adjust:'adjust',badj:'adjust',trip:'sale',fundx:'__admin',lnin:'__admin',lnpay:'__admin'};
+var EKP={sale:'sale',rent:'f_rent',cin:'cs_sr',cout:'cs_out',prod:'f_prod',xfer:'f_prod',income:'f_inc',loan:'cs_loan',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',commrec:'commission',commadj:'commission',adjust:'adjust',badj:'adjust',trip:'f_trip',fundx:'__admin',lnin:'__admin',lnpay:'__admin'};
 var DEFCATS={logistics:['Fuel (diesel)','Driver & helper pay','Toll & road tax','Repair & maintenance','Tyres & parts','Permit, fitness & insurance','Police & fines','Loading / unloading','Parking & misc','Office','Other'],cement:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],fert:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],stockb:['Salaries','Labour','Warehouse Rent','Transport','Packaging','Other'],pump:['Salaries','Electricity','Generator fuel','Maintenance','Licence & Fees','Transport','Other'],rice:['Salaries','Labour','Electricity','Fuel','Maintenance','Transport','Packaging','Other'],cold:['Salaries','Electricity','Fuel / Generator','Maintenance','Labour','Insurance','Other'],brick:['Salaries','Labour','Coal / Fuel','Clay / Soil','Transport','Maintenance','Other'],ho:['Salaries','Office','Legal & Fees','Travel','Bank Charges',"Owner's drawing",'Other']};
 function isDist(t){return t==='cement'||t==='fert'}
 function bucketed(t){return t==='cement'||t==='fert'||t==='stockb'}
@@ -964,7 +964,7 @@ function wingTabs(){
   if(w==='ho'){t.push(['home','CEO Dashboard'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(2,0,['wact','Wing entries']);t.push(['trace','Deleted trace'],['activity','Activity log'],['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));return t}
   t.push(['home','Overview'],['log','Daily Log']);
   var L=ty==='logistics'?[['parties','Customers'],['trucks','Trucks'],['expenses','Expenses'],['rep','Reports']]:ty==='stockb'?[['parties','Parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='pump'?[['parties','Credit parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='cold'?[['parties','Parties'],['agents','Agents'],['create','SR creation'],['storein','Store in'],['lots','SRs & Dolil'],['trace','Trace'],['empties','Empty bags'],['stock','Stored goods'],['expenses','Expenses'],['rep','Reports']]:ty==='brick'?[['parties','Parties'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='rice'?[['parties','Buyers'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:[['parties','Parties'],['sups','Companies'],['stock','Stock'],['expenses','Expenses'],['rep','Reports']];
-  var PK={parties:'vParties',sups:'vSuppliers',expenses:'vExpenses',rep:'vReports'};
+  var PK={parties:'vParties',sups:'vSuppliers',expenses:'vExpenses',rep:'vReports',agents:'cs_vagent',lots:'cs_vlots',trace:'cs_vlots',storein:'cs_si',create:'cs_sr'};
   L.forEach(function(x){if(x[0]==='expenses'||!PK[x[0]]||perm(PK[x[0]]))t.push(x)});
   if(wHasProd(w)){var li=-1;t.forEach(function(x,i){if(x[0]==='log')li=i});t.splice(li+1,0,['prodh','Production'])}
   if(isAdmin())t.push(['wset','Setup'],['activity','Activity']);
@@ -1200,7 +1200,8 @@ function wBadge(w){var ty=wtype(w);return '<span class="wbadge" style="--wc:'+WC
 function canK(k){return perm(EKP[k])}
 function quick(w){
   var ty=wtype(w),ks=WK[ty].filter(function(k){return canK(k)&&k!=='adjust'&&k!=='badj'&&k!=='commadj'&&k!=='payment'}),lab={trip:'New trip',sale:'New Sale',purchase:'Buy stock',receipt:'Receive payment',expense:'Add expense',prod:'Production',xfer:'Move stock',cin:'SR creation',cout:'Store out',rent:'Bill rent',income:'Other income',commrec:'Commission received',fundx:'Fund transfer'};
-  return ks.slice(0,6).map(function(k,i){return '<button class="act'+(i===0?' main':'')+'" data-act="enew" data-v="'+k+'"><b>'+lab[k]+'</b><span>'+EK[k]+'</span></button>'}).join('')+(ty==='logistics'&&S.canWrite?'<button class="act" data-act="qaopen" data-v="truck"><b>Add truck</b><span>Register a new truck</span></button>':'')+(ty==='cold'?'<button class="act" data-act="tab" data-v="lots"><b>SRs &amp; Dolil</b><span>Stock codes and agreements</span></button>':'');
+  var siBtn='';if(ty==='cold'&&perm('cs_si')){var np=lotsOf(w).list.filter(function(o){return !(o.si&&o.si.done)}).length;siBtn='<button class="act main" data-act="tab" data-v="storein"><b>Store in'+(np?' <span class="pill bad">'+np+' waiting</span>':'')+'</b><span>Costs, location and finishing</span></button>'}
+  return ks.slice(0,6).map(function(k,i){return '<button class="act'+(i===0?' main':'')+'" data-act="enew" data-v="'+k+'"><b>'+lab[k]+'</b><span>'+EK[k]+'</span></button>'+(ty==='cold'&&k==='cin'?siBtn:'')}).join('')+(ty==='cold'&&!ks.some(function(k){return k==='cin'})?siBtn:'')+(ty==='logistics'&&S.canWrite?'<button class="act" data-act="qaopen" data-v="truck"><b>Add truck</b><span>Register a new truck</span></button>':'')+(ty==='cold'?'<button class="act" data-act="tab" data-v="lots"><b>SRs &amp; Dolil</b><span>Stock codes and agreements</span></button>':'');
 }
 function vEHome(w){
   var ty=wtype(w),td=today(),m=monthOf(td),mv=allMoves(),all=entsOf(w);
@@ -1952,6 +1953,7 @@ function siEnsureDolil(w,code){
 function siLocked(o){return !!(o&&o.siDone)&&!(isAdmin()||perm('siEdit'))}
 var SI_LOCKMSG='Store in is complete. Costs are view-only; only the admin or a permitted user can change them.';
 function siSave(code,finish){
+  if(!perm('cs_si'))return 'You do not have the right to do Store in.';
   var w=S.wing,d=cdat(w),L=lotsOf(w),o=L.map[code];if(!o)return 'SR not found.';
   if(!S.canWrite)return 'You cannot change this.';
   if(siLocked(o))return SI_LOCKMSG;
@@ -2075,6 +2077,7 @@ function agEdit(id){
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Agent"><header><h2>'+(a?'Edit agent':'New agent')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="frow"><label class="fld"><span>Agent code</span><input id="ag-c" value="'+esc(code)+'" autocomplete="off"></label><label class="fld wide"><span>Agent name</span><input id="ag-n" value="'+esc(a?a.name:'')+'" autocomplete="off"></label></div><div class="frow"><label class="fld"><span>Phone</span><input id="ag-p" value="'+esc(a?a.phone||'':'')+'" type="tel"></label><label class="fld wide"><span>Address</span><input id="ag-a" value="'+esc(a?a.addr||'':'')+'" autocomplete="off"></label></div><div class="frow"><label class="fld"><span>Commission \u09f3 per bag</span><input id="ag-r" type="number" inputmode="decimal" value="'+esc(a?a.rate:'')+'"></label><label class="fld"><span>Opening commission due \u09f3</span><input id="ag-oc" type="number" inputmode="decimal" value="'+esc(a&&a.openComm?a.openComm:'')+'" placeholder="owed to the agent before the software"></label><label class="fld"><span>Opening empty bags with agent</span><input id="ag-oe" type="number" inputmode="numeric" value="'+esc(a&&a.openEmpty?a.openEmpty:'')+'" placeholder="already taken earlier"></label></div><div class="hint">A new SR keeps the rate that was set when it was created.</div><div class="hint" id="ag-e" style="color:var(--bad,#c0392b);min-height:18px"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="agsave" data-v="'+(id||'')+'">Save</button></div></footer></div></div>';
 }
 function agSaveF(id){
+  if(!perm('cs_agent'))return 'You do not have the right to change agents.';
   var w=S.wing,d=cdat(w),c=$('#ag-c').value.trim(),n=$('#ag-n').value.trim();if(!c||!n)return 'Enter the agent code and name.';
   if(d.agents.some(function(x){return x.id!==id&&x.code.toLowerCase()===c.toLowerCase()}))return 'This agent code is already used.';
   var rec={code:c,name:n,phone:$('#ag-p').value.trim(),addr:$('#ag-a').value.trim(),rate:q($('#ag-r').value),openComm:q(($('#ag-oc')||{}).value),openEmpty:q(($('#ag-oe')||{}).value)};if(rec.rate<0||rec.openComm<0||rec.openEmpty<0)return 'Amounts cannot be negative.';
@@ -2111,6 +2114,7 @@ function agIssueSheet(id){
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Empty bags"><header><h2>Give empty bags to '+esc(a.name)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="frow"><label class="fld"><span>Date</span><input id="ag-d" type="date" value="'+today()+'"></label><label class="fld"><span>Number of empty bags</span><input id="ag-q" type="number" inputmode="numeric"></label></div><div class="frow"><label class="fld wide"><span>Note</span><input id="ag-t" autocomplete="off"></label></div><div class="hint" id="ag-e" style="color:var(--bad,#c0392b);min-height:18px"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="agentopen" data-v="'+id+'">Back</button><button class="btn pri" data-act="agissuesave" data-v="'+id+'">Save</button></div></footer></div></div>';
 }
 function agIssueSave(id){
+  if(!perm('cs_agent'))return 'You do not have the right to issue empty bags to agents.';
   var qn=q($('#ag-q').value);if(qn<=0)return 'Enter the number of empty bags.';var d=cdat(S.wing);
   var rec={id:pid('ai'),agent:id,date:$('#ag-d').value||today(),time:hm(),qty:qn,note:$('#ag-t').value.trim(),ts:Date.now(),by:S.user.name};d.agIssue.push(rec);
   logEvent('settings','Empty bags given to agent '+(agentName(S.wing,id))+': '+qn,null,null,S.wing);persistW();return '';
@@ -2120,6 +2124,7 @@ function agPaySheet(id){
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Pay commission"><header><h2>Pay commission \u2014 '+esc(x.a.name)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="hint">Due now: <b>'+money(x.due)+'</b></div><div class="frow"><label class="fld"><span>Date</span><input id="ag-d" type="date" value="'+today()+'"></label><label class="fld"><span>Amount \u09f3</span><input id="ag-q" type="number" inputmode="decimal" value="'+(x.due>0?x.due:'')+'"></label></div><div class="frow"><label class="fld wide"><span>Paid from</span><select id="ag-f">'+fundOpts(defFund())+'</select></label></div><div class="hint" id="ag-e" style="color:var(--bad,#c0392b);min-height:18px"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="agentopen" data-v="'+id+'">Back</button><button class="btn pri" data-act="agpaysave" data-v="'+id+'">Pay</button></div></footer></div></div>';
 }
 function agPaySave(id){
+  if(!perm('cs_agent'))return 'You do not have the right to pay agent commission.';
   var w=S.wing,a=cdat(w).agents.filter(function(x){return x.id===id})[0],am=q($('#ag-q').value);if(!a||am<=0)return 'Enter the amount.';
   var t={kind:'expense',w:w,date:$('#ag-d').value||today(),time:hm(),cat:'Agent commission',paidTo:a.name,amount:am,agentId:id,fund:$('#ag-f').value||'',proj:'',note:'Commission to agent '+a.code};
   var g=cashGuard(entMoves(t),'','ent');if(g)return g;t.id=uid();t.ts=Date.now();t.by={id:S.user.id,name:S.user.name};putEnt(t);return '';
@@ -2159,7 +2164,7 @@ function crRows(w){
 function discOnW(w){var wi=wing(w);return !(wi&&(wi.discOn===0||wi.discOn==='0'))}
 function discMaxW(w){var wi=wing(w),v=wi&&wi.discMax;return (v===undefined||v===null||v==='')?5:Math.max(0,q(v))}
 function credMaxW(w){var wi=wing(w),v=wi&&wi.credMax;return (v===undefined||v===null||v==='')?null:Math.max(0,q(v))}
-function discErr(w,disc,gross){disc=q(disc);if(disc<=0.0001)return '';if(!discOnW(w))return 'Discount is not allowed in this wing. The admin can allow it in Settings.';var m=discMaxW(w);if(disc>gross*m/100+0.005)return 'Discount cannot be more than '+m+'% of the bill (most '+money(Math.floor(gross*m)/100)+').';return ''}
+function discErr(w,disc,gross){disc=q(disc);if(disc<=0.0001)return '';if(!perm('f_disc'))return 'You do not have the right to give a discount.';if(!discOnW(w))return 'Discount is not allowed in this wing. The admin can allow it in Settings.';var m=discMaxW(w);if(disc>gross*m/100+0.005)return 'Discount cannot be more than '+m+'% of the bill (most '+money(Math.floor(gross*m)/100)+').';return ''}
 function agentCredit(w,agId,exId){var tot=0;if(!agId)return 0;lotsOf(w).list.forEach(function(o){if(o.t.agentId===agId)tot+=srLoanOf(w,o.code).out});entsOf(w).forEach(function(t){if(t.kind==='cout'&&t.id!==exId){var lo=lotsOf(w).map[t.lot];if(lo&&lo.t.agentId===agId)tot+=Math.max(0,q(t.amount)-q(t.paid))}});return Math.round(tot*100)/100}
 function coutLoan(w,lot,exId){var L=srLoanOf(w,lot),old=exId?S.ent.filter(function(x){return x.id===exId})[0]:null,ol=old?q(old.loanPay):0;return {base:Math.round((L.out+ol)*100)/100,old:ol}}
 function coutLoanBlk(w){
@@ -2187,6 +2192,7 @@ function loanHtml(w,o){
    +'</div>';
 }
 function loanGive(code){
+  if(!perm('cs_loan'))return 'You do not have the right to give loans.';
   var w=S.wing,o=lotsOf(w).map[code];if(!o||!o.party)return 'SR not found.';if(!o.t.agentId)return 'A loan cannot be given without an agent code. Open the SR, add the agent code, then give the loan.';if(siLocked(o))return SI_LOCKMSG;
   var b=q($('#ln-b').value),r=q($('#ln-r').value),p=q($('#ln-p').value),da=q(($('#ln-a')||{}).value);
   if(da>0){b=b>0?b:o.in;r=Math.round(da/b*10000)/10000}
@@ -2198,6 +2204,7 @@ function loanGive(code){
   return '';
 }
 function loanRepay(code){
+  if(!perm('cs_loan'))return 'You do not have the right to take loan repayments.';
   var w=S.wing,o=lotsOf(w).map[code];if(!o)return 'SR not found.';var L=srLoanOf(w,code),a=q($('#ln-rp').value);
   if(a<=0)return 'Enter the repayment amount.';if(a>L.out+1e-9)return 'Repayment is more than the loan outstanding ('+money(L.out)+'). It cannot become a credit for the party.';
   var t={kind:'receipt',w:w,date:today(),time:hm(),party:o.party,amount:a,fund:$('#ln-rf').value||'',proj:'',co:'',loanFor:code,note:'Loan repayment — SR '+code};
@@ -2337,6 +2344,7 @@ function dolilSheet(id,lotCode){
    +'<div class="err" id="dl-e"></div></div><footer><div>'+(x?prtBtn('dolil','Print dolil'):'')+'</div><div class="chips">'+(x?rqBtn('doldel',x.id,'Delete dolil'):'')+'<button class="btn" data-act="close">Close</button>'+((!x||adm)?'<button class="btn pri" data-act="dolilsave" data-v="'+(x?x.id:'')+'" data-lot="'+esc(code)+'">Save</button>':'')+'</div></footer></div></div>';
 }
 function dolilSave(id,code){
+  if(!perm('cs_dolil'))return 'You do not have the right to change dolil.';
   var w=S.wing,d=cdat(w),x=id?d.dolils.filter(function(z){return z.id===id})[0]:null;
   if(id&&!isAdmin()){toast('Only the main admin can edit a dolil');return}
   var o=lotsOf(w).map[code],r=q($('#dl-r').value),qq=q($('#dl-q').value),f=$('#dl-f').value,t=$('#dl-t').value;
@@ -5458,7 +5466,7 @@ document.addEventListener('change',function(ev){
   if(el.dataset&&el.dataset.cfg){cfgChange(el,true);return}
   if(el.id==='restorefile'&&el.files&&el.files[0]){var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);if(!j||(!Array.isArray(j.txns)&&!Array.isArray(j.ent)&&!j.wings))throw 0;S.restore=j;render()}catch(e){toast('That file is not a valid backup')}};rd.readAsText(el.files[0]);return}
   if(el.id==='hc-w'||el.id==='hc-k'){var hk=hoCashRead();hoCashSheet(hk.w,hk);return}
-  if(el.id==='us-pre'){var pr=PRESETS.filter(function(x){return x[0]===el.value})[0];if(pr){$$('#sheetroot [data-perm]').forEach(function(c){var k=c.dataset.perm;if(k.indexOf('wg:')===0||k.indexOf('hof:')===0||k==='onlyOwn')return;c.checked=pr[2].indexOf(k)>=0})}return}
+  if(el.id==='us-pre'){var pr=PRESETS.filter(function(x){return x[0]===el.value})[0];if(pr){$$('#sheetroot [data-perm]').forEach(function(c){var k=c.dataset.perm;if(k.indexOf('wg:')===0||k.indexOf('hof:')===0||k==='onlyOwn')return;c.checked=pr[2].indexOf(FB[k]&&k.indexOf('cs_v')!==0?FB[k]:(FB[k]||k))>=0})}return}
   if(el.id==='us-r'){var pe=$('#us-perms');if(pe)pe.hidden=(el.value==='admin'||el.value==='moderator'||el.value==='ceo');return}
   if(!F||!el.closest('#sheetroot'))return;
   readForm();
@@ -5587,12 +5595,12 @@ function doLogout(){logEvent('logout','Signed out');S.user=null;setWriteFor();ss
 function permSum(u){
   if(isAdm(u))return null;
   var pm=u.perm||defPerm(),g={};
-  PGROUPS.forEach(function(G){g[G[0]]=G[2].filter(function(p){return pm[p[0]]}).map(function(p){return p[2]})});
+  PGROUPS.forEach(function(G){g[G[0]]=G[2].filter(function(p){return pEff(pm,p[0])}).map(function(p){return p[2]})});
   g['HO acts for']=S.W.wings.filter(function(w){return !!pm['hof:'+w.id]}).map(function(w){return w.name});
   g.Wings=S.W.wings.filter(function(w){return hasWg(pm)?!!pm['wg:'+w.id]:wingLegacyOK(pm,w.id)}).map(function(w){return w.name});
   return g;
 }
-function uHas(u,k){return isAdm(u)||!!((u.perm||defPerm())[k])}
+function uHas(u,k){return isAdm(u)||pEff(u.perm||defPerm(),k)}
 function uMatrix(){
   var cols=[['Dashboard','ho_dash'],['Update page','ho_upd'],['Cash & funds','ho_cash'],['Income','ho_inc'],['HO reports','ho_rep'],['HO income','ho_e_inc'],['HO expense','ho_e_exp'],['HO cash in','ho_e_cash'],['HO transfer','ho_e_fx'],['HO salaries','ho_e_pay'],['HO loans','ho_e_loan'],['Record entries',null],['Edit own',  'edOwn'],['Edit any','edAny'],['Downloads','!noExport']];
   var rows=S.users.map(function(u){return [u.name+(u.on===false?' (off)':''),u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':'Staff'].concat(cols.map(function(c){
@@ -5645,7 +5653,7 @@ function openUserEdit(id){
    +'<label class="fld"><span>'+(id?'New password (leave blank to keep the current one)':'Password')+'</span><input id="us-p" type="text" autocomplete="off"></label>'
    +'<div id="us-perms" '+(isAdm(u)||u.role==='ceo'?'hidden':'')+'><label class="fld"><span>Start from a role preset (then adjust below)</span><select id="us-pre"><option value="">Choose a preset…</option>'+PRESETS.map(function(x){return '<option value="'+x[0]+'">'+esc(x[1])+'</option>'}).join('')+'</select></label>'
    +'<details class="brand" open><summary><span>1 · Wings this person can open</span></summary><div class="in">'+S.W.wings.map(function(w){var on=hasWg(pm)?!!pm['wg:'+w.id]:(id?wingLegacyOK(pm,w.id):w.id==='lpg');return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="wg:'+w.id+'" '+(on?'checked':'')+'> '+esc(w.name)+'</label>'}).join('')+'<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);margin-top:6px"><input type="checkbox" style="width:auto;min-height:0" data-perm="onlyOwn" '+(pm.onlyOwn?'checked':'')+'> Show only the entries this person posted</label></div></details>'
-   +PGROUPS.map(function(G,gi){return '<details class="brand" '+(gi<2||gi===3||gi===4||gi===5?'open':'')+'><summary><span>'+(gi+2)+' · '+esc(G[0])+'</span></summary><div class="in"><div class="hint" style="margin-bottom:4px">'+esc(G[1])+'</div>'+G[2].map(function(p){return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="'+p[0]+'" '+(pm[p[0]]?'checked':'')+'> '+esc(p[1])+'</label>'}).join('')+(G[0]===HWTITLE?'<div class="hint" style="margin:8px 0 2px"><b>Wings Head Office may act for</b></div>'+S.W.wings.map(function(w){return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="hof:'+w.id+'" '+(pm['hof:'+w.id]?'checked':'')+'> '+esc(w.name)+'</label>'}).join(''):'')+'</div></details>'}).join('')
+   +PGROUPS.map(function(G,gi){return '<details class="brand" '+(gi<2||gi===3||gi===4||gi===5?'open':'')+'><summary><span>'+(gi+2)+' · '+esc(G[0])+'</span></summary><div class="in"><div class="hint" style="margin-bottom:4px">'+esc(G[1])+'</div>'+G[2].map(function(p){return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="'+p[0]+'" '+(pEff(pm,p[0])?'checked':'')+'> '+esc(p[1])+'</label>'}).join('')+(G[0]===HWTITLE?'<div class="hint" style="margin:8px 0 2px"><b>Wings Head Office may act for</b></div>'+S.W.wings.map(function(w){return '<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="hof:'+w.id+'" '+(pm['hof:'+w.id]?'checked':'')+'> '+esc(w.name)+'</label>'}).join(''):'')+'</div></details>'}).join('')
    +'<div class="hint" style="margin-top:6px">Always admin-only: delete entries, post opening balances, fund accounts, add or close wings, manage users, central settings.</div></div>'
    +(id&&u.role==='admin'?'<div><button class="btn sm" type="button" data-act="userkey" data-v="'+id+'">Make a new recovery key</button></div>':'')
    +'</div><div class="err" id="us-e" role="alert" style="margin-top:10px"></div>'
@@ -5661,7 +5669,7 @@ function saveUser(){
   if(S.users.some(function(x){return x.id!==id&&x.name.toLowerCase()===n.toLowerCase()})){bad('Another user already has this name.');return}
   var u=id?S.users.filter(function(x){return x.id===id})[0]:null;
   if((!u||pw)&&pw.length<4){bad('Use at least 4 characters for the password.');return}
-  var pm={};$$('#sheetroot [data-perm]').forEach(function(c){if(c.checked)pm[c.dataset.perm]=1});pm.w_set=1;
+  var pm={};$$('#sheetroot [data-perm]').forEach(function(c){if(c.checked)pm[c.dataset.perm]=1;else if(FB[c.dataset.perm])pm[c.dataset.perm]=0});pm.w_set=1;
   var old=clone(S.users),key=null;
   if(!u){u={id:uid(),name:n,role:role,on:on,perm:pm};S.users.push(u)}else{u.name=n;u.role=role;u.on=on;u.perm=pm}
   if(pw){u.salt=uid()+uid();u.hash=hashPw(u.salt,pw)}
@@ -5903,6 +5911,8 @@ var PGROUPS=[
  ['Head Office','Opens Head Office showing only the parts ticked. Setting, firms, accounts and deleting stay admin-only.',[['ho_dash','CEO dashboard (sales, net result, wing table)','Dashboard'],['ho_upd','Update page: day-by-day view of every wing (view only)','Update page'],['ho_cash','Funds, bank balances and cashflow','Cash & funds'],['ho_inc','Head Office income','Income'],['ho_rep','Report centre','Reports'],['ho_pay','Salaries (view only)','Salaries'],['ho_proj','Projects (view only)','Projects']]],
  ['Head Office \u2014 make entries','Entries this person may post in Head Office. Accounts, opening balances, redeeming fixed accounts, deleting and users stay admin-only.',[['ho_e_inc','Add Head Office income','HO income'],['ho_e_exp','Add Head Office expenses','HO expenses'],['ho_e_cash','Cash received for a wing (cash in)','HO cash in'],['ho_e_fx','Transfer funds between accounts and wings','HO transfers'],['ho_e_pay','Pay salaries from Head Office','HO salaries'],['ho_e_loan','Add loans, receive and repay loans (with interest)','HO loans'],['ho_e_proj','Create, edit and close projects','HO projects']]],
  ['Head Office \u2014 act for a wing','Lets this person buy, receive and pay on behalf of a wing. Pick the wings below. Every entry is posted automatically in that wing\'s books, marked "via Head Office", and shows in Wing entries.',[['ho_w_pur','Purchase for a wing','HO purchase'],['ho_w_rec','Receive payments for a wing','HO receive'],['ho_w_pay','Pay a wing\'s suppliers','HO pay supplier'],['ho_w_exp','Add a wing\'s expenses','HO wing expense']]],
+ ['Cold storage \u2014 detailed rights','Used in cold-storage wings. Until you change them they follow \u201cSales, store in/out\u2026\u201d above, so nothing changes for existing users.',[['cs_sr','Create SRs (customer brings potatoes)','SR creation'],['cs_si','Store in: costs, location and finishing','Store in'],['cs_out','Store out and bill the customer','Store out'],['cs_loan','Give loans and take loan repayments on SRs','SR loans'],['cs_agent','Agents: add, edit, issue empty bags, pay commission','Agents (change)'],['cs_dolil','Dolil (agreements): create and edit','Dolil'],['cs_vagent','See the Agents tab and agent statements','Agents (view)'],['cs_vlots','See the SR register and traces','SR register']]],
+ ['Other business parts','Finer control over parts that used to sit under Sales',[['f_prod','Production and moving stock','Production & stock moves'],['f_trip','Trips (logistics)','Trips'],['f_rent','Bill rent','Rent billing'],['f_inc','Other income entries in a wing','Wing income'],['f_disc','Give discounts (inside each wing\u2019s limit)','Discounts']]],
  ['Data','Restrictions on taking data out',[['noExport','Cannot download CSV, Excel or JSON files','No downloads']]]
 ];
 var PERMS=PGROUPS.reduce(function(a,g){return a.concat(g[2])},[]);
@@ -5933,7 +5943,9 @@ function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];ret
 function canEditEnt(t){if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
 function defPerm(){return {sale:1,empties:1,receipt:1,expense:1,vParties:1,vExpenses:1,'wg:lpg':1,w_set:1}}
-function perm(k){if(!S.user)return false;if(isAdm(S.user))return true;if(S.user.role==='ceo')return CEO_VIEW.indexOf(k)>=0||String(k).indexOf('wg:')===0;return !!(S.user.perm&&S.user.perm[k])}
+var FB={cs_sr:'sale',cs_si:'sale',cs_out:'sale',cs_loan:'sale',cs_agent:'sale',cs_dolil:'sale',cs_vagent:'vParties',cs_vlots:'vParties',f_prod:'sale',f_trip:'sale',f_rent:'sale',f_inc:'sale',f_disc:'sale'};
+function pEff(pm,k){pm=pm||{};if(FB[k]&&!Object.prototype.hasOwnProperty.call(pm,k))return !!pm[FB[k]];return !!pm[k]}
+function perm(k){if(!S.user)return false;if(isAdm(S.user))return true;if(S.user.role==='ceo')return CEO_VIEW.indexOf(k)>=0||String(k).indexOf('wg:')===0;if(FB[k])return pEff(S.user.perm,k);return !!(S.user.perm&&S.user.perm[k])}
 function visible(t){return !S.user||isAdm(S.user)||!(S.user.perm&&S.user.perm.onlyOwn)||(t.by&&t.by.id===S.user.id)}
 function cats(){return S.cfg.cats&&S.cfg.cats.length?S.cfg.cats:CATS}
 function commNow(t){return 0}
