@@ -20,7 +20,7 @@ await p.locator('.alertc [data-act=termok]').click();await p.waitForTimeout(150)
 ok('terminated',await E("emps()[0].on===false&&emps()[0].leave===today()"));
 ok('final settlement booked',await E("S.ent.some(function(t){return t.pay&&t.pay.term&&t.amount===5000&&t.w==='cement'})"));
 ok('title',await E("payTitle(S.ent.filter(function(t){return t.pay&&t.pay.term})[0])").then(x=>/Final settlement/.test(x)));
-ok('not on next month sheet',await E("empBase(emps()[0],addMonth(monthOf(today()),1))===0"));
+ok('removed from sheet incl. last month',await E("empBase(emps()[0],monthOf(today()))===0"));
 ok('alert gone',await E("!sysAlerts(null).some(function(a){return a.term})"));
 // reject flow
 await E("terms().push({id:'tx',emp:'e2',last:today(),amt:0,fund:'',reason:'x',status:'pending',by:'hr',ts:1});render()");
