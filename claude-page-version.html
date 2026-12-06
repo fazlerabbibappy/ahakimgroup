@@ -2010,7 +2010,7 @@ function rbCard(lockW){
     else{var cl=rbCreditList(cw),onlyC=S.rbcr!=='all';var lst=cl.filter(function(x){return !onlyC||x.bal>0.004}).sort(function(a,b){return b.bal-a.bal||a.n.localeCompare(b.n)});
       var cur=(S.hps&&S.hps.w===cw&&S.hps.k==='P')?S.hps.v:'';
       h+='<div class="chips" style="margin:6px 0"><button class="chip '+(onlyC?'on':'')+'" data-act="rbcr" data-v="credit">Parties with credit balance</button><button class="chip '+(onlyC?'':'on')+'" data-act="rbcr" data-v="all">All parties</button></div>'
-       +'<label class="fld"><span>Party of '+esc(wname(cw))+' ('+lst.length+')</span><select id="rbcp"><option value="">Choose a party\u2026</option>'+lst.map(function(x){return '<option value="'+esc(x.id)+'" '+(cur===x.id?'selected':'')+'>'+esc(x.n)+(x.ph?' \u00b7 '+esc(x.ph):'')+' \u00b7 '+(x.bal>0?'owes '+money(x.bal):x.bal<0?'advance '+money(-x.bal):'settled')+'</option>'}).join('')+'</select></label>'}
+       +'<div class="fld"><span>Party of '+esc(wname(cw))+' ('+lst.length+')</span>'+pk('id="rbcp"',lst.map(function(x){return {v:x.id,n:x.n,a:wname(cw)+' \u00b7 '+(x.bal>0?'owes '+money(x.bal):x.bal<0?'advance '+money(-x.bal):'settled'),p:x.ph||''}}),cur||'',{ph:'Type a party name\u2026'})+'</div>'}
   }else if(m==='comp'){
     var cnames={};rbWings().forEach(function(w){if(w!=='lpg'&&isDist(wtype(w)))wdat(w).cos.forEach(function(c){cnames[c.n]=1})});
     h+='<label class="fld" style="margin:6px 0"><span>Company (or type a name in the search box above — type to search)</span><select id="rbcc"><option value="">All companies</option>'+Object.keys(cnames).sort().map(function(n){return '<option value="'+esc(n)+'"'+(S.rbcc===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>';
@@ -4242,14 +4242,14 @@ function hrmEarly(m){
   var f='';
   if(!hoCan('ho_e_pay'))f='<div class="hint">You do not have access to pay salaries.</div>';
   else if(!act.length)f='<div class="hint">Add an employee first.</div>';
-  else f='<div class="card"><h3>Give early salary</h3><div class="hint" style="margin-bottom:10px">Pays part or all of a month’s salary before it is due. It counts as paid on that month’s salary sheet, so the sheet and Head Office salaries stay the same.</div><div class="frow"><label class="fld"><span>Employee</span><select id="er-e">'+sOpts(act.map(function(e){return [e.id,e.n+' · '+wname(e.wing)]}),S.erE||act[0].id)+'</select></label><label class="fld"><span>For month</span><select id="er-m">'+sOpts(ms,S.erM||addMonth(cm,1))+'</select></label></div><div class="frow"><label class="fld"><span>Amount ৳</span><input id="er-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Date</span><input id="er-d" type="date" value="'+today()+'"></label><label class="fld"><span>From Head Office account</span><select id="er-f">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label></div><div class="err" id="er-err"></div><button class="btn pri" data-act="hrearly">Pay early salary</button></div>';
+  else f='<div class="card"><h3>Give early salary</h3><div class="hint" style="margin-bottom:10px">Pays part or all of a month’s salary before it is due. It counts as paid on that month’s salary sheet, so the sheet and Head Office salaries stay the same.</div><div class="frow">'+empCtl('er-e',null,'Employee',false,S.erE||'')+'<label class="fld"><span>For month</span><select id="er-m">'+sOpts(ms,S.erM||addMonth(cm,1))+'</select></label></div><div class="frow"><label class="fld"><span>Amount ৳</span><input id="er-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Date</span><input id="er-d" type="date" value="'+today()+'"></label><label class="fld"><span>From Head Office account</span><select id="er-f">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label></div><div class="err" id="er-err"></div><button class="btn pri" data-act="hrearly">Pay early salary</button></div>';
   return f+'<div class="sec"><h2>Early salary given</h2></div>'+(list.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Employee</th><th>Wing</th><th>For month</th><th>Amount</th></tr></thead><tbody>'+list.map(function(t){var e=emps().filter(function(x){return x.id===t.pay.emp})[0];return '<tr><td>'+esc(nice(t.date))+'</td><td>'+esc(e?e.n:t.paidTo||'')+'</td><td>'+esc(e?wname(e.wing):'')+'</td><td>'+esc(mLabel(t.pay.month))+'</td><td class="num">'+money(t.amount)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No early salary given yet.</div>');
 }
 function addMonth(m,n){var d=new Date(m+'-15T12:00:00');d.setMonth(d.getMonth()+n);return ds(d).slice(0,7)}
 function hrmAdj(m){
   var act=emps().filter(function(e){return e.on!==false&&empActiveIn(e,m)}),kinds=[['bonus','Bonus'],['ot','Overtime'],['deduct','Deduction / fine'],['absent','Unpaid leave (days)']];
   var l=hradj().filter(function(x){return x.month===m}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
-  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to change salaries.</div>':!act.length?'<div class="hint">No active employees for this month.</div>':'<div class="card"><h3>Add bonus or deduction for '+esc(mLabel(m))+'</h3><div class="frow"><label class="fld"><span>Employee</span><select id="aj-e">'+sOpts(act.map(function(e){return [e.id,e.n+' · '+wname(e.wing)]}),act[0].id)+'</select></label><label class="fld"><span>Type</span><select id="aj-k">'+sOpts(kinds,'bonus')+'</select></label></div><div class="frow"><label class="fld"><span>Amount ৳ (or days for unpaid leave)</span><input id="aj-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Note</span><input id="aj-n" autocomplete="off"></label></div><div class="hint" style="margin-bottom:8px">Unpaid leave takes one thirtieth of the monthly salary for each day.</div><div class="err" id="aj-err"></div><button class="btn pri" data-act="hradj">Add</button></div>';
+  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to change salaries.</div>':!act.length?'<div class="hint">No active employees for this month.</div>':'<div class="card"><h3>Add bonus or deduction for '+esc(mLabel(m))+'</h3><div class="frow">'+empCtl('aj-e',null,'Employee')+'<label class="fld"><span>Type</span><select id="aj-k">'+sOpts(kinds,'bonus')+'</select></label></div><div class="frow"><label class="fld"><span>Amount ৳ (or days for unpaid leave)</span><input id="aj-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Note</span><input id="aj-n" autocomplete="off"></label></div><div class="hint" style="margin-bottom:8px">Unpaid leave takes one thirtieth of the monthly salary for each day.</div><div class="err" id="aj-err"></div><button class="btn pri" data-act="hradj">Add</button></div>';
   return '<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div><div style="margin-top:12px">'+f+'</div><div class="sec"><h2>Adjustments · '+esc(mLabel(m))+'</h2></div>'+(l.length?'<div class="tw"><table><thead><tr><th>Employee</th><th>Type</th><th>Note</th><th>Amount</th><th></th></tr></thead><tbody>'+l.map(function(x){var e=emps().filter(function(z){return z.id===x.emp})[0];return '<tr'+(x.void?' style="opacity:.5;text-decoration:line-through"':'')+'><td>'+esc(e?e.n:'')+'</td><td>'+esc(adjLbl(x.kind))+(x.kind==='absent'?' ('+x.days+' d)':'')+'</td><td>'+esc(x.note||'')+'</td><td class="num">'+(adjAmt(x)>=0?'+':'−')+money(Math.abs(adjAmt(x)))+'</td><td>'+(x.void||!isAdmin()?'':'<button class="btn sm" data-act="hradjvoid" data-v="'+x.id+'">Remove</button>')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No adjustments this month.</div>');
 }
 function hrDirDoc(){
@@ -4346,17 +4346,14 @@ function postAdv(e,a,d,ac,n,from,note){
 }
 /* ---- employee picker (type to search) ---- */
 function empLbl(e){return e.n+' · '+gname(grpOf(e))}
-function empCtl(id,e0,lab,all){
+function empCtl(id,e0,lab,all,dflt){
   if(e0)return '<div class="fld"><span>'+(lab||'Employee')+'</span><div style="padding:9px 0"><b>'+esc(e0.n)+'</b> · '+esc(gname(grpOf(e0)))+'</div><input type="hidden" id="'+id+'" value="'+esc(e0.id)+'"></div>';
-  var l=emps().filter(function(e){return all||e.on!==false});
-  return '<label class="fld"><span>'+(lab||'Employee')+' (type to search)</span><input id="'+id+'" list="dl-'+id+'" autocomplete="off" placeholder="Start typing a name" value="'+esc(S['v_'+id]||'')+'"><datalist id="dl-'+id+'">'+l.map(function(e){return '<option value="'+esc(empLbl(e))+'"></option>'}).join('')+'</datalist></label>';
+  var l=emps().filter(function(e){return all||e.on!==false}).map(function(e){return {v:e.id,n:e.n,a:gname(grpOf(e))+(e.desig?' · '+e.desig:'')+(e.on===false?' · left':''),p:e.phone||''}});
+  return '<div class="fld"><span>'+(lab||'Employee')+' (type to search)</span>'+pk('id="'+id+'"',l,S['v_'+id]||dflt||'',{ph:'Type a name…'})+'</div>';
 }
 function empRes(id,all){
-  var el=$('#'+id);if(!el)return null;var v=(el.value||'').trim().toLowerCase();if(!v)return null;S['v_'+id]=el.value;
-  if(el.type==='hidden')return emps().filter(function(e){return e.id===el.value})[0]||null;
-  var l=emps().filter(function(e){return all||e.on!==false}),ex=l.filter(function(e){return empLbl(e).toLowerCase()===v});if(ex.length)return ex[0];
-  var pa=l.filter(function(e){return e.n.toLowerCase()===v});if(pa.length===1)return pa[0];
-  var c=l.filter(function(e){return empLbl(e).toLowerCase().indexOf(v)>=0});return c.length===1?c[0]:null;
+  var el=$('#'+id);if(!el)return null;var v=String(el.value||'').trim();if(!v)return null;S['v_'+id]=v;
+  return emps().filter(function(e){return e.id===v})[0]||null;
 }
 function acctOpts(){return freeAccts().map(function(a){return [a.id,acctName(a.id)]})}
 function advForm(e0){
@@ -4548,7 +4545,7 @@ function repGo(){
   var e=empRes('rp-e',true),f=$('#rp-f').value,t=$('#rp-t').value,er=$('#rp-err');
   if(!e){if(er)er.textContent='Choose the employee: type the name and pick from the list.';return}
   if(!f||!t||t<f){if(er)er.textContent='Pick the first and last month.';return}
-  S.erep={id:e.id,f:f,t:t};S['v_rp-e']=empLbl(e);render();
+  S.erep={id:e.id,f:f,t:t};S['v_rp-e']=e.id;render();
 }
 function expTxt(a,b){
   if(!a)return '';b=b||today();if(b<a)return 'Not started yet';

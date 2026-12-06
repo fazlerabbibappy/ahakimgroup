@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const fs=require('fs');const seed=require
 (async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:1500}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message))
 await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fs.readFileSync('ledger_t.html','utf8')+'</body></html>');await p.waitForTimeout(300);const E=x=>p.evaluate(y=>window.__E(y),x);
 await p.fill('#su-n','Admin');await p.fill('#su-p','secret1');await p.fill('#su-p2','secret1');await p.click('#setupform button[type=submit]');await p.waitForTimeout(200);await p.click('.sheet [data-act=close]');await E("S.canWrite=true;S.loaded=true");
-await E(seed);await E(seed2);await E("closeSheet()");let f=0;const ok=(n,c,x)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x===undefined?'':x).slice(0,300));if(!c)f++};
+await E(seed);await E(seed2);await E("closeSheet()");const pick=async(id,t)=>{await p.locator('.pk:has(#'+id+') .pk-in').fill(t);await p.waitForSelector('#pklist [data-i="0"]');await p.click('#pklist [data-i="0"]')};let f=0;const ok=(n,c,x)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x===undefined?'':x).slice(0,300));if(!c)f++};
 const J=async c=>JSON.parse(await E("JSON.stringify("+c+")"));
 const near=(a,b)=>Math.abs(a-b)<0.02;
 await E(`(function(){S.W.ho.emps=[];var cm=monthOf(today());
@@ -59,15 +59,15 @@ await E("S.hrmSec='ot';S.otK='all';render()");await p.fill('#ot-a','9000');await
 ok('ot all wings entries',await E("otAll().length")===3&&near(await E("sum(otAll(),function(t){return q(t.amount)})"),9000),await E("otAll().map(function(t){return t.w+':'+t.amount})"));
 await E("S.otK='wing';render()");await p.fill('#ot-a','1000');await p.evaluate(()=>{document.querySelector('#ot-w').value='cement'});await p.click('[data-act=otgo]');
 ok('ot wing booked',await E("otAll().filter(function(t){return t.w==='cement'&&t.amount===1000}).length")===1);
-await E("S.otK='emp';render()");await p.fill('#ot-e','karim');await p.fill('#ot-a','500');await p.click('[data-act=otgo]');
+await E("S.otK='emp';render()");await pick('ot-e','karim');await p.fill('#ot-a','500');await p.click('[data-act=otgo]');
 ok('ot employee',await E("otAll().filter(function(t){return t.pay.emp==='e1'}).length")===1&&await E("otAll().filter(function(t){return t.pay.emp==='e1'})[0].w")==='cement');
 // leave
-await E("S.hrmSec='leave';render()");await p.fill('#lv-e','Rahim');await p.selectOption('#lv-k','unpaid');await p.fill('#lv-f',cm+'-05');await p.fill('#lv-t',cm+'-07');await p.click('[data-act=leavego]');
+await E("S.hrmSec='leave';render()");await pick('lv-e','Rahim');await p.selectOption('#lv-k','unpaid');await p.fill('#lv-f',cm+'-05');await p.fill('#lv-t',cm+'-07');await p.click('[data-act=leavego]');
 ok('unpaid leave cut',await E("leaves().length")===1&&await E("adjOf(emps()[1],monthOf(today())).filter(function(a){return a.kind==='absent'}).length")===1&&await E("adjOf(emps()[1],monthOf(today()))[0].amount")===1500);
 // warning
-await E("S.hrmSec='disc';render()");await p.fill('#dw-e','Rahim');await p.fill('#dw-s','Late arrival');await p.fill('#dw-x','Late five days');await p.click('[data-act=discgo]');
+await E("S.hrmSec='disc';render()");await pick('dw-e','Rahim');await p.fill('#dw-s','Late arrival');await p.fill('#dw-x','Late five days');await p.click('[data-act=discgo]');
 ok('warning saved',await E("hrn().length")===1);
-await p.fill('#dw-e','Rahim');await p.selectOption('#dw-k','complaint');await p.fill('#dw-s','Rude to customer');await p.click('[data-act=discgo]');ok('complaint saved',await E("hrn().length")===2);
+await pick('dw-e','Rahim');await p.selectOption('#dw-k','complaint');await p.fill('#dw-s','Rude to customer');await p.click('[data-act=discgo]');ok('complaint saved',await E("hrn().length")===2);
 await E("hrDocOpen('warning',emps()[1],{subject:'Late arrival',details:'Late five days'})");
 let t=await p.evaluate(()=>document.querySelector('#sheetroot .doc').innerText);ok('warning letter filled',/Rahim Mia/.test(t)&&/Late five days/.test(t)&&/formal warning/.test(t));
 ok('doc editable',await p.evaluate(()=>document.querySelector('#sheetroot .doc').getAttribute('contenteditable'))==='true');
@@ -98,7 +98,7 @@ for(const s of ['emps','pay','adv','early','adj','bonus','ot','leave','disc','do
 await E("S.hrmSec='emps';S.hrmW='dir';render()");t=await p.evaluate(()=>document.body.innerText);ok('directors filter',/Hakim Sir/.test(t)&&!/Karim/.test(t));
 await E("S.hrmSec='emps';S.hrmW='*';render()");
 // advance via UI form
-await E("S.hrmSec='adv';render()");await p.fill('#ad-e','Salma');await p.fill('#ad-a','9000');await p.selectOption('#ad-t','1');await p.fill('#ad-n','3');await p.dispatchEvent('#ad-n','change');
+await E("S.hrmSec='adv';render()");await pick('ad-e','Salma');await p.fill('#ad-a','9000');await p.selectOption('#ad-t','1');await p.fill('#ad-n','3');await p.dispatchEvent('#ad-n','change');
 ok('instalment preview',/3 monthly instalments/.test(await p.evaluate(()=>document.querySelector('#ad-prev').textContent)));await p.click('.card [data-act=advgo]');
 ok('advance via UI',await E("advAll().filter(function(a){return a.emp==='e3'}).length")===1&&await E("advAll().filter(function(a){return a.emp==='e3'})[0].n")===3);
 // accounting check: total salary expense over cement employees equals paid + advances

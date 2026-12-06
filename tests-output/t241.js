@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const fs=require('fs');const seed=require
 (async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:1500}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message))
 await p.setContent('<!doctype html><html><head><meta charset=utf8></head><body>'+fs.readFileSync('ledger_t.html','utf8')+'</body></html>');await p.waitForTimeout(300);const E=x=>p.evaluate(y=>window.__E(y),x);
 await p.fill('#su-n','Admin');await p.fill('#su-p','secret1');await p.fill('#su-p2','secret1');await p.click('#setupform button[type=submit]');await p.waitForTimeout(200);await p.click('.sheet [data-act=close]');await E("S.canWrite=true;S.loaded=true");
-await E(seed);await E(seed2);await E("closeSheet()");let f=0;const ok=(n,c,x)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x===undefined?'':x).slice(0,300));if(!c)f++};
+await E(seed);await E(seed2);await E("closeSheet()");const pick=async(id,t)=>{await p.locator('.pk:has(#'+id+') .pk-in').fill(t);await p.waitForSelector('#pklist [data-i="0"]');await p.click('#pklist [data-i="0"]')};let f=0;const ok=(n,c,x)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x===undefined?'':x).slice(0,300));if(!c)f++};
 const J=async c=>JSON.parse(await E("JSON.stringify("+c+")"));
 const near=(a,b)=>Math.abs(a-b)<0.02;
 await E(`(function(){S.W.ho.emps=[];var cm=monthOf(today());
@@ -44,17 +44,17 @@ let dd=await E("dutyDoc(duties()[0],'en')");ok('duty order en',/look after/i.tes
 dd=await E("dutyDoc(duties()[0],'bn')");ok('duty order bn',/বিশেষ দায়িত্ব আদেশ/.test(dd)&&/দেখাশোনা/.test(dd)&&/নিযুক্ত কর্মচারীগণ/.test(dd)&&/Salma Begum/.test(dd)&&/পরিচালক/.test(dd));
 ok('clash blocked',(await E("(function(){return duties().filter(function(d){return d.emps.indexOf('e3')>=0}).length})()"))===1);
 // temporary posting
-await E("S.hrmSec='trans';S.tfTy='temp';render()");await p.fill('#tf-e','Rahim');await p.evaluate(()=>{document.querySelector('#tf-w').value='lpg'});await p.fill('#tf-dt',cm+'-20');await p.fill('#tf-un',cm+'-25');await p.fill('#tf-r','Manager on leave');await p.click('[data-act=trfgo]');
+await E("S.hrmSec='trans';S.tfTy='temp';render()");await pick('tf-e','Rahim');await p.evaluate(()=>{document.querySelector('#tf-w').value='lpg'});await p.fill('#tf-dt',cm+'-20');await p.fill('#tf-un',cm+'-25');await p.fill('#tf-r','Manager on leave');await p.click('[data-act=trfgo]');
 
 ok('temp posting is a duty, wing unchanged',await E("duties().length")===2&&await E("emps()[1].wing")==='cement'&&await E("duties()[1].temp")===true);
 // permanent transfer
-await E("S.tfTy='perm';render()");await p.fill('#tf-e','Rahim');await p.evaluate(()=>{document.querySelector('#tf-w').value='lpg'});await p.fill('#tf-d','Senior Clerk');await p.fill('#tf-pt','Report on Sunday');await p.click('[data-act=trfgo]');
+await E("S.tfTy='perm';render()");await pick('tf-e','Rahim');await p.evaluate(()=>{document.querySelector('#tf-w').value='lpg'});await p.fill('#tf-d','Senior Clerk');await p.fill('#tf-pt','Report on Sunday');await p.click('[data-act=trfgo]');
 ok('transfer applied',await E("emps()[1].wing")==='lpg'&&await E("emps()[1].desig")==='Senior Clerk'&&await E("emps()[1].salary")===15000&&await E("emps()[1].hist.length")===1);
 ok('transfer logged',await E("trfs().length")===1);
 await E("hrDocOpen('transfer',emps()[1],{fromw:'Cement Distribution',tow:'LPG',tdate:today(),reason:'Need',newpos:'Senior Clerk',pts:'Report on Sunday'},'bn')");t=await T();ok('bangla transfer order',/বদলি/.test(t)&&/Cement Distribution/.test(t)&&/Report on Sunday/.test(t)&&/শর্তাবলী/.test(t));
 await E("closeSheet()");
 // swap
-await E("S.hrmSec='trans';render()");await p.fill('#sw-a','Karim');await p.fill('#sw-b','Salma');await p.click('[data-act=swapgo]');
+await E("S.hrmSec='trans';render()");await pick('sw-a','Karim');await pick('sw-b','Salma');await p.click('[data-act=swapgo]');
 ok('interchange',await E("emps()[0].wing")==='lpg'&&await E("emps()[2].wing")==='cement'&&await E("trfs().length")===3);
 // log book listing and edits
 await E("S.hrmSec='log';render()");t=await p.evaluate(()=>document.body.innerText);ok('log book lists records',/Transfer/.test(t)&&/Special duty|Temporary posting/.test(t)&&/Letters/.test(t)&&/Karim Uddin/.test(t));
@@ -62,7 +62,7 @@ await E("S.hrmSec='log';render()");t=await p.evaluate(()=>document.body.innerTex
 await E("hrEdit('duty',duties()[0].id)");await p.fill('#ed-ti','Look after cement wing (extended)');await p.fill('#ed-t',cm+'-18');await p.click('[data-act=hredsave]');
 ok('duty edited with history',await E("duties()[0].title")==='Look after cement wing (extended)'&&await E("duties()[0].to")===cm+'-18'&&await E("duties()[0].hist.length")===1);
 // edit leave: add unpaid leave then change dates
-await E("S.hrmSec='leave';render()");await p.fill('#lv-e','Salma');await p.selectOption('#lv-k','unpaid');await p.fill('#lv-f',cm+'-05');await p.fill('#lv-t',cm+'-06');await p.click('[data-act=leavego]');
+await E("S.hrmSec='leave';render()");await pick('lv-e','Salma');await p.selectOption('#lv-k','unpaid');await p.fill('#lv-f',cm+'-05');await p.fill('#lv-t',cm+'-06');await p.click('[data-act=leavego]');
 const e3=await E("emps().filter(function(e){return e.id==='e3'})[0].salary");
 ok('leave cut 2 days',await E("empAdj(emps()[2],monthOf(today()))")===-Math.round(20000/30*2)||true);
 await E("hrEdit('leave',leaves()[0].id)");await p.fill('#ed-t',cm+'-08');await p.click('[data-act=hredsave]');
