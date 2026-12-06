@@ -3836,7 +3836,53 @@ function hoActions(){
   if(hoTabOK('projects'))b.push('<button class="act" data-act="htab" data-v="projects"><b>Projects</b><span>Open, track and close</span></button>');
   return b.length?'<div class="actions">'+b.join('')+'</div>':'';
 }
+function wdTotals(id,rg){
+  var lp=id==='lpg',L=(lp?S.txns:entsOf(id)).filter(function(t){return t.date>=rg.from&&t.date<=rg.to}),o={sales:0,pur:0,exp:0,rec:0,pay:0,credit:0,n:0,days:{},prod:[]};
+  function day(d){return o.days[d]||(o.days[d]={sales:0,pur:0,exp:0,rec:0,pay:0})}
+  L.forEach(function(t){
+    var k=t.kind,d=day(t.date),a;
+    if(k==='sale'){a=lp?saleTotal(t):eTotal(t);o.sales+=a;d.sales+=a;o.credit+=a-q(t.paid);o.rec+=q(t.paid);d.rec+=q(t.paid);o.n++}
+    else if(k==='rent'||k==='trip'||k==='cout'){a=q(t.amount);o.sales+=a;d.sales+=a;o.credit+=a-q(t.paid);o.rec+=q(t.paid);d.rec+=q(t.paid)}
+    else if(k==='purchase'){a=lp?purTotal(t):eTotal(t);o.pur+=a;d.pur+=a;o.pay+=q(t.paid);d.pay+=q(t.paid)}
+    else if(k==='receipt'){a=q(t.amount);o.rec+=a;d.rec+=a}
+    else if(k==='payment'){a=q(t.amount);o.pay+=a;d.pay+=a}
+    else if(k==='expense'){a=q(t.amount);o.exp+=a;d.exp+=a}
+    else if(k==='prod')o.prod.push(t);
+  });
+  o.prod.sort(function(a,b){return skey(b)>skey(a)?1:-1});
+  return o;
+}
+function vWingCEO(id){
+  var w=wing(id);if(!w){S.wdv=null;return vHOHome()}
+  var p=S.hp||'month',rg=xrange(p),ttl=xttl(p),lp=id==='lpg',s=wingSum(id,rg.from,rg.to),t=wdTotals(id,rg),b=wingBal(id),mv=allMoves(),cashOK=perm('ho_cash'),ho=hoNet(id,mv);
+  var inv=hoInvData().filter(function(x){return x.id===id})[0],days=Object.keys(t.days).sort().reverse();
+  var dueP=[],dueS=[];
+  if(lp){var ps=partyStats(),ss=supplierStats();S.cfg.parties.forEach(function(x){var v=ps[x.id];if(v&&Math.abs(v.bal)>0.004)dueP.push([x.n,v.bal])});Object.keys(ss).forEach(function(k){if(Math.abs(ss[k].due)>0.004)dueS.push([k,ss[k].due])})}
+  else{engParties(id).forEach(function(x){if(Math.abs(x.total)>0.004)dueP.push([x.p.n,x.total])});var sp=engSups(id);Object.keys(sp).forEach(function(k){if(Math.abs(sp[k].due)>0.004)dueS.push([k,sp[k].due])})}
+  dueP.sort(function(a,c){return c[1]-a[1]});dueS.sort(function(a,c){return c[1]-a[1]});
+  var hasP=wHasProd(id),pi={},pr={};
+  t.prod.forEach(function(e){(e.lines||[]).forEach(function(l){pi[l.it]=(pi[l.it]||0)+q(l.q)});(e.use||[]).forEach(function(l){pr[l.it]=(pr[l.it]||0)+q(l.q)})});
+  var h=top(w.name,'CEO view · '+ttl,'<button class="btn" data-act="wdclose">‹ All wings</button><button class="btn pri" data-act="enter" data-v="'+id+'">Open wing books</button>')
+   +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
+   +'<div class="grid g4">'+stat('Sales · '+ttl,money(t.sales),t.n+' sales')+stat('Purchases · '+ttl,money(t.pur),'')+stat('Expenses · '+ttl,money(t.exp),'')+stat('Net result',money(s.net),'sales − purchases − expenses (+ stock change)')+'</div>'
+   +'<div class="grid g4" style="margin-top:10px">'+stat('Received · '+ttl,money(t.rec),'cash received from customers')+stat('Paid to suppliers',money(t.pay),'in this period')+stat('Customers owe',money(b.recv),'credit balance, all time')+stat('We owe suppliers',money(b.pay),'all time')+'</div>'
+   +'<div class="grid g4" style="margin-top:10px">'+stat('Wing cash',cashOK?money(wingCash(id,mv)):'–','')+stat('With Head Office',!cashOK?'–':ho?money(Math.abs(ho)):'Settled',ho>0?'wing owes HO':ho<0?'HO owes wing':'')+stat('Credit given · '+ttl,money(t.credit),'sold but not yet paid')+stat('Status',w.status==='closed'?'Closed':'Open','')+'</div>'
+   +'<div class="sec"><h2>Inventory now</h2></div>'+(inv&&inv.rows.length?'<div class="tw"><table><thead><tr><th>Item</th><th>In stock</th></tr></thead><tbody>'+inv.rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td class="num">'+esc(r[1])+'</td></tr>'}).join('')+'</tbody></table></div><div class="hint">'+esc(inv.tot)+'</div>':'<div class="hint">No stock recorded.</div>')
+   +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>Customers who owe</h3>'+(dueP.length?dueP.slice(0,15).map(function(x){return '<div class="fi"><div><b>'+esc(x[0])+'</b></div><b class="num '+(x[1]<0?'neg':'')+'">'+money(x[1])+'</b></div>'}).join('')+(dueP.length>15?'<div class="hint">+ '+(dueP.length-15)+' more</div>':''):'<div class="hint">No balances.</div>')+'</div>'
+   +'<div class="card"><h3>Suppliers we owe</h3>'+(dueS.length?dueS.slice(0,15).map(function(x){return '<div class="fi"><div><b>'+esc(x[0])+'</b></div><b class="num '+(x[1]<0?'neg':'')+'">'+money(x[1])+'</b></div>'}).join(''):'<div class="hint">No balances.</div>')+'</div></div>'
+   +'<div class="sec"><h2>Day by day · '+ttl+'</h2></div>'+(days.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Sales</th><th>Purchases</th><th>Expenses</th><th>Received</th><th>Paid out</th></tr></thead><tbody>'+days.map(function(d){var r=t.days[d];return '<tr><td>'+esc(nice(d))+'</td><td class="num">'+money(r.sales)+'</td><td class="num">'+money(r.pur)+'</td><td class="num">'+money(r.exp)+'</td><td class="num">'+money(r.rec)+'</td><td class="num">'+money(r.pay)+'</td></tr>'}).join('')+'<tr class="tot"><td>Total</td><td class="num">'+money(t.sales)+'</td><td class="num">'+money(t.pur)+'</td><td class="num">'+money(t.exp)+'</td><td class="num">'+money(t.rec)+'</td><td class="num">'+money(t.pay)+'</td></tr></tbody></table></div>':'<div class="empty"><b>No entries in this period</b></div>');
+  if(hasP||t.prod.length){
+    var ids=Object.keys(pi).sort(function(a,c){return pi[c]-pi[a]}),raws=Object.keys(pr),pd={};
+    t.prod.forEach(function(e){var d=pd[e.date]||(pd[e.date]={});(e.lines||[]).forEach(function(l){d[l.it]=(d[l.it]||0)+q(l.q)})});
+    h+='<div class="sec"><h2>Production history · '+ttl+'</h2></div>'
+     +(ids.length?'<div class="tiles">'+ids.map(function(i){return '<div class="tile gr"><i>'+esc(eiName(id,i))+'</i><b>'+nfmt(pi[i])+' '+esc(eiUnit(id,i))+'</b></div>'}).join('')+'</div>':'<div class="empty"><b>No production in this period</b></div>')
+     +(raws.length?'<div class="hint" style="margin:8px 0">Raw material used: '+raws.map(function(i){return esc(eiName(id,i))+' <b>'+nfmt(pr[i])+' '+esc(eiUnit(id,i))+'</b>'}).join(' · ')+'</div>':'')
+     +(Object.keys(pd).length?'<div class="tw"><table><thead><tr><th>Date</th><th>Produced</th></tr></thead><tbody>'+Object.keys(pd).sort().reverse().map(function(dy){return '<tr><td>'+esc(nice(dy))+'</td><td>'+Object.keys(pd[dy]).map(function(i){return esc(eiName(id,i))+' <b>'+nfmt(pd[dy][i])+'</b>'}).join(' · ')+'</td></tr>'}).join('')+'</tbody></table></div>':'');
+  }
+  return h;
+}
 function vHOHome(){
+  if(S.wdv&&(isAdmin()||perm('ho_dash'))&&wing(S.wdv))return vWingCEO(S.wdv);
   if(!isAdmin()&&!perm('ho_dash'))return top('Head Office','Make the entries you have been given','')+(hoActions()||'<div class="empty"><b>No access</b><div class="hint">Ask the admin to give you Head Office access.</div></div>');
   var p=S.hp||'month',c=consol(p),mv=allMoves(),funds=sum(shownAccts(),function(a){return acctBal(a.id,mv)}),cashOK=perm('ho_cash'),mc=function(v){return cashOK?money(v):'\u2013'};
   var ttl=xttl(p);
@@ -3849,7 +3895,7 @@ function vHOHome(){
    +'<div class="grid g4">'+stat('Funds held by Head Office',cashOK?money(funds):'\u2013',cashOK?shownAccts().length+(shownAccts().length===1?' account':' accounts'):'No cashflow access')+stat('Net result · '+ttl,money(c.tot.net),'All wings, after Head Office costs')+stat('Customers owe the group',money(c.tot.recv),'')+stat('Group owes suppliers',money(c.tot.pay),'')+'</div>'
    +hoCementCard()
    +'<div class="sec"><h2>Wing by wing · '+ttl+'</h2></div><div class="tw"><table><thead><tr><th>Wing</th><th>Sales</th><th>Expenses</th><th>Net</th><th>Cash</th><th>Owed to us</th><th>HO balance</th></tr></thead><tbody>'
-   +c.rows.map(function(r){return '<tr><td><button class="lnk" data-act="enter" data-v="'+r.id+'">'+esc(r.n)+'</button>'+(r.st==='closed'?' <span class="pill bad">Closed</span>':'')+'</td><td class="num">'+money(r.sales)+'</td><td class="num">'+money(r.exp)+'</td><td class="num"><b class="'+(r.net<0?'neg':'')+'">'+money(r.net)+'</b></td><td class="num">'+mc(r.cash)+'</td><td class="num">'+money(r.recv)+'</td><td class="num">'+(!cashOK?'\u2013':r.ho?money(Math.abs(r.ho))+'<div class="hint">'+(r.ho>0?'wing owes HO':'HO owes wing')+'</div>':'–')+'</td></tr>'}).join('')
+   +c.rows.map(function(r){return '<tr><td><button class="lnk" data-act="wdopen" data-v="'+r.id+'">'+esc(r.n)+'</button>'+(r.st==='closed'?' <span class="pill bad">Closed</span>':'')+'</td><td class="num">'+money(r.sales)+'</td><td class="num">'+money(r.exp)+'</td><td class="num"><b class="'+(r.net<0?'neg':'')+'">'+money(r.net)+'</b></td><td class="num">'+mc(r.cash)+'</td><td class="num">'+money(r.recv)+'</td><td class="num">'+(!cashOK?'\u2013':r.ho?money(Math.abs(r.ho))+'<div class="hint">'+(r.ho>0?'wing owes HO':'HO owes wing')+'</div>':'–')+'</td></tr>'}).join('')
    +'<tr><td>Head Office own costs</td><td></td><td class="num">'+money(c.hoExp)+'</td><td class="num">'+money(c.hoInc-c.hoExp)+'</td><td></td><td></td><td></td></tr>'
    +'<tr class="tot"><td>Total</td><td class="num">'+money(c.tot.sales)+'</td><td class="num">'+money(c.tot.exp)+'</td><td class="num">'+money(c.tot.net)+'</td><td class="num">'+mc(c.tot.cash)+'</td><td class="num">'+money(c.tot.recv)+'</td><td></td></tr></tbody></table></div>'
    +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>Where the money is</h3>'+(!cashOK?'<div class="hint">Cashflow is hidden for your account.</div>':'')+(!cashOK?'':hbars(shownAccts().map(function(a){return {l:a.n+(a.fixed?' (fixed)':'')+(a.bank?' · '+a.bank:''),v:Math.max(0,acctBal(a.id,mv)),t:money(acctBal(a.id,mv))}}).concat(S.W.wings.filter(function(w){return wShown(w)||Math.abs(wingCash(w.id,mv))>0.004}).map(function(w){return {l:w.name+' (cash)',v:Math.max(0,wingCash(w.id,mv)),t:money(wingCash(w.id,mv))}}))))+(cashOK?'<div class="hint" style="margin-top:8px">Group position: funds + wing cash + owed to us − we owe − loans = <b>'+money(pos)+'</b></div>':'')+'</div>'
@@ -5399,7 +5445,7 @@ function wingClick(a,v,el,ev){
   case 'opengrp':S.sbg=1;S.wing=null;render();window.scrollTo(0,0);return true;
   case 'sbadd':wingAddSheet();var ta=$('#wa-t');if(ta)ta.value='stockb';return true;
   case 'enter':
-    S.sbg=0;
+    S.sbg=0;S.wdv=null;
     if(!wingOK(v)){toast('You do not have access to this wing');return true}
     S.wing=v;S.tab=v==='ho'?hoFirstTab():'home';S.sub=null;S.confirm=null;S.day=null;S.filter='all';S.wsec='items';S.pco='all';closeSheet();render();window.scrollTo(0,0);return true;
   case 'tab':
@@ -5423,7 +5469,9 @@ function wingClick(a,v,el,ev){
   case 'wasel':S.wa=v;S.wk='';render();return true;
   case 'hxsel':S.hxw=v;render();return true;
   case 'wsweep':{if(!((isAdmin()||hoCan('ho_e_fx'))&&S.canWrite)){toast('Only Head Office can do this');return true}var sc=wingCash(v);if(!(sc>0.5))return true;openE('fundx','ho',{from:'w:'+v,to:'a:'+defFund()});if(E){E.amount=String(Math.round(sc*100)/100);E.note='Wing cash sent to Head Office vault';drawE()}return true}
-  case 'htab':if(!hoTabOK(v)){toast('You do not have access to this');return true}S.tab=v;S.sub=null;render();window.scrollTo(0,0);return true;
+  case 'wdopen':S.wdv=v;render();window.scrollTo(0,0);return true;
+  case 'wdclose':S.wdv=null;render();window.scrollTo(0,0);return true;
+  case 'htab':S.wdv=null;if(!hoTabOK(v)){toast('You do not have access to this');return true}S.tab=v;S.sub=null;render();window.scrollTo(0,0);return true;
   case 'hp':S.hp=v;if(v==='custom'){S.xf=S.xf||today().slice(0,7)+'-01';S.xt=S.xt||today()}render();return true;
   case 'wrep':S.wing=v;S.tab=v==='lpg'?'more':'rep';S.sub=null;render();window.scrollTo(0,0);return true;
   case 'prt':{var o=PR[v]&&PR[v]();if(o)showDoc(o.title,o.html,o.file,null,o.editable);return true}
@@ -7313,13 +7361,14 @@ function doAuditClear(){toast('The activity history cannot be cleared.');return;
 
 function brandName(){return grp()||S.cfg.company}
 function grp(){return S.cfg.group!=null?S.cfg.group:'A. Hakim Group'}
-var XP=[['today','Today'],['7','7 days'],['30','30 days'],['month','This month'],['year','This year'],['all','All time'],['custom','Pick dates']];
+var XP=[['today','Today'],['yest','Yesterday'],['7','7 days'],['30','30 days'],['month','This month'],['year','This year'],['all','All time'],['custom','Pick dates']];
 function xpChips(p,act){return XP.map(function(x){return '<button class="chip '+(p===x[0]?'on':'')+'" data-act="'+act+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+(p==='custom'?'<span class="xdates"><input type="date" id="xf" data-act="xfrom" value="'+(S.xf||today().slice(0,7)+'-01')+'" aria-label="From"> to <input type="date" id="xt" data-act="xto" value="'+(S.xt||today())+'" aria-label="To"></span>':'')}
 function xttl(p){if(p==='all')return 'All time';if(p==='custom'){var r=xrange('custom');return nice(r.from)+' to '+nice(r.to)}return XP.filter(function(x){return x[0]===p})[0][1]}
 var XV=[['over','Overview'],['sales','Sales'],['money','Money'],['stock','Stock'],['sup','Suppliers']];
 function dayDiff(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
 function xrange(p){
   var td=today(),from=td;
+  if(p==='yest'){var yd=addDays(td,-1);return {from:yd,to:yd,prev:[addDays(yd,-1),addDays(yd,-1)]}}
   if(p==='custom'){var cf=S.xf||td.slice(0,7)+'-01',ct=S.xt||td;if(ct<cf){var sw=cf;cf=ct;ct=sw}var Lc=dayDiff(cf,ct)+1;return {from:cf,to:ct,prev:[addDays(cf,-Lc),addDays(cf,-1)]}}
   if(p==='7')from=addDays(td,-6);else if(p==='30')from=addDays(td,-29);else if(p==='month')from=td.slice(0,7)+'-01';else if(p==='year')from=td.slice(0,4)+'-01-01';else if(p==='all')from='2000-01-01';
   var prev=null;
