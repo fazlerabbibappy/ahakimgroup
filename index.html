@@ -503,6 +503,15 @@ html[data-dstyle=apple]:root[data-theme="dark"] .hero,html[data-dstyle=apple]:ro
 .doc .dnote{margin-top:10px;font-style:italic;color:#333}
 .doc .sign{display:flex;justify-content:space-between;gap:20px;margin-top:38px}
 .doc .sign div{border-top:1px solid #111;padding-top:4px;min-width:170px;text-align:center;font-size:12px}
+.doc thead{display:table-header-group}.doc tr{break-inside:avoid;page-break-inside:avoid}
+.doc .pgb{break-before:page;page-break-before:always;border-top:2px dashed #999;margin-top:22px;padding-top:16px}
+.doc .sign4{display:flex;gap:14px;margin-top:46px;break-inside:avoid;page-break-inside:avoid}.doc .sign4 div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center;font-size:12px;min-width:0}
+.doc .letter p{margin:0 0 11px;text-align:justify;white-space:pre-wrap;font-size:14px;line-height:1.6}
+.doc .bl{display:inline-block;min-width:110px;border-bottom:1px solid #111;height:1em;vertical-align:baseline}
+.doc .ofc{border:1.5px solid #111;margin-top:34px;padding:8px 12px;break-inside:avoid}.doc .ofc .ot{text-align:center;font-weight:700;letter-spacing:1px;margin-bottom:6px}
+.doc .ofc .og{display:flex;gap:18px}.doc .ofc .og>div{flex:1}.doc .ofc .ln{border-bottom:1px dotted #111;min-height:22px;margin-top:4px;font-size:12px}.doc .ofc .ck{margin:8px 0;font-size:13px}.doc .ofc .sg{border-top:1px solid #111;margin-top:30px;padding-top:3px;text-align:center;font-size:11px}
+.doc[contenteditable=true]{outline:2px dashed #7aa7ff;outline-offset:4px}
+@media print{.doc .pgb{border-top:0;margin-top:0;padding-top:0}.doc[contenteditable=true]{outline:0}}
 .doc .invpage{display:flex;flex-direction:column;min-height:273mm}
 .doc .wide th,.doc .wide td{font-size:10.5px;padding:3px 4px;line-height:1.25}
 .doc .fit1.t1 th,.doc .fit1.t1 td{padding:2px 6px;font-size:11.5px;line-height:1.25}
@@ -1237,7 +1246,9 @@ function eAmt(t){
   if(k==='rent'||k==='trip'||k==='loan'||k==='receipt'||k==='payment'||k==='expense'||k==='commrec'||k==='commadj'||k==='income'||k==='fundx'||k==='badj')return q(t.amount);
   return null;
 }
+function payTitle(t){var p=t.pay;if(!p)return '';var n=t.paidTo||'';if(p.items)return 'Staff salary — whole wing ('+p.items.length+' staff)';if(p.adv)return 'Advance salary — '+n;if(p.bonus)return 'Bonus — '+n;if(p.ot)return 'Overtime — '+(p.emp?n:'whole wing');return (p.early?'Early salary — ':'Salary — ')+n}
 function eTitle(t){
+  if(t.kind==='expense'&&t.pay)return payTitle(t);
   var k=t.kind;
   if(k==='lnin'||k==='lnpay'){var ln=loanOf(t.loan);return (ln?ln.n:'Loan')+(k==='lnpay'&&q(t.interest)>0?' \u00b7 incl. service charge '+money(t.interest):'')+(k==='lnpay'&&q(t.discount)>0?' \u00b7 discount '+money(t.discount):'')}
   if(k==='trip'){var pt=eparty(t.w,t.party),tk=truckOf(t.w,t.truck);return (tk?tk.n:'Truck')+' \u00b7 '+(t.rt||(pt?pt.n:'Trip'))}
@@ -3405,6 +3416,7 @@ document.addEventListener('focusout',function(ev){var el=ev.target;if(!(el.class
 document.addEventListener('input',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var fr=el.classList.contains('pk-fr');if(!fr)ev.stopPropagation();
   if(!ev.isTrusted&&fr)return;
   if(!pkA||pkA.inp!==el)pkOpen(el);if(!pkA)return;pkA.dirty=1;pkA.act=fr?-1:0;pkDraw()},true);
+document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id==='dt-q'){var v=el.value.trim().toLowerCase();document.querySelectorAll('.dtrow').forEach(function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'flex':'none'})}});
 document.addEventListener('change',function(ev){var el=ev.target;if(el.classList&&el.classList.contains('pk-in')&&!el.classList.contains('pk-fr'))ev.stopPropagation()},true);
 document.addEventListener('keydown',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var k=ev.key;
   if(!pkA||pkA.inp!==el){if(k==='ArrowDown'){ev.preventDefault();pkOpen(el)}return}
@@ -4274,14 +4286,14 @@ function projSave(id){
 /* ---- payroll ---- */
 function emps(){return S.W.ho.emps||[]}
 function payList(){var o=[];S.ent.forEach(function(t){if(t.pay)o.push(t)});S.txns.forEach(function(t){if(t.pay)o.push(t)});return o}
-function empPaid(id,m){return sum(payList().filter(function(t){return t.pay.emp===id&&t.pay.month===m}),function(t){return q(t.amount)})}
+function empPaid(id,m){return sum(payList().filter(function(t){return t.pay.month===m&&(t.pay.emp===id||(t.pay.items&&t.pay.items.some(function(i){return i.emp===id})))}),function(t){return t.pay.items?q((t.pay.items.filter(function(i){return i.emp===id})[0]||{}).amt):q(t.amount)})}
 function hradj(){var h=S.W.ho;if(!h.hradj)h.hradj=[];return h.hradj}
 function empActiveIn(e,m){var j=(e.join||'').slice(0,7),l=(e.leave||'').slice(0,7);return !(j&&m<j)&&!(l&&m>l)}
 function adjOf(e,m){return hradj().filter(function(x){return x.emp===e.id&&x.month===m&&!x.void})}
 function adjAmt(x){return x.kind==='bonus'||x.kind==='ot'?q(x.amount):-q(x.amount)}
 function empBase(e,m){return empActiveIn(e,m)?q(e.salary):0}
 function empAdj(e,m){return sum(adjOf(e,m),adjAmt)}
-function empNet(e,m){return Math.max(0,empBase(e,m)+empAdj(e,m))}
+function empNet(e,m){return Math.max(0,empBase(e,m)+empAdj(e,m)-advDed(e,m))}
 function empEarly(id,m){return sum(payList().filter(function(t){return t.pay.emp===id&&t.pay.month===m&&t.pay.early}),function(t){return q(t.amount)})}
 function empDue(e,m){return Math.max(0,empNet(e,m)-empPaid(e.id,m))}
 function adjLbl(k){return {bonus:'Bonus',ot:'Overtime',deduct:'Deduction',absent:'Unpaid leave'}[k]||k}
@@ -4292,50 +4304,59 @@ function postSalary(emp,month,amount,acctId,date,early){
 }
 function mLabel(m){return new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
 function salaryDoc(wid,m){
-  var list=emps().filter(function(e){return e.on!==false&&(wid==='*'||e.wing===wid)&&empActiveIn(e,m)}),ml=mLabel(m);
-  var wl=wid==='*'?S.W.wings.map(function(w){return w.id}).concat(['ho']):[wid],h=hdrW('Salary Sheet',ml+(wid==='*'?' · All wings':' · '+esc(wname(wid))),wid==='*'?'ho':wid);
-  wl.forEach(function(w){var l=list.filter(function(e){return e.wing===w});if(!l.length)return;
-    h+=(wid==='*'?'<div class="dsub">'+esc(wname(w))+'</div>':'')+dtbl(['#','Name','Designation','Salary','Adjust','Net','Paid','Due','Signature'],l.map(function(e,i){var ad=empAdj(e,m);return [i+1,esc(e.n),esc(e.desig||''),money(empBase(e,m)),ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–',money(empNet(e,m)),money(empPaid(e.id,m)),money(empDue(e,m)),'']}),'lllrrrrrl',['','Total','',money(sum(l,function(e){return empBase(e,m)})),money(sum(l,function(e){return empAdj(e,m)})),money(sum(l,function(e){return empNet(e,m)})),money(sum(l,function(e){return empPaid(e.id,m)})),money(sum(l,function(e){return empDue(e,m)})),'']);
-  });
-  if(!list.length)h+='<div class="empty">No employees.</div>';
-  return h+ftr();
+  var ml=mLabel(m),gs=salGroups(wid,m),T=function(l,f){return money(sum(l,f))};
+  var P=gs.map(function(x){var l=x.l;return {g:x.g,tv:sum(l,function(e){return empNet(e,m)}),head:['#','Name','Designation','Salary','Adjust','Advance deducted','Net','Paid','Due','Signature'],al:'lllrrrrrrl',
+    rows:l.map(function(e,i){var ad=empAdj(e,m),dr=advRows(e,m);return [i+1,esc(e.n),esc(e.desig||''),money(empBase(e,m)),adjTxt(ad),dr.length?'−'+money(sum(dr,function(r){return r.s.amt}))+dr.map(function(r){return '<div style="font-size:9px;color:#555;font-weight:400">'+esc(advTxt(r))+'</div>'}).join(''):'–',money(empNet(e,m)),money(empPaid(e.id,m)),money(empDue(e,m)),'']}),
+    foot:['','Total','',T(l,function(e){return empBase(e,m)}),adjTxt(sum(l,function(e){return empAdj(e,m)})),'−'+T(l,function(e){return advDed(e,m)}),T(l,function(e){return empNet(e,m)}),T(l,function(e){return empPaid(e.id,m)}),T(l,function(e){return empDue(e,m)}),'']}});
+  var sm={head:['Wing','Staff','Salary','Adjust','Advance deducted','Net','Paid','Due'],al:'lrrrrrrr',rows:gs.map(function(x){var l=x.l;return [esc(gname(x.g)),l.length,T(l,function(e){return empBase(e,m)}),adjTxt(sum(l,function(e){return empAdj(e,m)})),'−'+T(l,function(e){return advDed(e,m)}),T(l,function(e){return empNet(e,m)}),T(l,function(e){return empPaid(e.id,m)}),T(l,function(e){return empDue(e,m)})]}),
+    foot:(function(){var a=[].concat.apply([],gs.map(function(x){return x.l}));return ['Total',a.length,T(a,function(e){return empBase(e,m)}),adjTxt(sum(a,function(e){return empAdj(e,m)})),'−'+T(a,function(e){return advDed(e,m)}),T(a,function(e){return empNet(e,m)}),T(a,function(e){return empPaid(e.id,m)}),T(a,function(e){return empDue(e,m)})]})()};
+  return pagesDoc(wid==='dir'?'Directors Salary Sheet':'Salary Sheet',ml,P,sm,'Total net salary');
 }
-function vPay(){
-  var m=S.paym||(S.paym=monthOf(today())),ml=mLabel(m),wl=S.W.wings.map(function(w){return w.id}).concat(['ho']);
+function vPay(emb){
+  var m=S.paym||(S.paym=monthOf(today())),ml=mLabel(m),wl=grpIds();
   var act=emps().filter(function(e){return e.on!==false&&empActiveIn(e,m)});
-  PR.sal=function(){return {title:'Salary sheet',file:'salary-sheet-all-'+m+'.html',html:salaryDoc('*',m)}};
+  PR.sal=function(){return {title:'Salary sheet',file:'salary-sheet-all-'+m+'.html',html:salaryDoc('*',m),editable:true}};
+  PR.sald=function(){return {title:'Directors salary sheet',file:'directors-salary-'+m+'.html',html:salaryDoc('dir',m),editable:true}};
   var totS=sum(act,function(e){return empNet(e,m)}),totP=sum(act,function(e){return empPaid(e.id,m)});
-  var aopts=freeAccts().map(function(a){return [a.id,acctName(a.id)]});
-  var h=top('Salaries','Paid from Head Office, booked to each wing automatically',prtBtn('sal','Print all wings')+(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':''))
+  var aopts=acctOpts();
+  var h=(emb?'':top('Salaries','Paid from Head Office, booked to each wing automatically',prtBtn('sal','Print all wings')+(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':'')))
    +'<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div>'
+   +'<div class="chips" style="margin:10px 0">'+prtBtn('sal','Print all wings (one wing per page)')+(act.some(function(e){return e.dir})?prtBtn('sald','Print directors salary sheet'):'')+'</div>'
    +'<div class="grid g3" style="margin-top:12px">'+stat('Net salaries',money(totS),act.length+' employees')+stat('Paid for '+ml,money(totP),'')+stat('Still due',money(Math.max(0,totS-totP)),'')+'</div>'
    +'<label class="fld" style="margin:14px 0;max-width:420px"><span>Pay from Head Office account</span><select id="pay-acct">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label>';
   wl.forEach(function(w){
-    var l=act.filter(function(e){return e.wing===w});if(!l.length)return;
+    var l=act.filter(function(e){return grpOf(e)===w});if(!l.length)return;
     var due=sum(l,function(e){return empDue(e,m)});
-    PR['sal_'+w]=function(){return {title:'Salary sheet '+wname(w),file:'salary-sheet-'+w+'-'+m+'.html',html:salaryDoc(w,m)}};
-    h+='<div class="sec"><h2>'+esc(wname(w))+'</h2><span class="chips">'+prtBtn('sal_'+w,'Print sheet')+(due>0&&hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="payall" data-v="'+w+'">Pay all due ('+money(due)+')</button>':'')+'</span></div><div class="tw"><table><thead><tr><th>Name</th><th>Designation</th><th>Salary</th><th>Adjust</th><th>Net</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+l.map(function(e){var p=empPaid(e.id,m),d=empDue(e,m),ad=empAdj(e,m),er=empEarly(e.id,m);return '<tr><td><button class="lnk" data-act="empview" data-v="'+e.id+'">'+esc(e.n)+'</button></td><td>'+esc(e.desig||'')+'</td><td class="num">'+money(empBase(e,m))+'</td><td class="num">'+(ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–')+'</td><td class="num">'+money(empNet(e,m))+'</td><td class="num">'+money(p)+(er?'<small class="hint"> early '+money(er)+'</small>':'')+'</td><td class="num '+(d>0?'neg':'')+'">'+money(d)+'</td><td>'+(d>0?(hoCan('ho_e_pay')?'<button class="btn sm" data-act="payone" data-v="'+e.id+'">Pay</button>':'<span class="pill bad">Due</span>'):'<span class="pill ok">Paid</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    PR['sal_'+w]=function(){return {title:'Salary sheet '+gname(w),file:'salary-sheet-'+w+'-'+m+'.html',html:salaryDoc(w,m),editable:true}};
+    h+='<div class="sec"><h2>'+esc(gname(w))+'</h2><span class="chips">'+prtBtn('sal_'+w,'Print sheet (4 signatures)')+(due>0&&hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="payall" data-v="'+w+'">Pay all due ('+money(due)+')</button>':'')+'</span></div><div class="tw"><table><thead><tr><th>Name</th><th>Designation</th><th>Salary</th><th>Adjust</th><th>Advance deducted</th><th>Net</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+l.map(function(e){var p=empPaid(e.id,m),d=empDue(e,m),ad=empAdj(e,m),er=empEarly(e.id,m),dr=advRows(e,m);return '<tr><td><button class="lnk" data-act="empview" data-v="'+e.id+'">'+esc(e.n)+'</button></td><td>'+esc(e.desig||'')+'</td><td class="num">'+money(empBase(e,m))+'</td><td class="num">'+adjTxt(ad)+'</td><td class="num">'+(dr.length?'−'+money(sum(dr,function(r){return r.s.amt}))+dr.map(function(r){return '<small class="hint" style="display:block">'+esc(advTxt(r))+'</small>'}).join(''):'–')+'</td><td class="num">'+money(empNet(e,m))+'</td><td class="num">'+money(p)+(er?'<small class="hint"> early '+money(er)+'</small>':'')+'</td><td class="num '+(d>0?'neg':'')+'">'+money(d)+'</td><td>'+(d>0?(hoCan('ho_e_pay')?'<button class="btn sm" data-act="payone" data-v="'+e.id+'">Pay</button>':'<span class="pill bad">Due</span>'):'<span class="pill ok">Paid</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
   });
   if(!act.length)h+='<div class="empty"><b>No employees yet</b>Add employees and choose which wing each belongs to. Salary sheets are then made per wing, and each payment is booked to that wing as a Salaries expense paid from Head Office.</div>';
   return h;
 }
-function empSheet(id){
-  var e=id?emps().filter(function(x){return x.id===id})[0]:{id:'',n:'',desig:'',wing:S.W.wings[0].id,salary:'',phone:'',on:true};
-  var wo=S.W.wings.map(function(w){return [w.id,w.name]}).concat([['ho','Head Office']]);
-  var pmo=[['','Cash'],['bkash','bKash'],['nagad','Nagad'],['bank','Bank']];
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Employee"><header><h2>'+(id?'Edit employee':'Add employee')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="frow"><label class="fld"><span>Name</span><input id="em-n" value="'+esc(e.n)+'" autocomplete="off"></label><label class="fld"><span>Position / designation</span><input id="em-d" value="'+esc(e.desig||'')+'" autocomplete="off"></label></div>'
-   +'<div class="frow"><label class="fld"><span>Works in (wing)</span><select id="em-w">'+sOpts(wo,e.wing)+'</select></label><label class="fld"><span>Monthly salary ৳</span><input id="em-s" type="number" inputmode="decimal" value="'+(e.salary?q(e.salary):'')+'"></label><label class="fld"><span>Phone (optional)</span><input id="em-p" type="tel" value="'+esc(e.phone||'')+'"></label></div>'
-   +'<div class="frow"><label class="fld"><span>Joining date</span><input id="em-j" type="date" value="'+esc(e.join||'')+'"></label><label class="fld"><span>NID / ID no.</span><input id="em-nid" value="'+esc(e.nid||'')+'" autocomplete="off"></label><label class="fld"><span>Salary paid by</span><select id="em-pm">'+sOpts(pmo,e.pm||'')+'</select></label><label class="fld"><span>bKash / account no.</span><input id="em-pn" value="'+esc(e.pn||'')+'" autocomplete="off"></label></div>'
-   +'<label class="fld"><span>Address</span><input id="em-a" value="'+esc(e.addr||'')+'" autocomplete="off"></label><div class="frow"><label class="fld"><span>Emergency contact (name)</span><input id="em-ec" value="'+esc(e.ec||'')+'" autocomplete="off"></label><label class="fld"><span>Emergency phone</span><input id="em-eph" type="tel" value="'+esc(e.eph||'')+'"></label></div>'
-   +'<div class="frow"><label class="fld"><span>Status</span><select id="em-on"><option value="1" '+(e.on!==false?'selected':'')+'>Active</option><option value="0" '+(e.on===false?'selected':'')+'>Left / inactive</option></select></label><label class="fld"><span>Last working date (if left)</span><input id="em-l" type="date" value="'+esc(e.leave||'')+'"></label></div><label class="fld"><span>Note</span><input id="em-nt" value="'+esc(e.note||'')+'" autocomplete="off"></label><div class="err" id="em-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="empsave" data-v="'+id+'">Save</button></div></footer></div></div>';
+function empSheet(id,dir){
+  var e=id?emps().filter(function(x){return x.id===id})[0]:{id:'',n:'',desig:dir?'Director':'',wing:dir?'ho':S.W.wings[0].id,salary:'',phone:'',on:true,dir:!!dir};
+  dir=!!e.dir;
+  var wo=dir?[['ho','Head Office']]:S.W.wings.map(function(w){return [w.id,w.name]}).concat([['ho','Head Office']]);
+  var pmo=[['','Cash'],['bkash','bKash'],['nagad','Nagad'],['bank','Bank']],T=function(i,l,v,t){return '<label class="fld"><span>'+l+'</span><input id="'+i+'" type="'+(t||'text')+'" value="'+esc(v||'')+'" autocomplete="off"></label>'};
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Employee"><header><h2>'+(id?'Edit ':'Add ')+(dir?'director':'employee')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><input type="hidden" id="em-dir" value="'+(dir?1:0)+'">'
+   +'<div class="frow">'+T('em-n','Name',e.n)+T('em-d',dir?'Position (e.g. Director)':'Position / designation',e.desig)+'</div>'
+   +'<div class="frow"><label class="fld"><span>Works in (wing)</span><select id="em-w">'+sOpts(wo,e.wing)+'</select></label><label class="fld"><span>Monthly salary ৳</span><input id="em-s" type="number" inputmode="decimal" value="'+(e.salary?q(e.salary):'')+'"></label>'+T('em-p','Phone (optional)',e.phone,'tel')+'</div>'
+   +'<div class="sec"><h2>Personal details</h2></div><div class="frow">'+T('em-fa','Father’s name',e.fa)+T('em-nid','NID number',e.nid)+'<label class="fld"><span>Gender</span><select id="em-gn">'+sOpts([['','—'],['Male','Male'],['Female','Female'],['Other','Other']],e.gn||'')+'</select></label>'+T('em-dob','Date of birth',e.dob,'date')+'<label class="fld"><span>Blood group</span><select id="em-bg">'+sOpts([['','—'],['A+','A+'],['A-','A−'],['B+','B+'],['B-','B−'],['AB+','AB+'],['AB-','AB−'],['O+','O+'],['O-','O−']],e.bg||'')+'</select></label>'+'</div>'
+   +'<label class="fld"><span>Address</span><input id="em-a" value="'+esc(e.addr||'')+'" autocomplete="off"></label><div class="frow">'+T('em-ec','Emergency contact (name)',e.ec)+T('em-eph','Emergency phone',e.eph,'tel')+'</div>'
+   +'<div class="sec"><h2>Service</h2></div><div class="frow">'+T('em-j','Joining date',e.join,'date')+T('em-py','Previous experience (years)',e.py,'number')+'</div>'
+   +'<label class="fld"><span>Previous experience (where and what work)</span><input id="em-px" value="'+esc(e.px||'')+'" placeholder="e.g. 3 years as cashier at ABC Traders, Rangpur" autocomplete="off"></label><label class="fld"><span>Education / skills</span><input id="em-ed" value="'+esc(e.ed||'')+'" autocomplete="off"></label>'
+   +'<div class="sec"><h2>Salary payment and bank</h2></div><div class="frow"><label class="fld"><span>Salary paid by</span><select id="em-pm">'+sOpts(pmo,e.pm||'')+'</select></label>'+T('em-pn','bKash / Nagad number',e.pn)+'</div>'
+   +'<div class="frow">'+T('em-bk','Bank name',e.bk)+T('em-bb','Branch',e.bb)+T('em-ba','Account name',e.ba)+'</div><div class="frow">'+T('em-bn','Account number',e.bn)+T('em-br','Routing number',e.br)+'</div>'
+   +'<div class="frow"><label class="fld"><span>Status</span><select id="em-on"><option value="1" '+(e.on!==false?'selected':'')+'>Active</option><option value="0" '+(e.on===false?'selected':'')+'>Left / inactive</option></select></label>'+T('em-l','Last working date (if left)',e.leave,'date')+'</div><label class="fld"><span>Note</span><input id="em-nt" value="'+esc(e.note||'')+'" autocomplete="off"></label><div class="err" id="em-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="empsave" data-v="'+id+'">Save</button></div></footer></div></div>';
 }
 function empSave(id){
   var n=$('#em-n').value.trim();if(!n){$('#em-e').textContent='Enter a name.';return}
-  var o={n:n,desig:$('#em-d').value.trim(),wing:$('#em-w').value,salary:q($('#em-s').value),phone:$('#em-p').value.trim(),on:$('#em-on').value==='1',join:$('#em-j').value,nid:$('#em-nid').value.trim(),pm:$('#em-pm').value,pn:$('#em-pn').value.trim(),addr:$('#em-a').value.trim(),ec:$('#em-ec').value.trim(),eph:$('#em-eph').value.trim(),leave:$('#em-l').value,note:$('#em-nt').value.trim()};
+  var g=function(i){var el=$('#'+i);return el?el.value.trim():''},dir=g('em-dir')==='1';
+  var o={n:n,desig:g('em-d'),wing:dir?'ho':$('#em-w').value,dir:dir,salary:q($('#em-s').value),phone:g('em-p'),on:$('#em-on').value==='1',join:g('em-j'),nid:g('em-nid'),fa:g('em-fa'),gn:g('em-gn'),dob:g('em-dob'),bg:g('em-bg'),py:g('em-py'),px:g('em-px'),ed:g('em-ed'),pm:$('#em-pm').value,pn:g('em-pn'),bk:g('em-bk'),bb:g('em-bb'),ba:g('em-ba'),bn:g('em-bn'),br:g('em-br'),addr:g('em-a'),ec:g('em-ec'),eph:g('em-eph'),leave:g('em-l'),note:g('em-nt')};
   if(id){var e=emps().filter(function(x){return x.id===id})[0];
     if(e.wing!==o.wing||(e.desig||'')!==o.desig||q(e.salary)!==o.salary){if(!e.hist)e.hist=[];e.hist.push({date:today(),ts:Date.now(),by:S.user.name,wing:e.wing,desig:e.desig||'',salary:q(e.salary)})}
-    Object.keys(o).forEach(function(k){e[k]=o[k]});logEvent('settings','Edited employee '+n)}
-  else{o.id='em'+uid();o.hist=[];S.W.ho.emps.push(o);logEvent('settings','Added employee '+n)}
+    Object.keys(o).forEach(function(k){e[k]=o[k]});logEvent('settings','Edited '+(dir?'director ':'employee ')+n)}
+  else{o.id='em'+uid();o.hist=[];S.W.ho.emps.push(o);logEvent('settings','Added '+(dir?'director ':'employee ')+n)}
   persistW();closeSheet();render();toast('Saved');
 }
 /* ---- HRM department ---- */
@@ -4343,21 +4364,32 @@ function hrmSec(){return S.hrmSec||'emps'}
 function empPayRows(e,m0,n){var o=[],m=m0;for(var i=0;i<n;i++){o.push(m);var d=new Date(m+'-15T12:00:00');d.setMonth(d.getMonth()+1);m=ds(d).slice(0,7)}return o}
 function vHRM(){
   var sec=hrmSec(),m=S.paym||(S.paym=monthOf(today())),all=emps(),act=all.filter(function(e){return e.on!==false});
-  var secs=[['emps','Employees'],['early','Early salary'],['adj','Bonus & deductions'],['pay','Salary sheet'],['rep','Reports']];
+  var secs=[['emps','Employees'],['pay','Salary sheet'],['adv','Advance salary'],['early','Early salary'],['adj','Bonus & deductions'],['bonus','Bonus sheet'],['ot','Overtime'],['leave','Leave'],['duty','Special duty'],['trans','Posting & transfer'],['disc','Warnings & complaints'],['docs','Letters & forms'],['log','Log book'],['rep','Reports']];
+  if(isAdmin())secs.push(['set','Settings']);
   var cm=monthOf(today()),netAll=sum(act.filter(function(e){return empActiveIn(e,cm)}),function(e){return empNet(e,cm)}),paidAll=sum(act,function(e){return empPaid(e.id,cm)}),earlyAll=sum(act,function(e){return empEarly(e.id,cm)});
-  var h=top('HRM','People, positions, early salary and payroll for every wing',(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':''))
+  var h=top('HRM','People, salary, advances, bonus, leave and letters for every wing',(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button><button class="btn" data-act="diredit">+ Add director</button>':''))
    +'<div class="grid g4">'+stat('Active employees',act.length,all.length-act.length?(all.length-act.length)+' left':'')+stat('Net payroll '+mLabel(cm),money(netAll),'')+stat('Paid so far',money(paidAll),earlyAll?'incl. early '+money(earlyAll):'')+stat('Still due',money(Math.max(0,sum(act,function(e){return empDue(e,cm)}))),'')+'</div>'
    +'<div class="chips" style="margin:14px 0">'+secs.map(function(x){return '<button class="chip '+(sec===x[0]?'on':'')+'" data-act="hrmsec" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
-  if(sec==='pay')return h+vPay().replace(/^<div class="top">.*?<\/div><\/div><div class="chips">.*?<\/div><\/div>/,'');
+  if(sec==='pay')return h+vPay(true);
   if(sec==='early')return h+hrmEarly(m);
   if(sec==='adj')return h+hrmAdj(m);
+  if(sec==='adv')return h+hrmAdv();
+  if(sec==='bonus')return h+hrmBonus();
+  if(sec==='ot')return h+hrmOT();
+  if(sec==='leave')return h+hrmLeave();
+  if(sec==='duty')return h+hrmDuty();
+  if(sec==='trans')return h+hrmTrans();
+  if(sec==='disc')return h+hrmDisc();
+  if(sec==='docs')return h+hrmDocs();
+  if(sec==='log')return h+hrmLog();
+  if(sec==='set')return h+hrmSet();
   if(sec==='rep')return h+hrmRep();
-  var wf=S.hrmW||'*',q0=(S.hrmQ||'').toLowerCase(),wl=[['*','All wings']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office']]);
-  var l=all.filter(function(e){return (wf==='*'||e.wing===wf)&&(!q0||(e.n+' '+(e.desig||'')+' '+(e.phone||'')).toLowerCase().indexOf(q0)>=0)});
+  var wf=S.hrmW||'*',q0=(S.hrmQ||'').toLowerCase(),wl=[['*','All']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office'],['dir','Directors']]);
+  var l=all.filter(function(e){return (wf==='*'||grpOf(e)===wf)&&(!q0||(e.n+' '+(e.desig||'')+' '+(e.phone||'')+' '+(e.nid||'')+' '+(e.fa||'')).toLowerCase().indexOf(q0)>=0)});
   PR.hrdir=function(){return {title:'Employee directory',file:'employees-'+today()+'.html',html:hrDirDoc()}};
-  h+='<div class="chips" style="margin-bottom:8px">'+wl.map(function(x){return '<button class="chip '+(wf===x[0]?'on':'')+'" data-act="hrmw" data-v="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div><label class="fld" style="max-width:360px;margin-bottom:10px"><span>Search</span><input id="hrm-q" value="'+esc(S.hrmQ||'')+'" placeholder="Name, position or phone" autocomplete="off"></label>';
+  h+='<div class="chips" style="margin-bottom:8px">'+wl.map(function(x){return '<button class="chip '+(wf===x[0]?'on':'')+'" data-act="hrmw" data-v="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div><label class="fld" style="max-width:360px;margin-bottom:10px"><span>Search</span><input id="hrm-q" value="'+esc(S.hrmQ||'')+'" placeholder="Name, position, phone, NID or father" autocomplete="off"></label>';
   if(!l.length)return h+'<div class="empty"><b>No employees</b>Add an employee to start.</div>';
-  return h+'<div class="tw"><table><thead><tr><th>Name</th><th>Position</th><th>Wing</th><th>Salary</th><th>Joined</th><th>Phone</th><th>Status</th></tr></thead><tbody>'+l.map(function(e){return '<tr><td><button class="lnk" data-act="empview" data-v="'+e.id+'">'+esc(e.n)+'</button></td><td>'+esc(e.desig||'')+'</td><td>'+esc(wname(e.wing))+'</td><td class="num">'+money(e.salary)+'</td><td>'+(e.join?esc(nice(e.join)):'–')+'</td><td>'+esc(e.phone||'')+'</td><td>'+(e.on===false?'<span class="pill mute">Left</span>':'<span class="pill ok">Active</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  return h+'<div class="tw"><table><thead><tr><th>Name</th><th>Position</th><th>Wing</th><th>Salary</th><th>Joined</th><th>With us</th><th>Advance due</th><th>Phone</th><th>Status</th></tr></thead><tbody>'+l.map(function(e){var ao=advOut(e,cm);return '<tr><td><button class="lnk" data-act="empview" data-v="'+e.id+'">'+esc(e.n)+'</button>'+(e.dir?' <span class="pill mute">Director</span>':'')+'</td><td>'+esc(e.desig||'')+'</td><td>'+esc(gname(grpOf(e)))+'</td><td class="num">'+money(e.salary)+'</td><td>'+(e.join?esc(nice(e.join)):'–')+'</td><td>'+(e.join?esc(expTxt(e.join,e.on===false&&e.leave?e.leave:today())):'–')+'</td><td class="num">'+(ao>0?money(ao):'–')+'</td><td>'+esc(e.phone||'')+'</td><td>'+(e.on===false?'<span class="pill mute">Left</span>':'<span class="pill ok">Active</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
 }
 function hrmEarly(m){
   var act=emps().filter(function(e){return e.on!==false}),aopts=freeAccts().map(function(a){return [a.id,acctName(a.id)]}),cm=monthOf(today()),ms=empPayRows(null,addMonth(cm,-1),5).map(function(x){return [x,mLabel(x)]});
@@ -4376,24 +4408,44 @@ function hrmAdj(m){
   return '<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div><div style="margin-top:12px">'+f+'</div><div class="sec"><h2>Adjustments · '+esc(mLabel(m))+'</h2></div>'+(l.length?'<div class="tw"><table><thead><tr><th>Employee</th><th>Type</th><th>Note</th><th>Amount</th><th></th></tr></thead><tbody>'+l.map(function(x){var e=emps().filter(function(z){return z.id===x.emp})[0];return '<tr'+(x.void?' style="opacity:.5;text-decoration:line-through"':'')+'><td>'+esc(e?e.n:'')+'</td><td>'+esc(adjLbl(x.kind))+(x.kind==='absent'?' ('+x.days+' d)':'')+'</td><td>'+esc(x.note||'')+'</td><td class="num">'+(adjAmt(x)>=0?'+':'−')+money(Math.abs(adjAmt(x)))+'</td><td>'+(x.void||!isAdmin()?'':'<button class="btn sm" data-act="hradjvoid" data-v="'+x.id+'">Remove</button>')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No adjustments this month.</div>');
 }
 function hrDirDoc(){
-  var l=emps().filter(function(e){return e.on!==false}),h=hdrW('Employee Directory','As of '+nice(today()),'ho'),wl=S.W.wings.map(function(w){return w.id}).concat(['ho']);
-  wl.forEach(function(w){var x=l.filter(function(e){return e.wing===w});if(!x.length)return;h+='<div class="dsub">'+esc(wname(w))+'</div>'+dtbl(['#','Name','Position','Phone','Joined','Salary'],x.map(function(e,i){return [i+1,esc(e.n),esc(e.desig||''),esc(e.phone||''),e.join?esc(nice(e.join)):'',money(e.salary)]}),'lllllr')});
+  var l=emps().filter(function(e){return e.on!==false}),h=hdrW('Employee Directory','As of '+nice(today()),'ho');
+  grpIds().forEach(function(w){var x=l.filter(function(e){return grpOf(e)===w});if(!x.length)return;h+='<div class="dsub">'+esc(gname(w))+'</div>'+dtbl(['#','Name','Father','Position','NID','Phone','Joined','Salary'],x.map(function(e,i){return [i+1,esc(e.n),esc(e.fa||''),esc(e.desig||''),esc(e.nid||''),esc(e.phone||''),e.join?esc(nice(e.join)):'',money(e.salary)]}),'lllllllr')});
   if(!l.length)h+='<div class="empty">No employees.</div>';return h+ftr();
 }
 function hrmRep(){
   var m=S.paym||(S.paym=monthOf(today()));
   PR.hrdir=function(){return {title:'Employee directory',file:'employees-'+today()+'.html',html:hrDirDoc()}};
-  PR.sal=function(){return {title:'Salary sheet',file:'salary-sheet-all-'+m+'.html',html:salaryDoc('*',m)}};
-  var rows=S.W.wings.map(function(w){return w.id}).concat(['ho']).map(function(w){var l=emps().filter(function(e){return e.on!==false&&e.wing===w&&empActiveIn(e,m)});return l.length?'<tr><td>'+esc(wname(w))+'</td><td class="num">'+l.length+'</td><td class="num">'+money(sum(l,function(e){return empNet(e,m)}))+'</td><td class="num">'+money(sum(l,function(e){return empPaid(e.id,m)}))+'</td><td class="num">'+money(sum(l,function(e){return empDue(e,m)}))+'</td></tr>':''}).join('');
-  return '<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div><div class="chips" style="margin:12px 0">'+prtBtn('sal','Print salary sheet (all wings)')+prtBtn('hrdir','Print employee directory')+'</div><div class="tw"><table><thead><tr><th>Wing</th><th>Staff</th><th>Net payroll</th><th>Paid</th><th>Due</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No employees</td></tr>')+'</tbody></table></div>';
+  PR.sal=function(){return {title:'Salary sheet',file:'salary-sheet-all-'+m+'.html',html:salaryDoc('*',m),editable:true}};
+  PR.sald=function(){return {title:'Directors salary sheet',file:'directors-salary-'+m+'.html',html:salaryDoc('dir',m),editable:true}};
+  var rows=grpIds().map(function(w){var l=emps().filter(function(e){return e.on!==false&&grpOf(e)===w&&empActiveIn(e,m)});return l.length?'<tr><td>'+esc(gname(w))+'</td><td class="num">'+l.length+'</td><td class="num">'+money(sum(l,function(e){return empNet(e,m)}))+'</td><td class="num">'+money(sum(l,function(e){return empPaid(e.id,m)}))+'</td><td class="num">'+money(sum(l,function(e){return empDue(e,m)}))+'</td></tr>':''}).join('');
+  return '<div class="dnav"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div><div class="chips" style="margin:12px 0">'+prtBtn('sal','Print salary sheet (all wings, one per page)')+prtBtn('sald','Print directors salary sheet')+prtBtn('hrdir','Print employee directory')+'</div><div class="tw"><table><thead><tr><th>Wing</th><th>Staff</th><th>Net payroll</th><th>Paid</th><th>Due</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">No employees</td></tr>')+'</tbody></table></div><div style="margin-top:14px">'+hrmEmpRep()+'</div>';
 }
 function empView(id){
   var e=emps().filter(function(x){return x.id===id})[0];if(!e)return;
   var cm=monthOf(today()),ms=empPayRows(e,addMonth(cm,-11),14).reverse();
-  var rows=ms.filter(function(m){return empActiveIn(e,m)}).map(function(m){var er=empEarly(e.id,m),ad=empAdj(e,m);return '<tr><td>'+esc(mLabel(m))+'</td><td class="num">'+money(empBase(e,m))+'</td><td class="num">'+(ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–')+'</td><td class="num">'+money(empNet(e,m))+'</td><td class="num">'+money(empPaid(e.id,m))+(er?'<small class="hint"> early '+money(er)+'</small>':'')+'</td><td class="num">'+money(empDue(e,m))+'</td></tr>'}).join('');
+  var rows=ms.filter(function(m){return empActiveIn(e,m)}).map(function(m){var er=empEarly(e.id,m),ad=empAdj(e,m),dv=advDed(e,m);return '<tr><td>'+esc(mLabel(m))+'</td><td class="num">'+money(empBase(e,m))+'</td><td class="num">'+adjTxt(ad)+'</td><td class="num">'+(dv?'−'+money(dv):'–')+'</td><td class="num">'+money(empNet(e,m))+'</td><td class="num">'+money(empPaid(e.id,m))+(er?'<small class="hint"> early '+money(er)+'</small>':'')+'</td><td class="num">'+money(empDue(e,m))+'</td></tr>'}).join('');
   var hist=(e.hist||[]).slice().reverse().map(function(x){return '<tr><td>'+esc(nice(x.date))+'</td><td>'+esc(wname(x.wing))+'</td><td>'+esc(x.desig)+'</td><td class="num">'+money(x.salary)+'</td></tr>'}).join('');
-  var det=[['Position',e.desig],['Wing',wname(e.wing)],['Monthly salary',money(e.salary)],['Joined',e.join?nice(e.join):''],['Phone',e.phone],['NID / ID',e.nid],['Paid by',({bkash:'bKash',nagad:'Nagad',bank:'Bank'}[e.pm]||'Cash')+(e.pn?' · '+e.pn:'')],['Address',e.addr],['Emergency',(e.ec||'')+(e.eph?' · '+e.eph:'')],['Last working date',e.leave?nice(e.leave):''],['Note',e.note]].filter(function(x){return x[1]});
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Employee"><header><h2>'+esc(e.n)+(e.on===false?' · left':'')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="card"><div class="grid g2">'+det.map(function(x){return '<div><div class="hint">'+x[0]+'</div><b>'+esc(x[1])+'</b></div>'}).join('')+'</div></div><div class="sec"><h2>Salary by month</h2></div><div class="tw"><table><thead><tr><th>Month</th><th>Salary</th><th>Adjust</th><th>Net</th><th>Paid</th><th>Due</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(hist?'<div class="sec"><h2>Earlier positions and wings</h2></div><div class="tw"><table><thead><tr><th>Until</th><th>Wing</th><th>Position</th><th>Salary</th></tr></thead><tbody>'+hist+'</tbody></table></div>':'')+'</div><footer><div></div><div class="chips">'+(isAdmin()?'<button class="btn" data-act="empedit" data-v="'+e.id+'">Edit</button>':'')+'<button class="btn" data-act="close">Close</button></div></footer></div></div>';
+  var endD=e.on===false&&e.leave?e.leave:today(),py=q(e.py);
+  var exp=e.join?expTxt(e.join,endD):'';
+  var tot='';if(e.join&&py>0){var tm=Math.round(py*12)+((+endD.slice(0,4)-+e.join.slice(0,4))*12+(+endD.slice(5,7)-+e.join.slice(5,7)));tot=Math.floor(tm/12)+' years '+(tm%12)+' months'}
+  var det=[['Special duty now',cur?cur.title+' at '+dutyPlace(cur)+' until '+nice(cur.to):''],['Position',e.desig],[e.dir?'Group':'Wing',gname(grpOf(e))],['Monthly salary',money(e.salary)],['Joining date',e.join?nice(e.join):''],['Experience in this firm',exp+(e.on===false?' (until he left)':'')],['Previous experience',(py>0?py+' year'+(py===1?'':'s'):'')+(e.px?(py>0?' · ':'')+e.px:'')],['Total experience',tot],['Gender',e.gn],['Father’s name',e.fa],['NID number',e.nid],['Date of birth',e.dob?nice(e.dob):''],['Blood group',e.bg],['Education / skills',e.ed],['Phone',e.phone],['Address',e.addr],['Emergency',(e.ec||'')+(e.eph?' · '+e.eph:'')],['Salary paid by',({bkash:'bKash',nagad:'Nagad',bank:'Bank'}[e.pm]||'Cash')+(e.pn?' · '+e.pn:'')],['Bank',[e.bk,e.bb].filter(Boolean).join(', ')],['Account name',e.ba],['Account number',e.bn],['Routing number',e.br],['Last working date',e.leave?nice(e.leave):''],['Note',e.note]].filter(function(x){return x[1]});
+  var avs=advAll().filter(function(a){return a.emp===e.id}).sort(function(a,b){return b.date<a.date?-1:1}),lv=leaves().filter(function(l){return l.emp===e.id}),nt=hrn().filter(function(n){return n.emp===e.id}).sort(function(a,b){return b.date<a.date?-1:1}),bs=bonusAll().map(function(b){var it=b.items.filter(function(i){return i.emp===e.id})[0];return it?{b:b,it:it,p:bonPaid(b,e.id)}:null}).filter(Boolean);
+  var dts=dutiesOf(e).sort(function(a,b){return b.from<a.from?-1:1}),trl=trfs().filter(function(r){return r.emp===e.id}).sort(function(a,b){return (b.ts||0)-(a.ts||0)}),cur=dts.filter(function(d){return dutySt(d)==='On duty'})[0];
+  var ao=advOut(e,cm),lvy=sum(lv.filter(function(l){return l.from.slice(0,4)===cm.slice(0,4)}),function(l){return l.days});
+  var tbl=function(h,r){return '<div class="tw"><table><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+r+'</tbody></table></div>'};
+  PR.emprep=function(){return {title:'Employee report '+e.n,file:'employee-report-'+e.n.replace(/[^A-Za-z0-9]+/g,'-')+'.html',html:empRepDoc(e,addMonth(cm,-11),cm),editable:true}};
+  var btn=function(a,v,l){return '<button class="btn sm" data-act="'+a+'" data-v="'+v+'">'+l+'</button>'};
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Employee"><header><h2>'+esc(e.n)+(e.dir?' · director':'')+(e.on===false?' · left':'')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
+   +(exp?'<div class="grid g4" style="margin-bottom:10px">'+stat('With this firm',esc(exp),e.join?'since '+esc(nice(e.join)):'')+stat('Advance to recover',money(ao),'')+stat('Leave this year',lvy+' days','')+stat('Warnings / complaints',nt.filter(function(n){return n.kind==='warning'}).length+' / '+nt.filter(function(n){return n.kind==='complaint'}).length,'')+'</div>':'')
+   +'<div class="chips" style="margin-bottom:10px">'+(hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="advnew" data-v="'+e.id+'">Give advance salary</button>':'')+prtBtn('emprep','Print employee report')+[['appoint','Appointment letter','নিয়োগপত্র'],['terminate','Termination letter','অবসান পত্র'],['leave','Leave form','ছুটির আবেদন'],['advance','Advance form','অগ্রিম আবেদন']].map(function(x){return btn('hrdoc',x[0]+'|'+e.id,x[1])+btn('hrdoc',x[0]+'|'+e.id+'|bn',x[2])}).join('')+'</div>'
+   +'<div class="card"><div class="grid g2">'+det.map(function(x){return '<div><div class="hint">'+x[0]+'</div><b>'+esc(x[1])+'</b></div>'}).join('')+'</div></div><div class="sec"><h2>Salary by month</h2></div>'+tbl(['Month','Salary','Adjust','Advance deducted','Net','Paid','Due'],rows)
+   +(avs.length?'<div class="sec"><h2>Advances</h2></div>'+tbl(['Date','Amount','Repayment','Recovered','Outstanding'],avs.map(function(a){var r=advRec(a,cm);return '<tr><td>'+esc(nice(a.date))+'</td><td class="num">'+money(a.amt)+'</td><td>'+(a.n>1?a.n+' instalments from '+esc(mLabel(a.from)):'No instalment ('+esc(mLabel(a.from))+')')+'</td><td class="num">'+money(r)+'</td><td class="num">'+money(a.amt-r)+'</td></tr>'}).join('')):'')
+   +(bs.length?'<div class="sec"><h2>Bonuses</h2></div>'+tbl(['Date','Bonus','Amount','Paid'],bs.map(function(x){return '<tr><td>'+esc(nice(x.b.date))+'</td><td>'+esc(x.b.n)+' ('+x.b.pct+'%)</td><td class="num">'+money(x.it.amt)+'</td><td class="num">'+money(x.p)+'</td></tr>'}).join('')):'')
+   +(dts.length?'<div class="sec"><h2>Special duty (temporary deployments)</h2></div>'+tbl(['From','To','Place','Hours','Purpose','Status'],dts.map(function(d){return '<tr><td>'+esc(nice(d.from))+'</td><td>'+esc(nice(d.to))+'</td><td>'+esc(dutyPlace(d))+'</td><td>'+esc(tmTxt(d.tf)+(d.tt?' to '+tmTxt(d.tt):''))+'</td><td>'+esc(d.title)+'</td><td>'+dutySt(d)+'</td></tr>'}).join('')):'')
+   +(trl.length?'<div class="sec"><h2>Postings and transfers</h2></div>'+tbl(['Date','From','To','Position','Reason'],trl.map(function(r){return '<tr><td>'+esc(nice(r.date))+'</td><td>'+esc(wname(r.fw))+'</td><td>'+esc(wname(r.tw))+'</td><td>'+esc(r.td||'')+'</td><td>'+esc(r.reason||'')+'</td></tr>'}).join('')):'')
+   +(lv.length?'<div class="sec"><h2>Leave taken</h2></div>'+tbl(['From','To','Days','Type'],lv.map(function(l){return '<tr><td>'+esc(nice(l.from))+'</td><td>'+esc(nice(l.to))+'</td><td class="num">'+l.days+'</td><td>'+esc(lvLbl(l.type))+'</td></tr>'}).join('')):'')
+   +(nt.length?'<div class="sec"><h2>Warnings and complaints</h2></div>'+tbl(['Date','Type','Subject','Details'],nt.map(function(n){return '<tr><td>'+esc(nice(n.date))+'</td><td>'+(n.kind==='warning'?'Warning':'Complaint')+'</td><td>'+esc(n.subject)+'</td><td>'+esc(n.text||'')+'</td></tr>'}).join('')):'')
+   +(hist?'<div class="sec"><h2>Earlier positions and wings</h2></div>'+tbl(['Until','Wing','Position','Salary'],hist):'')+'</div><footer><div></div><div class="chips">'+(isAdmin()?'<button class="btn" data-act="empedit" data-v="'+e.id+'">Edit</button>':'')+'<button class="btn" data-act="close">Close</button></div></footer></div></div>';
 }
 function hrmEarlyGo(){
   if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return}
@@ -4412,6 +4464,468 @@ function hrmAdjGo(){
   if(k==='absent'){o.days=a;o.amount=Math.round(q(e.salary)/30*a)}
   hradj().push(o);persistW();logEvent('settings',adjLbl(k)+' '+money(o.amount)+' for '+e.n+' ('+mLabel(m)+')',null,null,e.wing);toast('Added');render();
 }
+/* ---- HRM v2: advances, bonus sheets, overtime, leave, warnings, letters, directors ---- */
+function hoA(k){var h=S.W.ho;if(!Array.isArray(h[k]))h[k]=[];return h[k]}
+function hrset(){var h=S.W.ho;if(!h.hrset)h.hrset={};return h.hrset}
+function grpOf(e){return e.dir?'dir':e.wing}
+function grpIds(){return S.W.wings.map(function(w){return w.id}).concat(['ho','dir'])}
+function gname(g){return g==='dir'?'Directors':wname(g)}
+function lwOf(g){return g==='dir'?'ho':g}
+function companyOf(g){var w=lwOf(g),L=layOf(w);return L.co||wname(w)}
+function ftr2(){var L=layOf(S.wing||'ho');return (L.foot?'<div class="dmeta" style="margin-top:10px">'+esc(L.foot)+'</div>':'')+'<div class="dfoot"><span>Printed '+new Date().toLocaleString('en-GB')+'</span><span>'+(creditOn(true)?'Software created by '+esc(creditName()):'')+'</span></div>'}
+var SIGD=['General Manager','Director','Managing Director','Manager'];
+function totBox(lbl,v,big){return '<div style="flex:1;border:1.5px solid #111;padding:6px 10px;'+(big?'background:#f1f1f1;':'')+'"><div style="font-size:11px">'+lbl+'</div><div style="font-size:17px;font-weight:700">'+money(v)+'</div></div>'}
+function pagesDoc(title,sub,gs,sm,lbl){
+  var h='';
+  gs.forEach(function(x,i){h+='<div class="'+(i?'pgb':'')+'">'+hdrW(title,sub+' · '+esc(gname(x.g)),gs.length===1?lwOf(x.g):'ho')+dtbl(x.head,x.rows,x.al,x.foot)+'<div class="endblk" style="break-inside:avoid;page-break-inside:avoid">'+(x.tv!=null?'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · '+esc(gname(x.g)),x.tv,false)+(gs.length>1?totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true):'')+'</div>':'')+sigRow()+'</div></div>'});
+  if(sm&&gs.length>1)h+='<div class="pgb">'+hdrW(title,sub+' · Summary of all wings','ho')+dtbl(sm.head,sm.rows,sm.al,sm.foot)+'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true)+'</div>'+sigRow()+'</div>';
+  if(!gs.length)h+=hdrW(title,sub,'ho')+'<div class="empty">No employees.</div>';
+  return h+ftr2();
+}
+/* ---- advances ---- */
+function advAll(){
+  var by={};payList().forEach(function(t){if(t.pay&&t.pay.adv)by[t.id]=t});
+  return hoA('advs').filter(function(a){return by[a.id]}).map(function(a){var t=by[a.id];return {id:a.id,emp:a.emp,n:Math.max(1,Math.round(+a.n||1)),from:a.from||monthOf(t.date),amt:q(t.amount),date:t.date,t:t,note:a.note||''}});
+}
+function advSched(a){var n=a.n,b=Math.floor(a.amt/n*100)/100,o=[],m=a.from;for(var i=0;i<n;i++){o.push({m:m,k:i+1,of:n,amt:i<n-1?b:Math.round((a.amt-b*(n-1))*100)/100});m=addMonth(m,1)}return o}
+function advRows(e,m){var o=[];advAll().forEach(function(a){if(a.emp!==e.id)return;advSched(a).forEach(function(s){if(s.m===m)o.push({a:a,s:s})})});return o}
+function advDed(e,m){return sum(advRows(e,m),function(x){return x.s.amt})}
+function advRec(a,m){return sum(advSched(a).filter(function(s){return s.m<=m}),function(s){return s.amt})}
+function advOut(e,m){return sum(advAll().filter(function(a){return a.emp===e.id}),function(a){return a.amt-advRec(a,m)})}
+function advTxt(r){return 'Advance '+money(r.a.amt)+' taken '+short(r.a.date)+(r.s.of>1?' · instalment '+r.s.k+' of '+r.s.of:'')}
+function postAdv(e,a,d,ac,n,from,note){
+  var id=uid(),b={id:id,kind:'expense',date:d,cat:'Salaries',amount:a,paidTo:e.n,note:'Salary advance'+(n>1?' ('+n+' instalments)':'')+(note?' · '+note:''),fund:ac,proj:'',ts:Date.now(),by:{id:S.user.id,name:S.user.name},pay:{emp:e.id,adv:id}};
+  hoA('advs').push({id:id,emp:e.id,n:n,from:from,note:note,ts:Date.now(),by:S.user.name});persistW();
+  if(e.wing==='lpg')putTxn(b);else{b.w=e.wing;putEnt(b)}
+}
+/* ---- employee picker (type to search) ---- */
+function empLbl(e){return e.n+' · '+gname(grpOf(e))}
+function empCtl(id,e0,lab,all){
+  if(e0)return '<div class="fld"><span>'+(lab||'Employee')+'</span><div style="padding:9px 0"><b>'+esc(e0.n)+'</b> · '+esc(gname(grpOf(e0)))+'</div><input type="hidden" id="'+id+'" value="'+esc(e0.id)+'"></div>';
+  var l=emps().filter(function(e){return all||e.on!==false});
+  return '<label class="fld"><span>'+(lab||'Employee')+' (type to search)</span><input id="'+id+'" list="dl-'+id+'" autocomplete="off" placeholder="Start typing a name" value="'+esc(S['v_'+id]||'')+'"><datalist id="dl-'+id+'">'+l.map(function(e){return '<option value="'+esc(empLbl(e))+'"></option>'}).join('')+'</datalist></label>';
+}
+function empRes(id,all){
+  var el=$('#'+id);if(!el)return null;var v=(el.value||'').trim().toLowerCase();if(!v)return null;S['v_'+id]=el.value;
+  if(el.type==='hidden')return emps().filter(function(e){return e.id===el.value})[0]||null;
+  var l=emps().filter(function(e){return all||e.on!==false}),ex=l.filter(function(e){return empLbl(e).toLowerCase()===v});if(ex.length)return ex[0];
+  var pa=l.filter(function(e){return e.n.toLowerCase()===v});if(pa.length===1)return pa[0];
+  var c=l.filter(function(e){return empLbl(e).toLowerCase().indexOf(v)>=0});return c.length===1?c[0]:null;
+}
+function acctOpts(){return freeAccts().map(function(a){return [a.id,acctName(a.id)]})}
+function advForm(e0){
+  var cm=monthOf(today()),ms=empPayRows(null,cm,13).map(function(x){return [x,mLabel(x)]});
+  return '<div class="frow">'+empCtl('ad-e',e0)+'<label class="fld"><span>Amount ৳</span><input id="ad-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Date given</span><input id="ad-d" type="date" value="'+today()+'"></label></div>'
+   +'<div class="frow"><label class="fld"><span>Repayment</span><select id="ad-t"><option value="0">No instalment (all deducted from one salary)</option><option value="1">In monthly instalments</option></select></label><label class="fld"><span>Number of months (if instalments)</span><input id="ad-n" type="number" min="2" max="60" value="3"></label><label class="fld"><span>First deduction from the salary of</span><select id="ad-f">'+sOpts(ms,cm)+'</select></label></div>'
+   +'<div class="frow"><label class="fld"><span>Paid from Head Office account</span><select id="ad-ac">'+sOpts(acctOpts(),S.payAcct||'')+'</select></label><label class="fld"><span>Reason / note</span><input id="ad-nt" autocomplete="off"></label></div><div id="ad-prev" class="hint"></div><div class="err" id="ad-err"></div>';
+}
+function advPrevUpd(){
+  var el=$('#ad-prev');if(!el)return;var a=q(($('#ad-a')||{}).value),inst=($('#ad-t')||{}).value==='1',n=inst?Math.round(q($('#ad-n').value)):1,f=($('#ad-f')||{}).value,e=empRes('ad-e');
+  if(!(a>0)||!f){el.textContent='';return}
+  if(inst&&!(n>=2))n=2;
+  var s=advSched({amt:a,n:n,from:f}),t=s.map(function(x){return mLabel(x.m).replace(/ \d{4}$/,'')+' '+money(x.amt)}).join(' · ');
+  el.textContent=(n>1?n+' monthly instalments: ':'One deduction: ')+t+(e&&q(e.salary)&&s[0].amt>q(e.salary)?'  (warning: more than the monthly salary)':'');
+}
+function advGo(){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return}
+  var e=empRes('ad-e'),a=q($('#ad-a').value),d=$('#ad-d').value,inst=$('#ad-t').value==='1',n=inst?Math.round(q($('#ad-n').value)):1,f=$('#ad-f').value,ac=$('#ad-ac').value,er=$('#ad-err');
+  function bad(t){if(er)er.textContent=t}
+  if(!e)return bad('Choose the employee: type the name and pick from the list.');if(!ac)return bad('Add a Head Office fund account first.');if(!(a>0))return bad('Enter the amount.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return bad('Pick the date.');
+  if(inst&&!(n>=2&&n<=60))return bad('Instalments must be between 2 and 60 months.');
+  S.payAcct=ac;S['v_ad-e']='';postAdv(e,a,d,ac,n,f,$('#ad-nt').value.trim());
+  logEvent('expense','Salary advance '+money(a)+' to '+e.n+(n>1?' in '+n+' instalments':' (no instalment)'),null,null,e.wing);
+  closeSheet();toast('Advance paid and booked to '+gname(grpOf(e)));render();
+}
+function advSheet(id){
+  var e=emps().filter(function(x){return x.id===id})[0];if(!e)return;
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Advance salary"><header><h2>Advance salary · '+esc(e.n)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="hint" style="margin-bottom:8px">Outstanding advance now: <b>'+money(advOut(e,monthOf(today())))+'</b>. The advance is booked as an expense of '+esc(gname(grpOf(e)))+' today and is deducted from the salary sheet as set below.</div>'+advForm(e)+'</div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="advgo">Pay advance</button></div></footer></div></div>';
+}
+function hrmAdv(){
+  var cm=monthOf(today()),all=advAll().sort(function(a,b){return (b.t.ts||0)-(a.t.ts||0)}),eof=function(id){return emps().filter(function(x){return x.id===id})[0]};
+  var tot=sum(all,function(a){return a.amt}),rec=sum(all,function(a){return advRec(a,cm)});
+  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to pay salaries.</div>':'<div class="card"><h3>Pay advance salary</h3><div class="hint" style="margin-bottom:10px">Booked as an expense of the employee’s wing when paid. It is then deducted automatically from the salary sheet: all at once by default, or in monthly instalments.</div>'+advForm(null)+'<button class="btn pri" data-act="advgo">Pay advance</button></div>';
+  return '<div class="grid g3">'+stat('Advances given',money(tot),all.length+' advance'+(all.length===1?'':'s'))+stat('Recovered up to '+mLabel(cm),money(rec),'')+stat('Still to recover',money(tot-rec),'')+'</div><div style="margin-top:12px">'+f+'</div><div class="sec"><h2>Advances</h2></div>'
+   +(all.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Employee</th><th>Wing</th><th>Amount</th><th>Repayment</th><th>First deduction</th><th>Recovered</th><th>Outstanding</th><th></th></tr></thead><tbody>'+all.map(function(a){var e=eof(a.emp),r=advRec(a,cm),s=advSched(a);return '<tr><td>'+esc(nice(a.date))+'</td><td>'+esc(e?e.n:a.t.paidTo||'')+'</td><td>'+esc(e?gname(grpOf(e)):'')+'</td><td class="num">'+money(a.amt)+'</td><td>'+(a.n>1?a.n+' × '+money(s[0].amt):'No instalment')+'</td><td>'+esc(mLabel(a.from))+'</td><td class="num">'+money(r)+'</td><td class="num '+(a.amt-r>0?'neg':'')+'">'+money(a.amt-r)+'</td><td>'+delUI(a.t,'ent')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No advances given yet.</div>');
+}
+/* ---- salary sheet (per wing pages, 4 signatures) ---- */
+function salGroups(wid,m){
+  var all=emps().filter(function(e){return e.on!==false&&empActiveIn(e,m)}),gl=wid==='*'?grpIds():[wid],o=[];
+  gl.forEach(function(g){var l=all.filter(function(e){return grpOf(e)===g});if(l.length)o.push({g:g,l:l})});return o;
+}
+function adjTxt(ad){return ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–'}
+/* ---- bonus sheets ---- */
+function bonusAll(){return hoA('bonus').filter(function(b){return !b.void})}
+function bonPaid(b,eid){return sum(payList().filter(function(t){return t.pay.bonus===b.id&&t.pay.emp===eid}),function(t){return q(t.amount)})}
+function bonusGo(){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return}
+  var n=$('#bn-n').value.trim(),p=q($('#bn-p').value),w=$('#bn-w').value,d=$('#bn-d').value,er=$('#bn-err');function bad(t){if(er)er.textContent=t}
+  if(!n)return bad('Give the bonus a name, for example Eid-ul-Fitr bonus.');if(!(p>0))return bad('Enter the bonus percentage of salary.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return bad('Pick the date.');
+  var l=emps().filter(function(e){return e.on!==false&&q(e.salary)>0&&(w==='*'?!e.dir||true:grpOf(e)===w)});
+  if(!l.length)return bad('No employees with a salary in that selection.');
+  var it=l.map(function(e){return {emp:e.id,base:q(e.salary),amt:Math.round(q(e.salary)*p/100)}});
+  hoA('bonus').push({id:'bn'+uid(),n:n,pct:p,w:w,date:d,items:it,ts:Date.now(),by:S.user.name});persistW();
+  logEvent('settings','Bonus sheet "'+n+'" '+p+'% for '+it.length+' people, total '+money(sum(it,function(x){return x.amt})));toast('Bonus sheet created');render();
+}
+function bonusDoc(b){
+  var eof=function(id){return emps().filter(function(x){return x.id===id})[0]},gs=[],by={};
+  b.items.forEach(function(i){var e=eof(i.emp);if(!e)return;var g=grpOf(e);(by[g]=by[g]||[]).push({e:e,i:i})});
+  grpIds().forEach(function(g){var l=by[g];if(!l)return;gs.push({g:g,tv:sum(l,function(x){return x.i.amt}),head:['#','Name','Designation','Salary','Bonus %','Bonus amount','Paid','Signature'],al:'lllrrrrl',rows:l.map(function(x,k){return [k+1,esc(x.e.n),esc(x.e.desig||''),money(x.i.base),b.pct+'%',money(x.i.amt),money(bonPaid(b,x.e.id)),'']}),foot:['','Total','',money(sum(l,function(x){return x.i.base})),'',money(sum(l,function(x){return x.i.amt})),money(sum(l,function(x){return bonPaid(b,x.e.id)})),'']})});
+  var all=[].concat.apply([],gs.map(function(g){return by[g.g]}));
+  var sm={head:['Wing','Staff','Salary','Bonus amount','Paid'],al:'lrrrr',rows:gs.map(function(g){var l=by[g.g];return [esc(gname(g.g)),l.length,money(sum(l,function(x){return x.i.base})),money(sum(l,function(x){return x.i.amt})),money(sum(l,function(x){return bonPaid(b,x.e.id)}))]}),foot:['Total',all.length,money(sum(all,function(x){return x.i.base})),money(sum(all,function(x){return x.i.amt})),money(sum(all,function(x){return bonPaid(b,x.e.id)}))]};
+  return pagesDoc('Bonus Sheet',esc(b.n)+' · '+b.pct+'% of salary · '+esc(nice(b.date)),gs,sm,'Total bonus');
+}
+function bonusPay(id){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return}
+  var b=hoA('bonus').filter(function(x){return x.id===id})[0],ac=($('#bn-ac')||{}).value;if(!b||!ac){toast('Add a Head Office fund account first');return}
+  var cnt=0;b.items.forEach(function(i){var e=emps().filter(function(x){return x.id===i.emp})[0];if(!e)return;var rem=i.amt-bonPaid(b,e.id);if(rem<=0.004)return;
+    var t={id:uid(),kind:'expense',date:today(),cat:'Salaries',amount:rem,paidTo:e.n,note:'Bonus · '+b.n+' ('+b.pct+'%)',fund:ac,proj:'',ts:Date.now()+cnt,by:{id:S.user.id,name:S.user.name},pay:{emp:e.id,bonus:b.id}};
+    if(e.wing==='lpg')putTxn(t);else{t.w=e.wing;putEnt(t)}cnt++});
+  S.payAcct=ac;if(cnt){logEvent('expense','Paid bonus "'+b.n+'" to '+cnt+' people');toast('Bonus paid and booked to each wing')}else toast('Nothing left to pay');render();
+}
+function hrmBonus(){
+  var wo=[['*','Everyone (all wings and directors)']].concat(grpIds().map(function(g){return [g,gname(g)]})),aopts=acctOpts(),bl=bonusAll().slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to pay salaries.</div>':'<div class="card"><h3>Make a bonus sheet</h3><div class="hint" style="margin-bottom:10px">The bonus of each person is a percentage of their monthly salary. The sheet is printed wing by wing with signature boxes and can be paid from here; each payment is booked to the person’s own wing.</div><div class="frow"><label class="fld"><span>Name of bonus</span><input id="bn-n" placeholder="e.g. Eid-ul-Fitr bonus" autocomplete="off"></label><label class="fld"><span>Percentage of salary %</span><input id="bn-p" type="number" inputmode="decimal" min="0" value="100"></label></div><div class="frow"><label class="fld"><span>For</span><select id="bn-w">'+sOpts(wo,'*')+'</select></label><label class="fld"><span>Date</span><input id="bn-d" type="date" value="'+today()+'"></label></div><div class="err" id="bn-err"></div><button class="btn pri" data-act="bonusgo">Create bonus sheet</button></div>';
+  var h=f+'<div class="sec"><h2>Bonus sheets</h2></div>';
+  if(!bl.length)return h+'<div class="empty">No bonus sheets yet.</div>';
+  h+='<label class="fld" style="margin:6px 0 10px;max-width:420px"><span>Pay from Head Office account</span><select id="bn-ac">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label>';
+  return h+bl.map(function(b){var tot=sum(b.items,function(x){return x.amt}),pd=sum(b.items,function(x){return bonPaid(b,x.emp)});PR['bn_'+b.id]=function(){return {title:'Bonus sheet '+b.n,file:'bonus-'+b.id+'.html',html:bonusDoc(b),editable:true}};
+    return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>'+esc(b.n)+'</b> <span class="pill mute">'+b.pct+'% of salary</span><div class="hint">'+esc(nice(b.date))+' · '+b.items.length+' people · '+esc(b.w==='*'?'Everyone':gname(b.w))+'</div></div><div class="chips"><b class="num">'+money(tot)+'</b><span class="hint">paid '+money(pd)+'</span>'+prtBtn('bn_'+b.id,'Print sheet')+(tot-pd>0.004&&hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="bonuspay" data-v="'+b.id+'">Pay unpaid ('+money(tot-pd)+')</button>':'<span class="pill ok">Fully paid</span>')+(pd<=0&&isAdmin()?'<button class="btn sm" data-act="bonusvoid" data-v="'+b.id+'">Remove</button>':'')+'</div></div></div>'}).join('');
+}
+/* ---- overtime allowance ---- */
+function otAll(){return payList().filter(function(t){return t.pay.ot}).sort(function(a,b){return (b.ts||0)-(a.ts||0)})}
+function otSplit(amt,mode){
+  var cm=monthOf(today()),gs=grpIds().filter(function(g){return g!=='dir'}).map(function(g){var l=emps().filter(function(e){return e.on!==false&&grpOf(e)===g&&empActiveIn(e,cm)});return {g:g,n:l.length,pay:sum(l,function(e){return q(e.salary)})}}).filter(function(x){return x.n>0});
+  var wt=function(x){return mode==='count'?x.n:mode==='equal'?1:x.pay},tot=sum(gs,wt);if(!(tot>0))return [];
+  var rem=amt,o=[];gs.forEach(function(x,i){var v=i===gs.length-1?rem:Math.round(amt*wt(x)/tot*100)/100;rem=Math.round((rem-v)*100)/100;o.push({g:x.g,amt:v})});return o;
+}
+function postOT(g,e,amt,ac,d,note,grp){
+  var b={id:uid(),kind:'expense',date:d,cat:'Salaries',amount:amt,paidTo:e?e.n:'Overtime allowance',note:'Overtime allowance'+(note?' · '+note:''),fund:ac,proj:'',ts:Date.now(),by:{id:S.user.id,name:S.user.name},pay:{ot:true}};
+  if(e)b.pay.emp=e.id;if(grp)b.pay.otg=grp;
+  if(g==='lpg')putTxn(b);else{b.w=g;putEnt(b)}
+}
+function otPrevUpd(){
+  var el=$('#ot-prev');if(!el)return;var k=($('#ot-k')||{}).value,a=q(($('#ot-a')||{}).value);
+  if(k!=='all'||!(a>0)){el.textContent='';return}
+  el.textContent='Split: '+otSplit(a,$('#ot-s').value).map(function(x){return gname(x.g)+' '+money(x.amt)}).join(' · ');
+}
+function otGo(){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return}
+  var k=$('#ot-k').value,a=q($('#ot-a').value),d=$('#ot-d').value,ac=$('#ot-f').value,nt=$('#ot-nt').value.trim(),er=$('#ot-err');function bad(t){if(er)er.textContent=t}
+  if(!ac)return bad('Add a Head Office fund account first.');if(!(a>0))return bad('Enter the amount.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return bad('Pick the date.');
+  S.payAcct=ac;
+  if(k==='emp'){var e=empRes('ot-e');if(!e)return bad('Choose the employee: type the name and pick from the list.');postOT(e.wing,e,a,ac,d,nt);logEvent('expense','Overtime allowance '+money(a)+' to '+e.n,null,null,e.wing);toast('Overtime paid and booked to '+gname(grpOf(e)))}
+  else if(k==='wing'){var w=$('#ot-w').value;postOT(w,null,a,ac,d,nt);logEvent('expense','Overtime allowance '+money(a)+' for '+wname(w),null,null,w);toast('Overtime booked to '+wname(w))}
+  else{var sp=otSplit(a,$('#ot-s').value),gid='og'+uid();if(!sp.length)return bad('No active employees to split between.');sp.forEach(function(x){if(x.amt>0)postOT(x.g,null,x.amt,ac,d,nt,gid)});logEvent('expense','Overtime allowance '+money(a)+' shared between '+sp.length+' wings');toast('Overtime shared between '+sp.length+' wings')}
+  render();
+}
+function hrmOT(){
+  var k=S.otK||'emp',wo=S.W.wings.map(function(w){return [w.id,w.name]}).concat([['ho','Head Office']]),l=otAll();
+  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to pay salaries.</div>':'<div class="card"><h3>Pay overtime allowance</h3><div class="hint" style="margin-bottom:10px">Pick one employee (type to search), one wing, or all wings. The expense is booked to that wing; for all wings the amount is shared between the wings as chosen.</div><div class="frow"><label class="fld"><span>Pay overtime to</span><select id="ot-k">'+sOpts([['emp','One employee'],['wing','A whole wing'],['all','All wings (shared)']],k)+'</select></label>'
+   +(k==='emp'?empCtl('ot-e',null,'Employee'):k==='wing'?'<label class="fld"><span>Wing</span><select id="ot-w">'+sOpts(wo,wo[0][0])+'</select></label>':'<label class="fld"><span>Share between wings by</span><select id="ot-s">'+sOpts([['pay','Payroll of each wing'],['count','Number of staff'],['equal','Equal share']],'pay')+'</select></label>')
+   +'</div><div class="frow"><label class="fld"><span>Amount ৳</span><input id="ot-a" type="number" inputmode="decimal" min="0"></label><label class="fld"><span>Date</span><input id="ot-d" type="date" value="'+today()+'"></label><label class="fld"><span>From Head Office account</span><select id="ot-f">'+sOpts(acctOpts(),S.payAcct||'')+'</select></label></div><label class="fld"><span>Note</span><input id="ot-nt" placeholder="e.g. extra hours in the harvest week" autocomplete="off"></label><div id="ot-prev" class="hint"></div><div class="err" id="ot-err"></div><button class="btn pri" data-act="otgo">Pay overtime</button></div>';
+  return f+'<div class="sec"><h2>Overtime paid</h2></div>'+(l.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Paid to</th><th>Booked to</th><th>Note</th><th>Amount</th><th></th></tr></thead><tbody>'+l.map(function(t){return '<tr><td>'+esc(nice(t.date))+'</td><td>'+esc(t.paidTo||'')+'</td><td>'+esc(wname(t.w||'lpg'))+'</td><td>'+esc(String(t.note||'').replace(/^Overtime allowance( · )?/,''))+'</td><td class="num">'+money(t.amount)+'</td><td>'+delUI(t,t.w?'ent':'txns')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No overtime paid yet.</div>');
+}
+/* ---- leave ---- */
+function leaves(){return hoA('leaves').filter(function(x){return !x.void})}
+var LVT=[['casual','Casual leave'],['sick','Sick leave'],['annual','Annual leave'],['unpaid','Unpaid leave (salary is cut)'],['other','Other leave']];
+function lvLbl(k){return (LVT.filter(function(x){return x[0]===k})[0]||[0,k])[1]}
+function leaveGo(){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to this');return}
+  var e=empRes('lv-e'),k=$('#lv-k').value,f=$('#lv-f').value,t=$('#lv-t').value,nt=$('#lv-n').value.trim(),er=$('#lv-err');function bad(x){if(er)er.textContent=x}
+  if(!e)return bad('Choose the employee: type the name and pick from the list.');if(!/^\d{4}-\d\d-\d\d$/.test(f)||!/^\d{4}-\d\d-\d\d$/.test(t))return bad('Pick the first and last day of leave.');if(t<f)return bad('The last day is before the first day.');
+  var days=dayDiff(f,t)+1;if(days>366)return bad('That is more than a year.');
+  var rec={id:'lv'+uid(),emp:e.id,type:k,from:f,to:t,days:days,note:nt,ts:Date.now(),by:S.user.name,adj:[]};
+  if(k==='unpaid'){var cnt={};for(var i=0;i<days;i++){var m=monthOf(addDays(f,i));cnt[m]=(cnt[m]||0)+1}
+    Object.keys(cnt).forEach(function(m){var o={id:'aj'+uid(),emp:e.id,month:m,kind:'absent',days:cnt[m],amount:Math.round(q(e.salary)/30*cnt[m]),note:'Unpaid leave '+short(f)+' to '+short(t),ts:Date.now(),by:S.user.name,lv:rec.id};hradj().push(o);rec.adj.push(o.id)})}
+  hoA('leaves').push(rec);persistW();S['v_lv-e']='';logEvent('settings','Leave '+days+' day(s) for '+e.n+' ('+lvLbl(k)+')',null,null,e.wing);toast('Leave recorded'+(k==='unpaid'?' and cut from salary':''));render();
+}
+function leaveVoid(id){
+  if(!isAdmin())return;var r=hoA('leaves').filter(function(x){return x.id===id})[0];if(!r)return;r.void=true;r.voidBy=S.user.name;r.voidAt=Date.now();
+  hradj().forEach(function(a){if(a.lv===id){a.void=true;a.voidBy=S.user.name}});persistW();logEvent('settings','Removed a leave record');render();
+}
+function hrmLeave(){
+  var l=leaves().slice().sort(function(a,b){return b.from<a.from?-1:1}),eof=function(id){return emps().filter(function(x){return x.id===id})[0]};
+  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to record leave.</div>':'<div class="card"><h3>Record leave</h3><div class="hint" style="margin-bottom:10px">Unpaid leave is cut from the salary sheet automatically (one thirtieth of the monthly salary for each day).</div><div class="frow">'+empCtl('lv-e',null)+'<label class="fld"><span>Type</span><select id="lv-k">'+sOpts(LVT,'casual')+'</select></label></div><div class="frow"><label class="fld"><span>First day</span><input id="lv-f" type="date" value="'+today()+'"></label><label class="fld"><span>Last day</span><input id="lv-t" type="date" value="'+today()+'"></label><label class="fld"><span>Note</span><input id="lv-n" autocomplete="off"></label></div><div class="err" id="lv-err"></div><button class="btn pri" data-act="leavego">Save leave</button></div>';
+  return f+'<div class="sec"><h2>Leave taken</h2></div>'+(l.length?'<div class="tw"><table><thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Note</th><th></th></tr></thead><tbody>'+l.map(function(r){var e=eof(r.emp);return '<tr><td>'+esc(e?e.n:'')+'</td><td>'+esc(lvLbl(r.type))+'</td><td>'+esc(nice(r.from))+'</td><td>'+esc(nice(r.to))+'</td><td class="num">'+r.days+'</td><td>'+esc(r.note||'')+'</td><td>'+(isAdmin()?'<button class="btn sm" data-act="leavevoid" data-v="'+r.id+'">Remove</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No leave recorded yet.</div>');
+}
+/* ---- warnings and complaints ---- */
+function hrn(){return hoA('hrn').filter(function(x){return !x.void})}
+var HRK=[['warning','Warning given to the employee'],['complaint','Complaint against the employee']];
+function discGo(){
+  if(!isAdmin()){toast('Only the admin can add warnings and complaints');return}
+  var e=empRes('dw-e',true),k=$('#dw-k').value,d=$('#dw-d').value,su=$('#dw-s').value.trim(),de=$('#dw-x').value.trim(),er=$('#dw-err');function bad(x){if(er)er.textContent=x}
+  if(!e)return bad('Choose the employee: type the name and pick from the list.');if(!su)return bad('Write a short subject.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return bad('Pick the date.');
+  hoA('hrn').push({id:'hn'+uid(),emp:e.id,kind:k,date:d,subject:su,text:de,ts:Date.now(),by:S.user.name});persistW();S['v_dw-e']='';
+  logEvent('settings',(k==='warning'?'Warning':'Complaint')+' recorded for '+e.n+': '+su,null,null,e.wing);toast('Saved');render();
+}
+function hrmDisc(){
+  var l=hrn().slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)}),eof=function(id){return emps().filter(function(x){return x.id===id})[0]};
+  var f=!isAdmin()?'<div class="hint">Only the admin can add warnings and complaints.</div>':'<div class="card"><h3>Write a warning or complaint</h3><div class="frow">'+empCtl('dw-e',null,'Employee',true)+'<label class="fld"><span>Type</span><select id="dw-k">'+sOpts(HRK,'warning')+'</select></label><label class="fld"><span>Date</span><input id="dw-d" type="date" value="'+today()+'"></label></div><label class="fld"><span>Subject</span><input id="dw-s" autocomplete="off" placeholder="e.g. Repeated late arrival"></label><label class="fld"><span>Details</span><textarea id="dw-x" rows="4" style="width:100%"></textarea></label><div class="err" id="dw-err"></div><button class="btn pri" data-act="discgo">Save</button></div>';
+  return f+'<div class="sec"><h2>Warnings and complaints</h2></div>'+(l.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Employee</th><th>Type</th><th>Subject and details</th><th>By</th><th></th></tr></thead><tbody>'+l.map(function(n){var e=eof(n.emp);return '<tr><td>'+esc(nice(n.date))+'</td><td>'+esc(e?e.n:'')+'</td><td><span class="pill '+(n.kind==='warning'?'warn':'bad')+'">'+(n.kind==='warning'?'Warning':'Complaint')+'</span></td><td><b>'+esc(n.subject)+'</b>'+(n.text?'<div class="hint">'+esc(n.text)+'</div>':'')+'</td><td>'+esc(n.by||'')+'</td><td>'+(n.kind==='warning'?'<button class="btn sm" data-act="hrdoc" data-v="warning|'+n.id+'">Print letter</button> ':'')+(isAdmin()?'<button class="btn sm" data-act="discvoid" data-v="'+n.id+'">Remove</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">Nothing recorded.</div>');
+}
+/* ---- letters and forms ---- */
+function inr(n){return Math.round(+n||0).toLocaleString('en-IN')}
+/* ---- individual employee report ---- */
+function inMon(d,f,t){var m=monthOf(d);return m>=f&&m<=t}
+function empRepDoc(e,f,t){
+  var cm=monthOf(today()),ms=[],m=f;while(m<=t&&ms.length<72){ms.push(m);m=addMonth(m,1)}
+  var rows=ms.filter(function(x){return empActiveIn(e,x)}).map(function(x){var ad=adjOf(e,x),bo=sum(ad.filter(function(a){return a.kind==='bonus'||a.kind==='ot'}),adjAmt),de=sum(ad.filter(function(a){return a.kind==='deduct'||a.kind==='absent'}),adjAmt);return {m:x,base:empBase(e,x),bo:bo,de:de,adv:advDed(e,x),net:empNet(e,x),paid:empPaid(e.id,x)}});
+  var bon=bonusAll().map(function(b){var it=b.items.filter(function(i){return i.emp===e.id})[0];return it&&inMon(b.date,f,t)?{b:b,it:it,p:bonPaid(b,e.id)}:null}).filter(Boolean);
+  var ot=payList().filter(function(x){return x.pay.ot&&x.pay.emp===e.id&&inMon(x.date,f,t)});
+  var av=advAll().filter(function(a){return a.emp===e.id}),lv=leaves().filter(function(l){return l.emp===e.id&&monthOf(l.to)>=f&&monthOf(l.from)<=t}),nt=hrn().filter(function(n){return n.emp===e.id&&inMon(n.date,f,t)});
+  var sp=sum(rows,function(r){return r.paid}),bp=sum(bon,function(x){return x.p}),op=sum(ot,function(x){return q(x.amount)}),ld=sum(lv,function(l){return l.days}),lu=sum(lv.filter(function(l){return l.type==='unpaid'}),function(l){return l.days});
+  var h=hdrW('Employee Report',esc(e.n)+' · '+esc(mLabel(f))+' to '+esc(mLabel(t)),e.dir?'ho':e.wing);
+  h+=dtbl(['Name','Position','Wing','Gender','Father','Joined','Experience with us','Monthly salary','Status'],[[esc(e.n),esc(e.desig||''),esc(gname(grpOf(e))),esc(e.gn||''),esc(e.fa||''),e.join?esc(nice(e.join)):'',e.join?esc(expTxt(e.join,e.on===false&&e.leave?e.leave:today())):'',money(e.salary),e.on===false?'Left'+(e.leave?' '+esc(nice(e.leave)):''):'Active']],'llllllllr'.slice(0,9));
+  h+=dtbl(['NID / ID','Phone','Paid by','Bank','Account'],[[esc(e.nid||''),esc(e.phone||''),esc(({bkash:'bKash',nagad:'Nagad',bank:'Bank'}[e.pm])||'Cash'),esc([e.bk,e.bb].filter(Boolean).join(', ')),esc(e.bn||e.pn||'')]],'lllll');
+  h+='<div class="dsub">Summary</div>'+dtbl(['Salary received','Bonus received','Overtime received','Advance taken','Advance still to recover','Leave days (unpaid)','Warnings','Complaints'],[[money(sp),money(bp),money(op),money(sum(av.filter(function(a){return inMon(a.date,f,t)}),function(a){return a.amt})),money(advOut(e,cm)),ld+' ('+lu+')',nt.filter(function(n){return n.kind==='warning'}).length,nt.filter(function(n){return n.kind==='complaint'}).length]],'rrrrrrrr');
+  h+='<div class="dsub">Salary month by month</div>'+dtbl(['Month','Salary','Bonus and overtime','Deductions and unpaid leave','Advance deducted','Net','Paid'],rows.map(function(r){return [esc(mLabel(r.m)),money(r.base),r.bo?money(r.bo):'–',r.de?money(Math.abs(r.de)):'–',r.adv?money(r.adv):'–',money(r.net),money(r.paid)]}),'lrrrrrr',['Total',money(sum(rows,function(r){return r.base})),money(sum(rows,function(r){return r.bo})),money(Math.abs(sum(rows,function(r){return r.de}))),money(sum(rows,function(r){return r.adv})),money(sum(rows,function(r){return r.net})),money(sp)]);
+  if(bon.length)h+='<div class="dsub">Bonus sheets</div>'+dtbl(['Date','Bonus','Percentage','Amount','Paid'],bon.map(function(x){return [esc(nice(x.b.date)),esc(x.b.n),x.b.pct+'%',money(x.it.amt),money(x.p)]}),'llrrr');
+  if(ot.length)h+='<div class="dsub">Overtime allowance paid</div>'+dtbl(['Date','Note','Amount'],ot.map(function(x){return [esc(nice(x.date)),esc(String(x.note||'').replace(/^Overtime allowance( · )?/,'')),money(x.amount)]}),'llr');
+  if(av.length)h+='<div class="dsub">Advances</div>'+dtbl(['Date','Amount','Repayment','First deduction','Recovered','Outstanding'],av.map(function(a){var r=advRec(a,cm);return [esc(nice(a.date)),money(a.amt),a.n>1?a.n+' instalments':'No instalment',esc(mLabel(a.from)),money(r),money(a.amt-r)]}),'lrllrr');
+  var dr=dutiesOf(e).filter(function(d){return monthOf(d.to)>=f&&monthOf(d.from)<=t}),tr=trfs().filter(function(r){return r.emp===e.id&&inMon(r.date,f,t)});
+  if(dr.length)h+='<div class="dsub">Special duty (temporary deployments)</div>'+dtbl(['From','To','Place','Purpose'],dr.map(function(d){return [esc(nice(d.from)),esc(nice(d.to)),esc(dutyPlace(d)),esc(d.title)]}),'llll');
+  if(tr.length)h+='<div class="dsub">Postings and transfers</div>'+dtbl(['Date','From','To','Position','Reason'],tr.map(function(r){return [esc(nice(r.date)),esc(wname(r.fw)),esc(wname(r.tw)),esc(r.td||''),esc(r.reason||'')]}),'lllll');
+  h+='<div class="dsub">Leave taken</div>'+dtbl(['From','To','Days','Type','Note'],lv.map(function(l){return [esc(nice(l.from)),esc(nice(l.to)),l.days,esc(lvLbl(l.type)),esc(l.note||'')]}),'llrll');
+  h+='<div class="dsub">Warnings and complaints</div>'+dtbl(['Date','Type','Subject','Details'],nt.map(function(n){return [esc(nice(n.date)),n.kind==='warning'?'Warning':'Complaint',esc(n.subject),esc(n.text||'')]}),'llll');
+  return h+ftr('Prepared by: '+esc(S.user?S.user.name:''),esc(hrset().ownerTitle||'Owner / Managing Director'));
+}
+function hrmEmpRep(){
+  var cm=monthOf(today()),R=S.erep,e=R&&emps().filter(function(x){return x.id===R.id})[0];
+  var h='<div class="card"><h3>Employee report</h3><div class="hint" style="margin-bottom:10px">Salary and bonus received, advances, leave taken and every warning or complaint for one person.</div><div class="frow">'+empCtl('rp-e',null,'Employee',true)+'<label class="fld"><span>From month</span><input id="rp-f" type="month" value="'+(R?R.f:addMonth(cm,-11))+'"></label><label class="fld"><span>To month</span><input id="rp-t" type="month" value="'+(R?R.t:cm)+'"></label></div><div class="err" id="rp-err"></div><button class="btn pri" data-act="repgo">Show and print report</button></div>';
+  if(e){PR.emprep=function(){return {title:'Employee report '+e.n,file:'employee-report-'+e.n.replace(/[^A-Za-z0-9]+/g,'-')+'.html',html:empRepDoc(e,R.f,R.t),editable:true}};
+    var rows=[];for(var m=R.f,i=0;m<=R.t&&i<72;i++,m=addMonth(m,1))if(empActiveIn(e,m))rows.push(m);
+    h+='<div class="sec"><h2>'+esc(e.n)+'</h2><span class="chips">'+prtBtn('emprep','Print report')+'</span></div><div class="grid g4">'+stat('Salary received',money(sum(rows,function(x){return empPaid(e.id,x)})),rows.length+' months')+stat('Bonus received',money(sum(bonusAll(),function(b){return inMon(b.date,R.f,R.t)?bonPaid(b,e.id):0})),'')+stat('Leave days',sum(leaves().filter(function(l){return l.emp===e.id&&monthOf(l.to)>=R.f&&monthOf(l.from)<=R.t}),function(l){return l.days}),'')+stat('Warnings / complaints',hrn().filter(function(n){return n.emp===e.id&&inMon(n.date,R.f,R.t)}).length,'')+'</div>';}
+  return h;
+}
+function repGo(){
+  var e=empRes('rp-e',true),f=$('#rp-f').value,t=$('#rp-t').value,er=$('#rp-err');
+  if(!e){if(er)er.textContent='Choose the employee: type the name and pick from the list.';return}
+  if(!f||!t||t<f){if(er)er.textContent='Pick the first and last month.';return}
+  S.erep={id:e.id,f:f,t:t};S['v_rp-e']=empLbl(e);render();
+}
+function expTxt(a,b){
+  if(!a)return '';b=b||today();if(b<a)return 'Not started yet';
+  var y=+b.slice(0,4)-+a.slice(0,4),m=+b.slice(5,7)-+a.slice(5,7),d=+b.slice(8,10)-+a.slice(8,10);
+  if(d<0)m--;if(m<0){y--;m+=12}
+  var o=[];if(y)o.push(y+' year'+(y===1?'':'s'));if(m)o.push(m+' month'+(m===1?'':'s'));
+  if(!o.length){var n=dayDiff(a,b);o.push(n+' day'+(n===1?'':'s'))}return o.join(' ');
+}
+
+/* ---- special duty (temporary deployment) and posting / transfer ---- */
+function duties(){return hoA('duties').filter(function(x){return !x.void})}
+function dutySt(d){return d.from>today()?'Upcoming':d.to<today()?'Completed':'On duty'}
+function dutiesOf(e){return duties().filter(function(d){return d.emps.indexOf(e.id)>=0})}
+function dutyPlace(d){return (d.w?wname(d.w):'')+(d.w&&d.txt?' · ':'')+(d.txt||'')}
+function tmTxt(t){if(!t)return '';var h=+t.slice(0,2),m=t.slice(3,5),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
+function trfs(){return hoA('trf')}
+function trfDo(e,toW,newDesig,date,reason,swap){
+  if(!e.hist)e.hist=[];e.hist.push({date:date,ts:Date.now(),by:S.user.name,wing:e.wing,desig:e.desig||'',salary:q(e.salary)});
+  var r={id:'tr'+uid(),emp:e.id,fw:e.wing,tw:toW,fd:e.desig||'',td:newDesig||e.desig||'',date:date,reason:reason||'',swap:swap||'',ts:Date.now(),by:S.user.name};
+  e.wing=toW;if(newDesig)e.desig=newDesig;trfs().push(r);return r;
+}
+function swapGo(){
+  if(!isAdmin()){toast('Only the admin can transfer employees');return}
+  var a=empRes('sw-a'),b=empRes('sw-b'),d=$('#sw-dt').value,rs=$('#sw-r').value.trim(),px=$('#sw-p')&&$('#sw-p').checked,er=$('#sw-err');function bad(x){if(er)er.textContent=x}
+  if(!a||!b)return bad('Choose both employees: type the name and pick from the list.');if(a.id===b.id)return bad('Choose two different employees.');if(a.dir||b.dir)return bad('Directors stay in Head Office.');if(a.wing===b.wing&&!px)return bad('Both are in the same wing.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return bad('Pick the date.');
+  var wa=a.wing,wb=b.wing,da=a.desig||'',db=b.desig||'',sid='sw'+uid();
+  trfDo(a,wb,px?db:'',d,rs,sid);trfDo(b,wa,px?da:'',d,rs,sid);persistW();S['v_sw-a']='';S['v_sw-b']='';
+  logEvent('settings','Interchanged '+a.n+' ('+wname(wa)+') and '+b.n+' ('+wname(wb)+')');toast('Interchange saved');render();
+}
+/* ---- Bangla / English papers, points, log book ---- */
+var BND=['০','১','২','৩','৪','৫','৬','৭','৮','৯'],BMO=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function dg(s,lg){return lg==='bn'?String(s).replace(/\d/g,function(d){return BND[+d]}):String(s)}
+function niceL(s,lg){if(!s)return '';if(lg!=='bn')return nice(s);var d=new Date(s+'T12:00:00');return dg(d.getDate(),lg)+' '+BMO[d.getMonth()]+' '+dg(d.getFullYear(),lg)}
+var LB={en:{date:'Date',office:'FOR OFFICE USE ONLY',rev:'review',dec:'decision',rec:'☐ Recommended &nbsp; ☐ Not recommended',app:'☐ Approved &nbsp; ☐ Not approved',days:'Days granted:',amt:'Amount approved ৳:',inst:'Instalments (months):',rem:'Remarks:',sg:'signature and date',applsig:'Signature of',applicant:'applicant',accepted:'Accepted by',ack:'Received and acknowledged by',recv:'Received by',cond:'Conditions',emps:'Employees deployed',purpose:'Purpose of duty',place:'Place of duty',from:'From',to:'To',hours:'Daily hours',asreq:'As required',odate:'Order date',ins:'Instructions',no:'#',name:'Name',pos:'Position',mainw:'Main wing',phone:'Phone',sign:'Signature',emp:'employee'},
+ bn:{date:'তারিখ',office:'কার্যালয়ের ব্যবহারের জন্য',rev:'পর্যালোচনা',dec:'সিদ্ধান্ত',rec:'☐ সুপারিশকৃত &nbsp; ☐ সুপারিশকৃত নয়',app:'☐ অনুমোদিত &nbsp; ☐ অনুমোদিত নয়',days:'মঞ্জুরকৃত দিন:',amt:'মঞ্জুরকৃত টাকা ৳:',inst:'কিস্তি (মাস):',rem:'মন্তব্য:',sg:'স্বাক্ষর ও তারিখ',applsig:'স্বাক্ষর:',applicant:'আবেদনকারী',accepted:'গ্রহণকারী:',ack:'প্রাপ্তি স্বীকারকারী:',recv:'গ্রহণকারী:',cond:'শর্তাবলী',emps:'নিযুক্ত কর্মচারীগণ',purpose:'দায়িত্বের উদ্দেশ্য',place:'কর্মস্থল',from:'শুরু',to:'শেষ',hours:'দৈনিক সময়',asreq:'প্রয়োজন অনুযায়ী',odate:'আদেশের তারিখ',ins:'নির্দেশনা',no:'ক্রম',name:'নাম',pos:'পদবি',mainw:'মূল শাখা',phone:'মোবাইল',sign:'স্বাক্ষর',emp:'কর্মচারী'}};
+function lb(k,lg){return LB[lg==='bn'?'bn':'en'][k]}
+var SIGB=['মহাব্যবস্থাপক (জেনারেল ম্যানেজার)','পরিচালক','ব্যবস্থাপনা পরিচালক','ব্যবস্থাপক'];
+function sigTitles(lg){var s=lg==='bn'?hrset().sigb:hrset().sig;if(!Array.isArray(s))return (lg==='bn'?SIGB:SIGD).slice();return s.map(function(x){return String(x||'').trim()}).filter(Boolean)}
+function sigRow(lg){var t=sigTitles(lg);return t.length?'<div class="sign4">'+t.map(function(x){return '<div>'+esc(x)+'</div>'}).join('')+'</div>':''}
+var TPLK=[['appoint','Appointment letter'],['transfer','Posting / transfer order'],['terminate','Termination letter'],['warning','Warning letter'],['leave','Leave application (employee form)'],['advance','Advance salary application (employee form)'],['duty','Special duty order (opening text)']];
+var TPLD={
+ appoint:{t:'Appointment Letter',p:'',b:'Dear {name},\n\nWe are pleased to appoint you as {desig} at {company} ({wing}) with effect from {join}.\n\nYour monthly salary will be ৳ {salary}, paid at the end of each month ({paymode}). Your appointment is subject to the rules and policies of the company as notified from time to time, and either side may end it by giving 30 days’ written notice.\n\nYour NID number on our record is {nid}. Please sign the duplicate copy of this letter as your acceptance.\n\nWe welcome you and wish you every success.'},
+ transfer:{t:'Posting / Transfer Order',p:'',b:'Dear {name},\n\nWith effect from {tdate} you are posted from {fromwing} to {towing}{newpos}.\n\nReason: {reason}\n\nYour monthly salary and other terms remain unchanged. Please hand over your present duties to your manager and report to the {towing} on the date above.\n\nWe wish you success in your new place of work.'},
+ terminate:{t:'Termination Letter',p:'',b:'Dear {name},\n\nThis is to inform you that your services as {desig} at {company} ({wing}) end with effect from {lastday}.\n\nReason: {reason}\n\nYou are asked to hand over all company property, keys, records and documents in your possession on or before your last working day. Your salary up to the last working day will be settled in full after deducting any advance still outstanding (outstanding now: {advbal}).\n\nWe thank you for your service and wish you well.'},
+ warning:{t:'Warning Letter',p:'',b:'Dear {name},\n\nSubject: {subject}\n\n{details}\n\nThis is a formal warning. You are required to correct this immediately. Any further such incident may lead to stronger disciplinary action, up to and including termination of service.\n\nPlease sign below to acknowledge that you have received this letter.'},
+ leave:{t:'Application for Leave',p:'',b:'To\nThe Managing Director\n{company}\n\nSubject: Application for {leavetype}\n\nRespectfully, I, {name}, {desig} of {wing}, request leave for {days} day(s) from {from} to {to}.\n\nReason: {reason}\n\nI shall be grateful if you kindly grant me the leave.'},
+ advance:{t:'Application for Advance Salary',p:'',b:'To\nThe Managing Director\n{company}\n\nSubject: Application for advance salary\n\nRespectfully, I, {name}, {desig} of {wing} (monthly salary ৳ {salary}), request an advance of ৳ {amount}.\n\nReason: {reason}\n\nRepayment: {repay}\n\nI agree that the advance may be deducted from my salary as stated above. I shall be grateful if you kindly grant it.'},
+ duty:{t:'Special Duty Order',p:'',b:'The employees named below are ordered to look after {place} and carry out its work from {from} to {to} ({hours}).\n\nThey will be in charge of the work there for this period only. Their salary and main wing remain unchanged, and they return to their own wing when the period ends.'}
+};
+var TPLB={
+ appoint:{t:'নিয়োগ পত্র',p:'',b:'প্রিয় {name},\n\nআপনাকে {company} ({wing}) এ {desig} পদে {join} তারিখ হতে নিয়োগ প্রদান করা হলো।\n\nআপনার মাসিক বেতন ৳ {salary}, যা প্রতি মাসের শেষে প্রদান করা হবে ({paymode})। প্রতিষ্ঠানের সময় সময় ঘোষিত নিয়মনীতি মেনে চলা আপনার জন্য বাধ্যতামূলক এবং যেকোনো পক্ষ ৩০ দিনের লিখিত নোটিশ দিয়ে এই নিয়োগের অবসান ঘটাতে পারবে।\n\nআমাদের নথিতে আপনার জাতীয় পরিচয়পত্র নম্বর {nid}। গ্রহণের সম্মতিস্বরূপ অনুগ্রহ করে এই পত্রের অনুলিপিতে স্বাক্ষর করুন।\n\nআমরা আপনাকে স্বাগত জানাই এবং আপনার সাফল্য কামনা করি।'},
+ transfer:{t:'বদলি / পদায়ন আদেশ',p:'',b:'প্রিয় {name},\n\n{tdate} তারিখ হতে আপনাকে {fromwing} হতে {towing} এ বদলি / পদায়ন করা হলো{newpos}।\n\nকারণ: {reason}\n\nআপনার মাসিক বেতন ও অন্যান্য শর্ত অপরিবর্তিত থাকবে। অনুগ্রহ করে আপনার বর্তমান দায়িত্ব ম্যানেজারকে বুঝিয়ে দিয়ে উক্ত তারিখে {towing} এ যোগদান করুন।\n\nনতুন কর্মস্থলে আপনার সাফল্য কামনা করি।'},
+ terminate:{t:'চাকরির অবসান পত্র',p:'',b:'প্রিয় {name},\n\nএতদ্বারা জানানো যাচ্ছে যে, {company} ({wing}) এ {desig} পদে আপনার চাকরির অবসান {lastday} তারিখ হতে কার্যকর হবে।\n\nকারণ: {reason}\n\nআপনার শেষ কর্মদিবসের মধ্যে প্রতিষ্ঠানের সকল সম্পদ, চাবি, নথিপত্র ও কাগজপত্র বুঝিয়ে দেওয়ার জন্য অনুরোধ করা হলো। কোনো অগ্রিম বকেয়া থাকলে (বর্তমান বকেয়া: {advbal}) তা কর্তন করে শেষ কর্মদিবস পর্যন্ত আপনার বেতন পরিশোধ করা হবে।\n\nআপনার সেবার জন্য ধন্যবাদ এবং ভবিষ্যতের জন্য শুভকামনা রইল।'},
+ warning:{t:'সতর্কীকরণ পত্র',p:'',b:'প্রিয় {name},\n\nবিষয়: {subject}\n\n{details}\n\nএটি একটি আনুষ্ঠানিক সতর্কীকরণ পত্র। আপনাকে অবিলম্বে নিজেকে সংশোধন করতে হবে। ভবিষ্যতে এমন ঘটনা পুনরায় ঘটলে চাকরি থেকে অব্যাহতিসহ কঠোর শৃঙ্খলামূলক ব্যবস্থা নেওয়া হতে পারে।\n\nপত্রটি গ্রহণের স্বীকৃতিস্বরূপ নিচে স্বাক্ষর করুন।'},
+ leave:{t:'ছুটির আবেদন',p:'',b:'বরাবর\nব্যবস্থাপনা পরিচালক\n{company}\n\nবিষয়: {leavetype} ছুটির জন্য আবেদন\n\nজনাব,\nবিনীত নিবেদন এই যে, আমি {name}, {desig}, {wing}। আমি {from} হতে {to} পর্যন্ত মোট {days} দিনের ছুটির জন্য আবেদন করছি।\n\nকারণ: {reason}\n\nঅতএব, মহোদয়ের নিকট বিনীত প্রার্থনা, আমাকে উক্ত ছুটি মঞ্জুর করতে আপনার মর্জি হয়।'},
+ advance:{t:'অগ্রিম বেতনের আবেদন',p:'',b:'বরাবর\nব্যবস্থাপনা পরিচালক\n{company}\n\nবিষয়: অগ্রিম বেতনের জন্য আবেদন\n\nজনাব,\nবিনীত নিবেদন এই যে, আমি {name}, {desig}, {wing} (মাসিক বেতন ৳ {salary})। আমার প্রয়োজনে ৳ {amount} অগ্রিম বেতন হিসেবে প্রদানের জন্য আবেদন করছি।\n\nকারণ: {reason}\n\nপরিশোধের নিয়ম: {repay}\n\nআমি সম্মত আছি যে উক্ত অগ্রিম আমার বেতন হতে উপরোক্ত নিয়মে কর্তন করা যাবে। অতএব, মহোদয় অনুগ্রহপূর্বক আমার আবেদন মঞ্জুর করবেন।'},
+ duty:{t:'বিশেষ দায়িত্ব আদেশ',p:'',b:'{place} এর কার্যক্রম দেখাশোনা ও তত্ত্বাবধানের জন্য নিচে উল্লিখিত কর্মচারীদের {from} হতে {to} পর্যন্ত ({hours}) সাময়িকভাবে নিযুক্ত করা হলো।\n\nএই সময়ের জন্য তাঁরা উক্ত স্থানের দায়িত্বে থাকবেন। তাঁদের বেতন ও মূল কর্মস্থল (শাখা) অপরিবর্তিত থাকবে এবং নির্ধারিত সময় শেষে তাঁরা নিজ কর্মস্থলে ফিরে যাবেন।'}
+};
+var LVB={'Casual leave':'নৈমিত্তিক','Sick leave':'অসুস্থতাজনিত','Annual leave':'বার্ষিক','Unpaid leave (salary is cut)':'বিনা বেতনের','Other leave':'অন্যান্য'};
+function tpl(k,lg){lg=lg==='bn'?'bn':'en';var s=(hrset()[lg==='bn'?'tplb':'tpl']||{})[k],D=(lg==='bn'?TPLB:TPLD)[k]||{t:'',b:'',p:''};return {t:(s&&s.t)||D.t,b:(s&&s.b)||D.b,p:s&&s.p!=null?s.p:(D.p||'')}}
+function tplFill(s,v,lg){return esc(s).replace(/\{(\w+)\}/g,function(m,k){var x=v[k];return x==null?m:(x===''?'<span class="bl"></span>':'<b>'+esc(dg(x,lg))+'</b>')})}
+function ptsHtml(list,lg){list=list.map(function(x){return String(x).trim()}).filter(Boolean);return list.length?'<div class="dsub">'+lb('cond',lg)+'</div><ol class="pts">'+list.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol>':''}
+function ptsOf(T,extra){return (T.p?String(T.p).split('\n'):[]).concat(String(extra||'').split('\n'))}
+function docVars(e,x,lg){
+  x=x||{};lg=lg==='bn'?'bn':'en';var bn=lg==='bn',pm=bn?({bkash:'বিকাশে',nagad:'নগদ (Nagad) এ',bank:'ব্যাংক ট্রান্সফারে'}[e&&e.pm]||'নগদ টাকায়'):({bkash:'bKash',nagad:'Nagad',bank:'bank transfer'}[e&&e.pm]||'cash');
+  var days=x.from&&x.to&&x.to>=x.from?String(dayDiff(x.from,x.to)+1):'',n=Math.round(q(x.n)),am=q(x.amount),N=function(d){return niceL(d,lg)};
+  var repay=bn?(n>=2?'মোট '+n+'টি সমান মাসিক কিস্তিতে'+(am?' (প্রতি কিস্তি ৳ '+inr(am/n)+')':'')+', আমার মাসিক বেতন হতে কর্তন':'কিস্তি ছাড়া: পুরো টাকা আমার পরবর্তী বেতন হতে কর্তন'):(n>=2?'In '+n+' equal monthly instalments'+(am?' of ৳ '+inr(am/n):'')+', deducted from my monthly salary':'No instalment: the full amount to be deducted from my next salary');
+  return {name:e?e.n:'',desig:e?(e.desig||''):'',wing:e?gname(grpOf(e)):'',company:companyOf(e?grpOf(e):'ho'),salary:e&&q(e.salary)?inr(e.salary):'',join:e&&e.join?N(e.join):'',nid:e?(e.nid||''):'',phone:e?(e.phone||''):'',address:e?(e.addr||''):'',date:N(today()),paymode:pm,
+    advbal:e?money(advOut(e,monthOf(today()))):'',lastday:N(x.lastday),reason:x.reason||'',subject:x.subject||'',details:x.details||'',leavetype:(bn?LVB[x.leavetype]:x.leavetype)||(bn?'':'leave'),days:days,from:N(x.from),to:N(x.to),
+    fromwing:x.fromw||'',towing:x.tow||'',tdate:N(x.tdate),newpos:x.newpos?(bn?' '+x.newpos+' পদে':' as '+x.newpos):'',gender:e?(e.gn||''):'',amount:am?inr(am):'',repay:repay,place:x.place||'',hours:x.hours||''};
+}
+function hrDocOpen(kind,e,x,lg,recId){
+  lg=lg==='bn'?'bn':'en';x=x||{};var T=tpl(kind,lg),v=docVars(e,x,lg),hs=hrset(),isForm=kind==='leave'||kind==='advance',rec=null;
+  if(recId){rec=hoA('hrdocs').filter(function(r){return r.id===recId})[0];if(rec&&rec.html){showDoc(T.t+(e?' · '+e.n:''),rec.html,kind+'.html',null,true,rec.id);return}}
+  else{rec={id:'hd'+uid(),kind:kind,emp:e?e.id:'',x:x,lg:lg,date:today(),by:S.user?S.user.name:'',ts:Date.now()};hoA('hrdocs').push(rec);persistW()}
+  var body=tplFill(T.b,v,lg).split(/\n[ \t]*\n/).map(function(p){return '<p>'+p+'</p>'}).join('');
+  var bn=lg==='bn',auth=esc(bn?(hs.letterSignB||'ব্যবস্থাপনা পরিচালক'):(hs.letterSign||'Managing Director')),hr=esc(bn?(hs.hrTitleB||'এইচআর / প্রশাসন'):(hs.hrTitle||'HR / Admin')),ow=esc(bn?(hs.ownerTitleB||'মালিক / ব্যবস্থাপনা পরিচালক'):(hs.ownerTitle||'Owner / Managing Director'));
+  var nm=esc(e?e.n:lb('emp',lg));
+  var h=hdrW(T.t,'',e?lwOf(grpOf(e)):'ho')+'<div class="letter"><div style="text-align:right;margin-bottom:10px">'+lb('date',lg)+': <b>'+esc(niceL(today(),lg))+'</b></div>'+body+ptsHtml(ptsOf(T,x.pts),lg);
+  if(isForm){
+    h+='<div class="sign4" style="margin-top:34px"><div style="flex:none;width:55%;text-align:left;border-top:0"></div><div>'+(bn?nm+' '+lb('applsig',lg):lb('applsig',lg)+' '+nm)+'</div></div>'
+     +'<div class="ofc"><div class="ot">'+lb('office',lg)+'</div><div class="og"><div><b>'+hr+' '+lb('rev',lg)+'</b><div class="ln"></div><div class="ln"></div><div class="ck">'+lb('rec',lg)+'</div><div class="sg">'+hr+' '+lb('sg',lg)+'</div></div><div><b>'+ow+' '+lb('dec',lg)+'</b><div class="ck">'+lb('app',lg)+'</div>'+(kind==='leave'?'<div class="ln">'+lb('days',lg)+'</div>':'<div class="ln">'+lb('amt',lg)+'</div><div class="ln">'+lb('inst',lg)+'</div>')+'<div class="ln">'+lb('rem',lg)+'</div><div class="sg">'+ow+' '+lb('sg',lg)+'</div></div></div></div>';
+  }else{
+    h+='<div class="sign4" style="margin-top:44px"><div>'+auth+'</div><div>'+(kind==='appoint'?lb('accepted',lg):kind==='warning'?lb('ack',lg):lb('recv',lg))+' '+nm+'</div></div>';
+  }
+  h+='</div>'+ftr2();
+  showDoc(T.t+(e?' · '+e.n:''),h,kind+'-'+(e?e.n.replace(/[^A-Za-z0-9]+/g,'-'):'blank')+'.html',null,true,rec.id);
+}
+function docSaveCopy(){
+  if(!S.doc||!S.doc.rec)return;var r=hoA('hrdocs').filter(function(x){return x.id===S.doc.rec})[0];if(!r)return;
+  if(r.html&&!r.hist)r.hist=[];if(r.html)r.hist.push({ts:Date.now(),by:S.user.name,html:r.html});
+  r.html=docNow();r.editedAt=Date.now();r.editedBy=S.user.name;persistW();logEvent('settings','Saved edited '+r.kind+' paper in the HRM log book');toast('Saved to the HRM log book');
+}
+function hrmDocs(){
+  var k=S.dcK||'appoint',lg=S.dcLg||'en',E=function(i,l,t,val){return '<label class="fld"><span>'+l+'</span><input id="'+i+'" type="'+(t||'text')+'" value="'+esc(val||'')+'" autocomplete="off"></label>'};
+  var wo=[['','—']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office']]);
+  var fl='';
+  if(k==='terminate')fl='<div class="frow">'+E('dc-ld','Last working day','date',today())+E('dc-r','Reason')+'</div>';
+  else if(k==='transfer')fl='<div class="frow"><label class="fld"><span>New wing</span><select id="dc-tw">'+sOpts(wo,'')+'</select></label>'+E('dc-td','Effective date','date',today())+E('dc-np','New position (optional)')+'</div><div class="frow">'+E('dc-r','Reason')+'</div>';
+  else if(k==='warning')fl='<div class="frow">'+E('dc-su','Subject')+'</div><label class="fld"><span>Details</span><textarea id="dc-de" rows="3" style="width:100%"></textarea></label>';
+  else if(k==='leave')fl='<div class="frow">'+E('dc-f','First day (leave blank to fill by hand)','date')+E('dc-t','Last day','date')+'<label class="fld"><span>Kind of leave</span><select id="dc-lt">'+sOpts(LVT.map(function(x){return [x[1],x[1]]}),'Casual leave')+'</select></label></div><div class="frow">'+E('dc-r','Reason (optional)')+'</div>';
+  else if(k==='advance')fl='<div class="frow">'+E('dc-a','Amount ৳ (optional)','number')+'<label class="fld"><span>Repayment</span><select id="dc-i"><option value="0">No instalment</option><option value="1">In monthly instalments</option></select></label>'+E('dc-n','Months (if instalments)','number','3')+'</div><div class="frow">'+E('dc-r','Reason (optional)')+'</div>';
+  return '<div class="card"><h3>Letters and application forms</h3><div class="hint" style="margin-bottom:10px">Choose the paper, the language and the employee. The printable opens ready to edit: click on any text to change it, then press <b>Save edited copy</b> to keep it in the HRM log book. Everything made here is saved in the log book. The standard wording can be changed in <b>Settings</b>.</div><div class="frow"><label class="fld"><span>Paper</span><select id="dc-k">'+sOpts(TPLK.filter(function(x){return x[0]!=='duty'}),k)+'</select></label><label class="fld"><span>Language</span><select id="dc-lg">'+sOpts([['en','English'],['bn','বাংলা (Bangla)']],lg)+'</select></label>'+empCtl('dc-e',null,'Employee',true)+'</div>'+fl+'<label class="fld"><span>Extra points / conditions to add (one point per line)</span><textarea id="dc-pt" rows="3" style="width:100%"></textarea></label><div class="err" id="dc-err"></div><button class="btn pri" data-act="dcgo">Preview and print</button> <button class="btn" data-act="dcblank">Print blank form</button></div>';
+}
+function dcGo(blank){
+  var k=S.dcK||'appoint',lg=($('#dc-lg')||{}).value||'en',e=blank?null:empRes('dc-e',true),er=$('#dc-err');if(!blank&&!e){if(er)er.textContent='Choose the employee: type the name and pick from the list.';return}
+  S.dcLg=lg;var g=function(i){var el=$('#'+i);return el?el.value:''};
+  var x={lastday:g('dc-ld'),reason:g('dc-r'),subject:g('dc-su'),details:g('dc-de'),from:g('dc-f'),to:g('dc-t'),leavetype:g('dc-lt'),amount:g('dc-a'),n:g('dc-i')==='1'?g('dc-n'):0,pts:g('dc-pt'),tow:g('dc-tw')?wname(g('dc-tw')):'',tdate:g('dc-td'),newpos:g('dc-np'),fromw:e?wname(e.wing):''};
+  hrDocOpen(k,e,x,lg);
+}
+function hrmSet(){
+  if(!isAdmin())return '<div class="hint">Only the admin can change the HRM settings.</div>';
+  var hs=hrset(),sg=Array.isArray(hs.sig)?hs.sig:SIGD,sb=Array.isArray(hs.sigb)?hs.sigb:SIGB,I=function(i,l,v){return '<label class="fld"><span>'+l+'</span><input id="'+i+'" value="'+esc(v)+'" autocomplete="off"></label>'};
+  var h='<div class="card"><h3>Signature boxes on salary, bonus and duty sheets</h3><div class="hint" style="margin-bottom:10px">These titles are printed under every wing’s sheet. Leave a box empty to leave it out.</div><div class="frow">'+[0,1,2,3].map(function(i){return I('hs-s'+i,'English '+(i+1),sg[i]||'')}).join('')+'</div><div class="frow">'+[0,1,2,3].map(function(i){return I('hs-b'+i,'বাংলা '+(i+1),sb[i]||'')}).join('')+'</div></div>'
+   +'<div class="card" style="margin-top:12px"><h3>Titles used on letters and forms</h3><div class="frow">'+I('hs-ls','Letters are signed by',hs.letterSign||'Managing Director')+I('hs-hr','HR reviewer on application forms',hs.hrTitle||'HR / Admin')+I('hs-ow','Decision by (owner)',hs.ownerTitle||'Owner / Managing Director')+'</div><div class="frow">'+I('hs-lsb','বাংলা: পত্রে স্বাক্ষরকারী',hs.letterSignB||'ব্যবস্থাপনা পরিচালক')+I('hs-hrb','বাংলা: এইচআর পর্যালোচক',hs.hrTitleB||'এইচআর / প্রশাসন')+I('hs-owb','বাংলা: সিদ্ধান্তদাতা (মালিক)',hs.ownerTitleB||'মালিক / ব্যবস্থাপনা পরিচালক')+'</div></div>'
+   +'<div class="sec"><h2>Wording of letters, forms and orders</h2></div><div class="hint" style="margin-bottom:8px">Words in curly brackets are filled in for each employee: {name} {desig} {wing} {company} {salary} {join} {nid} {phone} {address} {date} {paymode} {advbal} {lastday} {reason} {subject} {details} {leavetype} {days} {from} {to} {amount} {repay} {fromwing} {towing} {tdate} {newpos} {place} {hours}. Leave a blank line between paragraphs. “Standing points” are printed on every paper of that kind; you can add more points each time you print.</div>'
+   +TPLK.map(function(x){return ['en','bn'].map(function(lg){var T=tpl(x[0],lg),id=x[0]+'-'+lg;return '<details class="card" style="margin-bottom:8px"><summary><b>'+esc(x[1])+'</b> · '+(lg==='bn'?'বাংলা':'English')+'</summary><label class="fld" style="margin-top:8px"><span>Heading</span><input id="hs-tt-'+id+'" value="'+esc(T.t)+'" autocomplete="off"></label><label class="fld"><span>Text</span><textarea id="hs-tb-'+id+'" rows="9" style="width:100%">'+esc(T.b)+'</textarea></label><label class="fld"><span>Standing points / conditions (one per line)</span><textarea id="hs-tp-'+id+'" rows="3" style="width:100%">'+esc(T.p)+'</textarea></label>'+(lg==='en'?'<button class="btn sm" data-act="hrtplreset" data-v="'+x[0]+'">Put back the standard wording (English and Bangla)</button>':'')+'</details>'}).join('')}).join('')
+   +'<div style="margin-top:10px"><button class="btn pri" data-act="hrsetsave">Save settings</button></div>';
+  return h;
+}
+function hrSetSave(){
+  if(!isAdmin())return;var hs=hrset(),g=function(i){var el=$('#'+i);return el?el.value:''};
+  hs.sig=[0,1,2,3].map(function(i){return g('hs-s'+i).trim()});hs.sigb=[0,1,2,3].map(function(i){return g('hs-b'+i).trim()});
+  hs.letterSign=g('hs-ls').trim();hs.hrTitle=g('hs-hr').trim();hs.ownerTitle=g('hs-ow').trim();hs.letterSignB=g('hs-lsb').trim();hs.hrTitleB=g('hs-hrb').trim();hs.ownerTitleB=g('hs-owb').trim();
+  hs.tpl=hs.tpl||{};hs.tplb=hs.tplb||{};
+  TPLK.forEach(function(x){['en','bn'].forEach(function(lg){var id=x[0]+'-'+lg,D=(lg==='bn'?TPLB:TPLD)[x[0]],o=hs[lg==='bn'?'tplb':'tpl'];o[x[0]]={t:g('hs-tt-'+id).trim()||D.t,b:g('hs-tb-'+id).trim()||D.b,p:g('hs-tp-'+id).trim()}})});
+  persistW();logEvent('settings','HRM settings changed');toast('Saved');render();
+}
+function dutyDoc(d,lg){
+  lg=lg==='bn'?'bn':'en';var eof=function(id){return emps().filter(function(x){return x.id===id})[0]},l=d.emps.map(eof).filter(Boolean),T=tpl('duty',lg),N=function(x){return niceL(x,lg)};
+  var hrs=d.tf||d.tt?(lg==='bn'?dg(tmTxt(d.tf),lg)+' হতে '+dg(tmTxt(d.tt),lg):tmTxt(d.tf)+' to '+tmTxt(d.tt)):lb('asreq',lg);
+  var v={place:dutyPlace(d),from:N(d.from),to:N(d.to),hours:hrs,title:d.title,count:String(l.length)};
+  var h=hdrW(T.t,lb('odate',lg)+' '+esc(N(today())),'ho')
+   +dtbl([lb('purpose',lg),lb('place',lg),lb('from',lg),lb('to',lg),lb('hours',lg)],[[esc(d.title),esc(dutyPlace(d)),esc(N(d.from)),esc(N(d.to)),esc(hrs)]],'lllll')
+   +'<div class="letter" style="margin-top:10px">'+tplFill(T.b,v,lg).split(/\n[ \t]*\n/).map(function(p){return '<p>'+p+'</p>'}).join('')+'</div>'
+   +'<div class="dsub">'+lb('emps',lg)+'</div>'+dtbl([lb('no',lg),lb('name',lg),lb('pos',lg),lb('mainw',lg),lb('phone',lg),lb('sign',lg)],l.map(function(e,i){return [dg(i+1,lg),esc(e.n),esc(e.desig||''),esc(gname(grpOf(e))),esc(dg(e.phone||'',lg)),'']}),'llllll')
+   +(d.note?'<div style="margin:6px 0"><b>'+lb('ins',lg)+':</b> '+esc(d.note)+'</div>':'')+ptsHtml(ptsOf(T,d.pts),lg)+sigRow(lg);
+  return h+ftr2();
+}
+function dutyGo(){
+  if(!hoCan('ho_e_pay')){toast('You do not have access to this');return}
+  var g=function(i){var el=$('#'+i);return el?el.value.trim():''},ids=[].slice.call(document.querySelectorAll('.dtchk:checked')).map(function(x){return x.value}),er=$('#dt-err');function bad(x){if(er)er.textContent=x}
+  var ti=g('dt-ti'),w=g('dt-w'),txt=g('dt-pl'),f=g('dt-f'),t=g('dt-t');
+  if(!ti)return bad('Write what the duty is for.');if(!w&&!txt)return bad('Choose the wing or write the place.');if(!/^\d{4}-\d\d-\d\d$/.test(f)||!/^\d{4}-\d\d-\d\d$/.test(t))return bad('Pick the first and last day.');if(t<f)return bad('The last day is before the first day.');if(!ids.length)return bad('Tick at least one employee.');
+  for(var i=0;i<ids.length;i++){var clash=duties().filter(function(d){return d.emps.indexOf(ids[i])>=0&&d.from<=t&&d.to>=f})[0];if(clash){var e0=emps().filter(function(x){return x.id===ids[i]})[0];return bad((e0?e0.n:'An employee')+' is already on duty “'+clash.title+'” between these dates.')}}
+  hoA('duties').push({id:'dt'+uid(),title:ti,w:w,txt:txt,from:f,to:t,tf:g('dt-tf'),tt:g('dt-tt'),note:g('dt-n'),pts:g('dt-pt'),emps:ids,ts:Date.now(),by:S.user.name});persistW();
+  logEvent('settings','Special duty "'+ti+'" for '+ids.length+' people ('+short(f)+' to '+short(t)+')');toast('Duty scheduled. Salary and main wing stay unchanged.');render();
+}
+function hrmDuty(){
+  var l=duties().slice().sort(function(a,b){return b.from<a.from?-1:1}),wo=[['','—']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office']]),act=emps().filter(function(e){return e.on!==false});
+  var f=!hoCan('ho_e_pay')?'<div class="hint">You do not have access to schedule duty.</div>':'<div class="card"><h3>Schedule a special duty</h3><div class="hint" style="margin-bottom:10px">Order employees to look after a wing or place for a set period, for example to help during a rush or take charge while the manager is away. They keep their own salary and main wing; they are only listed as temporarily deployed. The order prints in English and Bangla.</div>'
+   +'<div class="frow"><label class="fld"><span>Duty for (purpose)</span><input id="dt-ti" placeholder="e.g. Look after the cement wing while manager is away" autocomplete="off"></label><label class="fld"><span>Deployed to wing</span><select id="dt-w">'+sOpts(wo,'')+'</select></label><label class="fld"><span>Or other place</span><input id="dt-pl" placeholder="e.g. Rangpur godown" autocomplete="off"></label></div>'
+   +'<div class="frow"><label class="fld"><span>First day</span><input id="dt-f" type="date" value="'+today()+'"></label><label class="fld"><span>Last day</span><input id="dt-t" type="date" value="'+today()+'"></label><label class="fld"><span>Daily from</span><input id="dt-tf" type="time" value="09:00"></label><label class="fld"><span>Daily to</span><input id="dt-tt" type="time" value="17:00"></label></div>'
+   +'<label class="fld"><span>Instructions (optional)</span><input id="dt-n" autocomplete="off"></label><label class="fld"><span>Extra points / conditions (one per line, optional)</span><textarea id="dt-pt" rows="3" style="width:100%"></textarea></label><label class="fld"><span>Choose employees (tick; type to search)</span><input id="dt-q" placeholder="Search name or wing" autocomplete="off"></label><div class="dtlist" style="max-height:220px;overflow:auto;border:1px solid var(--line,#ccc);border-radius:8px;padding:6px">'+act.map(function(e){return '<label class="dtrow" data-s="'+esc(empLbl(e).toLowerCase())+'" style="display:flex;gap:8px;align-items:center;padding:4px 2px"><input type="checkbox" class="dtchk" value="'+e.id+'"> <span>'+esc(e.n)+' <small class="hint">· '+esc(gname(grpOf(e)))+(e.desig?' · '+esc(e.desig):'')+'</small></span></label>'}).join('')+'</div><div class="err" id="dt-err"></div><button class="btn pri" data-act="dutygo" style="margin-top:8px">Schedule duty</button></div>';
+  return f+'<div class="sec"><h2>Duty schedule</h2></div>'+(l.length?l.map(function(d){PR['dt_'+d.id]=function(){return {title:'Special duty order',file:'duty-'+d.id+'.html',html:dutyDoc(d,'en'),editable:true}};PR['dtb_'+d.id]=function(){return {title:'Special duty order (Bangla)',file:'duty-bn-'+d.id+'.html',html:dutyDoc(d,'bn'),editable:true}};var st=dutySt(d);
+    return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>'+esc(d.title)+'</b> <span class="pill '+(st==='On duty'?'ok':st==='Upcoming'?'warn':'mute')+'">'+st+'</span>'+(d.temp?' <span class="pill mute">temporary posting</span>':'')+'<div class="hint">'+esc(dutyPlace(d))+' · '+esc(short(d.from))+' to '+esc(short(d.to))+(d.tf||d.tt?' · '+esc(tmTxt(d.tf)+' to '+tmTxt(d.tt)):'')+'</div><div style="margin-top:4px">'+d.emps.map(function(id){var e=emps().filter(function(x){return x.id===id})[0];return e?'<span class="pill mute">'+esc(e.n)+' <small>('+esc(gname(grpOf(e)))+')</small></span>':''}).join(' ')+'</div></div><div class="chips">'+prtBtn('dt_'+d.id,'Print (English)')+prtBtn('dtb_'+d.id,'প্রিন্ট (বাংলা)')+(isAdmin()?'<button class="btn sm" data-act="hredit" data-v="duty|'+d.id+'">Edit</button><button class="btn sm" data-act="dutyvoid" data-v="'+d.id+'">Remove</button>':'')+'</div></div></div>'}).join(''):'<div class="empty">No special duty scheduled.</div>');
+}
+function trfGo(){
+  if(!isAdmin()){toast('Only the admin can transfer employees');return}
+  var e=empRes('tf-e'),w=$('#tf-w').value,nd=(($('#tf-d')||{}).value||'').trim(),d=$('#tf-dt').value,rs=$('#tf-r').value.trim(),pt=($('#tf-pt')||{}).value||'',ty=($('#tf-ty')||{}).value||'perm',un=($('#tf-un')||{}).value,er=$('#tf-err');function bad(x){if(er)er.textContent=x}
+  if(!e)return bad('Choose the employee: type the name and pick from the list.');if(e.dir)return bad('Directors stay in Head Office.');if(!w)return bad('Choose the new wing.');if(!/^\d{4}-\d\d-\d\d$/.test(d))return bad('Pick the date.');
+  if(ty==='temp'){
+    if(!/^\d{4}-\d\d-\d\d$/.test(un||'')||un<d)return bad('Pick the last day of the temporary posting.');
+    var clash=duties().filter(function(x){return x.emps.indexOf(e.id)>=0&&x.from<=un&&x.to>=d})[0];if(clash)return bad(e.n+' is already on duty “'+clash.title+'” between these dates.');
+    hoA('duties').push({id:'dt'+uid(),title:'Temporary posting: look after '+wname(w),w:w,txt:'',from:d,to:un,tf:'',tt:'',note:rs,pts:pt,emps:[e.id],temp:true,ts:Date.now(),by:S.user.name});persistW();S['v_tf-e']='';
+    logEvent('settings','Temporary posting of '+e.n+' to '+wname(w)+' until '+short(un),null,null,w);toast('Temporary posting saved. Print the order from Special duty. Salary and main wing stay unchanged.');render();return}
+  if(w===e.wing&&!nd)return bad('That is already the wing. Choose another wing or write a new position.');
+  var r=trfDo(e,w,nd,d,rs);r.pts=pt;persistW();S['v_tf-e']='';logEvent('settings','Posted '+e.n+' from '+wname(r.fw)+' to '+wname(w),null,null,w);toast('Posting saved. Salary stays the same; from now on '+e.n+' is on '+wname(w)+'’s salary sheet.');render();
+}
+function hrmTrans(){
+  var wo=[['','—']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office']]),l=trfs().slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)}),eof=function(id){return emps().filter(function(x){return x.id===id})[0]},ty=S.tfTy||'perm';
+  var f=!isAdmin()?'<div class="hint">Only the admin can post or transfer employees.</div>':'<div class="card"><h3>Posting / transfer</h3><div class="hint" style="margin-bottom:10px"><b>Permanent:</b> moves the employee to another wing for good (and, if you wish, gives a new position); the salary sheet and expenses follow the new wing. <b>Temporary:</b> orders the employee to look after another wing for a set period only; salary and main wing stay unchanged.</div><div class="frow"><label class="fld"><span>Kind of posting</span><select id="tf-ty">'+sOpts([['perm','Permanent transfer'],['temp','Temporary posting (look after a wing for a time)']],ty)+'</select></label>'+empCtl('tf-e',null,'Employee')+'<label class="fld"><span>To wing</span><select id="tf-w">'+sOpts(wo,'')+'</select></label></div><div class="frow">'+(ty==='temp'?'<label class="fld"><span>Last day of temporary posting</span><input id="tf-un" type="date"></label>':'<label class="fld"><span>New position (optional)</span><input id="tf-d" autocomplete="off"></label>')+'<label class="fld"><span>'+(ty==='temp'?'First day':'Effective date')+'</span><input id="tf-dt" type="date" value="'+today()+'"></label><label class="fld"><span>Reason</span><input id="tf-r" autocomplete="off"></label></div><label class="fld"><span>Extra points / conditions (one per line, optional)</span><textarea id="tf-pt" rows="2" style="width:100%"></textarea></label><div class="err" id="tf-err"></div><button class="btn pri" data-act="trfgo">Save posting</button></div>'
+   +'<div class="card" style="margin-top:12px"><h3>Interchange two employees</h3><div class="hint" style="margin-bottom:10px">Swaps the wings of two employees in one step.</div><div class="frow">'+empCtl('sw-a',null,'First employee')+empCtl('sw-b',null,'Second employee')+'</div><div class="frow"><label class="fld"><span>Effective date</span><input id="sw-dt" type="date" value="'+today()+'"></label><label class="fld"><span>Reason</span><input id="sw-r" autocomplete="off"></label></div><label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="sw-p"> Also exchange their positions</label><div class="err" id="sw-err"></div><button class="btn pri" data-act="swapgo">Interchange</button></div>';
+  return f+'<div class="sec"><h2>Postings and transfers</h2></div>'+(l.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Employee</th><th>From</th><th>To</th><th>Position</th><th>Reason</th><th></th></tr></thead><tbody>'+l.map(function(r){var e=eof(r.emp);return '<tr><td>'+esc(nice(r.date))+'</td><td>'+esc(e?e.n:'')+(r.swap?' <span class="pill mute">interchange</span>':'')+'</td><td>'+esc(wname(r.fw))+'</td><td>'+esc(wname(r.tw))+'</td><td>'+esc(r.fd===r.td?r.td:(r.fd||'–')+' → '+r.td)+'</td><td>'+esc(r.reason||'')+'</td><td><button class="btn sm" data-act="hrdoc" data-v="transfer|'+r.id+'">Print order</button> <button class="btn sm" data-act="hrdoc" data-v="transfer|'+r.id+'|bn">বাংলা</button>'+(isAdmin()?' <button class="btn sm" data-act="hredit" data-v="trf|'+r.id+'">Edit</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No postings yet.</div>');
+}
+/* ---- HRM log book: every HR record, saved and editable ---- */
+function hrLogRows(){
+  var eof=function(id){return emps().filter(function(x){return x.id===id})[0]},nm=function(id){var e=eof(id);return e?e.n:''},o=[];
+  leaves().forEach(function(r){o.push({ty:'leave',tl:'Leave',id:r.id,date:r.from,ts:r.ts,emp:nm(r.emp),sum:lvLbl(r.type)+' · '+r.days+' day(s) · '+short(r.from)+' to '+short(r.to)+(r.note?' · '+r.note:'')})});
+  hrn().forEach(function(r){o.push({ty:'hrn',tl:r.kind==='warning'?'Warning':'Complaint',id:r.id,date:r.date,ts:r.ts,emp:nm(r.emp),sum:r.subject+(r.text?' · '+r.text:'')})});
+  duties().forEach(function(r){o.push({ty:'duty',tl:r.temp?'Temporary posting':'Special duty',id:r.id,date:r.from,ts:r.ts,emp:r.emps.map(nm).join(', '),sum:r.title+' · '+dutyPlace(r)+' · '+short(r.from)+' to '+short(r.to)})});
+  trfs().forEach(function(r){o.push({ty:'trf',tl:'Transfer',id:r.id,date:r.date,ts:r.ts,emp:nm(r.emp),sum:wname(r.fw)+' → '+wname(r.tw)+(r.reason?' · '+r.reason:'')})});
+  advAll().forEach(function(a){o.push({ty:'adv',tl:'Advance',id:a.id,date:a.date,ts:a.t.ts,emp:nm(a.emp),sum:money(a.amt)+' · '+(a.n>1?a.n+' instalments from '+mLabel(a.from):'no instalment')+(a.note?' · '+a.note:'')})});
+  bonusAll().forEach(function(b){o.push({ty:'bonus',tl:'Bonus sheet',id:b.id,date:b.date,ts:b.ts,emp:b.items.length+' people',sum:b.n+' · '+b.pct+'% · '+money(sum(b.items,function(x){return x.amt}))})});
+  otAll().forEach(function(t){o.push({ty:'ot',tl:'Overtime',id:t.id,date:t.date,ts:t.ts,emp:t.paidTo||'',sum:money(t.amount)+' · '+wname(t.w||'lpg')})});
+  hoA('hrdocs').filter(function(r){return !r.void}).forEach(function(r){var T=(TPLK.filter(function(x){return x[0]===r.kind})[0]||[0,r.kind])[1];o.push({ty:'doc',tl:T,id:r.id,date:r.date,ts:r.ts,emp:nm(r.emp),sum:(r.lg==='bn'?'বাংলা':'English')+(r.html?' · edited copy saved':'')})});
+  return o.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+}
+function hrmLog(){
+  var all=hrLogRows(),ty=S.lgT||'*',q0=(S.lgQ||'').toLowerCase(),types=[['*','All'],['advance','Advances'],['leave','Leave'],['hrn','Warnings & complaints'],['duty','Duty'],['trf','Transfers'],['bonus','Bonus'],['ot','Overtime'],['doc','Letters & forms']];
+  var map={advance:'adv'},l=all.filter(function(r){return (ty==='*'||r.ty===(map[ty]||ty))&&(!q0||(r.emp+' '+r.tl+' '+r.sum).toLowerCase().indexOf(q0)>=0)});
+  return '<div class="hint" style="margin-bottom:8px">Every HR record is saved here. Admin can correct any entry with <b>Edit</b>; the earlier version is kept in its history.</div><div class="chips" style="margin-bottom:8px">'+types.map(function(x){return '<button class="chip '+(ty===x[0]?'on':'')+'" data-act="lgtype" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><label class="fld" style="max-width:360px;margin-bottom:10px"><span>Search</span><input id="hrl-q" value="'+esc(S.lgQ||'')+'" placeholder="Employee or words" autocomplete="off"></label>'
+   +(l.length?'<div class="tw"><table><thead><tr><th>Entered</th><th>Date</th><th>Type</th><th>Employee</th><th>Details</th><th></th></tr></thead><tbody>'+l.map(function(r){var ed=isAdmin()&&r.ty!=='ot';return '<tr><td>'+esc(r.ts?new Date(r.ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+'</td><td>'+esc(r.date?nice(r.date):'')+'</td><td><span class="pill mute">'+esc(r.tl)+'</span></td><td>'+esc(r.emp)+'</td><td>'+esc(r.sum)+'</td><td>'+(r.ty==='doc'?'<button class="btn sm" data-act="hrdoc" data-v="open|'+r.id+'">Open / edit</button>':'')+(ed&&r.ty!=='doc'?'<button class="btn sm" data-act="hredit" data-v="'+r.ty+'|'+r.id+'">Edit</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">Nothing here yet.</div>');
+}
+function hrHist(o,keys){if(!o.hist)o.hist=[];var s={ts:Date.now(),by:S.user.name};keys.forEach(function(k){s[k]=o[k]});o.hist.push(s)}
+function hrEdit(ty,id){
+  if(!isAdmin()){toast('Only the admin can edit');return}
+  var I=function(i,l,v,t){return '<label class="fld"><span>'+l+'</span><input id="'+i+'" type="'+(t||'text')+'" value="'+esc(v==null?'':v)+'" autocomplete="off"></label>'},TA=function(i,l,v){return '<label class="fld"><span>'+l+'</span><textarea id="'+i+'" rows="3" style="width:100%">'+esc(v||'')+'</textarea></label>'},body='',tt='';
+  var wo=[['','—']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office']]),cm=monthOf(today());
+  if(ty==='leave'){var r=hoA('leaves').filter(function(x){return x.id===id})[0];if(!r)return;tt='Edit leave';body='<div class="frow"><label class="fld"><span>Type</span><select id="ed-k">'+sOpts(LVT,r.type)+'</select></label>'+I('ed-f','First day',r.from,'date')+I('ed-t','Last day',r.to,'date')+'</div>'+I('ed-n','Note',r.note)}
+  else if(ty==='hrn'){var r=hoA('hrn').filter(function(x){return x.id===id})[0];if(!r)return;tt='Edit warning / complaint';body='<div class="frow"><label class="fld"><span>Type</span><select id="ed-k">'+sOpts(HRK,r.kind)+'</select></label>'+I('ed-d','Date',r.date,'date')+'</div>'+I('ed-s','Subject',r.subject)+TA('ed-x','Details',r.text)}
+  else if(ty==='duty'){var r=hoA('duties').filter(function(x){return x.id===id})[0];if(!r)return;tt='Edit duty';body='<div class="frow">'+I('ed-ti','Purpose',r.title)+'<label class="fld"><span>Wing</span><select id="ed-w">'+sOpts(wo,r.w||'')+'</select></label>'+I('ed-pl','Other place',r.txt)+'</div><div class="frow">'+I('ed-f','First day',r.from,'date')+I('ed-t','Last day',r.to,'date')+I('ed-tf','Daily from',r.tf,'time')+I('ed-tt','Daily to',r.tt,'time')+'</div>'+I('ed-n','Instructions',r.note)+TA('ed-pt','Extra points (one per line)',r.pts)+'<div class="hint">Employees</div><div style="max-height:200px;overflow:auto;border:1px solid var(--line,#ccc);border-radius:8px;padding:6px">'+emps().filter(function(e){return e.on!==false||r.emps.indexOf(e.id)>=0}).map(function(e){return '<label style="display:flex;gap:8px;align-items:center;padding:3px 2px"><input type="checkbox" class="edchk" value="'+e.id+'" '+(r.emps.indexOf(e.id)>=0?'checked':'')+'> '+esc(empLbl(e))+'</label>'}).join('')+'</div>'}
+  else if(ty==='trf'){var r=hoA('trf').filter(function(x){return x.id===id})[0];if(!r)return;tt='Edit posting details';body='<div class="hint">The wing change itself is already done; here you can correct the date, reason and points printed on the order.</div><div class="frow">'+I('ed-d','Date',r.date,'date')+I('ed-r','Reason',r.reason)+'</div>'+TA('ed-pt','Extra points (one per line)',r.pts)}
+  else if(ty==='adv'){var a=advAll().filter(function(x){return x.id===id})[0];if(!a)return;tt='Edit advance';var ms=empPayRows(null,addMonth(cm,-6),20).map(function(x){return [x,mLabel(x)]});body='<div class="hint">Amount '+money(a.amt)+' paid on '+esc(nice(a.date))+'. To change the amount or date, edit the payment entry in the wing’s expenses. Here you can change how it is recovered.</div><div class="frow"><label class="fld"><span>Repayment</span><select id="ed-i"><option value="0" '+(a.n>1?'':'selected')+'>No instalment</option><option value="1" '+(a.n>1?'selected':'')+'>In monthly instalments</option></select></label>'+I('ed-n2','Months',a.n>1?a.n:3,'number')+'<label class="fld"><span>First deduction from</span><select id="ed-f">'+sOpts(ms,a.from)+'</select></label></div>'+I('ed-n','Note',a.note)}
+  else if(ty==='bonus'){var r=hoA('bonus').filter(function(x){return x.id===id})[0];if(!r)return;tt='Edit bonus sheet';body='<div class="frow">'+I('ed-n','Name',r.n)+I('ed-d','Date',r.date,'date')+'</div><div class="hint">The percentage and amounts cannot be changed once made. Remove the sheet (if nothing is paid) and make a new one.</div>'}
+  else return;
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Edit"><header><h2>'+tt+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+body+'<div class="err" id="ed-err"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="hredsave" data-v="'+ty+'|'+id+'">Save changes</button></div></footer></div></div>';
+}
+function hrEditSave(ty,id){
+  if(!isAdmin())return;var g=function(i){var el=$('#'+i);return el?el.value.trim():''},er=$('#ed-err');function bad(x){if(er)er.textContent=x}
+  if(ty==='leave'){var r=hoA('leaves').filter(function(x){return x.id===id})[0],e=emps().filter(function(x){return x.id===r.emp})[0],f=g('ed-f'),t=g('ed-t');if(!f||!t||t<f)return bad('Pick the first and last day.');
+    hrHist(r,['type','from','to','days','note']);r.type=g('ed-k');r.from=f;r.to=t;r.days=dayDiff(f,t)+1;r.note=g('ed-n');
+    hradj().forEach(function(a){if(a.lv===id)a.void=true});r.adj=[];
+    if(r.type==='unpaid'&&e){var cnt={};for(var i=0;i<r.days;i++){var m=monthOf(addDays(f,i));cnt[m]=(cnt[m]||0)+1}Object.keys(cnt).forEach(function(m){var o={id:'aj'+uid(),emp:e.id,month:m,kind:'absent',days:cnt[m],amount:Math.round(q(e.salary)/30*cnt[m]),note:'Unpaid leave '+short(f)+' to '+short(t),ts:Date.now(),by:S.user.name,lv:r.id};hradj().push(o);r.adj.push(o.id)})}}
+  else if(ty==='hrn'){var r=hoA('hrn').filter(function(x){return x.id===id})[0];if(!g('ed-s'))return bad('Write a subject.');hrHist(r,['kind','date','subject','text']);r.kind=g('ed-k');r.date=g('ed-d');r.subject=g('ed-s');r.text=g('ed-x')}
+  else if(ty==='duty'){var r=hoA('duties').filter(function(x){return x.id===id})[0],ids=[].slice.call(document.querySelectorAll('.edchk:checked')).map(function(x){return x.value}),f=g('ed-f'),t=g('ed-t');if(!g('ed-ti'))return bad('Write the purpose.');if(!g('ed-w')&&!g('ed-pl'))return bad('Choose the wing or write the place.');if(!f||!t||t<f)return bad('Pick the first and last day.');if(!ids.length)return bad('Tick at least one employee.');
+    for(var i=0;i<ids.length;i++){var c=duties().filter(function(d){return d.id!==id&&d.emps.indexOf(ids[i])>=0&&d.from<=t&&d.to>=f})[0];if(c){var e0=emps().filter(function(x){return x.id===ids[i]})[0];return bad((e0?e0.n:'An employee')+' is already on duty “'+c.title+'” between these dates.')}}
+    hrHist(r,['title','w','txt','from','to','tf','tt','note','pts','emps']);r.title=g('ed-ti');r.w=g('ed-w');r.txt=g('ed-pl');r.from=f;r.to=t;r.tf=g('ed-tf');r.tt=g('ed-tt');r.note=g('ed-n');r.pts=($('#ed-pt')||{}).value||'';r.emps=ids}
+  else if(ty==='trf'){var r=hoA('trf').filter(function(x){return x.id===id})[0];hrHist(r,['date','reason','pts']);r.date=g('ed-d')||r.date;r.reason=g('ed-r');r.pts=($('#ed-pt')||{}).value||''}
+  else if(ty==='adv'){var m=hoA('advs').filter(function(x){return x.id===id})[0];if(!m)return;var inst=$('#ed-i').value==='1',n=inst?Math.round(q($('#ed-n2').value)):1;if(inst&&!(n>=2&&n<=60))return bad('Instalments must be between 2 and 60 months.');hrHist(m,['n','from','note']);m.n=n;m.from=g('ed-f');m.note=g('ed-n')}
+  else if(ty==='bonus'){var r=hoA('bonus').filter(function(x){return x.id===id})[0];if(!g('ed-n'))return bad('Give the bonus a name.');hrHist(r,['n','date']);r.n=g('ed-n');r.date=g('ed-d')||r.date}
+  persistW();logEvent('settings','Edited an HRM record ('+ty+')');closeSheet();toast('Saved. The earlier version is kept in history.');render();
+}
+
 /* ---- HO reports ---- */
 
 /* ---- Today Summary Report: daily accounts statement with proof (receipts side = payments side) ---- */
@@ -5018,7 +5532,7 @@ function wingClick(a,v,el,ev){
   case 'htab':if(!hoTabOK(v)){toast('You do not have access to this');return true}S.tab=v;S.sub=null;render();window.scrollTo(0,0);return true;
   case 'hp':S.hp=v;if(v==='custom'){S.xf=S.xf||today().slice(0,7)+'-01';S.xt=S.xt||today()}render();return true;
   case 'wrep':S.wing=v;S.tab=v==='lpg'?'more':'rep';S.sub=null;render();window.scrollTo(0,0);return true;
-  case 'prt':{var o=PR[v]&&PR[v]();if(o)showDoc(o.title,o.html,o.file);return true}
+  case 'prt':{var o=PR[v]&&PR[v]();if(o)showDoc(o.title,o.html,o.file,null,o.editable);return true}
   case 'del':if(!adm())return true;S.confirm=v;render();return true;
   case 'delno':S.confirm=null;render();return true;
   case 'delok':{if(!adm())return true;var rs=(($('#del-r')||{}).value||'').trim();if(!rs){toast('Type a reason for deleting');return true}if((($('#del-w')||{}).value||'').trim().toLowerCase()!=='delete'){toast('Type the word delete to confirm');return true}S.confirm=null;softDelete(A.src||'txns',v,rs);toast('Deleted. A record is kept in the trace.');return true}
@@ -5152,9 +5666,14 @@ function wingClick(a,v,el,ev){
   case 'payone':case 'payall':{
     if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return true}
     var ac=($('#pay-acct')||{}).value;if(!ac){toast('Add a Head Office fund account first');return true}
-    var m=S.paym||monthOf(today()),list=a==='payone'?emps().filter(function(e){return e.id===v}):emps().filter(function(e){return e.on!==false&&e.wing===v}),cnt=0;
-    list.forEach(function(e){var due=empDue(e,m);if(due>0){postSalary(e,m,due,ac,today());cnt++}});
-    if(cnt)toast('Salary paid from '+acctName(ac)+' and booked to the wing');return true}
+    var m=S.paym||monthOf(today());
+    if(a==='payone'){var e1=emps().filter(function(e){return e.id===v})[0];if(e1){var d1=empDue(e1,m);if(d1>0){postSalary(e1,m,d1,ac,today());toast('Salary paid from '+acctName(ac)+' and booked to the wing')}}return true}
+    var list=emps().filter(function(e){return e.on!==false&&grpOf(e)===v&&empDue(e,m)>0});
+    if(!list.length)return true;
+    var items=list.map(function(e){return {emp:e.id,amt:Math.round(empDue(e,m)*100)/100}}),tot=Math.round(sum(items,function(i){return i.amt})*100)/100,wg=v==='dir'?'ho':v;
+    var bt={id:uid(),kind:'expense',date:today(),cat:'Salaries',amount:tot,paidTo:'Staff of '+gname(v),note:'Staff salary '+m+' · '+list.length+' staff · whole '+(v==='dir'?'directors':'wing')+' paid together',fund:ac,proj:'',ts:Date.now(),by:{id:S.user.id,name:S.user.name},pay:{month:m,items:items,all:true}};
+    if(wg==='lpg')putTxn(bt);else{bt.w=wg;putEnt(bt)}
+    logEvent('expense','Staff salary '+money(tot)+' for '+gname(v)+' ('+list.length+' staff)',null,null,wg);toast('Salary for the whole wing paid from '+acctName(ac)+' as one expense');return true}
   case 'empedit':if(!isAdmin())return true;empSheet(v);return true;
   case 'empview':empView(v);return true;
   case 'hrmsec':S.hrmSec=v;render();return true;
@@ -5163,6 +5682,32 @@ function wingClick(a,v,el,ev){
   case 'hradj':hrmAdjGo();return true;
   case 'hradjvoid':{if(!isAdmin())return true;var ja=hradj().filter(function(x){return x.id===v})[0];if(ja){ja.void=true;ja.voidBy=S.user.name;ja.voidAt=Date.now();persistW();logEvent('settings','Removed an adjustment');render()}return true}
   case 'empsave':empSave(v);return true;
+  case 'diredit':if(!isAdmin())return true;empSheet('',true);return true;
+  case 'advnew':if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return true}advSheet(v);return true;
+  case 'advgo':advGo();return true;
+  case 'bonusgo':bonusGo();return true;
+  case 'bonuspay':bonusPay(v);return true;
+  case 'bonusvoid':{if(!isAdmin())return true;var bb=hoA('bonus').filter(function(x){return x.id===v})[0];if(bb&&!sum(bb.items,function(i){return bonPaid(bb,i.emp)})){bb.void=true;bb.voidBy=S.user.name;persistW();logEvent('settings','Removed bonus sheet '+bb.n);render()}return true}
+  case 'otgo':otGo();return true;
+  case 'leavego':leaveGo();return true;
+  case 'leavevoid':leaveVoid(v);return true;
+  case 'discgo':discGo();return true;
+  case 'discvoid':{if(!isAdmin())return true;var dn=hoA('hrn').filter(function(x){return x.id===v})[0];if(dn){dn.void=true;dn.voidBy=S.user.name;persistW();logEvent('settings','Removed a warning or complaint');render()}return true}
+  case 'hrdoc':{var pp=String(v).split('|');if(pp[0]==='open'){var rr=hoA('hrdocs').filter(function(x){return x.id===pp[1]})[0];if(rr){var re0=emps().filter(function(x){return x.id===rr.emp})[0];hrDocOpen(rr.kind,re0||null,rr.x||{},rr.lg,rr.id)}return true}var 
+  de=emps().filter(function(x){return x.id===pp[1]})[0],dx={};if(pp[0]==='transfer'){var tr=hoA('trf').filter(function(x){return x.id===pp[1]})[0];if(tr){de=emps().filter(function(x){return x.id===tr.emp})[0];dx={fromw:wname(tr.fw),tow:wname(tr.tw),tdate:tr.date,reason:tr.reason,newpos:tr.td!==tr.fd?tr.td:'',pts:tr.pts}}}if(pp[0]==='warning'){var nn=hoA('hrn').filter(function(x){return x.id===pp[1]})[0];if(nn){de=emps().filter(function(x){return x.id===nn.emp})[0];dx={subject:nn.subject,details:nn.text}}}hrDocOpen(pp[0],de||null,dx,pp[2]==='bn'?'bn':'en');return true}
+  case 'dutygo':dutyGo();return true;
+  case 'hrdocsave':docSaveCopy();return true;
+  case 'hredit':{var he=String(v).split('|');hrEdit(he[0],he[1]);return true}
+  case 'hredsave':{var hs2=String(v).split('|');hrEditSave(hs2[0],hs2[1]);return true}
+  case 'lgtype':S.lgT=v;render();return true;
+  case 'dutyvoid':{if(!isAdmin())return true;var dv=hoA('duties').filter(function(x){return x.id===v})[0];if(dv){dv.void=true;dv.voidBy=S.user.name;persistW();logEvent('settings','Removed duty '+dv.title);render()}return true}
+  case 'trfgo':trfGo();return true;
+  case 'swapgo':swapGo();return true;
+  case 'dcgo':dcGo(false);return true;
+  case 'dcblank':dcGo(true);return true;
+  case 'hrsetsave':hrSetSave();return true;
+  case 'hrtplreset':{if(!isAdmin())return true;var hs=hrset();if(hs.tpl)delete hs.tpl[v];persistW();render();toast('Standard wording restored');return true}
+  case 'repgo':repGo();return true;
   }
   return false;
 }
@@ -5381,6 +5926,7 @@ function chart14(){
 }
 /* --- daily log --- */
 function txnTitle(t){
+  if(t.kind==='expense'&&t.pay)return payTitle(t);
   if(t.kind==='sale'||t.kind==='receipt'||t.kind==='empties'){var p=party(t.party),pn=(t.partyName||'').trim();return p?p.n+(pn?' ('+pn+')':''):(pn||'Walk-in / cash')}
   if(t.kind==='purchase'||t.kind==='payment'||t.kind==='commrec'||t.kind==='commadj')return t.supplier;
   if(t.kind==='expense')return t.cat||'Expense';
@@ -6104,8 +6650,8 @@ document.addEventListener('click',function(ev){
   else if(a==='prtsup'){showDoc('Supplier Balances',suppliersDoc(),'supplier-balances-'+today()+'.html')}
   else if(a==='prtexp'){var em0=S.month||monthOf(today());showDoc('Expense Report',expensesDoc(em0),'expenses-'+em0+'.html')}
   else if(a==='prtrep'){var rm0=S.month||monthOf(today());showDoc('Monthly Report',reportDoc(rm0),'monthly-report-'+rm0+'.html')}
-  else if(a==='prtnow'){if(S.doc)printDoc(S.doc.title,S.doc.inner)}
-  else if(a==='dldoc'){if(S.doc)saveFile(S.doc.file,fullDoc(S.doc.title,S.doc.inner))}
+  else if(a==='prtnow'){if(S.doc)printDoc(S.doc.title,docNow())}
+  else if(a==='dldoc'){if(S.doc)saveFile(S.doc.file,fullDoc(S.doc.title,docNow()))}
   else if(/^(usernew|useredit|usersave|userdel|admnew|admedit|admtog|adminpop)$/.test(a)&&!isMain()){toast('Only the main admin can manage users and access.')}
   else if(a==='usernew'){openUserEdit('')}
   else if(a==='adminpop'){openAdminPop()}
@@ -6181,6 +6727,12 @@ document.addEventListener('change',function(ev){
   if(el.dataset&&el.dataset.qs){if(!isAdmin()){toast('Only the admin can change this');render();return}var qc=S.cfg.quotes||(S.cfg.quotes={show:true,art:'rotate'});if(el.dataset.qs==='show')qc.show=el.value==='1';else qc.art=el.value;S.cfgDirty=true;persistCfg();logEvent('settings','Verse bar changed ('+(qc.show===false?'hidden':'shown')+', '+(qc.art||'rotate')+')');render();toast('Saved');return}
   if(el.dataset&&el.dataset.pb){if(!isAdmin()){toast('Only the admin can change this');render();return}S.cfg.prevBal=el.value;S.cfgDirty=true;persistCfg();logEvent('settings','Previous balance on entry forms: '+(el.value==='hide'?'hidden':'shown'));render();toast('Saved');return}
   if(el.dataset&&el.dataset.cr){if(!isAdmin()){toast('Only the admin can change this');render();return}var cr=S.cfg.credit||(S.cfg.credit={mode:'show',name:''});if(el.dataset.cr==='mode')cr.mode=el.value;else cr.name=el.value.trim();S.cfgDirty=true;persistCfg();logEvent('settings','Creator credit changed ('+(cr.mode||'show')+', '+creditName()+')');render();toast('Saved');return}
+  if(el.id==='dc-k'){S.dcK=el.value;S['v_dc-e']=($('#dc-e')||{}).value||'';render();return}
+  if(el.id==='ot-k'){S.otK=el.value;render();return}
+  if(el.id==='tf-ty'){S.tfTy=el.value;S['v_tf-e']=($('#tf-e')||{}).value||'';render();return}
+  if(el.id==='hrl-q'){S.lgQ=el.value;render();return}
+  if(/^ad-/.test(el.id)){advPrevUpd();return}
+  if(/^ot-[as]$/.test(el.id)){otPrevUpd();return}
   if(el.id==='hrm-q'){S.hrmQ=el.value;render();return}
   if(el.id==='hxf'){S.hxf=el.value;render();return}
   if(el.id==='hxh'){S.hxh=el.value;render();return}
@@ -6613,11 +7165,12 @@ function dailyDoc(d){
 function wantFit(title){return /^(Invoice|Old invoice|Dolil(?! register)|SR creation(?! sheet))/i.test(title||'')}
 function fitDocs(){document.querySelectorAll('.fit1').forEach(function(d){d.classList.remove('t1','t2');d.style.zoom='';var ow=d.style.width;d.style.width='186mm';var h=d.scrollHeight,H=273*96/25.4-6;if(h>H){d.classList.add('t1');h=d.scrollHeight}if(h>H){d.classList.add('t2');h=d.scrollHeight}d.style.width=ow;if(h>H)d.style.zoom=Math.max(.25,H/h)})}
 function printDirect(){return layOf(S.wing||'ho').printMode!=='download'}
+function docNow(){if(S.doc&&S.doc.ed){var d=document.querySelector('#sheetroot .doc');if(d)S.doc.inner=d.innerHTML}return S.doc.inner}
 function showDocA(){S._dauto=true;showDoc.apply(null,arguments)}
-function showDoc(title,inner,file,edit){
+function showDoc(title,inner,file,edit,editable,rec){
   if(wantFit(title))inner='<div class="fit1">'+inner+'</div>';
-  S.doc={title:title,inner:inner,file:file};
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Print preview"><header><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body" style="background:#cdd5df"><div class="doc">'+inner+'</div></div><footer><div class="hint">Press Print now to open the print dialog straight away (choose Save as PDF there if you want a file). Download saves the page as a file instead.</div><div class="chips"><button class="btn" data-act="close">Close</button>'+(edit?'<button class="btn" data-act="'+edit.act+'" data-v="'+esc(edit.v)+'">Edit this invoice</button>':'')+''+(printDirect()?'<button class="btn" data-act="dldoc">Download</button><button class="btn pri" data-act="prtnow">Print now</button>':'<button class="btn" data-act="prtnow">Print now</button><button class="btn pri" data-act="dldoc">Download</button>')+'</div></footer></div></div>';
+  S.doc={title:title,inner:inner,file:file,ed:!!editable,rec:rec};
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Print preview"><header><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body" style="background:#cdd5df"><div class="doc"'+(editable?' contenteditable="true" spellcheck="false" id="docedit"':'')+'>'+inner+'</div></div><footer><div class="hint">'+(editable?'You can click on any text on the page and change it before printing. ':'')+'Press Print now to open the print dialog straight away (choose Save as PDF there if you want a file). Download saves the page as a file instead.</div><div class="chips"><button class="btn" data-act="close">Close</button>'+(rec?'<button class="btn" data-act="hrdocsave">Save edited copy to log book</button>':'')+(edit?'<button class="btn" data-act="'+edit.act+'" data-v="'+esc(edit.v)+'">Edit this invoice</button>':'')+''+(printDirect()?'<button class="btn" data-act="dldoc">Download</button><button class="btn pri" data-act="prtnow">Print now</button>':'<button class="btn" data-act="prtnow">Print now</button><button class="btn pri" data-act="dldoc">Download</button>')+'</div></footer></div></div>';
   fitDocs();
   if(S._dauto){S._dauto=false;if(printDirect()){var d0=S.doc;setTimeout(function(){if(S.doc===d0)printDoc(title,d0.inner)},350)}}
 }
@@ -7869,6 +8422,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'A walk-in customer cannot have a credit balance. Take the full amount or pick a party.':'\u0996\u09c1\u099a\u09b0\u09be \u0995\u09cd\u09b0\u09c7\u09a4\u09be\u09b0 \u09ac\u09be\u0995\u09bf \u09b9\u09a4\u09c7 \u09aa\u09be\u09b0\u09c7 \u09a8\u09be\u0964 \u09aa\u09c1\u09b0\u09cb \u099f\u09be\u0995\u09be \u09a8\u09bf\u09a8 \u09ac\u09be \u09aa\u09be\u09b0\u09cd\u099f\u09bf \u09ac\u09c7\u099b\u09c7 \u09a8\u09bf\u09a8\u0964'});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Find a party':'\u09aa\u09be\u09b0\u09cd\u099f\u09bf \u0996\u09c1\u0981\u099c\u09c1\u09a8','Production':'\u0989\u09ce\u09aa\u09be\u09a6\u09a8','Total production':'\u09ae\u09cb\u099f \u0989\u09ce\u09aa\u09be\u09a6\u09a8','This month':'\u098f\u0987 \u09ae\u09be\u09b8','All time':'\u09b8\u09ac \u09b8\u09ae\u09df','Day by day':'\u09a6\u09bf\u09a8 \u09b9\u09bf\u09b8\u09be\u09ac\u09c7','Raw material used':'\u0995\u09be\u0981\u099a\u09be\u09ae\u09be\u09b2 \u09ac\u09cd\u09af\u09ac\u09b9\u09be\u09b0'});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Make a report':'\u09b0\u09bf\u09aa\u09cb\u09b0\u09cd\u099f \u09ac\u09be\u09a8\u09be\u09a8','Report about':'\u0995\u09bf \u09b8\u09ae\u09cd\u09aa\u09b0\u09cd\u0995\u09c7 \u09b0\u09bf\u09aa\u09cb\u09b0\u09cd\u099f','Party':'\u09aa\u09be\u09b0\u09cd\u099f\u09bf','Product':'\u09aa\u09a3\u09cd\u09af','Other reports':'\u0985\u09a8\u09cd\u09af\u09be\u09a8\u09cd\u09af \u09b0\u09bf\u09aa\u09cb\u09b0\u09cd\u099f','Print / PDF':'\u09aa\u09cd\u09b0\u09bf\u09a8\u09cd\u099f / PDF'});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Advance salary": "অগ্রিম বেতন", "Bonus sheet": "বোনাস শিট", "Overtime": "ওভারটাইম", "Leave": "ছুটি", "Special duty": "বিশেষ দায়িত্ব", "Posting & transfer": "পদায়ন ও বদলি", "Warnings & complaints": "সতর্কতা ও অভিযোগ", "Letters & forms": "চিঠি ও ফর্ম", "Log book": "লগ বুক", "Give advance salary": "অগ্রিম বেতন দিন", "Pay advance": "অগ্রিম প্রদান করুন", "Gender": "লিঙ্গ", "Blood group": "রক্তের গ্রুপ", "Father’s name": "পিতার নাম", "NID number": "এনআইডি নম্বর", "Joining date": "যোগদানের তারিখ", "Experience in this firm": "এই প্রতিষ্ঠানে অভিজ্ঞতা", "With this firm": "এই প্রতিষ্ঠানে", "Previous experience": "পূর্ব অভিজ্ঞতা", "Total experience": "মোট অভিজ্ঞতা", "Create bonus sheet": "বোনাস শিট তৈরি করুন", "Make a bonus sheet": "বোনাস শিট তৈরি", "Pay overtime allowance": "ওভারটাইম ভাতা প্রদান", "Pay overtime": "ওভারটাইম প্রদান", "Record leave": "ছুটি লিখুন", "Save leave": "ছুটি সংরক্ষণ", "Schedule a special duty": "বিশেষ দায়িত্ব নির্ধারণ", "Schedule duty": "দায়িত্ব নির্ধারণ", "Posting / transfer": "পদায়ন / বদলি", "Interchange two employees": "দুইজন কর্মচারী অদলবদল", "Interchange": "অদলবদল", "Total net salary": "মোট নিট বেতন", "all wings together": "সকল শাখা একত্রে", "Advance deducted": "অগ্রিম কর্তন", "Employee report": "কর্মচারী প্রতিবেদন", "+ Add director": "+ পরিচালক যোগ", "Directors": "পরিচালকগণ", "Directors Salary Sheet": "পরিচালকদের বেতন শিট", "Print directors salary sheet": "পরিচালকদের বেতন শিট প্রিন্ট", "Preview and print": "দেখুন ও প্রিন্ট করুন", "Print blank form": "ফাঁকা ফর্ম প্রিন্ট", "Save edited copy to log book": "সম্পাদিত কপি লগ বুকে সংরক্ষণ", "Print duty order": "দায়িত্ব আদেশ প্রিন্ট", "Print order": "আদেশ প্রিন্ট", "Save changes": "পরিবর্তন সংরক্ষণ", "Save posting": "পদায়ন সংরক্ষণ", "Write a warning or complaint": "সতর্কতা বা অভিযোগ লিখুন", "Letters and application forms": "চিঠি ও আবেদন ফর্ম", "Print sheet (4 signatures)": "শিট প্রিন্ট (৪ স্বাক্ষর)", "Gender ": "লিঙ্গ", "Personal details": "ব্যক্তিগত তথ্য", "Salary payment and bank": "বেতন প্রদান ও ব্যাংক", "Bank name": "ব্যাংকের নাম", "Account number": "অ্যাকাউন্ট নম্বর", "Routing number": "রাউটিং নম্বর", "Branch": "শাখা"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
