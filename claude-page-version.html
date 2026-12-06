@@ -4255,14 +4255,13 @@ function hrmSec(){return S.hrmSec||'emps'}
 function empPayRows(e,m0,n){var o=[],m=m0;for(var i=0;i<n;i++){o.push(m);var d=new Date(m+'-15T12:00:00');d.setMonth(d.getMonth()+1);m=ds(d).slice(0,7)}return o}
 function vHRM(){
   var sec=hrmSec(),m=S.paym||(S.paym=monthOf(today())),all=emps(),act=all.filter(function(e){return e.on!==false});
-  var secs=[['emps','Employees'],['pay','Salary sheet'],['adv','Advance salary'],['early','Early salary'],['adj','Bonus & deductions'],['bonus','Bonus sheet'],['ot','Overtime'],['leave','Leave'],['duty','Special duty'],['trans','Posting & transfer'],['disc','Warnings & complaints'],['docs','Letters & forms'],['log','Log book'],['rep','Reports']];
+  var secs=[['emps','Employees'],['pay','Salary sheet'],['adv','Advance salary'],['adj','Bonus & deductions'],['bonus','Bonus sheet'],['ot','Overtime'],['leave','Leave'],['duty','Special duty'],['trans','Posting & transfer'],['disc','Warnings & complaints'],['docs','Letters & forms'],['log','Log book'],['rep','Reports']];
   if(isAdmin())secs.push(['set','Settings']);
   var cm=monthOf(today()),netAll=sum(act.filter(function(e){return empActiveIn(e,cm)}),function(e){return empNet(e,cm)}),paidAll=sum(act,function(e){return empPaid(e.id,cm)}),earlyAll=sum(act,function(e){return empEarly(e.id,cm)});
   var h=top('HRM','People, salary, advances, bonus, leave and letters for every wing',(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button><button class="btn" data-act="diredit">+ Add director</button>':''))
    +'<div class="grid g4">'+stat('Active employees',act.length,all.length-act.length?(all.length-act.length)+' left':'')+stat('Net payroll '+mLabel(cm),money(netAll),'')+stat('Paid so far',money(paidAll),earlyAll?'incl. early '+money(earlyAll):'')+stat('Still due',money(Math.max(0,sum(act,function(e){return empDue(e,cm)}))),'')+'</div>'
    +'<div class="chips" style="margin:14px 0">'+secs.map(function(x){return '<button class="chip '+(sec===x[0]?'on':'')+'" data-act="hrmsec" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   if(sec==='pay')return h+vPay(true);
-  if(sec==='early')return h+hrmEarly(m);
   if(sec==='adj')return h+hrmAdj(m);
   if(sec==='adv')return h+hrmAdv();
   if(sec==='bonus')return h+hrmBonus();
