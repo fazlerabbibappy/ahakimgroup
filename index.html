@@ -4326,7 +4326,7 @@ function fdSheet(id){
 }
 function fdSave(id){
   if(!dumpAdm())return;var g=function(i){return ($('#fd-'+i)||{value:''}).value.trim()},n=g('n');if(!n){$('#fd-e').textContent='Enter a name.';return}
-  var o={n:n,bank:g('b'),branch:g('br'),acno:g('no'),fdrno:g('fr'),holder:g('h'),nominee:g('nm'),rate:g('r'),start:g('s'),maturity:g('m'),note:g('nt')};if($('#fd-st'))o.status=$('#fd-st').value;
+  var o={n:n,bank:g('b'),branch:g('br'),acno:g('no'),fdrno:g('fr'),holder:g('h'),nominee:g('nm'),rate:g('r'),start:g('s'),maturity:g('m'),note:g('nt')};if($('#fd-st'))o.status=$('#fd-st').value;if(id&&o.status==='closed'&&Math.abs(fdBal(id))>0.004){$('#fd-e').textContent='A deposit can be closed only after all its money has been taken out. It still holds '+money(fdBal(id))+'.';return}
   var v=vault();if(id){var f=fdOf(id);Object.keys(o).forEach(function(k){f[k]=o[k]});fdLog('Edited details of '+n,id)}else{o.id='fd'+uid();o.status='active';o.at=Date.now();v.fds.push(o);fdLog('Created fixed deposit '+n,o.id);id=o.id}
   logEvent('settings',(id?'Updated':'Created')+' a fixed deposit in the Dump vault');fdSaveVault();closeSheet();S.sub='fd:'+id;render();toast('Saved');
 }
@@ -4340,7 +4340,7 @@ function fdMoveSheet(id,out){
    +'<label class="fld"><span>'+(out?'Into which Head Office fund (cash flow)':'Take from which Head Office fund (cash flow)')+'</span><select id="fm-f">'+sOpts(ac.map(function(a){return [a.id,acctName(a.id)+' · '+money(acctBal(a.id))]}),'')+'</select></label>'
    +'<label class="fld"><span>Show in Head Office books as</span><select id="fm-m" data-act="fdmode"><option value="res" '+(mode==='res'?'selected':'')+'>Transfer to Reserve (no expense shown)</option><option value="exp" '+(mode==='exp'?'selected':'')+'>Expense under a head'+(out?' (reversed with a minus entry)':'')+'</option></select></label>'
    +'<div id="fm-hw" '+(mode==='exp'?'':'hidden')+'><label class="fld"><span>Expense head</span><input id="fm-h" list="fm-hl" value="'+esc(hd)+'" autocomplete="off" placeholder="e.g. Fazle Rabbi"><datalist id="fm-hl">'+heads.map(function(h){return '<option value="'+esc(h)+'">'}).join('')+'</datalist></label><div class="hint">'+(out?'The money returns to the fund and a minus entry cancels the expense on this head.':'The money leaves the fund and shows as an expense on this head in Head Office expenses.')+'</div></div>'
-   +'<label class="fld"><span>Note</span><input id="fm-n" autocomplete="off"></label>'+(out?'<label class="fld"><span>After this</span><select id="fm-c"><option value="0">Keep the deposit active</option><option value="1">Mark the deposit closed</option></select></label>':'')
+   +'<label class="fld"><span>Note</span><input id="fm-n" autocomplete="off"></label>'+(out?'<label class="fld"><span>After this</span><select id="fm-c"><option value="0">Keep the deposit active</option><option value="1">Mark the deposit closed (only if nothing is left)</option></select></label>':'')
    +'<div class="err" id="fm-e2"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="fdmoveok" data-v="'+id+'" data-o="'+(out?1:0)+'">Save</button></div></footer></div></div>';
 }
 function fdMoveSave(id,out){
@@ -4362,7 +4362,7 @@ function fdMoveSave(id,out){
     else list.push({kind:'fundx',w:'ho',date:d,time:tm,from:'a:'+fund,to:'a:acdump',amount:amt,proj:'',note:'Transferred to reserve'+(nt?' · '+nt:''),id:uid(),ts:now,by:by,dumpFd:id,dumpK:'dep',dumpMode:'res'});
   }
   var g=cashGuard(list.reduce(function(r,t){return r.concat(entMoves(t))},[]),'','ent');if(g)return er(g);
-  if(out&&$('#fm-c')&&$('#fm-c').value==='1')f.status='closed';
+  if(out&&$('#fm-c')&&$('#fm-c').value==='1'){if(fdBal(id)-amt>0.004)return er('Close it only after all the money is out. '+money(fdBal(id)-amt)+' would still be left.');f.status='closed'}
   fdLog((out?'Took out '+money(amt)+(ern>0?' + earning '+money(ern):'')+' from ':'Put in '+money(amt)+' to ')+f.n+(mode==='exp'?' (expense head '+head+')':''),id);fdSaveVault();
   logEvent('settings',(out?'Money returned from':'Money moved to')+' a vault deposit: '+money(amt+ern)+(mode==='exp'?' · expense head '+head:''));
   list.forEach(putEnt);closeSheet();render();toast('Saved');
