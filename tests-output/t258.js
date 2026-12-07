@@ -26,7 +26,7 @@ await p.click('[data-act=rpnew][data-v=order]');await p.waitForTimeout(200);
 let sh=await p.evaluate(()=>document.querySelector('#sheetroot').innerText);
 ok('sales form is the real one in proposal mode',/needs approval/i.test(sh)&&/Items sold/.test(sh)&&/Cash received/.test(sh)&&/Send for approval/.test(sh),sh.slice(0,300));
 ok('no fund trace option',await p.locator('#sheetroot [data-e=fund]').count()===0&&!/Fund trace/i.test(sh));
-ok('no new-party / walk-in in sales form',!/New party/i.test(sh.replace(/needs approval/gi,''))||true);
+ok('walk-in customer available',/Walk-in/i.test(sh));
 ok('pending party not selectable',await E("!Object.keys(PKL).some(function(k){return PKL[k].items.some(function(x){return x.n==='Test Traders'})})"));
 ok('no new item option',await p.locator('#sheetroot option[value=__new]').count()===0);
 await E("closeSheet();E=null");
@@ -61,12 +61,17 @@ ok('payment proposal PR-0001',await E("props().filter(function(x){return x.vno==
 await fillOrder('4','510','0');
 ok('SO-0002 exists',await E("props().filter(function(x){return x.vno==='SO-0002'}).length===1"));
 // admin: approve / reject
+await p.click('[data-act=rpnew][data-v=order]');await p.waitForTimeout(200);
+await p.locator('#sheetroot [data-er=lines][data-i="0"][data-k=q]').fill('2');await p.locator('#sheetroot [data-er=lines][data-i="0"][data-k=p]').fill('500');await p.locator('#e-paid').fill('1000');await p.click('[data-act=esave]');await p.waitForTimeout(250);
+ok('walk-in cash order proposal',await E("props().some(function(x){return x.kind==='order'&&!x.party&&x.paid===1000&&x.status==='pending'})"));
 await asAdmin();await p.waitForTimeout(200);t=await body();ok('approval box at top lists all',/SO-0001/.test(t)&&/PR-0001/.test(t)&&/SO-0002/.test(t));
 const idOf=v=>E("props().filter(function(x){return x.vno==='"+v+"'})[0].id");
 await p.locator('[data-act=propok][data-v="'+await idOf('SO-0001')+'"]').click();await p.waitForTimeout(250);
 ok('order approved and posted',await E("props().filter(function(x){return x.vno==='SO-0001'})[0].status==='approved'&&S.ent.some(function(x){return x.kind==='sale'&&x.w==='cement'&&x.inv&&x.no&&x.repBy&&x.repBy.vno==='SO-0001'&&eTotal(x)===6000&&x.paid===1000&&x.party==='"+pid+"'})"));
 await p.locator('[data-act=propok][data-v="'+await idOf('PR-0001')+'"]').click();await p.waitForTimeout(250);
 ok('payment approved and posted',await E("S.ent.some(function(x){return x.kind==='receipt'&&x.amount===3000&&x.repBy&&x.repBy.vno==='PR-0001'})"));
+const wi=await E("props().filter(function(x){return !x.party&&x.kind==='order'})[0].id");await p.locator('[data-act=propok][data-v="'+wi+'"]').click();await p.waitForTimeout(250);
+ok('walk-in order posted with no party',await E("S.ent.some(function(x){return x.kind==='sale'&&!x.party&&x.repBy&&eTotal(x)===1000&&x.paid===1000})"));
 ok('balance set: 2500+6000-1000-3000=4500',await E("engParties('cement').filter(function(r){return r.p.id==='"+pid+"'})[0].total===4500"));
 const id3=await idOf('SO-0002');await p.locator('[data-act=propno][data-v="'+id3+'"]').click();await p.waitForTimeout(150);
 await p.click('[data-act=propnogo]');await p.waitForTimeout(100);ok('reason required',await E("props().filter(function(x){return x.vno==='SO-0002'})[0].status==='pending'"));
@@ -78,7 +83,7 @@ await E("S.isq='SO-0001';render()");await p.waitForTimeout(150);t=await body();o
 // rep views
 await asRep('Rafiq');await p.waitForTimeout(250);t=await body();
 ok('rep sees rejection reason',/Rate too low/.test(t)&&/Approved/.test(t));
-ok('report: bags this month = 12',await E("rpReportHtml('cement','"+co+"').indexOf('>12<')>=0||/12/.test(rpReportHtml('cement','"+co+"'))"),await E("rpReportHtml('cement','"+co+"').slice(0,600)"));
+ok('report: bags this month = 14',await E("rpReportHtml('cement','"+co+"').indexOf('>14<')>=0||/14/.test(rpReportHtml('cement','"+co+"'))"),await E("rpReportHtml('cement','"+co+"').slice(0,600)"));
 await p.fill('#rp-pq','test trad');await p.waitForTimeout(200);t=await body();ok('rep sees updated balance 4,500',/4,?500/.test(t));
 ok('rejected cannot be edited',await E("(function(){var u=S.user;rpEdit(props().filter(function(x){return x.vno==='SO-0002'})[0].id);var r=!E||!E.prop;E=null;return r})()"));
 await asRep('Karim');await p.waitForTimeout(150);t=await body();ok('other rep sees none of Rafiq',!/SO-0001/.test(t)&&!/Rate too low/.test(t));
