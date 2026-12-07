@@ -7532,6 +7532,13 @@ function rpSubmit(){
   closeSheet();RD=null;toast('Sent. Voucher '+p.vno);render();
 }
 /* ---- representatives: users segment ---- */
+function acctPersist(items){
+  var sb=(typeof SB!=='undefined')&&SB;
+  if(!sb)return persistUsers();
+  var all=true,ch=Promise.resolve();
+  items.forEach(function(x){ch=ch.then(function(){return SB.saveRep({id:x.id||'',name:x.u.name,role:'rep',on:x.u.on!==false,perm:x.u.perm,password:x.pw||''})}).then(null,function(e){all=false;S.perr=(e&&e.message)||'error';toast('Could not save '+x.u.name+': '+S.perr)})});
+  return ch.then(function(){return SB.reload()}).then(function(){return all});
+}
 function repUsers(){return (S.users||[]).filter(function(u){return u.role==='rep'})}
 function repSection(){
   var l=repUsers();
@@ -7556,14 +7563,14 @@ function repUserSave(id){
   var old=clone(S.users);
   if(!u){u={id:uid(),name:n,role:'rep',on:on,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};S.users.push(u)}else{u.name=n;u.co=co;u.on=on;u.role='rep';u.w=uwOf(u)||(w?w.id:'');u.perm={co:co,w:u.w}}
   if(pw){u.salt=uid()+uid();u.hash=hashPw(u.salt,pw)}
-  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+' sales representative '+n+' ('+co+')');closeSheet();render();toast('Saved');admBackIf()});
+  acctPersist([{u:u,pw:pw,id:id}]).then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+' sales representative '+n+' ('+co+')');closeSheet();render();toast('Saved');admBackIf()});
 }
 function repSeed10(){
   var w=repWingOf(null),cos=w?wdat(w.id).cos:[],co=cos[0]?cos[0].n:'',old=clone(S.users),made=[];
   for(var i=1;i<=10;i++){var n='SR-'+('0'+i).slice(-2);if(S.users.some(function(x){return x.name.toLowerCase()===n.toLowerCase()}))continue;
     var u={id:uid(),name:n,role:'rep',on:true,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};u.salt=uid()+uid();u.hash=hashPw(u.salt,'sr1234');S.users.push(u);made.push(n)}
   if(!made.length){toast('SR-01 to SR-10 already exist');return}
-  persistUsers().then(function(ok){if(!ok){S.users=old;toast('The accounts could not be saved. Only the owner can save accounts.');return}logEvent('user','Created '+made.length+' starter sales representatives (SR-01 to SR-10)');render();toast(made.length+' sales reps created. Password: sr1234');admBackIf()});
+  acctPersist(S.users.slice(old.length).map(function(u){return {u:u,pw:'sr1234',id:''}})).then(function(ok){if(!ok){S.users=old;toast('The accounts could not be saved. Only the owner can save accounts.');return}logEvent('user','Created '+made.length+' starter sales representatives (SR-01 to SR-10)');render();toast(made.length+' sales reps created. Password: sr1234');admBackIf()});
 }
 function repBulkSheet(){
   var w=repWingOf(null);
@@ -7577,7 +7584,7 @@ function repBulkSave(){
   var seen={};for(var i=0;i<names.length;i++){var k=names[i].toLowerCase();if(seen[k])return bad('The name "'+names[i]+'" is typed twice.');seen[k]=1;if(S.users.some(function(x){return x.name.toLowerCase()===k}))return bad('Another user already has the name "'+names[i]+'".')}
   var old=clone(S.users);
   names.forEach(function(n){var u={id:uid(),name:n,role:'rep',on:true,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};u.salt=uid()+uid();u.hash=hashPw(u.salt,pw);S.users.push(u)});
-  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The accounts could not be saved.');return}logEvent('user','Created '+names.length+' sales representatives for '+co);closeSheet();render();toast(names.length+' sales representatives created');admBackIf()});
+  acctPersist(S.users.slice(old.length).map(function(u){return {u:u,pw:pw,id:''}})).then(function(ok){if(!ok){S.users=old;bad('The accounts could not be saved.');return}logEvent('user','Created '+names.length+' sales representatives for '+co);closeSheet();render();toast(names.length+' sales representatives created');admBackIf()});
 }
 function propSearchHtml(term,wf){
   var t=String(term||'').trim().toLowerCase();if(!t||!(isAdmin()||isCeo()||hoCan('propOk')))return '';
