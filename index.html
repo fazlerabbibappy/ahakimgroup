@@ -1038,6 +1038,7 @@ function softDelete(src,id,reason){
   if(isCeo()){toast('Owner accounts are view only');return}
   if(!isAdmin()){toast('Only the main admin can delete');return}
   var t=findEntry(src,id);if(!t)return;
+  if(t.mirOf){toast('This entry is made automatically. Change or delete the original entry instead.');return}
   var rec=clone(t);rec.deleted={by:S.user.name,uid:S.user.id,at:Date.now(),reason:reason};rec.src=src;
   if(src==='ent'&&t.kind==='cin'&&wtype(t.w)==='cold'){
     var dc=cdat(t.w),no=t.no;
@@ -3829,7 +3830,7 @@ function saveE(){
     }else if(k==='sale'){party();t.co=dist?E.co:'';if(ty==='stockb'){var dn={};lines.forEach(function(l){dn[l.it]=1});if(Object.keys(dn).length>1&&!err)err='Use one item per sale so item-wise balances stay accurate.';var it0=eitem(w,lines[0]&&lines[0].it);t.co=it0?it0.n:''}t.discount=q(E.discount);var tot=eTotE();t.paid=E.paidTouched?q(E.paid):(E.paid===''?tot:q(E.paid));if(!E.paidTouched&&E.paid==='')t.paid=tot;
       var gr0=tot+t.discount;var de0=discErr(w,t.discount,gr0);if(!err&&de0)err=de0;if(!err&&!t.party&&t.paid<tot-0.005)err='A walk-in customer cannot have a credit balance. Take the full amount or pick a party.';
       if(t.paid>tot&&!err)err='Cash received is more than the total.';if(!t.party&&t.paid<tot&&!err)err='Choose a party for credit, or collect full cash.'}
-    else if(k==='purchase'){sup();t.discount=q(E.discount);var tp=eTotE(),cf=hasComm(ty)?q(E.commOff):0;t.commOff=cf;if(cf<0&&!err)err='Commission set off cannot be negative.';if(cf>0&&cf>cpendE()+0.005&&!err)err='Only '+money(cpendE())+' commission is pending with this company.';if(cf>tp+0.005&&!err)err='Commission set off is more than the bill.';t.paid=E.paidTouched?q(E.paid):(E.paid===''?tp-cf:q(E.paid));if(t.paid>tp-cf+0.005&&!err)err='Paid plus commission set off is more than the total.';
+    else if(k==='purchase'){sup();var rwg=wing(w);if(rwg&&rwg.retail){var rD=cementDist(rwg);if(rD&&t.sup===rD.name&&!err)err='Stock from '+rD.name+' comes in automatically when the distribution sells to this store. Make the sale in '+rD.name+' instead.'}t.discount=q(E.discount);var tp=eTotE(),cf=hasComm(ty)?q(E.commOff):0;t.commOff=cf;if(cf<0&&!err)err='Commission set off cannot be negative.';if(cf>0&&cf>cpendE()+0.005&&!err)err='Only '+money(cpendE())+' commission is pending with this company.';if(cf>tp+0.005&&!err)err='Commission set off is more than the bill.';t.paid=E.paidTouched?q(E.paid):(E.paid===''?tp-cf:q(E.paid));if(t.paid>tp-cf+0.005&&!err)err='Paid plus commission set off is more than the total.';
       if(hasComm(ty)){var qt=sum(lines,function(l){return l.q});t.commBasis=E.commBasis;t.commRate=E.commBasis==='unit'?q(E.commission):0;t.commission=E.commBasis==='unit'?q(E.commission)*qt:q(E.commission)}}
     else if(k==='receipt'){party();t.co=bucketed(ty)?E.co:'';t.amount=q(E.amount);if(!t.party&&!err)err='Select the party.';if(t.amount<=0&&!err)err='Enter the amount.'}
     else if(k==='payment'){sup();t.amount=q(E.amount);var cf2=hasComm(ty)?q(E.commOff):0;t.commOff=cf2;if(cf2>0&&cf2>cpendE()+0.005&&!err)err='Only '+money(cpendE())+' commission is pending with this company.';if(t.amount<=0&&!(cf2>0)&&!err)err='Enter the amount.'}
@@ -4425,6 +4426,57 @@ function syncRetail(){
     if(!rd.sups.some(function(x){return x.n===D.name})){rd.sups.push({n:D.name,open:0,auto:1});ch=true}
   });
   return ch;
+}
+
+/* ---- retail store <-> cement distribution: automatic mirror entries ---- */
+var MIRB=false;
+function mirSave(t){var i=S.ent.findIndex(function(x){return x.id===t.id});if(i>=0)S.ent[i]=t;else S.ent.push(t);if(db)db.collection('ent').doc(t.id).set(clone(t)).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))})}
+function mirItem(r,D,li){
+  var rd=wdat(r.id),di=wdat(D.id).items.filter(function(x){return x.id===li.it})[0],id='mi-'+li.it,ex=rd.items.filter(function(x){return x.id===id})[0],nm=(di?di.n:'Cement')+(di&&di.co?' · '+di.co:'');
+  if(!ex){rd.items.push({id:id,n:nm,u:di?di.u:'bag',kgb:di&&di.kgb?di.kgb:'',open:0,kind:'fin'});return true}
+  return false;
+}
+function syncMirrors(){
+  if(MIRB)return;MIRB=true;var cfg=false,n=0;
+  try{
+    S.W.wings.forEach(function(r){
+      if(!r.retail)return;var D=cementDist(r);if(!D)return;var pid='rt-'+r.id,now=Date.now();
+      var have={};S.ent.forEach(function(x){if(x.mirOf)have[x.id]=x});
+      function sig(o){return JSON.stringify([o.date,o.time,o.party,o.sup,o.discount||0,o.paid||0,o.amount||0,(o.lines||[]).map(function(l){return [l.it,l.q,l.p]})])}
+      S.ent.slice().forEach(function(src){
+        if(src.mirOf)return;
+        if(src.w===D.id&&src.party===pid&&(src.kind==='sale'||src.kind==='receipt')){
+          var id='mir-'+src.id,old=have[id],t;
+          if(src.kind==='sale'){
+            (src.lines||[]).forEach(function(l){if(mirItem(r,D,l))cfg=true});
+            t={id:id,kind:'purchase',w:r.id,date:src.date,time:src.time||'',sup:D.name,lines:(src.lines||[]).map(function(l){return {it:'mi-'+l.it,q:l.q,p:l.p}}),discount:q(src.discount),paid:q(src.paid),fund:'',proj:'',note:'Automatic: sold by '+D.name+(src.inv?' ('+src.inv+')':'')+(src.partyName?'':'')};
+          }else t={id:id,kind:'payment',w:r.id,date:src.date,time:src.time||'',sup:D.name,amount:q(src.amount),fund:'',proj:'',note:'Automatic: payment received by '+D.name+(src.inv?' ('+src.inv+')':'')};
+          var sg=sig(t);if(old&&old.mirSig===sg)return;
+          t.mirOf=src.id;t.mirSig=sg;t.ts=src.ts||now;t.by=src.by||{id:'',name:'System'};
+          if(old){t.no=old.no;t.inv=old.inv;t.id=old.id}else{if(t.kind==='purchase')t.no=nextNo(r.id,'purchase');t.inv=nextInvCode(r.id,t.kind)}
+          mirSave(t);n++;
+        }else if(src.w===r.id&&src.kind==='payment'&&src.sup===D.name){
+          var id2='mir-'+src.id,old2=have[id2];
+          var t2={id:id2,kind:'receipt',w:D.id,date:src.date,time:src.time||'',party:pid,co:'',amount:q(src.amount),fund:'',proj:'',note:'Automatic: paid by '+r.name+(src.inv?' ('+src.inv+')':'')};
+          var sg2=JSON.stringify([t2.date,t2.time,t2.amount]);if(old2&&old2.mirSig===sg2)return;
+          t2.mirOf=src.id;t2.mirSig=sg2;t2.ts=src.ts||now;t2.by=src.by||{id:'',name:'System'};
+          if(old2){t2.inv=old2.inv}else t2.inv=nextInvCode(D.id,'receipt');
+          mirSave(t2);n++;
+        }
+      });
+      // sources deleted -> remove their mirrors
+      Object.keys(have).forEach(function(id){
+        var m=have[id];if(!S.ent.some(function(x){return x.id===m.id}))return;
+        var gone=S.trash.some(function(x){return x.src==='ent'&&x.id===m.mirOf});
+        if(gone&&(m.w===r.id||m.w===D.id)){
+          var rec=clone(m);rec.deleted={by:'System',uid:'',at:Date.now(),reason:'The source entry was deleted'};rec.src='ent';
+          S.ent=S.ent.filter(function(x){return x.id!==m.id});S.trash.push(rec);var snap=clone(rec);delete snap.src;if(db)db.collection('ent').doc(m.id).set(snap).catch(function(){});n++;
+        }
+      });
+    });
+    if(cfg)persistW();
+  }finally{MIRB=false}
+  return n;
 }
 function rtSave(w){
   if(!isAdmin())return;var r=wing(w);if(!r||!r.retail)return;
@@ -6167,6 +6219,7 @@ function topReports(){
 function render(){
   var app=$('.app'),v=$('#view');
   try{if(S.user&&S.W&&S.canWrite&&syncRetail())persistW()}catch(e){}
+  try{if(S.user&&S.W&&S.canWrite&&S.loaded&&!isRep()&&!isCeo())syncMirrors()}catch(e){}
   if(S.user&&S.wing&&!wingOK(S.wing))S.wing=null;
   app.classList.toggle('noauth',!S.user||!S.wing);
   applyWingAttr();
@@ -7874,7 +7927,7 @@ function kOK(kind,w,via){if(isRep()){var rw=repWingOf(S.user);return (kind==='sa
 function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
 function hoTabOK(t){if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
 function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
-function canEditEnt(t){if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
+function canEditEnt(t){if(t&&t.mirOf)return false;if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
 function defPerm(){return {sale:1,empties:1,receipt:1,expense:1,vParties:1,vExpenses:1,'wg:lpg':1,w_set:1}}
 var FB={cs_sr:'sale',cs_si:'sale',cs_out:'sale',cs_loan:'sale',cs_agent:'sale',cs_dolil:'sale',cs_vagent:'vParties',cs_vlots:'vParties',f_prod:'sale',f_trip:'sale',f_rent:'sale',f_inc:'sale',f_disc:'sale'};
