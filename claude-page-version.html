@@ -1005,13 +1005,13 @@ function wingTabs(){
   if(w!=='ho'&&ty==='stockb')t.splice(1,0,['gostock','Stock Business']);
   if(hoAny()&&w!=='ho')t.unshift(['gotoho','Head Office']);
   if(w==='lpg'){return t.concat(lpgTabs())}
-  if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['aprv','Alerts & approvals'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);if(dumpOK())t.push(['dump','Dump vault']);t.push(['trace','Deleted trace'],['activity','Activity log'],['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
+  if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['aprv','Alerts & approvals'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);if(dumpOK())t.push(['dump','Dump vault']);t.push(['trace','Deleted trace']);if(actOK())t.push(['activity','Activity log']);t.push(['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
   t.push(['home','Overview'],['log','Daily Log']);
   var L=ty==='logistics'?[['parties','Customers'],['trucks','Trucks'],['expenses','Expenses'],['rep','Reports']]:ty==='stockb'?[['parties','Parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='pump'?[['parties','Credit parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='cold'?[['parties','Parties'],['agents','Agents'],['create','SR creation'],['storein','Store in'],['lots','SRs & Dolil'],['trace','Trace'],['empties','Empty bags'],['stock','Stored goods'],['expenses','Expenses'],['rep','Reports']]:ty==='brick'?[['parties','Parties'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='rice'?[['parties','Buyers'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:[['parties','Parties'],['sups','Companies'],['stock','Stock'],['expenses','Expenses'],['rep','Reports']];
   var PK={parties:'vParties',sups:'vSuppliers',expenses:'vExpenses',rep:'vReports',agents:'cs_vagent',lots:'cs_vlots',trace:'cs_vlots',storein:'cs_si',create:'cs_sr'};
   L.forEach(function(x){if(x[0]==='expenses'||!PK[x[0]]||perm(PK[x[0]]))t.push(x)});
   if(wHasProd(w)){var li=-1;t.forEach(function(x,i){if(x[0]==='log')li=i});t.splice(li+1,0,['prodh','Production'])}
-  if(isAdmin())t.push(['wset','Setup'],['activity','Activity']);
+  if(isAdmin())t.push(['wset','Setup']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   return t;
 }
 ICON.gotoho='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V10M9.5 20V10M14.5 20V10M19 20V10M2.5 10L12 4l9.5 6z"/></svg>';
@@ -1238,7 +1238,7 @@ function engSummary(w,list,from,to){
 function eTop(title,sub,right){return top(title,sub,right)}
 function vE(){
   var w=S.wing,t=S.tab;
-  if(t==='activity')return isAdmin()?vActivity(w):'';
+  if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
   if(t==='home')return vEHome(w);
   if(t==='log')return vELog(w);
   if(t==='parties')return S.sub?vEParty(w):vEParties(w);
@@ -3929,7 +3929,7 @@ function vHO(){
   if(t==='trace')return vTrace();
   if(t==='hrm')return vHRM();
   if(t==='settings')return vSettings();
-  if(t==='activity')return vActivity('all');
+  if(t==='activity')return actOK()?vActivity('all'):'';
   return '';
 }
 function consolDoc(p){
@@ -5535,7 +5535,7 @@ var RC=[
  ]]
 ];
 var RCCASH=['hocash','cashflow','acctstmt','fundpos','wingho','fixed'],RCADM=['deleted','edited','activity'];
-function rcOK(id){if(isAdmin()||isCeo())return true;if(RCADM.indexOf(id)>=0)return false;if(RCCASH.indexOf(id)>=0)return perm('ho_cash');return true}
+function rcOK(id){if(id==='activity'&&!actOK())return false;if(isAdmin()||isCeo())return true;if(RCADM.indexOf(id)>=0)return false;if(RCCASH.indexOf(id)>=0)return perm('ho_cash');return true}
 function rcFind(id){var r=null;RC.forEach(function(g){g[1].forEach(function(x){if(x[0]===id)r=x})});return r}
 function rcDef(id){var x=rcFind(id),rg=xrange(S.hp||'month'),d=x[3](rg);d.id=id;d.title=x[1];d.sub=xttl(S.hp||'month')+((id!=='hocash'&&S.rw&&S.rw!=='*')?' · '+wname(S.rw):' · All wings');return d}
 function rcCell(d,c,i){if(typeof c==='string'&&c.indexOf('\u00a7\u00a7')===0)return '<b>'+esc(c.slice(2))+'</b>';if((d.small||[]).indexOf(i)>=0)return '<small style="opacity:.75">'+esc(c==null?'':c)+'</small>';return (d.num||[]).indexOf(i)>=0&&c!==''&&c!=null?money(c):esc(c==null?'':c)}
@@ -6081,7 +6081,7 @@ function lpgTabs(){
   if(perm('vSuppliers'))t.push(['suppliers','Suppliers']);
   if(perm('vExpenses'))t.push(['expenses','Expenses']);
   if(perm('vReports'))t.push(['more','Reports']);
-  if(isAdmin())t.push(['settings','LPG Settings'],['activity','Activity']);
+  if(isAdmin())t.push(['settings','LPG Settings']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   return t;
 }
 function tabsFor(){return S.wing?wingTabs():[]}
@@ -6182,7 +6182,7 @@ function render(){
   var t=S.tab,html='';
   if(isRep()){S.wing=null;html=vRep()}
   else if(!S.wing)html=S.sbg?vStockGroup():vLauncher();else if(S.wing==='ho')html=vHO();else if(S.wing!=='lpg')html=(wtype(S.wing)==='cold'?srDupBanner(S.wing):'')+vE();
-  else if(t==='activity')html=isAdmin()?vActivity('lpg'):'';
+  else if(t==='activity')html=isAdmin()&&actOK()?vActivity('lpg'):'';
   else if(t==='home')html=vHome();else if(t==='log')html=vLog();else if(t==='parties')html=S.sub?vParty():vParties();
   else if(t==='suppliers')html=S.sub?vSupplier():vSuppliers();else if(t==='expenses')html=vExpenses();
   else if(t==='exec')html=vExec();else if(t==='more')html=vReports()+rbCard('lpg');else if(t==='settings')html=vSettings();
@@ -7186,6 +7186,7 @@ function ssSet(v){try{if(v)sessionStorage.setItem('cl_uid',v);else sessionStorag
 function isCeo(){return !!(S.user&&S.user.role==='ceo')}
 var CEO_VIEW=['vParties','vSuppliers','vExpenses','vReports','profit','ho_dash','ho_upd','ho_cash','ho_inc','ho_rep','ho_pay','ho_proj'];
 function setWriteFor(){if(S.cw0==null)S.cw0=S.canWrite!==false;S.canWrite=isCeo()?false:S.cw0}
+function actOK(){return !!S.user&&S.user.role!=='moderator'&&S.user.role!=='staff'&&S.user.role!=='rep'}
 function isAdm(u){return !!u&&(u.role==='admin'||u.role==='moderator')}
 function isAdmin(){return isAdm(S.user)}
 function mainAdminId(){var l=(S.users||[]).filter(function(u){return u.role==='admin'})[0];return l?l.id:null}
@@ -7866,7 +7867,7 @@ function hoForOK(kind,w){return w!=='ho'&&!!HWK[kind]&&hoCan(HWK[kind])&&(isAdmi
 function hoForWings(){return S.W.wings.filter(function(x){return x.id!=='ho'&&wingOpen(x.id)&&(isAdmin()||perm('hof:'+x.id))})}
 function kOK(kind,w,via){if(isRep()){var rw=repWingOf(S.user);return (kind==='sale'||kind==='receipt')&&!!rw&&rw.id===w}if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
 function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
-function hoTabOK(t){if(t==='dump')return dumpOK();if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
+function hoTabOK(t){if(t==='dump')return dumpOK();if(t==='activity'&&!actOK())return false;if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
 function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
 function canEditEnt(t){if(t&&(t.mirOf||t.dumpFd))return false;if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
@@ -7892,7 +7893,7 @@ function logEvent(action,detail,snap,who,w){
   if(db){db.collection('audit').add(e).catch(function(){})}else{e.id=uid();S.audit.unshift(e)}
 }
 function subAudit(){
-  if(S.auditSub||!db||!isAdmin())return;
+  if(S.auditSub||!db||!isAdmin()||!actOK())return;
   S.auditSub=true;
   db.collection('audit').orderBy('ts','desc').limit(400).onSnapshot(function(s){S.audit=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.auditErr='';render()},function(){S.auditErr='Only the artifact owner can read the activity history.';render()});
 }
@@ -7951,7 +7952,7 @@ function doQuickAdd(){
 function bkUsers(){return (S.users||[]).map(function(u){return {id:u.id,name:u.name,role:u.role,on:u.on!==false,perm:u.perm||null}})}
 function bkAudit(){
   return new Promise(function(res){
-    if(!db||!isAdmin()){res((S.audit||[]).slice());return}
+    if(!db||!isAdmin()||!actOK()){res((S.audit||[]).slice());return}
     var done=false,un=null,t=setTimeout(function(){fin((S.audit||[]).slice())},9000);
     function fin(v){if(done)return;done=true;clearTimeout(t);try{if(un)un()}catch(e){}res(v)}
     try{un=db.collection('audit').orderBy('ts','desc').limit(1000000).onSnapshot(function(sn){fin(sn.docs.map(function(d){var x=d.data();x.id=d.id;return x}))},function(){fin((S.audit||[]).slice())})}catch(e){fin((S.audit||[]).slice())}
