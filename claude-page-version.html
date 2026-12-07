@@ -767,6 +767,7 @@ async function boot(){
     gotT=true;var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.txns=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='txns'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='txns';return x}));ready();render();
   },function(){gotT=true;ready();render()});
   db.doc('config/wings').onSnapshot(function(s){if(s.exists)S.W=normW(s.data());render()},function(){});
+  db.collection('props').onSnapshot(function(snap){S.props=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});render()},function(){});
   db.collection('ent').onSnapshot(function(snap){var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.ent=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='ent'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='ent';return x}));render()},function(){});
 }
 
@@ -809,7 +810,7 @@ function defaultsW(){
   W.wd.brick={cos:[],items:[{id:'bi1',n:'Bricks (1st class)',u:'pcs',kind:'fin',open:0},{id:'bi2',n:'Bricks (2nd class)',u:'pcs',kind:'fin',open:0}],locs:[],parties:[],sups:[],cats:null,rent:0};
   return W;
 }
-S.W=defaultsW();S.ent=[];S.trash=[];S.wing=null;S.wtab={};S.wd0=false;
+S.W=defaultsW();S.props=[];S.ent=[];S.trash=[];S.wing=null;S.wtab={};S.wd0=false;
 function W0(){return S.W}
 function wShown(w){if(!w||w.type!=='stockb')return true;return w.hide!==1&&w.status!=='closed'}
 var WORD=['rice','brick','pump','lpg'];
@@ -2171,6 +2172,7 @@ function invSearchCard(wf){
   if(term.trim()){
     h+=res.length?'<div style="margin-top:10px">'+res.slice(0,25).map(function(r){S.open[r.t.id]=true;return '<div class="hint" style="margin-top:8px">'+esc(wname(r.w))+'</div>'+(r.src==='ent'?eCard(r.t,{date:true}):entryCard(r.t))}).join('')+(res.length>25?'<div class="hint">Showing 25 of '+res.length+'. Type more of the number.</div>':'')+'</div>':'<div class="hint" style="margin-top:10px">Nothing matches that number.</div>';
   }
+  h+=propSearchHtml(term,wf);
   return h+'</div>';
 }
 function vEParties(w){
@@ -2395,7 +2397,8 @@ function sysAlerts(wf){
       add('bad',t.w,'Agent changed \u00b7 '+(t.no||t.inv||(EK[t.kind]||t.kind)),(t.editedBy||'Someone')+' changed the agent from '+ag(pv.agentId,t.w)+' to '+ag(t.agentId,t.w)+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the number to review it.','log')});
   })();
   if(isAdmin()&&!wf)terms().filter(function(t){return t.status==='pending'}).forEach(function(t){var e=emps().filter(function(x){return x.id===t.emp})[0];if(e)A.push({sev:'bad',w:'ho',sec:'HRM \u00b7 Termination approval',msg:(e.n+' ('+(e.desig||'staff')+', '+gname(grpOf(e))+') \u2014 last day '+nice(t.last)+', payable '+money(t.amt)+'. Reason: '+t.reason+'. Requested by '+t.by+'.'),tab:'home',key:'term|'+t.id,term:t.id})});
-  var na=A.nAck||0;A.sort(function(a,b){return (a.sev==='bad'?0:1)-(b.sev==='bad'?0:1)});A.nAck=na;return A;
+  if(!wf&&hoCan('propOk')){var np0=props().filter(function(p){return p.status==='pending'}).length;if(np0)A.push({sev:'warn',w:'ho',sec:'Sales representatives',msg:np0+' proposal'+(np0>1?'s':'')+' waiting for approval. Open HQ Settlement.',tab:'hqs',key:'props'})}
+var na=A.nAck||0;A.sort(function(a,b){return (a.sev==='bad'?0:1)-(b.sev==='bad'?0:1)});A.nAck=na;return A;
 }
 function alertsCard(wf){
   var A=sysAlerts(wf),bad=A.filter(function(a){return a.sev==='bad'}).length;
@@ -4024,7 +4027,7 @@ function hqSearch(){
 function vHQS(){
   var mv=allMoves(),cashOK=perm('ho_cash');
   return top('HQ Settlement','Entries for the wings, invoice search, inventories, party balances and the position of every wing with Head Office','')
-   +hoActions()+hqSearch()
+   +propApprovalBox()+hoActions()+hqSearch()
    +'<div class="sec"><h2>Wings and Head Office</h2><span class="hint">Positive means the wing owes Head Office</span></div><div class="tw"><table><thead><tr><th>Wing</th><th>Business cash</th><th>Position with Head Office</th></tr></thead><tbody>'+S.W.wings.map(function(w){var h=hoNet(w.id,mv);return '<tr><td>'+esc(w.name)+'</td><td class="num">'+(cashOK?money(wingCash(w.id,mv)):'\u2013')+'</td><td class="num">'+(!cashOK?'\u2013':h?money(Math.abs(h))+' <span class="hint">'+(h>0?'wing owes HO':'HO owes wing')+'</span>':'Settled')+'</td></tr>'}).join('')+'</tbody></table></div>'
    +hoInvHTML();
 }
@@ -5960,7 +5963,7 @@ function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
 }
 function banner(){
-  var nh=S.nh||[],ni=S.nhi==null?-1:S.nhi,h='<div class="who"><span class="navbtns"><button type="button" class="btn sm" data-act="navback" aria-label="Back" title="Back"'+(ni>0?'':' disabled')+'>\u2039</button><button type="button" class="btn sm" data-act="navfwd" aria-label="Forward" title="Forward"'+(ni<nh.length-1?'':' disabled')+'>\u203a</button></span><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='ceo'?'Owner (view only)':S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs"><button type="button" class="btn sm repb" data-act="toprep">Reports</button>'+(isAdmin()?'<button type="button" class="btn sm cenb" data-act="censet">⚙ Central Settings</button><button type="button" class="btn sm" data-act="json" title="Download a full backup of the whole database">Backup</button>':'')+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
+  var nh=S.nh||[],ni=S.nhi==null?-1:S.nhi,h='<div class="who"><span class="navbtns"><button type="button" class="btn sm" data-act="navback" aria-label="Back" title="Back"'+(ni>0?'':' disabled')+'>\u2039</button><button type="button" class="btn sm" data-act="navfwd" aria-label="Forward" title="Forward"'+(ni<nh.length-1?'':' disabled')+'>\u203a</button></span><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='rep'?'Sales representative':S.user.role==='ceo'?'Owner (view only)':S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs"><button type="button" class="btn sm repb" data-act="toprep">Reports</button>'+(isAdmin()?'<button type="button" class="btn sm cenb" data-act="censet">⚙ Central Settings</button><button type="button" class="btn sm" data-act="json" title="Download a full backup of the whole database">Backup</button>':'')+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
   if(S.mem)h+='<div class="notice">Storage is not connected in this view, so entries stay in this tab only and are lost on reload. Open the published link to save data.</div>';
   else if(S.lag&&!S.loaded)h+='<div class="notice">Still trying to reach saved data. Figures may be out of date.</div>';
   if(!S.canWrite)h+='<div class="notice">You have view-only access. Ask the owner for Contributor access to add entries.</div>';
@@ -6000,7 +6003,8 @@ function render(){
   else{if(!(tabsFor().some(function(t){return t[0]===S.tab})||(S.tab==='settings'&&isAdmin()))){S.tab='home';S.sub=null}renderNav()}
   navRec();
   var t=S.tab,html='';
-  if(!S.wing)html=S.sbg?vStockGroup():vLauncher();else if(S.wing==='ho')html=vHO();else if(S.wing!=='lpg')html=(wtype(S.wing)==='cold'?srDupBanner(S.wing):'')+vE();
+  if(isRep()){S.wing=null;html=vRep()}
+  else if(!S.wing)html=S.sbg?vStockGroup():vLauncher();else if(S.wing==='ho')html=vHO();else if(S.wing!=='lpg')html=(wtype(S.wing)==='cold'?srDupBanner(S.wing):'')+vE();
   else if(t==='activity')html=isAdmin()?vActivity('lpg'):'';
   else if(t==='home')html=vHome();else if(t==='log')html=vLog();else if(t==='parties')html=S.sub?vParty():vParties();
   else if(t==='suppliers')html=S.sub?vSupplier():vSuppliers();else if(t==='expenses')html=vExpenses();
@@ -6703,7 +6707,7 @@ function exportCSV(){
   });
   saveFile('cylinder-ledger-entries.csv','﻿'+rows.map(function(r){return r.map(csvEsc).join(',')}).join('\n'));
 }
-var ADMIN_ACTS=['winghide','logopick','logodel','addlwh','rmlwh','accflag','redeem','redeemok','rqask','rsask','rsgo','doldel','sidel','locdel','layreset','agisdel','truckedit','trucksave','truckdel','partyedit','epartyedit','ppsave','ppdel','empedit','empsave','acctedit','acctsave','acctdel','del','delok','restore','restoreok','wingtog','wingren','renok','wingaddok','wingadd','sbadd','userdel','useredit','usernew','usersave','userkey','userrole','rmsm','rmbrand','addbrand','smadd','catadd','catdel','ecatadd','ecatdel','eitemdel','eitemadd','ecoadd','ecodel','elocadd','elocdel','termadd','termdel','termreset','lcdel','alertreset','chadd','chfloor','chpocket','pkdel','chdel','rateadd','ratedel','resetall','resetallok','clearall','clearok','auditclear'];
+var ADMIN_ACTS=['winghide','logopick','logodel','addlwh','rmlwh','accflag','redeem','redeemok','rqask','rsask','rsgo','doldel','sidel','locdel','layreset','agisdel','truckedit','trucksave','truckdel','partyedit','epartyedit','ppsave','ppdel','empedit','empsave','acctedit','acctsave','acctdel','del','delok','restore','restoreok','wingtog','wingren','renok','wingaddok','wingadd','sbadd','userdel','useredit','usernew','usersave','userkey','repuser','repbulk','repusersave','repbulksave','userrole','rmsm','rmbrand','addbrand','smadd','catadd','catdel','ecatadd','ecatdel','eitemdel','eitemadd','ecoadd','ecodel','elocadd','elocdel','termadd','termdel','termreset','lcdel','alertreset','chadd','chfloor','chpocket','pkdel','chdel','rateadd','ratedel','resetall','resetallok','clearall','clearok','auditclear'];
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]');if(!el)return;
   var a=el.dataset.act,v=el.dataset.v;
@@ -6712,7 +6716,7 @@ document.addEventListener('click',function(ev){
   if(ADMIN_ACTS.indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return}
   if(['csv','xls','rcjson','json','dbxlsx'].indexOf(a)>=0&&!canExport()){toast('Downloads are turned off for your account');return}
   if(wingClick(a,v,el,ev))return;
-  if(['addbrand','rmbrand','addsm','smadd','rmsm','ppdel','usernew','useredit','usersave','userdel','userkey','quickadd','catadd','catdel','restoreok','clearall','clearok','auditclear','histuser','histmore'].indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return}
+  if(['addbrand','rmbrand','addsm','smadd','rmsm','ppdel','usernew','useredit','usersave','userdel','userkey','repuser','repbulk','repusersave','repbulksave','quickadd','catadd','catdel','restoreok','clearall','clearok','auditclear','histuser','histmore'].indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return}
   if(a==='keep')return;
   if(a==='lang'){setLang(S.lang==='en'?'bn':S.lang==='bn'?'both':'en');return}
   if(a==='setlang'){setLang(v);if(S.tab==='settings'||S.wing==='ho')render();return}
@@ -6814,6 +6818,20 @@ document.addEventListener('click',function(ev){
   else if(a==='useredit'){openUserEdit(v)}
   else if(a==='usersave'){saveUser()}
   else if(a==='userdel'){delUser(v)}
+  else if(a==='repuser'){repUserSheet(v||'')}
+  else if(a==='repbulk'){repBulkSheet()}
+  else if(a==='repusersave'){repUserSave(v||'')}
+  else if(a==='repbulksave'){repBulkSave()}
+  else if(a==='rpnew'){rpOpen(v)}
+  else if(a==='rpedit'){rpEdit(v)}
+  else if(a==='plog'){S.plog=v;render()}
+  else if(a==='rpadd'){rpRead();var u0=S.user,w0=repWingOf(u0),i0=itemsFor(w0.id,'sale',u0.co);RD.lines.push({it:i0[0]?i0[0].id:'',q:'',p:''});rpDraw()}
+  else if(a==='rpdel'){rpRead();RD.lines.splice(+v,1);rpDraw()}
+  else if(a==='rpsubmit'){rpSubmit()}
+  else if(a==='propok'){propApprove(v)}
+  else if(a==='propno'){S.rejId=v;render()}
+  else if(a==='propnoc'){S.rejId=null;render()}
+  else if(a==='propnogo'){propReject(v)}
   else if(a==='expcat'){S.expCat=v;render()}
   else if(a==='hpsel'){S.hps={w:el.dataset.w,k:el.dataset.k,v:el.dataset.v};S.hpf='';S.hpt='';render()}
   else if(a==='hpclr'){S.hps=null;render()}
@@ -6833,6 +6851,7 @@ document.addEventListener('input',function(ev){
   var el=ev.target;
   if(el.id==='psearch'){S.psearch=el.value;render();return}
   if(el.id==='isq'){S.isq=el.value;render();return}
+  if(el.id==='rp-q'){S.rpq=el.value;render();return}
   if(el.id==='rbw'){S.rw=el.value;if(S.hps&&S.rw!=='*'&&S.hps.w!==S.rw)S.hps=null;S.rbp='';render();return}
   if(el.id==='rbcc'){S.rbcc=el.value;render();return}
   if(el.id==='rbp'){S.rbp=el.value;render();return}
@@ -6988,7 +7007,7 @@ function isAdm(u){return !!u&&(u.role==='admin'||u.role==='moderator')}
 function isAdmin(){return isAdm(S.user)}
 function mainAdminId(){var l=(S.users||[]).filter(function(u){return u.role==='admin'})[0];return l?l.id:null}
 function isMain(){return isAdmin()&&!!S.user&&S.user.id===mainAdminId()}
-function uref(u){return {id:u.id,name:u.name,role:u.role,perm:isAdm(u)||u.role==='ceo'?null:(u.perm||defPerm())}}
+function uref(u){return {id:u.id,name:u.name,role:u.role,co:ucoOf(u),w:uwOf(u),perm:isAdm(u)||u.role==='ceo'?null:(u.perm||defPerm())}}
 function persistUsers(){
   if(!db)return Promise.resolve(true);
   return db.doc('auth/users').set({users:clone(S.users)}).then(function(){S.perr='';return true},function(e){S.perr=((e&&e.code)?e.code+': ':'')+((e&&e.message)||'');toast('Could not save accounts: '+(S.perr||'only the artifact owner can change accounts'));return false});
@@ -7033,7 +7052,7 @@ function permSum(u){
 function uHas(u,k){return isAdm(u)||pEff(u.perm||defPerm(),k)}
 function uMatrix(){
   var cols=[['Dashboard','ho_dash'],['Update page','ho_upd'],['Cash & funds','ho_cash'],['Income','ho_inc'],['HO reports','ho_rep'],['HO income','ho_e_inc'],['HO expense','ho_e_exp'],['HO cash in','ho_e_cash'],['HO transfer','ho_e_fx'],['HO salaries','ho_e_pay'],['HO loans','ho_e_loan'],['Record entries',null],['Edit own',  'edOwn'],['Edit any','edAny'],['Downloads','!noExport']];
-  var rows=S.users.map(function(u){return [u.name+(u.on===false?' (off)':''),u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':'Staff'].concat(cols.map(function(c){
+  var rows=S.users.filter(function(u){return u.role!=='rep'}).map(function(u){return [u.name+(u.on===false?' (off)':''),u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':'Staff'].concat(cols.map(function(c){
     if(c[1]===null)return isAdm(u)?'All':(PGROUPS[0][2].filter(function(p){return uHas(u,p[0])}).length+' of '+PGROUPS[0][2].length);
     if(c[1]==='edOwn'||c[1]==='edAny')return uHas(u,c[1])?'Yes':'No';
     if(c[1]==='!noExport')return isAdm(u)||!uHas(u,'noExport')?'Yes':'No';
@@ -7047,10 +7066,11 @@ function vUsers(){
   return '<div class="sec"><h2>Users &amp; access</h2><div class="chips">'+prtBtn('uacc','Print access list')+csvBtn('uacc','CSV')+'<button class="btn sm pri" data-act="usernew">+ Add user</button></div></div>'
   +'<div class="card"><div class="hint">Create an account for each person. Pick a role preset, then adjust exactly what they may <b>record</b>, <b>edit</b>, <b>see</b> and whether they can open <b>Head Office</b> (dashboard and cashflow). Deleting entries, opening balances, accounts, adding wings and managing users are always admin-only.</div>'
   +'<div class="grid g3" style="margin-top:10px"><div class="stat"><div class="l">Users</div><div class="v">'+S.users.length+'</div><div class="s">'+act+' active</div></div><div class="stat"><div class="l">Admins</div><div class="v">'+S.users.filter(function(u){return u.role==='admin'&&u.on!==false}).length+'</div></div><div class="stat"><div class="l">Can see cashflow</div><div class="v">'+S.users.filter(function(u){return u.on!==false&&uHas(u,'ho_cash')}).length+'</div><div class="s">incl. admins</div></div></div></div>'
-  +S.users.map(function(u){
+  +S.users.filter(function(u){return u.role!=='rep'}).map(function(u){
     var g=permSum(u),line=function(t,a,empty){return '<div class="hint"><b>'+t+':</b> '+(a&&a.length?esc(a.join(', ')):(empty||'none'))+'</div>'};
     return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>'+esc(u.name)+(u.id===S.user.id?' <span class="hint">(you)</span>':'')+'</b> <span class="pill '+(u.role==='staff'?'mute':'')+'">'+(u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':u.role==='ceo'?'Owner':'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'</div><button class="btn sm" data-act="useredit" data-v="'+u.id+'">Edit</button></div>'
     +(g?line('Wings',g.Wings)+line('Records',g['Record entries'])+line('Can edit',g['Edit rights'],'nothing (admin only)')+line('Sees',g['See inside a wing'])+line('Head Office',g['Head Office'],'no access')+((g['Data'].length||(u.perm&&u.perm.onlyOwn))?line('Restrictions',g['Data'].concat((u.perm&&u.perm.onlyOwn)?['only own entries']:[])):''):'<div class="hint">Full access. Can edit and delete everything, post opening balances, manage accounts, wings and users.</div>')+'</div>'}).join('')
+  +repSection()
   +'<div class="sec"><h2>Who can do what</h2><span class="hint">Overview</span></div>'
   +(function(){var m=uMatrix();return '<div class="tw"><table><thead><tr>'+m.head.map(function(h,i){return '<th'+(i>1?' class="r"':'')+'>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+m.rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i>1?' class="num"':'')+'>'+(c==='Yes'?'✔':c==='No'?'<span class="hint">–</span>':esc(c))+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'})()
   +'<div class="hint" style="margin-top:6px">Accounts are saved with the artifact, and only the artifact owner can save account changes.</div>';
@@ -7339,7 +7359,7 @@ var PGROUPS=[
  ['Record entries','What this person can add in the wings they can open',[['sale','Sales, store in/out, trips, production, income','Sales & operations'],['empties','Empties in / buy empties','Empties'],['receipt','Receive party payments','Receipts'],['expense','Add expenses','Expenses'],['purchase','Record supplier purchases','Purchases'],['payment','Pay suppliers','Pay suppliers'],['commission','Commission received / adjustment','Commission'],['adjust','Stock adjustments and balance adjustments','Adjustments']]],
  ['Edit rights','Deleting is always admin-only and needs a typed reason. Every edit keeps the earlier version.',[['edOwn','Edit own entries posted today','own entries (same day)'],['edAny','Edit any posted entry','any entry'],['siEdit','Edit costs of an SR after Store in is passed','SR costs after Store in'],['fundpick','Choose another fund account (otherwise money always goes to the Head Office vault)','fund account choice']]],
  ['See inside a wing','Which tabs and figures show in the wings they can open',[['vParties','Parties and balances','Parties'],['vSuppliers','Suppliers','Suppliers'],['vExpenses','Expenses tab','Expenses'],['vReports','Reports','Reports'],['profit','Profit and supplier dues on the wing dashboard','Profit & dues']]],
- ['Head Office','Opens Head Office showing only the parts ticked. Setting, firms, accounts and deleting stay admin-only.',[['ho_dash','CEO dashboard (sales, net result, wing table)','Dashboard'],['ho_upd','Update page: day-by-day view of every wing (view only)','Update page'],['ho_cash','Funds, bank balances and cashflow','Cash & funds'],['ho_inc','Head Office income','Income'],['ho_rep','Report centre','Reports'],['ho_pay','Salaries (view only)','Salaries'],['ho_proj','Projects (view only)','Projects']]],
+ ['Head Office','Opens Head Office showing only the parts ticked. Setting, firms, accounts and deleting stay admin-only.',[['ho_dash','CEO dashboard (sales, net result, wing table)','Dashboard'],['ho_upd','Update page: day-by-day view of every wing (view only)','Update page'],['ho_cash','Funds, bank balances and cashflow','Cash & funds'],['ho_inc','Head Office income','Income'],['ho_rep','Report centre','Reports'],['ho_pay','Salaries (view only)','Salaries'],['ho_proj','Projects (view only)','Projects'],['propOk','Approve or reject sales representative proposals','Rep approvals']]],
  ['Head Office \u2014 make entries','Entries this person may post in Head Office. Accounts, opening balances, redeeming fixed accounts, deleting and users stay admin-only.',[['ho_e_inc','Add Head Office income','HO income'],['ho_e_exp','Add Head Office expenses','HO expenses'],['ho_e_cash','Cash received for a wing (cash in)','HO cash in'],['ho_e_fx','Transfer funds between accounts and wings','HO transfers'],['ho_e_pay','Pay salaries from Head Office','HO salaries'],['ho_e_loan','Add loans, receive and repay loans (with service charge)','HO loans'],['ho_e_proj','Create, edit and close projects','HO projects']]],
  ['Head Office \u2014 act for a wing','Lets this person buy, receive and pay on behalf of a wing. Pick the wings below. Every entry is posted automatically in that wing\'s books, marked "via Head Office", and shows in Wing entries.',[['ho_w_pur','Purchase for a wing','HO purchase'],['ho_w_rec','Receive payments for a wing','HO receive'],['ho_w_pay','Pay a wing\'s suppliers','HO pay supplier'],['ho_w_exp','Add a wing\'s expenses','HO wing expense']]],
  ['Cold storage \u2014 detailed rights','Used in cold-storage wings. Until you change them they follow \u201cSales, store in/out\u2026\u201d above, so nothing changes for existing users.',[['cs_sr','Create SRs (customer brings potatoes)','SR creation'],['cs_si','Store in: costs, location and finishing','Store in'],['cs_out','Store out and bill the customer','Store out'],['cs_loan','Give loans and take loan repayments on SRs','SR loans'],['cs_agent','Agents: add, edit, issue empty bags, pay commission','Agents (change)'],['cs_dolil','Dolil (agreements): create and edit','Dolil'],['cs_vagent','See the Agents tab and agent statements','Agents (view)'],['cs_vlots','See the SR register and traces','SR register']]],
@@ -7358,6 +7378,204 @@ var PRESETS=[['operator','Entry operator',['sale','empties','receipt','expense',
  ['cash','Dashboard & cashflow viewer',['vReports','profit','ho_dash','ho_cash','ho_rep']]];
 var HOT=[['home','ho_dash'],['update','ho_upd'],['funds','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrm','ho_pay'],['hrep','ho_rep']];
 var HOE=['ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan'],HOK={income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx'};
+/* ===== Sales representatives: proposals (sales order / payment) approved in Head Office ===== */
+function ucoOf(u){return (u&&(u.co||(u.perm&&u.perm.co)))||''}
+function uwOf(u){return (u&&(u.w||(u.perm&&u.perm.w)))||''}
+function isRep(){return !!(S.user&&S.user.role==='rep')}
+function props(){return S.props||(S.props=[])}
+function repWingOf(u){var l=S.W.wings.filter(function(x){return x.type==='cement'}),w=uwOf(u);return (w&&l.filter(function(x){return x.id===w})[0])||l[0]||null}
+function propNo(kind){var pre=kind==='order'?'SO-':'PR-',mx=0;props().forEach(function(p){if(p.kind===kind){var n=parseInt(String(p.vno||'').replace(/\D/g,''),10);if(n>mx)mx=n}});return pre+('0000'+(mx+1)).slice(-4)}
+function propSave(p){
+  var i=props().findIndex(function(x){return x.id===p.id});if(i>=0)S.props[i]=p;else S.props.push(p);
+  if(db)return db.collection('props').doc(p.id).set(clone(p)).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
+}
+function propLog(p,act,note){(p.hist||(p.hist=[])).push({ts:Date.now(),by:S.user?S.user.name:'',role:S.user?(S.user.role==='rep'?'Sales rep':S.user.role==='admin'?'Admin':S.user.role==='moderator'?'Moderator':'User'):'',act:act,note:note||''})}
+var PACT={sent:'Sent for approval',edited:'Edited',approved:'Approved',rejected:'Rejected'};
+function propEvents(acts,since){var o=[];props().forEach(function(p){(p.hist||[]).forEach(function(h){if(acts.indexOf(h.act)>=0&&(!since||h.ts>=since))o.push({p:p,h:h})})});return o.sort(function(a,b){return b.h.ts-a.h.ts})}
+function propHist(p){var h=p.hist||[];if(!h.length)return '';return '<details style="margin-top:8px"><summary class="hint">History ('+h.length+')</summary>'+h.map(function(e){return '<div class="hint">'+esc(new Date(e.ts).toLocaleString('en-GB'))+' \u00b7 <b>'+esc(PACT[e.act]||e.act)+'</b> by '+esc(e.by)+(e.role?' ('+esc(e.role)+')':'')+(e.note?' \u2014 '+esc(e.note):'')+'</div>'}).join('')+'</details>'}
+function propEvRow(e){var p=e.p,h=e.h;return '<div class="fi"><div style="min-width:0"><span class="pill '+(h.act==='rejected'?'bad':h.act==='approved'?'ok':'warn')+'">'+esc(PACT[h.act]||h.act)+'</span> <b>'+esc(p.vno)+'</b> \u00b7 '+(p.kind==='order'?'Sales order':'Payment')+' \u00b7 '+esc(money(propTotal(p)))+'<div class="hint">'+esc(new Date(h.ts).toLocaleString('en-GB'))+' \u00b7 by '+esc(h.by)+(h.role?' ('+esc(h.role)+')':'')+' \u00b7 '+esc(propParty(p))+(h.note?' \u00b7 '+esc(h.note):'')+'</div></div></div>'}
+function propLogs(){
+  var d3=Date.now()-3*864e5,v=S.plog||'',h='<div class="chips" style="margin:6px 0"><button class="btn sm'+(v==='alert'?' pri':'')+'" data-act="plog" data-v="'+(v==='alert'?'':'alert')+'">Alert log</button><button class="btn sm'+(v==='appr'?' pri':'')+'" data-act="plog" data-v="'+(v==='appr'?'':'appr')+'">Approval log</button></div>';
+  if(v==='alert'){var a=propEvents(['sent','edited']);h+='<div class="hint"><b>Alert log</b> \u00b7 all alerts ('+a.length+')</div>'+(a.map(propEvRow).join('')||'<div class="hint">No alerts yet.</div>')}
+  else if(v==='appr'){var l=props().filter(function(p){return p.status!=='pending'}).sort(function(a,b){return (b.dTs||0)-(a.dTs||0)});h+='<div class="hint"><b>Approval log</b> \u00b7 every decision with who and when ('+l.length+')</div>'+(l.map(function(p){return propCard(p)}).join('')||'<div class="hint">No decisions yet.</div>')}
+  else{var r=propEvents(['sent','edited'],d3);h+='<div class="hint"><b>Alerts \u00b7 last 3 days</b> ('+r.length+'). Open the Alert log for all of them.</div>'+(r.slice(0,8).map(propEvRow).join('')||'<div class="hint">No alerts in the last 3 days.</div>')}
+  return h;
+}
+function propTotal(p){return p.kind==='order'?sum(p.lines||[],function(l){return q(l.q)*q(l.p)}):q(p.amount)}
+function propParty(p){if(p.party){var x=eparty(p.w,p.party);return x?x.n:'(party removed)'}return p.partyNew?p.partyNew+' (new party)':'—'}
+function propPill(p){return p.status==='approved'?'<span class="pill ok">Approved</span>':p.status==='rejected'?'<span class="pill bad">Rejected</span>':'<span class="pill warn">Waiting for approval</span>'}
+function propCard(p,open){
+  var d=wdat(p.w),its=(p.lines||[]).map(function(l){var it=d.items.filter(function(x){return x.id===l.it})[0];return '<tr><td>'+esc(it?it.n:'?')+'</td><td class="num">'+nfmt(q(l.q))+'</td><td class="num">'+money(l.p)+'</td><td class="num">'+money(q(l.q)*q(l.p))+'</td></tr>'}).join('');
+  return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(p.vno)+'</b> · '+(p.kind==='order'?'Sales order':'Payment received')+' '+propPill(p)+'<div class="hint">'+esc(propParty(p))+' · '+esc(p.co||'')+' · by '+esc((p.rep||{}).name||'')+' · '+esc(nice(p.date))+(p.time?' '+esc(p.time):'')+'</div></div><b class="num">'+money(propTotal(p))+'</b></div>'
+   +(p.kind==='order'&&its?'<div class="tw" style="margin-top:8px"><table><thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+its+'</tbody></table></div>':'')
+   +(p.kind==='pay'&&p.how?'<div class="hint">Received by: '+esc(p.how)+'</div>':'')+(p.note?'<div class="hint">Note: '+esc(p.note)+'</div>':'')
+   +(p.status==='rejected'?'<div class="notice" style="margin-top:8px"><b>Rejected</b> by '+esc(p.dBy||'')+' on '+esc(new Date(p.dTs||0).toLocaleString('en-GB'))+'<br>Reason: '+esc(p.cause||'')+'<div class="hint">Kept on record with its voucher number. It has no effect on any account and cannot be edited.</div></div>':'')
+   +(p.status==='approved'?'<div class="hint" style="margin-top:6px">Approved by '+esc(p.dBy||'')+' on '+esc(new Date(p.dTs||0).toLocaleString('en-GB'))+' · posted in the books</div>':'')
+   +propHist(p)+(open||'')+'</div>';
+}
+/* ---- approval box (Head Office settlement) ---- */
+function propApprovalBox(){
+  if(!hoCan('propOk'))return '';
+  var pend=props().filter(function(p){return p.status==='pending'}).sort(function(a,b){return (a.ts||0)-(b.ts||0)});
+  var done=props().filter(function(p){return p.status!=='pending'}).sort(function(a,b){return (b.dTs||0)-(a.dTs||0)}).slice(0,15);
+  var h='<div class="card" style="margin-top:14px;border:2px solid var(--accent)"><h3>Sales representative proposals · waiting for approval '+(pend.length?'<span class="pill warn">'+pend.length+'</span>':'')+'</h3>'
+   +'<div class="hint" style="margin-bottom:6px">Approve to post the sale or the receipt in the books and update the balance. Reject with a reason to keep it on record without any accounting.</div>'+propLogs();
+  if(!pend.length)h+='<div class="hint">Nothing waiting.</div>';
+  pend.forEach(function(p){
+    var act='<div class="chips" style="margin-top:8px">';
+    if(S.rejId===p.id)act+='<label class="fld" style="flex:1;min-width:220px"><span>Reason for rejecting (required)</span><input id="pr-c-'+p.id+'" autocomplete="off"></label><button class="btn danger" data-act="propnogo" data-v="'+p.id+'">Confirm reject</button><button class="btn" data-act="propnoc">Cancel</button>';
+    else{
+      if(p.kind==='pay')act+='<label class="fld"><span>Cash goes to</span><select id="pa-f-'+p.id+'">'+fundOpts('')+'</select></label>';
+      act+='<button class="btn pri" data-act="propok" data-v="'+p.id+'">Approve</button><button class="btn" data-act="propno" data-v="'+p.id+'">Reject…</button>';
+    }
+    h+=propCard(p,act+'</div><div class="err" id="pe-'+p.id+'"></div>');
+  });
+  if(done.length)h+='<details style="margin-top:12px"><summary><b>Recently decided ('+done.length+')</b></summary>'+done.map(function(p){return propCard(p)}).join('')+'</details>';
+  return h+'</div>';
+}
+function propErr(id,m){var e=$('#pe-'+id);if(e)e.textContent=m;toast(m)}
+function propApprove(id){
+  if(!hoCan('propOk')){toast('You do not have permission to approve');return}
+  var p=props().filter(function(x){return x.id===id})[0];if(!p||p.status!=='pending')return;
+  var w=p.w,d=wdat(w),party=p.party,now=Date.now(),t;
+  if(!wingOpen(w)){propErr(id,'The wing is closed.');return}
+  if(!party&&p.partyNew){var ex=d.parties.filter(function(x){return x.n.toLowerCase()===p.partyNew.toLowerCase()})[0];if(ex)party=ex.id;else{party=uid();d.parties.push({id:party,n:p.partyNew,phone:'',addr:'',open:{}});persistW()}}
+  if(!party){propErr(id,'The party is missing.');return}
+  var who=(p.rep||{}).name||'',note=(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' by '+who+(p.note?' · '+p.note:'')+' · approved by '+S.user.name;
+  if(p.kind==='order'){
+    t={id:uid(),kind:'sale',w:w,date:p.date,time:p.time||hm(),party:party,partyName:'',co:p.co,lines:(p.lines||[]).map(function(l){return {it:l.it,q:l.q,p:l.p,loc:'',loc2:''}}),discount:0,paid:0,fund:'',proj:'',note:note};
+    var g=stockGuardE(t,'');if(g){propErr(id,g);return}
+    t.no=nextNo(w,'sale');t.inv=nextInvCode(w,'sale');
+  }else{
+    var fe=$('#pa-f-'+id);
+    t={id:uid(),kind:'receipt',w:w,date:p.date,time:p.time||hm(),party:party,co:p.co,amount:q(p.amount),fund:fe?fe.value:'',proj:'',note:note};
+    t.inv=nextInvCode(w,'receipt');
+  }
+  t.ts=now;t.by={id:S.user.id,name:S.user.name};t.repBy={id:(p.rep||{}).id,name:who,vno:p.vno};
+  p.status='approved';p.dBy=S.user.name;p.dTs=now;p.entId=t.id;if(!p.party)p.party=party;
+  propLog(p,'approved','Posted as '+(t.inv||t.no||''));propSave(p);putEnt(t);
+  logEvent('settings',(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' from '+who+' approved and posted ('+money(propTotal(p))+')',null,null,w);
+  toast('Approved and posted');render();
+}
+function propReject(id){
+  if(!hoCan('propOk')){toast('You do not have permission');return}
+  var p=props().filter(function(x){return x.id===id})[0];if(!p||p.status!=='pending')return;
+  var c=(($('#pr-c-'+id)||{}).value||'').trim();if(!c){propErr(id,'Write the reason for rejecting.');return}
+  p.status='rejected';p.cause=c;p.dBy=S.user.name;p.dTs=Date.now();propLog(p,'rejected',c);propSave(p);S.rejId=null;
+  logEvent('settings',(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' from '+((p.rep||{}).name||'')+' rejected: '+c,null,null,p.w);
+  toast('Rejected and kept on record');render();
+}
+/* ---- representative page ---- */
+function vRep(){
+  var u=S.user,w=repWingOf(u),mine=props().filter(function(p){return p.rep&&p.rep.id===u.id}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  var pend=mine.filter(function(p){return p.status==='pending'}),rej=mine.filter(function(p){return p.status==='rejected'}),ok=mine.filter(function(p){return p.status==='approved'});
+  var qs=(S.rpq||'').trim().toLowerCase(),flt=function(l){return qs?l.filter(function(p){return (String(p.vno)+' '+propParty(p)).toLowerCase().indexOf(qs)>=0}):l};
+  return top('Sales representative','<b>'+esc(u.name)+'</b>'+(u.co?' · '+esc(u.co):'')+(w?' · '+esc(w.name):''),'<button class="btn pri" data-act="rpnew" data-v="order">+ Sales order</button><button class="btn pri" data-act="rpnew" data-v="pay">+ Payment received</button>')
+   +'<div class="notice" style="margin-top:10px">Your orders and payments are proposals. They are posted in the books only after Head Office approves them.</div>'
+   +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,propTotal)))+stat('Approved',ok.length,money(sum(ok,propTotal)))+stat('Rejected',rej.length,'with reasons below')+'</div>'
+   +'<label class="fld" style="max-width:360px;margin-top:12px"><span>Search my vouchers</span><input id="rp-q" value="'+esc(S.rpq||'')+'" placeholder="Voucher number or party" autocomplete="off"></label>'
+   +'<div class="sec"><h2>Waiting for approval</h2></div>'+(flt(pend).length?flt(pend).map(function(p){return propCard(p,'<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="rpedit" data-v="'+p.id+'">Edit</button></div>')}).join(''):'<div class="hint">Nothing waiting.</div>')
+   +'<div class="sec"><h2>Rejected (kept on record)</h2></div>'+(flt(rej).length?flt(rej).map(function(p){return propCard(p)}).join(''):'<div class="hint">No rejected proposals.</div>')
+   +'<div class="sec"><h2>Approved</h2></div>'+(flt(ok).length?flt(ok).slice(0,30).map(function(p){return propCard(p)}).join(''):'<div class="hint">None yet.</div>');
+}
+var RD=null;
+function rpRows(){
+  var u=S.user,w=repWingOf(u),its=itemsFor(w.id,'sale',u.co);
+  return RD.lines.map(function(l,i){return '<div class="frow"><label class="fld"><span>Product</span><select data-rd="i" data-i="'+i+'">'+sOpts(its.map(function(x){return [x.id,x.n]}),l.it)+'</select></label><label class="fld"><span>Quantity</span><input type="number" inputmode="decimal" min="0" data-rd="q" data-i="'+i+'" value="'+esc(l.q)+'"></label><label class="fld"><span>Rate ৳</span><input type="number" inputmode="decimal" min="0" data-rd="p" data-i="'+i+'" value="'+esc(l.p)+'"></label>'+(RD.lines.length>1?'<button class="btn sm" type="button" data-act="rpdel" data-v="'+i+'">Remove</button>':'')+'</div>'}).join('');
+}
+function rpEdit(id){
+  var p=props().filter(function(x){return x.id===id})[0],u=S.user;if(!p||!u||!p.rep||p.rep.id!==u.id)return;if(p.status!=='pending'){toast('Only a proposal that is still waiting can be edited.');return}
+  RD={edit:id,kind:p.kind,w:p.w,date:p.date,party:p.party||'',partyNew:p.partyNew||'',note:p.note||'',how:p.how||'',amount:p.amount||'',lines:(p.lines||[]).map(function(l){return {it:l.it,q:l.q,p:l.p}})};rpDraw();
+}
+function rpOpen(kind){
+  var u=S.user,w=repWingOf(u);if(!w){toast('No cement distribution is set up yet');return}
+  var its=itemsFor(w.id,'sale',u.co);
+  if(kind==='order'&&!its.length){toast('No products are set up for '+(u.co||'your company')+' yet. Ask the admin.');return}
+  RD={kind:kind,w:w.id,date:today(),party:'',partyNew:'',note:'',how:'',amount:'',lines:kind==='order'?[{it:its[0].id,q:'',p:lastEPrice(w.id,'sale',its[0].id)}]:[]};
+  rpDraw();
+}
+function rpRead(){
+  if(!RD)return;var g=function(i){var e=$('#'+i);return e?e.value:''};
+  RD.date=g('rp-d')||RD.date;RD.party=g('rp-p');RD.partyNew=g('rp-pn');RD.note=g('rp-n');if(RD.kind==='pay'){RD.amount=g('rp-a');RD.how=g('rp-h')}
+  $$('#sheetroot [data-rd]').forEach(function(e){var l=RD.lines[+e.dataset.i];if(l)l[e.dataset.rd]=e.value});
+}
+function rpDraw(){
+  var u=S.user,w=repWingOf(u),d=wdat(w.id),ps=d.parties.map(function(p){return {v:p.id,n:p.n,a:'',p:p.phone||''}}),tot=RD.kind==='order'?sum(RD.lines,function(l){return q(l.q)*q(l.p)}):q(RD.amount);
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Proposal"><header><h2>'+(RD.edit?'Edit ':'')+(RD.kind==='order'?(RD.edit?'sales order':'New sales order'):'Payment received')+' · '+esc(u.co||'')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
+   +'<div class="notice">This is a proposal. It is posted only after Head Office approves it.</div>'
+   +'<div class="frow"><label class="fld"><span>Date</span><input id="rp-d" type="date" value="'+esc(RD.date)+'"></label><div class="fld"><span>Party (type to search)</span>'+pk('id="rp-p"',ps,RD.party,{ph:'Type the party name…'})+'</div></div>'
+   +'<label class="fld"><span>Or a new party (name)</span><input id="rp-pn" value="'+esc(RD.partyNew)+'" autocomplete="off" placeholder="Only if the party is not in the list"></label>'
+   +(RD.kind==='order'?rpRows()+'<div class="chips"><button class="btn sm" type="button" data-act="rpadd">+ Add another product</button></div><div class="hint" style="margin-top:6px">Order total: <b>'+money(tot)+'</b></div>'
+     :'<div class="frow"><label class="fld"><span>Amount received ৳</span><input id="rp-a" type="number" inputmode="decimal" min="0" value="'+esc(RD.amount)+'"></label><label class="fld"><span>How received (cash, bank, bKash…)</span><input id="rp-h" value="'+esc(RD.how)+'" autocomplete="off"></label></div>')
+   +'<label class="fld"><span>Note (optional)</span><input id="rp-n" value="'+esc(RD.note)+'" autocomplete="off"></label><div class="err" id="rp-e" role="alert"></div></div>'
+   +'<footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="rpsubmit">Send for approval</button></div></footer></div></div>';
+}
+function rpSubmit(){
+  rpRead();var u=S.user,w=repWingOf(u),er=$('#rp-e');function bad(m){if(er)er.textContent=m}
+  if(!RD||!w)return;if(!/^\d{4}-\d\d-\d\d$/.test(RD.date))return bad('Pick the date.');
+  var pn=(RD.partyNew||'').trim();if(!RD.party&&!pn)return bad('Choose the party, or type a new party name.');
+  var p={id:uid(),kind:RD.kind,w:w.id,co:u.co||'',rep:{id:u.id,name:u.name},date:RD.date,time:hm(),ts:Date.now(),party:RD.party&&!pn?RD.party:'',partyNew:pn,note:(RD.note||'').trim(),status:'pending'};
+  if(RD.kind==='order'){
+    var ls=RD.lines.filter(function(l){return q(l.q)>0});if(!ls.length)return bad('Enter the quantity of at least one product.');
+    if(ls.some(function(l){return !(q(l.p)>0)}))return bad('Enter the rate for every product.');
+    p.lines=ls.map(function(l){return {it:l.it,q:q(l.q),p:q(l.p)}});
+  }else{p.amount=q(RD.amount);if(!(p.amount>0))return bad('Enter the amount received.');p.how=(RD.how||'').trim()}
+  if(RD.edit){
+    var o=props().filter(function(x){return x.id===RD.edit})[0];if(!o||o.status!=='pending')return bad('This proposal can no longer be edited.');
+    var ch=[];if(o.date!==p.date)ch.push('date '+o.date+' \u2192 '+p.date);if(propTotal(o)!==propTotal(p))ch.push('total '+money(propTotal(o))+' \u2192 '+money(propTotal(p)));if((o.party||o.partyNew)!==(p.party||p.partyNew))ch.push('party changed');if(JSON.stringify(o.lines||[])!==JSON.stringify(p.lines||[])&&propTotal(o)===propTotal(p))ch.push('items changed');if((o.note||'')!==p.note)ch.push('note changed');if((o.how||'')!==(p.how||''))ch.push('method changed');
+    p.id=o.id;p.vno=o.vno;p.ts=o.ts;p.time=o.time;p.hist=(o.hist||[]).slice();propLog(p,'edited',ch.join('; ')||'no visible change');propSave(p);
+    logEvent('settings','Sales representative '+u.name+' edited '+p.vno+(ch.length?' ('+ch.join('; ')+')':''),null,null,w.id);closeSheet();RD=null;toast('Updated '+p.vno);render();return;
+  }
+  p.vno=propNo(p.kind);propLog(p,'sent','');propSave(p);
+  logEvent('settings','Sales representative '+u.name+' sent '+(p.kind==='order'?'sales order ':'payment proposal ')+p.vno+' ('+money(propTotal(p))+') for approval',null,null,w.id);
+  closeSheet();RD=null;toast('Sent. Voucher '+p.vno);render();
+}
+/* ---- representatives: users segment ---- */
+function repUsers(){return (S.users||[]).filter(function(u){return u.role==='rep'})}
+function repSection(){
+  var l=repUsers();
+  return '<div class="sec"><h2>Sales representatives</h2><div class="chips"><button class="btn sm pri" data-act="repuser" data-v="">+ Add sales rep</button><button class="btn sm" data-act="repbulk">+ Add several at once</button></div></div>'
+   +'<div class="card"><div class="hint">A sales representative belongs to one cement company. Representatives can only send <b>sales order</b> and <b>payment received</b> proposals for that company. Head Office approves each one under <b>HQ Settlement</b>.</div></div>'
+   +(l.length?l.map(function(u){var n=props().filter(function(p){return p.rep&&p.rep.id===u.id&&p.status==='pending'}).length;return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>'+esc(u.name)+'</b> <span class="pill mute">Sales rep</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+esc(ucoOf(u)||'No company')+' · '+esc((repWingOf(u)||{}).name||'')+' · '+n+' waiting for approval</div></div><button class="btn sm" data-act="repuser" data-v="'+u.id+'">Edit</button></div></div>'}).join(''):'<div class="hint" style="margin-top:8px">No sales representatives yet.</div>');
+}
+function repCoOpts(wid,cur){var w=wing(wid)||repWingOf(null);return sOpts(((w?wdat(w.id).cos:[])||[]).map(function(c){return [c.n,c.n]}),cur)}
+function repUserSheet(id){
+  var u=id?S.users.filter(function(x){return x.id===id})[0]:{id:'',name:'',role:'rep',on:true,co:'',w:''},w=repWingOf(u);
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sales rep"><header><h2>'+(id?'Edit sales representative':'Add sales representative')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
+   +'<label class="fld"><span>Sign-in name</span><input id="ru-n" value="'+esc(u.name)+'" autocomplete="off"></label>'
+   +'<div class="frow"><label class="fld"><span>Cement company</span><select id="ru-c">'+repCoOpts(w&&w.id,ucoOf(u))+'</select></label><label class="fld"><span>Status</span><select id="ru-a"><option value="1" '+(u.on!==false?'selected':'')+'>Active</option><option value="0" '+(u.on===false?'selected':'')+'>Turned off</option></select></label></div>'
+   +'<label class="fld"><span>'+(id?'New password (leave blank to keep the current one)':'Password')+'</span><input id="ru-p" type="text" autocomplete="off"></label><div class="err" id="ru-e" role="alert"></div></div>'
+   +'<footer><div>'+(id?'<button class="btn danger" data-act="userdel" data-v="'+id+'">Delete</button>':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="repusersave" data-v="'+id+'">Save</button></div></footer></div></div>';
+}
+function repUserSave(id){
+  var n=$('#ru-n').value.trim(),co=$('#ru-c').value,on=$('#ru-a').value==='1',pw=$('#ru-p').value,er=$('#ru-e'),w=repWingOf(null);function bad(m){er.textContent=m;toast(m)}
+  if(!n)return bad('Enter the sign-in name.');if(!co)return bad('Choose the cement company. Add companies in the cement distribution setup first.');
+  if(S.users.some(function(x){return x.id!==id&&x.name.toLowerCase()===n.toLowerCase()}))return bad('Another user already has this name.');
+  var u=id?S.users.filter(function(x){return x.id===id})[0]:null;if((!u||pw)&&pw.length<4)return bad('Use at least 4 characters for the password.');
+  var old=clone(S.users);
+  if(!u){u={id:uid(),name:n,role:'rep',on:on,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};S.users.push(u)}else{u.name=n;u.co=co;u.on=on;u.role='rep';u.w=uwOf(u)||(w?w.id:'');u.perm={co:co,w:u.w}}
+  if(pw){u.salt=uid()+uid();u.hash=hashPw(u.salt,pw)}
+  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+' sales representative '+n+' ('+co+')');closeSheet();render();toast('Saved')});
+}
+function repBulkSheet(){
+  var w=repWingOf(null);
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Add reps"><header><h2>Add several sales representatives</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="hint" style="margin-bottom:8px">One sign-in name per line. They all get the same starting password, which each person can be given and you can change later by editing the user.</div>'
+   +'<label class="fld"><span>Cement company</span><select id="rb-c">'+repCoOpts(w&&w.id,'')+'</select></label><label class="fld"><span>Sign-in names (one per line)</span><textarea id="rb-n" rows="6" style="width:100%"></textarea></label><label class="fld"><span>Starting password</span><input id="rb-p" type="text" autocomplete="off"></label><div class="err" id="rb-e" role="alert"></div></div>'
+   +'<footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="repbulksave">Create</button></div></footer></div></div>';
+}
+function repBulkSave(){
+  var co=$('#rb-c').value,names=$('#rb-n').value.split('\n').map(function(x){return x.trim()}).filter(Boolean),pw=$('#rb-p').value,er=$('#rb-e'),w=repWingOf(null);function bad(m){er.textContent=m;toast(m)}
+  if(!co)return bad('Choose the cement company.');if(!names.length)return bad('Type at least one name.');if(pw.length<4)return bad('Use at least 4 characters for the password.');
+  var seen={};for(var i=0;i<names.length;i++){var k=names[i].toLowerCase();if(seen[k])return bad('The name "'+names[i]+'" is typed twice.');seen[k]=1;if(S.users.some(function(x){return x.name.toLowerCase()===k}))return bad('Another user already has the name "'+names[i]+'".')}
+  var old=clone(S.users);
+  names.forEach(function(n){var u={id:uid(),name:n,role:'rep',on:true,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};u.salt=uid()+uid();u.hash=hashPw(u.salt,pw);S.users.push(u)});
+  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The accounts could not be saved.');return}logEvent('user','Created '+names.length+' sales representatives for '+co);closeSheet();render();toast(names.length+' sales representatives created')});
+}
+function propSearchHtml(term,wf){
+  var t=String(term||'').trim().toLowerCase();if(!t||!(isAdmin()||isCeo()||hoCan('propOk')))return '';
+  var l=props().filter(function(p){return (!wf||p.w===wf)&&(String(p.vno).toLowerCase().indexOf(t)>=0)});
+  return l.length?'<div style="margin-top:10px"><div class="hint">Sales representative vouchers</div>'+l.slice(0,15).map(function(p){return propCard(p)}).join('')+'</div>':'';
+}
 function hoCan(k){return isAdmin()||perm(k)}
 function hoEntryAny(){return HOE.concat(HOW).some(function(k){return perm(k)})}
 var HOW=['ho_w_pur','ho_w_rec','ho_w_pay','ho_w_exp'],HWK={purchase:'ho_w_pur',receipt:'ho_w_rec',payment:'ho_w_pay',expense:'ho_w_exp'},HWL={purchase:['Purchase','Buy stock or materials for the wing'],receipt:['Payment received','Receive money from a credit party'],payment:['Pay supplier','Settle a supplier balance'],expense:['Expense','Any running cost of the wing']},HWTITLE='Head Office \u2014 act for a wing';
@@ -7368,9 +7586,9 @@ function hoWAny(){return HOW.some(function(k){return perm(k)})}
 function hoForOK(kind,w){return w!=='ho'&&!!HWK[kind]&&hoCan(HWK[kind])&&(isAdmin()||perm('hof:'+w))}
 function hoForWings(){return S.W.wings.filter(function(x){return x.id!=='ho'&&wingOpen(x.id)&&(isAdmin()||perm('hof:'+x.id))})}
 function kOK(kind,w,via){if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
-function hoAny(){return isAdmin()||isCeo()||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
+function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
 function hoTabOK(t){if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
-function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:'home'}
+function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
 function canEditEnt(t){if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
 function defPerm(){return {sale:1,empties:1,receipt:1,expense:1,vParties:1,vExpenses:1,'wg:lpg':1,w_set:1}}
