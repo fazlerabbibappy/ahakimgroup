@@ -75,4 +75,7 @@ await E("S.user=uref(S.users.filter(function(u){return u.role==='admin'})[0]);S.
 t=await p.evaluate(()=>document.querySelector('[aria-label="Admin control"]').innerText);ok('admin popup lists reps',/Rafiq/.test(t)&&/Sales rep/.test(t)&&/Add sales rep/.test(t),t.slice(0,300));
 await p.locator('.admrow:has-text("Karim") [data-act=repuser]').click();await p.waitForTimeout(150);ok('edit opens rep sheet',(await p.locator('#ru-n').inputValue())==='Karim');
 await p.click('[data-act=repusersave][data-v]');await p.waitForTimeout(250);ok('back to admin popup',await p.locator('[aria-label="Admin control"]').count()===1);
+await E("repSeed10()");await p.waitForTimeout(300);ok('10 SR created',await E("S.users.filter(function(u){return /^SR-\\d\\d$/.test(u.name)&&u.role==='rep'}).length")===10);
+await E("repSeed10()");ok('seed idempotent',await E("S.users.filter(function(u){return /^SR-/.test(u.name)}).length")===10);
+await E("repUserSheet('')");await p.fill('#ru-n','NoCo');await p.fill('#ru-p','abcd');await p.selectOption('#ru-c','');await p.click('[data-act=repusersave]');await p.waitForTimeout(200);ok('rep without company allowed',await E("S.users.some(function(u){return u.name==='NoCo'&&u.role==='rep'})"));
 console.log('pass/fail',f,errs);await b.close()})()
