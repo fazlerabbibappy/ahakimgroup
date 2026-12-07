@@ -1186,7 +1186,7 @@ ICON.stock='<svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9
 ICON.rep='<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>';
 ICON.wset='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>';
 function vStockGroup(){
-  var sl=repWings().filter(function(x){return x.type==='stockb'&&wingOK(x.id)});
+  var sl=repWings().filter(function(x){return x.type==='stockb'&&!x.retail&&wingOK(x.id)});
   var cards=sl.map(function(w){return lTile({name:w.name,sub:'Stock business',col:WCOL.stockb,icon:WICON.stockb,act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id]),max:5})}).join('');
   return top('Stock Business',sl.length+' businesses under Head Office · each keeps its own parties, suppliers and balances','<button class="btn" data-act="tab" data-v="launch">‹ All wings</button>'+(isAdmin()?'<button class="btn pri" data-act="sbadd">+ Add a stock business</button>':''))
    +'<div class="lgrid">'+cards+'</div><div class="hint" style="margin-top:14px">Open a business to record purchases, sales, receipts and balance adjustments. Close a business from Head Office → Firms when its season is finished; its records stay.</div>';
@@ -1223,9 +1223,9 @@ function vLauncher(){
   var all=repWings().filter(function(w){return wingOK(w.id)});
   repWings().forEach(function(w){
     if(!wingOK(w.id))return;
-    if(w.type==='stockb'){if(sbDone)return;sbDone=true;var sl=repWings().filter(function(x){return x.type==='stockb'&&wingOK(x.id)});
+    if(w.type==='stockb'&&!w.retail){if(sbDone)return;sbDone=true;var sl=repWings().filter(function(x){return x.type==='stockb'&&!x.retail&&wingOK(x.id)});
       cards.push(lTile({name:'Stock Business',sub:sl.length+' businesses',col:WCOL.stockb,icon:WICON.stockb,act:'opengrp',inv:invCompact(sl.map(function(x){return x.id}))}));return}
-    cards.push(lTile({name:w.name,sub:WT[w.type]||'',col:WCOL[w.type],icon:lLogo(w.id,WICON[w.type]),act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id])}));
+    cards.push(lTile({name:w.name,sub:wtLabel(w)||'',col:w.retail?WCOL.cement:WCOL[w.type],icon:lLogo(w.id,WICON[w.type]),act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id])}));
   });
   var ho=hoAny()?'<button class="lt ho" data-act="enter" data-v="ho"><span class="lti">'+lLogo('ho',WICON.ho)+'</span><span class="ltt"><span class="ltn">Head Office</span><span class="lts">CEO dashboard · funds, wings, inventories · '+S.W.wings.length+' wings</span></span><span class="lgo">Open ›</span></button>':'';
   h='<div class="hero">'+(creditOn()?'<div class="hl">Software created by '+esc(creditName())+'</div>':'')+'<h1>'+esc(brandName())+'</h1><div class="hs">'+nice(today())+'</div></div>'
@@ -2333,7 +2333,7 @@ function vEParties(w){
   var ty=wtype(w),dist=bucketed(ty),ps=engParties(w),s=(S.psearch||'').toLowerCase(),cos=bucketNames(w);
   var lc=dist?(S.plc||'all'):'all';if(lc!=='all'&&lc!=='_'&&cos.indexOf(lc)<0)lc='all';
   var bv=function(x){return lc==='all'?x.total:lc==='_'?x.un:(x.by[lc]||0)};
-  var list=ps.filter(function(x){return (S.pview==='all'||Math.abs(bv(x))>0.005)&&(!s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0)});
+  var list=ps.filter(function(x){return (S.pview==='all'||x.p.retail||Math.abs(bv(x))>0.005)&&(!s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0)});
   var tot=sum(ps,function(x){return Math.max(0,bv(x))});
   var colTot={};cos.forEach(function(c){colTot[c]=sum(ps,function(x){return Math.max(0,x.by[c]||0)})});
   PR.eparties=function(){return {title:'Party balances',file:w+'-party-balances-'+today()+'.html',html:hdrW('Party Credit Balances','As of '+nice(today()),w)+dtbl(['Party'].concat(dist?cos:[],dist?['Other / unallocated']:[],['Total balance']),ps.filter(function(x){return Math.abs(x.total)>0.005}).map(function(x){return [esc(x.p.n)].concat(dist?cos.map(function(c){return money(x.by[c]||0)}):[],dist?[money(x.un)]:[],[money(x.total)])}),'l'+(dist?new Array(cos.length+2).join('r'):'')+'r',['Total owed'].concat(dist?cos.map(function(c){return money(colTot[c])}):[],dist?['']:[],[money(tot)]))+ftr()}};
@@ -2341,7 +2341,7 @@ function vEParties(w){
    +'<div class="grid g3"><div class="stat"><div class="l">Total credit party balance'+(lc==='all'?'':' \u00b7 '+esc(lc==='_'?'Other':lc))+'</div><div class="v">'+money(tot)+'</div></div><div class="stat"><div class="l">Credit parties</div><div class="v">'+ps.filter(function(x){return bv(x)>0}).length+'</div></div>'+(dist?'<div class="stat"><div class="l">'+(ty==='stockb'?'Items':'Companies')+'</div><div class="v">'+cos.length+'</div></div>':'')+'</div>'
    +(dist?'<div class="chips" style="margin-top:14px"><button class="chip '+(lc==='all'?'on':'')+'" data-act="plc" data-v="all">'+(ty==='stockb'?'All items':'All companies')+'</button>'+cos.map(function(c){return '<button class="chip '+(lc===c?'on':'')+'" data-act="plc" data-v="'+esc(c)+'">'+esc(c)+' \u00b7 '+money(colTot[c])+'</button>'}).join('')+'</div>':'')
    +pviewBar()+'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch||'')+'"></label>'
-   +(list.length?'<div class="list">'+list.sort(function(a,b){return bv(b)-bv(a)}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+'</div><div class="sb">'+(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):esc(x.p.phone||''))+(x.last?' · last '+short(x.last):'')+'</div></div><div class="bal '+(bv(x)>0?'neg':'zero')+'">'+money(bv(x))+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+((S.pview||'credit')==='credit'&&ps.length?'No credit parties':'No parties yet')+'</b>'+((S.pview||'credit')==='credit'&&ps.length?'Nobody owes you now. Switch to All parties to see every party.':'Add a party, or type a new name while recording a sale.')+'</div>');
+   +(list.length?'<div class="list">'+list.sort(function(a,b){return bv(b)-bv(a)}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+(x.p.retail?' <span class="pill mute">Retail store</span>':'')+'</div><div class="sb">'+(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):esc(x.p.phone||''))+(x.last?' · last '+short(x.last):'')+'</div></div><div class="bal '+(bv(x)>0?'neg':'zero')+'">'+money(bv(x))+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+((S.pview||'credit')==='credit'&&ps.length?'No credit parties':'No parties yet')+'</b>'+((S.pview||'credit')==='credit'&&ps.length?'Nobody owes you now. Switch to All parties to see every party.':'Add a party, or type a new name while recording a sale.')+'</div>');
 }
 function vEParty(w){
   var x=engParties(w).filter(function(y){return y.p.id===S.sub})[0];if(!x){S.sub=null;return vEParties(w)}
@@ -3276,7 +3276,7 @@ function vESetup(w){
     var cl=wcats(w);
     b='<div class="card"><h3>Expense categories</h3><div class="chips">'+cl.map(function(x,i){return '<span class="chip">'+esc(x)+' <button class="x" style="min-width:24px;min-height:0;font-size:16px" data-act="ecatdel" data-v="'+i+'" aria-label="Remove">×</button></span>'}).join('')+'</div><div class="frow" style="margin-top:12px"><label class="fld"><span>New category</span><input id="ec-n" autocomplete="off"></label><div style="display:flex;align-items:flex-end"><button class="btn pri" data-act="ecatadd">Add</button></div></div></div>';
   }else{
-    b='<div class="card"><h3>General</h3><div class="frow"><label class="fld"><span>Name of this wing / firm</span><input data-ecfg="wname" value="'+esc(wi.name)+'"></label><label class="fld"><span>Opening business cash ৳</span><input type="number" inputmode="decimal" data-ecfg="wcash" value="'+q(wi.cash)+'"'+AD+'></label></div>'+(ty==='cold'?'<div class="frow" style="margin-top:10px"><label class="fld"><span>Rent ৳ per bag (fixed, admin only)</span><input type="number" inputmode="decimal" data-ecfg="rent" value="'+q(d.rent)+'"></label><label class="fld"><span>Rent on invoice</span><select data-ecfg="rentShow">'+sOpts([['1','Show on invoice'],['0','Silent (hide on invoice)']],cdat(w).rentShow===false||cdat(w).rentShow===0||cdat(w).rentShow==='0'?'0':'1')+'</select></label><label class="fld"><span>Loan service charge % (default)</span><input type="number" inputmode="decimal" data-ecfg="loanSvc" value="'+(q(cdat(w).loanSvc)||'')+'"></label><label class="fld"><span>Current season (e.g. 26-27)</span><input data-ecfg="season" value="'+esc(seasonNow(w))+'"></label><label class="fld"><span>SR number digits</span><input type="number" inputmode="numeric" data-ecfg="lotP" value="'+lotPad(w)+'"></label><label class="fld"><span>Office contact number</span><input data-ecfg="ophone" value="'+esc(cdat(w).officePhone||'')+'" placeholder="'+esc(S.cfg.phone||'')+'"></label><label class="fld wide"><span>Office location / address</span><input data-ecfg="oaddr" value="'+esc(cdat(w).officeAddr||'')+'" placeholder="'+esc(S.cfg.address||'')+'"></label><label class="fld"><span>Total capacity (bags)</span><input type="number" inputmode="numeric" data-ecfg="capT" value="'+q(cdat(w).capTotal)+'"></label></div>':'')+'</div>'+discCfgCard(w);
+    b=(wi.retail?'<div class="card"><h3>Cement retail store</h3><div class="hint" style="margin-bottom:8px">Retail sales are kept here. This store buys from your cement distribution, so the distribution is added here as a supplier, and this store is listed automatically as a party in the distribution under the name below.</div><div class="frow"><label class="fld"><span>Party name in the distribution</span><input id="rt-n" value="'+esc(wi.rname||wi.name)+'"'+AD+'></label><label class="fld"><span>Distribution (our supplier)</span><select id="rt-d"'+AD+'>'+S.W.wings.filter(function(x){return x.type==='cement'}).map(function(x){return '<option value="'+x.id+'"'+((cementDist(wi)||{}).id===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label></div>'+(isAdmin()?'<button class="btn pri" data-act="rtsave" data-v="'+w+'">Save</button>':'')+'</div>':'')+'<div class="card"><h3>General</h3><div class="frow"><label class="fld"><span>Name of this wing / firm</span><input data-ecfg="wname" value="'+esc(wi.name)+'"></label><label class="fld"><span>Opening business cash ৳</span><input type="number" inputmode="decimal" data-ecfg="wcash" value="'+q(wi.cash)+'"'+AD+'></label></div>'+(ty==='cold'?'<div class="frow" style="margin-top:10px"><label class="fld"><span>Rent ৳ per bag (fixed, admin only)</span><input type="number" inputmode="decimal" data-ecfg="rent" value="'+q(d.rent)+'"></label><label class="fld"><span>Rent on invoice</span><select data-ecfg="rentShow">'+sOpts([['1','Show on invoice'],['0','Silent (hide on invoice)']],cdat(w).rentShow===false||cdat(w).rentShow===0||cdat(w).rentShow==='0'?'0':'1')+'</select></label><label class="fld"><span>Loan service charge % (default)</span><input type="number" inputmode="decimal" data-ecfg="loanSvc" value="'+(q(cdat(w).loanSvc)||'')+'"></label><label class="fld"><span>Current season (e.g. 26-27)</span><input data-ecfg="season" value="'+esc(seasonNow(w))+'"></label><label class="fld"><span>SR number digits</span><input type="number" inputmode="numeric" data-ecfg="lotP" value="'+lotPad(w)+'"></label><label class="fld"><span>Office contact number</span><input data-ecfg="ophone" value="'+esc(cdat(w).officePhone||'')+'" placeholder="'+esc(S.cfg.phone||'')+'"></label><label class="fld wide"><span>Office location / address</span><input data-ecfg="oaddr" value="'+esc(cdat(w).officeAddr||'')+'" placeholder="'+esc(S.cfg.address||'')+'"></label><label class="fld"><span>Total capacity (bags)</span><input type="number" inputmode="numeric" data-ecfg="capT" value="'+q(cdat(w).capTotal)+'"></label></div>':'')+'</div>'+discCfgCard(w);
   }
   return eTop('Setup',wBadge(w),'')+'<div class="chips" style="margin-bottom:14px">'+secs.map(function(s){return '<button class="chip '+(sec===s[0]?'on':'')+'" data-act="wsec" data-v="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div>'+b;
 }
@@ -4395,18 +4395,38 @@ function newWingData(ty){
   if(ty==='logistics')return {cos:[],items:[],locs:[],parties:[],sups:[],trucks:[],cats:null,rent:0};
   return {cos:[],items:[],locs:[],parties:[],sups:[],cats:null,rent:0};
 }
+function isRetail(w){var x=wing(w);return !!(x&&x.retail)}
+function wtLabel(w){return w.retail?'Cement retail store':WT[w.type]}
+function cementDist(r){var l=S.W.wings.filter(function(x){return x.type==='cement'});return l.filter(function(x){return x.id===r.dist})[0]||l[0]}
+function syncRetail(){
+  var ch=false;
+  S.W.wings.forEach(function(r){
+    if(!r.retail)return;var D=cementDist(r);if(!D)return;
+    var dd=wdat(D.id),rd=wdat(r.id),pn=r.rname||r.name,pid='rt-'+r.id,p=dd.parties.filter(function(x){return x.id===pid})[0];
+    if(!p){dd.parties.push({id:pid,n:pn,phone:'',addr:'',open:{},retail:r.id});ch=true}else if(p.n!==pn||p.retail!==r.id){p.n=pn;p.retail=r.id;ch=true}
+    if(!rd.sups.some(function(x){return x.n===D.name})){rd.sups.push({n:D.name,open:0,auto:1});ch=true}
+  });
+  return ch;
+}
+function rtSave(w){
+  if(!isAdmin())return;var r=wing(w);if(!r||!r.retail)return;
+  var n=($('#rt-n')||{}).value.trim(),dn=($('#rt-d')||{}).value;if(!n){toast('Enter the party name');return}
+  var old=cementDist(r);r.rname=n;r.dist=dn;var nw=cementDist(r);
+  if(old&&nw&&old.id!==nw.id){var pid='rt-'+r.id,od=wdat(old.id);if(!entsOf(old.id).some(function(t){return t.party===pid}))od.parties=od.parties.filter(function(x){return x.id!==pid})}
+  syncRetail();logEvent('settings','Retail store party name set to "'+n+'" in '+(nw?nw.name:'distribution'),null,null,w);persistW();render();toast('Saved. Listed as a party in '+(nw?nw.name:'the distribution'));
+}
 function vFirms(){
   var rows=S.W.wings;
   return top('Wings & firms','Open, close, rename and add',  '<button class="btn pri" data-act="wingadd">+ Add a firm</button>')
-   +'<div class="list">'+rows.map(function(w){var op=w.status!=='closed';return '<div class="item" style="cursor:default"><div><div class="nm">'+esc(w.name)+' <span class="pill '+(op?'ok':'bad')+'">'+(op?'Open':'Closed')+'</span>'+(!wShown(w)?' <span class="pill mute">Hidden from dashboard and reports</span>':'')+'</div><div class="sb">'+WT[w.type]+(w.closedAt?' · closed '+short(w.closedAt):'')+'</div></div><div class="chips"><button class="btn sm" data-act="enter" data-v="'+w.id+'">Open</button><button class="btn sm" data-act="wingren" data-v="'+w.id+'">Rename</button>'+(w.id==='lpg'?'':'')+'<button class="btn sm '+(op?'danger':'')+'" data-act="wingtog" data-v="'+w.id+'">'+(op?'Close':'Reopen')+'</button>'+(w.type==='stockb'?'<button class="btn sm" data-act="winghide" data-v="'+w.id+'">'+(w.hide===1?'Show in dashboard':'Hide from dashboard')+'</button>':'')+'</div></div>'}).join('')+'</div>'
+   +'<div class="list">'+rows.map(function(w){var op=w.status!=='closed';return '<div class="item" style="cursor:default"><div><div class="nm">'+esc(w.name)+' <span class="pill '+(op?'ok':'bad')+'">'+(op?'Open':'Closed')+'</span>'+(!wShown(w)?' <span class="pill mute">Hidden from dashboard and reports</span>':'')+'</div><div class="sb">'+wtLabel(w)+(w.closedAt?' · closed '+short(w.closedAt):'')+'</div></div><div class="chips"><button class="btn sm" data-act="enter" data-v="'+w.id+'">Open</button><button class="btn sm" data-act="wingren" data-v="'+w.id+'">Rename</button>'+(w.id==='lpg'?'':'')+'<button class="btn sm '+(op?'danger':'')+'" data-act="wingtog" data-v="'+w.id+'">'+(op?'Close':'Reopen')+'</button>'+(w.type==='stockb'?'<button class="btn sm" data-act="winghide" data-v="'+w.id+'">'+(w.hide===1?'Show in dashboard':'Hide from dashboard')+'</button>':'')+'</div></div>'}).join('')+'</div>'
    +'<div class="hint" style="margin-top:10px">A closed wing keeps all its records, but no new entries can be added until it is reopened. A closed or hidden stock business disappears from the dashboards and reports; only the admin can close, reopen, hide or show it.</div>';
 }
 function wingAddSheet(){
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Add firm"><header><h2>Add a firm</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><label class="fld"><span>Firm name</span><input id="wa-n" autocomplete="off"></label><label class="fld"><span>Business type</span><select id="wa-t"><option value="cement">Cement / building material distribution</option><option value="fert">Fertiliser / product distribution</option><option value="rice">Rice mill / processing</option><option value="cold">Cold storage</option><option value="brick">Brick field (accounts only)</option><option value="stockb">Stock business (buy, store and sell a product)</option><option value="logistics">Logistics / trucks (trip earnings and truck expenses)</option><option value="pump">Filling station</option></select></label><div class="err" id="wa-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="wingaddok">Add</button></div></footer></div></div>';
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Add firm"><header><h2>Add a firm</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><label class="fld"><span>Firm name</span><input id="wa-n" autocomplete="off"></label><label class="fld"><span>Business type</span><select id="wa-t"><option value="cement">Cement / building material distribution</option><option value="fert">Fertiliser / product distribution</option><option value="rice">Rice mill / processing</option><option value="cold">Cold storage</option><option value="brick">Brick field (accounts only)</option><option value="stockb">Stock business (buy, store and sell a product)</option><option value="cretail">Cement retail store (buys from our cement distribution)</option><option value="logistics">Logistics / trucks (trip earnings and truck expenses)</option><option value="pump">Filling station</option></select></label><div class="err" id="wa-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="wingaddok">Add</button></div></footer></div></div>';
 }
 function wingAddOk(){
   var n=$('#wa-n').value.trim(),t=$('#wa-t').value;if(!n){$('#wa-e').textContent='Enter a name.';return}
-  var id='w'+uid();S.W.wings.push({id:id,type:t,name:n,status:'open',cash:0});S.W.wd[id]=newWingData(t);if(t==='cement'||t==='fert')S.W.wd[id].items=[];
+  var rt=t==='cretail';if(rt)t='stockb';var id='w'+uid(),nw={id:id,type:t,name:n,status:'open',cash:0};if(rt){nw.retail=1;nw.rname=n;if(!S.W.wings.some(function(x){return x.type==='cement'})){$('#wa-e').textContent='Add the cement distribution first: the retail store buys from it.';return}}S.W.wings.push(nw);S.W.wd[id]=newWingData(t);if(t==='cement'||t==='fert')S.W.wd[id].items=[];if(rt)syncRetail();
   logEvent('settings','Added firm '+n);persistW();closeSheet();render();toast('Firm added');
 }
 /* ---- projects ---- */
@@ -5839,6 +5859,7 @@ function wingClick(a,v,el,ev){
   case 'plc':if(el&&el.dataset&&el.dataset.w&&S.wing!==el.dataset.w){S.wing=el.dataset.w;S.pview='all'}S.plc=v;S.tab='parties';S.sub=null;render();window.scrollTo(0,0);return true;
   case 'einv':{var it=findEntry('ent',v);if(it)showDoc((hasInvDoc(it)?'Invoice ':(EK[it.kind]||'Entry')+' ')+(it.inv||it.no||''),eInvDoc(it),'invoice-'+(it.no||it.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:it.id}:null);return true}
   case 'wsec':S.wsec=v;render();return true;
+  case 'rtsave':rtSave(v);return true;
   case 'alertack':{var ak=el.dataset.k;if(ak){(S.W.ho.ack||(S.W.ho.ack={}))[ak]={by:S.user.name,ts:Date.now()};logEvent('settings','Alert acknowledged: '+ak.split('|').slice(1).join(' \u00b7 '),null,null,ak.split('|')[0]);persistW();render()}return true}
   case 'alertreset':{S.W.ho.ack={};persistW();render();return true}
   case 'alertgo':{S.wing=A.w;S.tab=A.tab||'home';S.sub=null;closeSheet();render();window.scrollTo(0,0);return true}
@@ -6119,6 +6140,7 @@ function topReports(){
 }
 function render(){
   var app=$('.app'),v=$('#view');
+  try{if(S.user&&S.W&&S.canWrite&&syncRetail())persistW()}catch(e){}
   if(S.user&&S.wing&&!wingOK(S.wing))S.wing=null;
   app.classList.toggle('noauth',!S.user||!S.wing);
   applyWingAttr();
