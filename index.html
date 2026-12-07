@@ -1159,7 +1159,7 @@ function wingTabs(){
   if(w!=='ho'&&ty==='stockb')t.splice(1,0,['gostock','Stock Business']);
   if(hoAny()&&w!=='ho')t.unshift(['gotoho','Head Office']);
   if(w==='lpg'){return t.concat(lpgTabs())}
-  if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);t.push(['trace','Deleted trace'],['activity','Activity log'],['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
+  if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['aprv','Alerts & approvals'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);t.push(['trace','Deleted trace'],['activity','Activity log'],['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
   t.push(['home','Overview'],['log','Daily Log']);
   var L=ty==='logistics'?[['parties','Customers'],['trucks','Trucks'],['expenses','Expenses'],['rep','Reports']]:ty==='stockb'?[['parties','Parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='pump'?[['parties','Credit parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='cold'?[['parties','Parties'],['agents','Agents'],['create','SR creation'],['storein','Store in'],['lots','SRs & Dolil'],['trace','Trace'],['empties','Empty bags'],['stock','Stored goods'],['expenses','Expenses'],['rep','Reports']]:ty==='brick'?[['parties','Parties'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='rice'?[['parties','Buyers'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:[['parties','Parties'],['sups','Companies'],['stock','Stock'],['expenses','Expenses'],['rep','Reports']];
   var PK={parties:'vParties',sups:'vSuppliers',expenses:'vExpenses',rep:'vReports',agents:'cs_vagent',lots:'cs_vlots',trace:'cs_vlots',storein:'cs_si',create:'cs_sr'};
@@ -2228,6 +2228,12 @@ function rbData(){
   var foot=d.foot&&d.foot.map(function(c,i){return typeof c==='number'?sum(rows,function(r){return q(String(r[i]).replace(/,/g,''))}):c});
   var o={};Object.keys(d).forEach(function(k){o[k]=d[k]});o.rows=rows;o.foot=foot;if(d.more)o.more=d.more.map(function(m){var n={};Object.keys(m).forEach(function(k){n[k]=m[k]});n.rows=m.rows.filter(function(r){var h=r.join(' ').toLowerCase();return t.every(function(x){return h.indexOf(x)>=0})});return n});o.sub=d.sub+' \u00b7 search: \u201c'+S.rbq+'\u201d';return o;
 }
+function rbSugHtml(){
+  var t=(S.rbq||'').trim().toLowerCase();if(!t)return '';
+  var l=rbSuggest().filter(function(x){var y=x.toLowerCase();return y.indexOf(t)>=0&&y!==t});
+  l.sort(function(a,b){return (a.toLowerCase().indexOf(t)===0?0:1)-(b.toLowerCase().indexOf(t)===0?0:1)});
+  return l.length?'<div class="sugg" style="margin:-4px 0 10px">'+l.slice(0,8).map(function(x){return '<button type="button" class="sg-i" data-act="rbqsel" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>':'';
+}
 function rbSuggest(){
   var d=rbData0(),m={},out=[];if(!d||!d.rows)return out;
   d.rows.forEach(function(r){r.forEach(function(c,i){
@@ -2275,7 +2281,7 @@ function rbCard(lockW){
    +(lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
    +'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
    +(groups.length?'<div class="hint">Show it</div><div class="chips" style="margin:6px 0 10px">'+groups.map(function(x){return '<button class="chip '+(g===x[0]?'on':'')+'" data-act="rbg" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
-   +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to search (e.g. fresh) \u2014 leave empty to show the whole report" value="'+esc(S.rbq||'')+'" autocomplete="off" list="rbqs"><datalist id="rbqs">'+rbSuggest().map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></label>'
+   +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to search (e.g. fresh) \u2014 leave empty to show the whole report" value="'+esc(S.rbq||'')+'" autocomplete="off"></label>'+rbSugHtml()
    +((m==='inv'&&rbGroup('inv')==='now')?'':'<div class="hint">Dates</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div>');
   if(m==='cparty'){
     var cw=(S.rw&&S.rw!=='*')?S.rw:'';
@@ -4057,6 +4063,7 @@ function vHO(){
   if(!isAdmin()&&!hoTabOK(t)){var ft=hoFirstTab();if(hoTabOK(ft)){S.tab=t=ft}else return '<div class="empty"><b>No access</b><div class="hint">Ask the admin to give you Head Office access.</div></div>'}
   if(t==='home')return vHOHome();
   if(t==='hqs')return vHQS();
+  if(t==='aprv')return vAA();
   if(t==='update')return vUpdate();
   if(t==='hexp')return vHExp();
   if(t==='funds')return S.sub?(String(S.sub).indexOf('loan:')===0?vLoan(String(S.sub).slice(5)):vAcctLedger(S.sub)):vFunds();
@@ -5633,13 +5640,21 @@ function hoCashCard(){
   rcReg();if(!rcOK('hocash'))return '';var p=S.hp||'month',id='rc_hocash';
   return '<div class="card" style="border:2px solid #0a7a3f;background:#e8f6ee;color:#0a3d22;margin-bottom:16px"><h3 style="color:#0a7a3f">Head Office cash in hand</h3><div class="hint" style="margin-bottom:8px;color:#0a3d22">Covers every wing and Head Office automatically. Choose only the dates.</div><div class="chips" style="margin:6px 0 12px">'+xpChips(p,'hp')+'</div><div class="chips"><button class="btn sm pri" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>';
 }
+function rcMatch(x){var t=(S.rcq||'').trim().toLowerCase();if(!t)return true;return (x[1]+' '+(x[2]||'')).toLowerCase().indexOf(t)>=0}
+function rcSearchBox(){
+  var t=(S.rcq||'').trim().toLowerCase(),sg='';
+  if(t){var l=[];RC.forEach(function(g){g[1].forEach(function(x){if(rcOK(x[0])&&x[0]!=='hocash'&&rcMatch(x)&&x[1].toLowerCase()!==t)l.push(x[1])})});
+    sg=l.length?'<div class="sugg" style="margin-top:6px">'+l.slice(0,8).map(function(n){return '<button type="button" class="sg-i" data-act="rcsel" data-v="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</div>':'<div class="hint" style="margin-top:6px">No report matches \u201c'+esc(S.rcq)+'\u201d.</div>'}
+  return '<label class="fld" style="margin-top:14px"><span>Find a report (type to search)</span><input type="search" id="rcq" placeholder="e.g. sales, party, stock, salary" value="'+esc(S.rcq||'')+'" autocomplete="off"></label>'+sg;
+}
 function rcPanel(){
   rcReg();var p=S.hp||'month',wl=[['*','All wings']].concat(repWings().map(function(w){return [w.id,w.name]}));
   return '<div class="sec"><h2>Report centre</h2><span class="hint">Choose the dates and wing, then print or download</span></div>'
    +'<div class="card"><div class="hint" style="margin-bottom:6px">1. Dates</div><div class="chips" style="margin:6px 0 12px">'+xpChips(p,'hp')+'</div>'
    +'<div class="hint">2. Wing</div><div class="chips" style="margin:6px 0 12px">'+wl.map(function(x){return '<button class="chip '+((S.rw||'*')===x[0]?'on':'')+'" data-act="rcw" data-v="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div>'
    +'<div class="chips"><button class="btn pri" data-act="prt" data-v="rc_pack">Complete pack (print / PDF)</button><button class="btn" data-act="dbxlsx">Whole database (Excel)</button></div></div>'
-   +RC.map(function(g){return '<div class="dsub" style="margin-top:14px">'+g[0]+'</div><div class="list">'+g[1].filter(function(x){return rcOK(x[0])&&x[0]!=='hocash'}).map(function(x){var id='rc_'+x[0];return '<div class="item" style="cursor:default'+(x[0]==='hocash'?';background:#e8f6ee;border-left:4px solid #0a7a3f;color:#0a3d22':'')+'"><div><div class="nm"'+(x[0]==='hocash'?' style="color:#0a7a3f"':'')+'>'+esc(x[1])+'</div><div class="sb">'+esc(x[2])+'</div></div><div class="chips"><button class="btn sm" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>'}).join('')+'</div>'}).join('');
+   +rcSearchBox()
+   +RC.map(function(g){var fl=g[1].filter(function(x){return rcOK(x[0])&&x[0]!=='hocash'&&rcMatch(x)});if(!fl.length)return '';return '<div class="dsub" style="margin-top:14px">'+g[0]+'</div><div class="list">'+fl.map(function(x){var id='rc_'+x[0];return '<div class="item" style="cursor:default'+(x[0]==='hocash'?';background:#e8f6ee;border-left:4px solid #0a7a3f;color:#0a3d22':'')+'"><div><div class="nm"'+(x[0]==='hocash'?' style="color:#0a7a3f"':'')+'>'+esc(x[1])+'</div><div class="sb">'+esc(x[2])+'</div></div><div class="chips"><button class="btn sm" data-act="prt" data-v="'+id+'">Print / PDF</button><button class="btn sm" data-act="csv" data-v="'+id+'">CSV</button><button class="btn sm" data-act="xls" data-v="'+id+'">Excel</button><button class="btn sm" data-act="rcjson" data-v="'+id+'">JSON</button></div></div>'}).join('')+'</div>'}).join('');
 }
 function vHRep(){
   var p=S.hp||'month',c=consol(p),ttl=xttl(p),m=monthOf(today());
@@ -6985,6 +7000,9 @@ document.addEventListener('click',function(ev){
   else if(a==='rpnew'){rpOpen(v)}
   else if(a==='rpedit'){rpEdit(v)}
   else if(a==='plog'){S.plog=v;render()}
+  else if(a==='rbqsel'){S.rbq=v;S.rbgs=0;render()}
+  else if(a==='rcsel'){S.rcq=v;render()}
+  else if(a==='aaall'){S.aaAll=(v==='1');render()}
   else if(a==='rpadd'){rpRead();var u0=S.user,w0=repWingOf(u0),i0=itemsFor(w0.id,'sale',u0.co);RD.lines.push({it:i0[0]?i0[0].id:'',q:'',p:''});rpDraw()}
   else if(a==='rpdel'){rpRead();RD.lines.splice(+v,1);rpDraw()}
   else if(a==='rpsubmit'){rpSubmit()}
@@ -7017,6 +7035,7 @@ document.addEventListener('input',function(ev){
   if(el.id==='rbp'){S.rbp=el.value;render();return}
   if(el.id==='rbcp'){S.hps=el.value&&S.rw&&S.rw!=='*'?{w:S.rw,k:'P',v:el.value}:null;render();return}
   if(el.id==='rbo'){S.rbo=el.value;render();return}
+  if(el.id==='rcq'){S.rcq=el.value;render();var rc=$('#rcq');if(rc){rc.focus();rc.setSelectionRange(rc.value.length,rc.value.length)}return}
   if(el.id==='rbq'){S.rbq=el.value;S.rbgs=0;render();var rq=$('#rbq');if(rq){rq.focus();rq.setSelectionRange(rq.value.length,rq.value.length)}return}
   if(el.id==='hpq'){S.hpq=el.value;S.hps=null;render();var hq=$('#hpq');if(hq){hq.focus();hq.setSelectionRange(hq.value.length,hq.value.length)}return}
   if(el.id==='hpf'||el.id==='hpt'){S[el.id]=el.value;render();return}
@@ -7579,12 +7598,12 @@ function propCard(p,open){
    +propHist(p)+(open||'')+'</div>';
 }
 /* ---- approval box (Head Office settlement) ---- */
-function propApprovalBox(){
+function propApprovalBox(noLogs){
   if(!hoCan('propOk'))return '';
   var pend=props().filter(function(p){return p.status==='pending'}).sort(function(a,b){return (a.ts||0)-(b.ts||0)});
   var done=props().filter(function(p){return p.status!=='pending'}).sort(function(a,b){return (b.dTs||0)-(a.dTs||0)}).slice(0,15);
   var h='<div class="card" style="margin-top:14px;border:2px solid var(--accent)"><h3>Sales representative proposals · waiting for approval '+(pend.length?'<span class="pill warn">'+pend.length+'</span>':'')+'</h3>'
-   +'<div class="hint" style="margin-bottom:6px">Approve to post the sale or the receipt in the books and update the balance. Reject with a reason to keep it on record without any accounting.</div>'+propLogs();
+   +'<div class="hint" style="margin-bottom:6px">Approve to post the sale or the receipt in the books and update the balance. Reject with a reason to keep it on record without any accounting.</div>'+(noLogs?'':propLogs());
   if(!pend.length)h+='<div class="hint">Nothing waiting.</div>';
   pend.forEach(function(p){
     var act='<div class="chips" style="margin-top:8px">';
@@ -7755,6 +7774,44 @@ function propSearchHtml(term,wf){
   var l=props().filter(function(p){return (!wf||p.w===wf)&&(String(p.vno).toLowerCase().indexOf(t)>=0)});
   return l.length?'<div style="margin-top:10px"><div class="hint">Sales representative vouchers</div>'+l.slice(0,15).map(function(p){return propCard(p)}).join('')+'</div>':'';
 }
+
+/* ===== Head Office: Alerts & approvals page (printable) ===== */
+function aaDT(ts){return ts?new Date(ts).toLocaleString('en-GB'):''}
+function aaEmp(t){var e=emps().filter(function(x){return x.id===t.emp})[0];return e?e.n:'(employee)'}
+function aaRows(){
+  var al=[],ap=[];
+  propEvents(['sent','edited']).forEach(function(e){var p=e.p,h=e.h;al.push({ts:h.ts,type:'Sales rep proposal '+(h.act==='sent'?'sent':'edited'),ref:p.vno,desc:(p.kind==='order'?'Sales order ':'Payment ')+money(propTotal(p))+' · '+propParty(p)+(h.note?' · '+h.note:''),by:h.by})});
+  terms().forEach(function(t){al.push({ts:t.ts||0,type:'Termination request',ref:aaEmp(t),desc:'Last day '+nice(t.last)+(t.amt>0?' · final dues '+money(t.amt):'')+(t.reason?' · '+t.reason:''),by:t.by||''})});
+  propEvents(['approved','rejected']).forEach(function(e){var p=e.p,h=e.h;ap.push({ts:h.ts,type:p.kind==='order'?'Sales order':'Payment received',ref:p.vno,res:h.act==='approved'?'Approved':'Rejected',desc:money(propTotal(p))+' · '+propParty(p)+' · sent by '+((p.rep||{}).name||'')+(h.act==='rejected'&&h.note?' · reason: '+h.note:''),by:h.by})});
+  terms().filter(function(t){return t.status==='approved'||t.status==='rejected'}).forEach(function(t){ap.push({ts:t.dTs||0,type:'Termination',ref:aaEmp(t),res:t.status==='approved'?'Approved':'Rejected',desc:'Last day '+nice(t.last)+(t.amt>0?' · final dues '+money(t.amt):''),by:t.dBy||''})});
+  al.sort(function(a,b){return b.ts-a.ts});ap.sort(function(a,b){return b.ts-a.ts});
+  return {al:al,ap:ap,sys:sysAlerts(null)};
+}
+function aaDoc(w){
+  var r=aaRows(),h=hdrW('Alerts & Approvals',(w==='A'?'Alerts':w==='P'?'Approvals':'Alerts and approvals')+' · as of '+aaDT(Date.now()),'ho');
+  if(w!=='P'){
+    h+='<div class="dsub">Current alerts ('+r.sys.length+')</div>'+(r.sys.length?dtbl(['Level','Wing','Item','Message'],r.sys.map(function(a){return [a.sev==='bad'?'Needs action':'Check',esc(a.w==='ho'?'Head Office':wname(a.w)),esc(a.sec),esc(a.msg)]}),'llll'):'<div class="hint">No current alerts.</div>')
+     +'<div class="dsub">Alert log — every alert with who and when ('+r.al.length+')</div>'+(r.al.length?dtbl(['Date and time','Alert','Reference','Details','By'],r.al.map(function(x){return [esc(aaDT(x.ts)),esc(x.type),esc(x.ref),esc(x.desc),esc(x.by)]}),'lllll'):'<div class="hint">No alerts logged.</div>');
+  }
+  if(w!=='A')h+='<div class="dsub">Approval log — who approved or rejected, and when ('+r.ap.length+')</div>'+(r.ap.length?dtbl(['Date and time','Type','Reference','Result','Details','Decided by'],r.ap.map(function(x){return [esc(aaDT(x.ts)),esc(x.type),esc(x.ref),esc(x.res),esc(x.desc),esc(x.by)]}),'llllll'):'<div class="hint">No decisions yet.</div>');
+  return h;
+}
+function vAA(){
+  var r=aaRows(),all=!!S.aaAll,d3=Date.now()-3*864e5,al=all?r.al:r.al.filter(function(x){return x.ts>=d3}),ap=all?r.ap:r.ap.filter(function(x){return x.ts>=d3});
+  PR.aa=function(){return {title:'Alerts and approvals',file:'alerts-approvals-'+today()+'.html',html:aaDoc('')}};
+  PR.aaA=function(){return {title:'Alerts',file:'alerts-'+today()+'.html',html:aaDoc('A')}};
+  PR.aaP=function(){return {title:'Approvals',file:'approvals-'+today()+'.html',html:aaDoc('P')}};
+  CV.aa=function(){var rr=aaRows();return {file:'alerts-approvals-'+today()+'.csv',rows:[['Date and time','Section','Type','Reference','Result','Details','By']].concat(rr.al.map(function(x){return [aaDT(x.ts),'Alert',x.type,x.ref,'',x.desc,x.by]})).concat(rr.ap.map(function(x){return [aaDT(x.ts),'Approval',x.type,x.ref,x.res,x.desc,x.by]}))}};
+  var tp=terms().filter(function(t){return t.status==='pending'});
+  return top('Alerts & approvals','Everything that needs attention or a decision, with who did what and when','<div class="chips">'+prtBtn('aa','Print all')+prtBtn('aaA','Print alerts')+prtBtn('aaP','Print approvals')+csvBtn('aa','CSV')+'</div>')
+   +'<div class="grid g3" style="margin-top:10px">'+stat('Current alerts',r.sys.length,r.sys.filter(function(a){return a.sev==='bad'}).length+' need action')+stat('Waiting for approval',props().filter(function(p){return p.status==='pending'}).length+tp.length,'sales rep proposals and terminations')+stat('Decisions logged',r.ap.length,'approved or rejected')+'</div>'
+   +'<div class="sec"><h2>Waiting for approval</h2></div>'+propApprovalBox(true)
+   +(tp.length?'<div class="card" style="margin-top:14px"><h3>Termination requests <span class="pill warn">'+tp.length+'</span></h3>'+tp.map(function(t){return '<div class="fi"><div style="min-width:0"><b>'+esc(aaEmp(t))+'</b> · last day '+esc(nice(t.last))+(t.amt>0?' · final dues '+esc(money(t.amt)):'')+'<div class="hint">'+esc(t.reason||'')+' · requested by '+esc(t.by||'')+' on '+esc(aaDT(t.ts))+'</div></div>'+(isAdmin()?'<div class="chips"><button class="btn sm pri" data-act="termok" data-v="'+t.id+'">Approve</button><button class="btn sm" data-act="termno" data-v="'+t.id+'">Reject</button></div>':'')+'</div>'}).join('')+'</div>':'')
+   +'<div class="sec"><h2>Alerts</h2><div class="chips"><button class="chip '+(all?'':'on')+'" data-act="aaall" data-v="0">Last 3 days</button><button class="chip '+(all?'on':'')+'" data-act="aaall" data-v="1">All alerts (alert log)</button></div></div>'
+   +(r.sys.length?'<div class="card">'+r.sys.slice(0,30).map(function(a){return '<div class="fi"><div style="min-width:0"><span class="pill '+(a.sev==='bad'?'bad':'warn')+'">'+(a.sev==='bad'?'Needs action':'Check')+'</span> <b>'+esc(a.w==='ho'?'Head Office':wname(a.w))+'</b> · '+esc(a.sec)+'<div class="hint">'+esc(a.msg)+'</div></div></div>'}).join('')+'</div>':'<div class="hint">No current alerts.</div>')
+   +'<div class="card" style="margin-top:10px"><h3>Alert log '+(all?'(all)':'(last 3 days)')+' <span class="pill mute">'+al.length+'</span></h3>'+(al.length?'<div class="tw"><table><thead><tr><th>Date and time</th><th>Alert</th><th>Reference</th><th>Details</th><th>By</th></tr></thead><tbody>'+al.map(function(x){return '<tr><td>'+esc(aaDT(x.ts))+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.ref)+'</td><td>'+esc(x.desc)+'</td><td>'+esc(x.by)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="hint">None.</div>')+'</div>'
+   +'<div class="sec"><h2>Approval log</h2></div><div class="card">'+(ap.length?'<div class="tw"><table><thead><tr><th>Date and time</th><th>Type</th><th>Reference</th><th>Result</th><th>Details</th><th>Decided by</th></tr></thead><tbody>'+ap.map(function(x){return '<tr><td>'+esc(aaDT(x.ts))+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.ref)+'</td><td><span class="pill '+(x.res==='Approved'?'ok':'bad')+'">'+esc(x.res)+'</span></td><td>'+esc(x.desc)+'</td><td>'+esc(x.by)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="hint">No decisions '+(all?'yet':'in the last 3 days')+'.</div>')+'</div>';
+}
 function hoCan(k){return isAdmin()||perm(k)}
 function hoEntryAny(){return HOE.concat(HOW).some(function(k){return perm(k)})}
 var HOW=['ho_w_pur','ho_w_rec','ho_w_pay','ho_w_exp'],HWK={purchase:'ho_w_pur',receipt:'ho_w_rec',payment:'ho_w_pay',expense:'ho_w_exp'},HWL={purchase:['Purchase','Buy stock or materials for the wing'],receipt:['Payment received','Receive money from a credit party'],payment:['Pay supplier','Settle a supplier balance'],expense:['Expense','Any running cost of the wing']},HWTITLE='Head Office \u2014 act for a wing';
@@ -7766,7 +7823,7 @@ function hoForOK(kind,w){return w!=='ho'&&!!HWK[kind]&&hoCan(HWK[kind])&&(isAdmi
 function hoForWings(){return S.W.wings.filter(function(x){return x.id!=='ho'&&wingOpen(x.id)&&(isAdmin()||perm('hof:'+x.id))})}
 function kOK(kind,w,via){if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
 function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
-function hoTabOK(t){if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
+function hoTabOK(t){if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
 function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
 function canEditEnt(t){if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
