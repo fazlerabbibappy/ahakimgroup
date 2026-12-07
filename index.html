@@ -4097,10 +4097,9 @@ function vHOHome(){
   var pos=funds+c.tot.cash+c.tot.recv-c.tot.pay-loanOutAll();
   return top('Head Office',esc(grp())+' · all wings together','<button class="btn" data-act="prt" data-v="hoc">Print consolidated</button>')
    +hoActions()
-   +alertsCard(null)+hoInvHTML()+hoPartyCard()+((isAdmin()||isCeo())?invSearchCard(null):'')
+   +alertsCard(null)+hoCementCard()+hoLpgCard()+hoRiceCard()+hoPumpCard()+hoInvHTML()+hoPartyCard()+((isAdmin()||isCeo())?invSearchCard(null):'')
    +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
    +'<div class="grid g4">'+stat('Funds held by Head Office',cashOK?money(funds):'\u2013',cashOK?shownAccts().length+(shownAccts().length===1?' account':' accounts'):'No cashflow access')+stat('Net result · '+ttl,money(c.tot.net),'All wings, after Head Office costs')+stat('Customers owe the group',money(c.tot.recv),'')+stat('Group owes suppliers',money(c.tot.pay),'')+'</div>'
-   +hoCementCard()+hoLpgCard()+hoRiceCard()+hoPumpCard()
    +'<div class="sec"><h2>Wing by wing · '+ttl+'</h2></div><div class="tw"><table><thead><tr><th>Wing</th><th>Sales</th><th>Expenses</th><th>Net</th><th>Cash</th><th>Owed to us</th><th>HO balance</th></tr></thead><tbody>'
    +c.rows.map(function(r){return '<tr><td><button class="lnk" data-act="wdopen" data-v="'+r.id+'">'+esc(r.n)+'</button>'+(r.st==='closed'?' <span class="pill bad">Closed</span>':'')+'</td><td class="num">'+money(r.sales)+'</td><td class="num">'+money(r.exp)+'</td><td class="num"><b class="'+(r.net<0?'neg':'')+'">'+money(r.net)+'</b></td><td class="num">'+mc(r.cash)+'</td><td class="num">'+money(r.recv)+'</td><td class="num">'+(!cashOK?'\u2013':r.ho?money(Math.abs(r.ho))+'<div class="hint">'+(r.ho>0?'wing owes HO':'HO owes wing')+'</div>':'–')+'</td></tr>'}).join('')
    +'<tr><td>Head Office own costs</td><td></td><td class="num">'+money(c.hoExp)+'</td><td class="num">'+money(c.hoInc-c.hoExp)+'</td><td></td><td></td><td></td></tr>'
