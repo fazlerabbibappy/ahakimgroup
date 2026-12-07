@@ -1453,6 +1453,23 @@ function hoRiceCard(){
      +'<div><h3>Daily sales · last 7 days</h3><div class="tw"><table><thead><tr><th>Date</th><th>Sales</th><th>Quantity</th><th>Amount</th></tr></thead><tbody>'+days.map(function(x){return '<tr><td>'+esc(x.d===td?'Today':nice(x.d))+'</td><td class="num">'+x.n+'</td><td class="num">'+nfmt(x.q)+' kg</td><td class="num">'+money(x.v)+'</td></tr>'}).join('')+'</tbody></table></div>'
      +(Object.keys(bi).length?'<div class="hint" style="margin-top:8px">Today by item: '+Object.keys(bi).map(function(k){return esc(eiName(w,k))+' <b>'+nfmt(bi[k].q)+'</b> ('+money(bi[k].v)+')'}).join(' · ')+'</div>':'')+'</div></div></div>'}).join('');
 }
+function hoPumpCard(){
+  return S.W.wings.filter(function(x){return wtype(x.id)==='pump'}).map(function(wg){
+    var w=wg.id,td=today(),m=monthOf(td),all=entsOf(w),d=wdat(w),st=engStock(w),U=function(i){return (i&&i.u)||'litre'};
+    var sl=all.filter(function(t){return t.kind==='sale'}),pu=all.filter(function(t){return t.kind==='purchase'});
+    function agg(list){var o={};list.forEach(function(t){(t.lines||[]).forEach(function(l){var x=o[l.it]||(o[l.it]={q:0,v:0});x.q+=q(l.q);x.v+=q(l.q)*q(l.p)})});return o}
+    var sm=sl.filter(function(t){return monthOf(t.date)===m}),st0=sl.filter(function(t){return t.date===td}),pm=pu.filter(function(t){return monthOf(t.date)===m});
+    var am=agg(sm),at=agg(st0),ap=agg(pm),tm=sum(sm,eTotal),tt=sum(st0,eTotal),tpv=sum(pm,eTotal),
+      paidIn=sum(all.filter(function(t){return t.date===td&&(t.kind==='sale'||t.kind==='receipt')}),function(t){return t.kind==='sale'?q(t.paid):q(t.amount)});
+    var days=[],i,n=+td.slice(8);for(i=0;i<n;i++){var dd=addDays(td,-i),L=sl.filter(function(t){return t.date===dd});days.push({d:dd,q:sum(L,eQty),v:sum(L,eTotal),by:agg(L)})}
+    var prow=d.items.map(function(it){var a=am[it.id]||{q:0,v:0},b=at[it.id]||{q:0,v:0},c=ap[it.id]||{q:0,v:0},s=(st[it.id]||{tot:0}).tot;return '<tr><td>'+esc(it.n)+'</td><td class="num">'+nfmt(b.q)+'</td><td class="num">'+nfmt(a.q)+' '+esc(U(it))+'</td><td class="num">'+money(a.v)+'</td><td class="num">'+nfmt(c.q)+' '+esc(U(it))+'</td><td class="num">'+money(c.v)+'</td><td class="num '+(s<0?'neg':'')+'">'+nfmt(s)+'</td></tr>'}).join('');
+    var u0=U(d.items[0]);
+    return '<div class="card cembox"><div class="chead"><h2>'+esc(wg.name)+' · daily update</h2><span class="hint">'+esc(nice(td))+'</span><button class="btn sm" data-act="enter" data-v="'+esc(w)+'">Open wing</button></div>'
+     +'<div class="grid g4 bigstats">'+stat('Sold today',nfmt(sum(st0,eQty))+' '+u0,money(tt))+stat('Sold this month',nfmt(sum(sm,eQty))+' '+u0,money(tm))+stat('Purchased this month',nfmt(sum(pm,eQty))+' '+u0,money(tpv))+stat('Money collected today',money(paidIn),'Cash on sales and receipts')+'</div>'
+     +'<div style="margin-top:16px"><h3>Product wise · sales and purchase</h3><div class="tw"><table><thead><tr><th>Product</th><th>Sold today</th><th>Sold this month</th><th>Sales amount</th><th>Bought this month</th><th>Purchase amount</th><th>In stock now</th></tr></thead><tbody>'+prow+'<tr class="tot"><td>Total</td><td class="num">'+nfmt(sum(st0,eQty))+'</td><td class="num">'+nfmt(sum(sm,eQty))+'</td><td class="num">'+money(tm)+'</td><td class="num">'+nfmt(sum(pm,eQty))+'</td><td class="num">'+money(tpv)+'</td><td></td></tr></tbody></table></div></div>'
+     +'<div class="cols2" style="margin-top:16px"><div><h3>Daily sales · this month</h3><div class="tw"><table><thead><tr><th>Date</th><th>Quantity</th><th>Amount</th></tr></thead><tbody>'+days.map(function(x){return '<tr><td>'+esc(x.d===td?'Today':nice(x.d))+'</td><td class="num">'+nfmt(x.q)+'</td><td class="num">'+money(x.v)+'</td></tr>'}).join('')+'<tr class="tot"><td>Month total</td><td class="num">'+nfmt(sum(sm,eQty))+'</td><td class="num">'+money(tm)+'</td></tr></tbody></table></div></div>'
+     +'<div><h3>Monthly purchase</h3>'+(pm.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Supplier</th><th>Quantity</th><th>Amount</th></tr></thead><tbody>'+pm.slice().sort(function(a,b){return b.date<a.date?-1:1}).map(function(t){return '<tr><td>'+esc(nice(t.date))+'</td><td>'+esc(t.sup||t.party||'')+'</td><td class="num">'+nfmt(eQty(t))+'</td><td class="num">'+money(eTotal(t))+'</td></tr>'}).join('')+'<tr class="tot"><td colspan="2">Total</td><td class="num">'+nfmt(sum(pm,eQty))+'</td><td class="num">'+money(tpv)+'</td></tr></tbody></table></div>':'<div class="hint">No purchases this month.</div>')+'</div></div></div>'}).join('');
+}
 function hoCementCard(){
   var td=today();
   return S.W.wings.filter(function(wg){return wtype(wg.id)==='cement'}).map(function(wg){
@@ -4083,7 +4100,7 @@ function vHOHome(){
    +alertsCard(null)+hoInvHTML()+hoPartyCard()+((isAdmin()||isCeo())?invSearchCard(null):'')
    +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
    +'<div class="grid g4">'+stat('Funds held by Head Office',cashOK?money(funds):'\u2013',cashOK?shownAccts().length+(shownAccts().length===1?' account':' accounts'):'No cashflow access')+stat('Net result · '+ttl,money(c.tot.net),'All wings, after Head Office costs')+stat('Customers owe the group',money(c.tot.recv),'')+stat('Group owes suppliers',money(c.tot.pay),'')+'</div>'
-   +hoCementCard()+hoLpgCard()+hoRiceCard()
+   +hoCementCard()+hoLpgCard()+hoRiceCard()+hoPumpCard()
    +'<div class="sec"><h2>Wing by wing · '+ttl+'</h2></div><div class="tw"><table><thead><tr><th>Wing</th><th>Sales</th><th>Expenses</th><th>Net</th><th>Cash</th><th>Owed to us</th><th>HO balance</th></tr></thead><tbody>'
    +c.rows.map(function(r){return '<tr><td><button class="lnk" data-act="wdopen" data-v="'+r.id+'">'+esc(r.n)+'</button>'+(r.st==='closed'?' <span class="pill bad">Closed</span>':'')+'</td><td class="num">'+money(r.sales)+'</td><td class="num">'+money(r.exp)+'</td><td class="num"><b class="'+(r.net<0?'neg':'')+'">'+money(r.net)+'</b></td><td class="num">'+mc(r.cash)+'</td><td class="num">'+money(r.recv)+'</td><td class="num">'+(!cashOK?'\u2013':r.ho?money(Math.abs(r.ho))+'<div class="hint">'+(r.ho>0?'wing owes HO':'HO owes wing')+'</div>':'–')+'</td></tr>'}).join('')
    +'<tr><td>Head Office own costs</td><td></td><td class="num">'+money(c.hoExp)+'</td><td class="num">'+money(c.hoInc-c.hoExp)+'</td><td></td><td></td><td></td></tr>'
