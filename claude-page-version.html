@@ -219,7 +219,8 @@ details.brand .in{padding:0 14px 14px}
 .gk{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .cols2>.card{margin-top:0!important}
 .cols2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:800px){.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:800px){.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}.cols2>div>h3+.hint{min-height:4.8em}.cols2>div>h3{min-height:1.6em}}
+.cols2 input[type=search],.cols2 .fld input{width:100%;box-sizing:border-box}
 .card h3{font-size:15px;margin-bottom:12px}
 .hb{margin-bottom:11px}.hl{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
 .ht{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}.hf{height:100%;background:var(--accent);border-radius:99px}
@@ -1021,6 +1022,7 @@ ICON.firms='<svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M9 20v-6h6v6"/><
 ICON.projects='<svg viewBox="0 0 24 24"><path d="M4 5h16v4H4zM4 11h10v4H4zM4 17h7v3H4z"/></svg>';
 ICON.hrm='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.7 0 4.5 1.7 4.5 4.4"/></svg>';
 ICON.pay='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>';
+ICON.aprv='<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21h4M9.5 11.5l2 2 3-3.5"/></svg>';
 ICON.hqs='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/></svg>';
 ICON.wact='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6M12 8v2"/></svg>';
 ICON.update='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h4"/></svg>';
@@ -2166,7 +2168,7 @@ function invFill(){
 }
 function invFind(term,wf){
   var q0=String(term||'').trim().toLowerCase(),out=[];if(!q0)return out;
-  function hit(t){return String(t.inv||'').toLowerCase().indexOf(q0)>=0||(String(t.no||'').toLowerCase().indexOf(q0)>=0)||(String(t.lot||'').toLowerCase().indexOf(q0)>=0)}
+  function hit(t){return String(t.inv||'').toLowerCase().indexOf(q0)>=0||String((t.repBy&&t.repBy.vno)||'').toLowerCase().indexOf(q0)>=0||(String(t.no||'').toLowerCase().indexOf(q0)>=0)||(String(t.lot||'').toLowerCase().indexOf(q0)>=0)}
   var ho=!wf&&(isAdmin()||isCeo());if(!wf&&!ho)return out;
   S.ent.forEach(function(t){if((wf?t.w===wf:wingOK(t.w))&&hit(t)&&visible(t))out.push({t:t,src:'ent',w:t.w})});
   S.txns.forEach(function(t){if((wf?wf==='lpg':wingOK('lpg'))&&hit(t)&&visible(t))out.push({t:t,src:'txns',w:'lpg'})});
@@ -2174,9 +2176,9 @@ function invFind(term,wf){
 }
 function invSearchCard(wf){
   var term=S.isq||'',res=term.trim()?invFind(term,wf):[];
-  var cold=!!wf&&wf!=='lpg'&&wtype(wf)==='cold',lab=cold?'SR number':(wf?'invoice number':'invoice or SR number');var h='<div class="card" style="margin-top:14px"><h3>Find '+(cold?'an SR number':(wf?'an invoice':'an invoice or SR number'))+'</h3><div class="hint" style="margin-bottom:8px">'+(cold?'Type an SR number or just the end of it. You will see the store-in and everything taken out against it. ':'Type an invoice number, for example INV-SALE/AIRB01'+(wf?'':', or an SR number')+' or just the end of it. ')+(wf?'Searches this wing only. ':'Head Office search: every wing. ')+((isAdmin()||perm('edAny')||perm('edOwn'))?'You can open and edit the entry from the result.':'You can view the entry here; editing needs permission from the admin.')+'</div><input type="search" id="isq" placeholder="'+(cold?'SR number':(wf?'Invoice number':'Invoice or SR number'))+'" value="'+esc(term)+'" autocomplete="off">';
+  var cold=!!wf&&wf!=='lpg'&&wtype(wf)==='cold',lab=cold?'SR number':(wf?'invoice number':'invoice or SR number');var h='<div class="card" style="margin-top:14px"><h3>Find '+(cold?'an SR number':(wf?'an invoice':'an invoice, SR number or sales rep order'))+'</h3><div class="hint" style="margin-bottom:8px">'+(cold?'Type an SR number or just the end of it. You will see the store-in and everything taken out against it. ':'Type an invoice number, for example INV-SALE/AIRB01'+(wf?'':', or an SR number')+' or just the end of it. ')+(wf?'Searches this wing only. ':'Head Office search: every wing. ')+((isAdmin()||perm('edAny')||perm('edOwn'))?'You can open and edit the entry from the result.':'You can view the entry here; editing needs permission from the admin.')+'</div><input type="search" id="isq" placeholder="'+(cold?'SR number':(wf?'Invoice number':'Invoice or SR number'))+'" value="'+esc(term)+'" autocomplete="off">';
   if(term.trim()){
-    h+=res.length?'<div style="margin-top:10px">'+res.slice(0,25).map(function(r){S.open[r.t.id]=true;return '<div class="hint" style="margin-top:8px">'+esc(wname(r.w))+'</div>'+(r.src==='ent'?eCard(r.t,{date:true}):entryCard(r.t))}).join('')+(res.length>25?'<div class="hint">Showing 25 of '+res.length+'. Type more of the number.</div>':'')+'</div>':'<div class="hint" style="margin-top:10px">Nothing matches that number.</div>';
+    h+=res.length?'<div style="margin-top:10px">'+res.slice(0,25).map(function(r){S.open[r.t.id]=true;return '<div class="hint" style="margin-top:8px">'+esc(wname(r.w))+'</div>'+(r.src==='ent'?eCard(r.t,{date:true}):entryCard(r.t))}).join('')+(res.length>25?'<div class="hint">Showing 25 of '+res.length+'. Type more of the number.</div>':'')+'</div>':(propSearchHtml(term,wf)?'':'<div class="hint" style="margin-top:10px">Nothing matches that number.</div>');
   }
   h+=propSearchHtml(term,wf);
   return h+'</div>';
@@ -7607,8 +7609,8 @@ function repBulkSave(){
 }
 function propSearchHtml(term,wf){
   var t=String(term||'').trim().toLowerCase();if(!t||!(isAdmin()||isCeo()||hoCan('propOk')))return '';
-  var l=props().filter(function(p){return (!wf||p.w===wf)&&(String(p.vno).toLowerCase().indexOf(t)>=0)});
-  return l.length?'<div style="margin-top:10px"><div class="hint">Sales representative vouchers</div>'+l.slice(0,15).map(function(p){return propCard(p)}).join('')+'</div>':'';
+  var l=props().filter(function(p){return (!wf||p.w===wf)&&((String(p.vno)+' '+((p.rep||{}).name||'')+' '+propParty(p)).toLowerCase().indexOf(t)>=0)});
+  return l.length?'<div style="margin-top:10px"><div class="hint">Sales representative vouchers (sales orders and payments sent by SRs)</div>'+l.slice(0,15).map(function(p){return propCard(p)}).join('')+'</div>':'';
 }
 
 /* ===== Head Office: Alerts & approvals page (printable) ===== */

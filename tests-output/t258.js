@@ -61,6 +61,8 @@ await E("S.plog='appr';render()");await p.waitForTimeout(100);t=await p.evaluate
 await E("S.plog='';S.tab='home';render()");await p.waitForTimeout(150);
 // search
 await E("S.tab='hqs';S.isq='SO-0002';render()");await p.waitForTimeout(150);t=await p.evaluate(()=>document.body.innerText);ok('rejected searchable',/SO-0002/.test(t)&&/Rate too low/.test(t));
+await E("S.isq='SO-0001';render()");await p.waitForTimeout(150);t=await p.evaluate(()=>document.body.innerText);ok('approved SO found via entry',/SO-0001/.test(t)&&/INV|SALE|Sale/i.test(t),t.slice(0,200));
+await E("S.isq='rafiq';render()");await p.waitForTimeout(100);t=await p.evaluate(()=>document.body.innerText);ok('search by rep name',/SO-000/.test(t));
 // rep sees cause
 await E("S.isq='';S.user=uref(S.users.filter(function(u){return u.name==='Rafiq'})[0]);S.wing=null;render()");await p.waitForTimeout(200);
 t=await p.evaluate(()=>document.body.innerText);ok('rep sees rejection reason',/Rate too low/.test(t)&&/Approved/.test(t));
