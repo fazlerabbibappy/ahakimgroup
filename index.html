@@ -8126,18 +8126,22 @@ function bkAudit(){
 }
 function bkCounts(j){
   var tx=(j.txns||[]).length,en=(j.ent||[]).length,dl=(j.deleted||[]).length;
-  return {wings:j.wings&&j.wings.wings?j.wings.wings.length:0,txns:tx,ent:en,deleted:dl,audit:(j.audit||[]).length,users:(j.users||[]).length};
+  return {wings:j.wings&&j.wings.wings?j.wings.wings.length:0,txns:tx,ent:en,deleted:dl,audit:(j.audit||[]).length,users:(j.users||[]).length,props:(j.props||[]).length,fds:j.vault&&j.vault.fds?j.vault.fds.length:0};
 }
 async function doBackup(){
   if(!isAdmin()){toast('Only the main admin can download a full backup');return}
   toast('Preparing the full backup…');
   var audit=await bkAudit();
   var j={app:'fr-enterprise-ledger',format:2,at:new Date().toISOString(),by:S.user?S.user.name:'',
-    config:clone(S.cfg),wings:clone(S.W),txns:clone(S.txns),ent:clone(S.ent),deleted:clone(S.trash),audit:audit,users:bkUsers()};
+    config:clone(S.cfg),wings:clone(S.W),txns:clone(S.txns),ent:clone(S.ent),deleted:clone(S.trash),audit:audit,users:bkUsers(),props:clone(S.props||[])};
+  if(dumpAdm()&&S.vault)j.vault=clone(S.vault);
   j.counts=bkCounts(j);
-  await saveFile('ahakim-group-backup-'+today()+'.json',JSON.stringify(j));
+  var txt=JSON.stringify(j),back=null;try{back=bkCounts(JSON.parse(txt))}catch(e){}
+  var same=!!back&&Object.keys(j.counts).every(function(k){return back[k]===j.counts[k]})&&back.ent===S.ent.length&&back.txns===S.txns.length&&back.deleted===S.trash.length&&back.props===(S.props||[]).length;
+  if(!same){toast('The backup check failed, so nothing was saved. Please try again.');return}
+  await saveFile('ahakim-group-backup-'+today()+'.json',txt);
   S.cfg.bk={at:Date.now(),by:S.user?S.user.name:'',n:j.counts.txns+j.counts.ent};
-  S.cfgDirty=true;persistCfg();logEvent('settings','Downloaded a full backup ('+(j.counts.txns+j.counts.ent)+' entries, '+j.counts.deleted+' deleted, '+j.counts.audit+' history lines)');render();
+  S.cfgDirty=true;persistCfg();logEvent('settings','Downloaded a full backup ('+(j.counts.txns+j.counts.ent)+' entries, '+j.counts.deleted+' deleted, '+j.counts.props+' proposals, '+j.counts.fds+' vault deposits, '+j.counts.audit+' history lines)');render();toast('Backup checked and saved: '+(j.counts.txns+j.counts.ent)+' entries, '+j.counts.deleted+' deleted, '+j.counts.props+' proposals'+(j.vault?', '+j.counts.fds+' vault deposits':''));
 }
 function bkAgeDays(){var b=S.cfg&&S.cfg.bk;if(!b||!b.at)return null;return Math.floor((Date.now()-b.at)/86400000)}
 function restoreCard(){
@@ -8146,7 +8150,7 @@ function restoreCard(){
   if(S.rsBusy)h+='<div class="notice" style="margin-top:10px" id="rs-prog">'+esc(S.rsBusy)+'</div>';
   else if(r){
     h+='<div class="notice" style="margin-top:10px"><b>This file contains</b>'+(r.at?' (backup of '+esc(String(r.at).slice(0,16).replace('T',' '))+(r.by?' by '+esc(r.by):'')+')':'')+':<br>'
-     +'Settings: '+(r.config?'yes':'no')+' · Businesses (wings): '+c.wings+' · LPG entries: '+c.txns+' · Other wing entries: '+c.ent+' · Deleted entries: '+c.deleted+' · Activity history: '+c.audit+' · Accounts: '+c.users
+     +'Settings: '+(r.config?'yes':'no')+' · Businesses (wings): '+c.wings+' · LPG entries: '+c.txns+' · Other wing entries: '+c.ent+' · Deleted entries: '+c.deleted+' · Activity history: '+c.audit+' · Accounts: '+c.users+' · Sales proposals: '+c.props+(r.vault?' · Vault deposits: '+c.fds:'')
      +(r.format>=2?'':'<br><span class="hint">This is an older backup file. It may not contain every wing or the history.</span>')
      +(c.audit?'<div style="margin-top:8px"><label><input type="checkbox" id="rs-aud" checked> Also restore the activity history</label></div>':'')
      +(c.users?'<div style="margin-top:6px"><label><input type="checkbox" id="rs-acc" '+(fresh?'checked':'')+'> Create the accounts that are missing</label><div class="hint">Passwords are never stored in a backup. Each missing account is created with the temporary password below; ask the person to change it. Existing accounts are not touched.</div><input id="rs-pw" type="text" placeholder="Temporary password (4 or more characters)" style="margin-top:6px"></div>':'')
@@ -8183,6 +8187,9 @@ async function doRestore(){
     try{await put(jb[0],jb[1].id,jb[1]);localPut(jb[0],jb[1],jb[2]);done++}catch(e){bad++}
     if(i%20===0)bkProg('Restoring entries '+(i+1)+' of '+jobs.length+'…');
   }
+  var np=0;(r.props||[]).forEach(function(p0){if(!p0||!p0.id)return;np++;var k0=(S.props||[]).findIndex(function(x){return x.id===p0.id});if(k0>=0)S.props[k0]=clone(p0);else props().push(clone(p0))});
+  if(np&&db){for(var pi=0;pi<(r.props||[]).length;pi++){try{await put('props',r.props[pi].id,r.props[pi])}catch(e){bad++}}}
+  var nv=0;if(r.vault&&dumpAdm()){S.vault=clone(r.vault);nv=(r.vault.fds||[]).length;if(db){try{await db.doc('vault/dump').set(clone(r.vault))}catch(e){bad++}}}
   var na=0;
   if(doAud&&r.audit&&r.audit.length&&db){
     for(var k=0;k<r.audit.length;k++){var a=r.audit[k];if(!a||!a.id)continue;
@@ -8193,7 +8200,7 @@ async function doRestore(){
   if(doAcc&&r.users&&r.users.length){bkProg('Creating accounts…');try{nu=await restoreAccounts(r.users,tpw)}catch(e){}}
   try{if(typeof SB!=='undefined'&&SB&&SB.refresh)SB.refresh()}catch(e){}
   S.rsBusy='';
-  logEvent('settings','Restored a backup: '+done+' entries'+(bad?(' ('+bad+' could not be saved)'):'')+(na?', '+na+' history lines':'')+(nu?', '+nu+' accounts created':''));
+  logEvent('settings','Restored a backup: '+done+' entries'+(bad?(' ('+bad+' could not be saved)'):'')+(np?', '+np+' proposals':'')+(nv?', '+nv+' vault deposits':'')+(na?', '+na+' history lines':'')+(nu?', '+nu+' accounts created':''));
   S.authDrawn='';render();
   toast('Restored '+done+' entries'+(bad?(', '+bad+' failed'):'')+(nu?', '+nu+' accounts':''));
 }
