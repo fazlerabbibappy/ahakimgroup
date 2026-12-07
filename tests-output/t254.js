@@ -7,6 +7,6 @@ console.log(await E("S.W.wings.map(function(w){return w.id+':'+wtype(w.id)}).joi
 await E("S.wing='ho';S.tab='home';S.hp='all';render()");
 const t=await p.evaluate(()=>document.body.innerText);
 const n=await E("S.W.wings.filter(function(w){var t=wtype(w.id);return t==='stockb'||t==='fert'}).length");
-ok('stock cards',(t.match(/Total stock value/g)||[]).length>=n&&n>0,n);
-ok('has sections',/Stock and value . item wise/.test(t)&&/Party balance . /.test(t)&&/Daily sales . last 7 days/.test(t));
-console.log('pass/fail',f,errs);await p.evaluate(()=>[...document.querySelectorAll('.cembox')].find(e=>/Total stock value/.test(e.innerText)).scrollIntoView());await p.screenshot({path:'cg2.png'});await b.close()})()
+ok('stock cards',(t.match(/Total stock/gi)||[]).length>=n&&n>0,n);
+ok('has sections',/Stock . item wise/.test(t)&&/Party balance . /.test(t)&&/Daily sales . last 3 days/.test(t));
+console.log('pass/fail',f,errs);await p.evaluate(()=>[...document.querySelectorAll('.cembox')].find(e=>/Total stock/.test(e.innerText)).scrollIntoView());await p.screenshot({path:'cg2.png'});await b.close()})()
