@@ -1040,6 +1040,7 @@ function softDelete(src,id,reason){
   if(!isAdmin()){toast('Only the main admin can delete');return}
   var t=findEntry(src,id);if(!t)return;
   if(t.mirOf){toast('This entry is made automatically. Change or delete the original entry instead.');return}
+  if(t.dumpFd){toast('This entry belongs to the Dump vault. Use the vault to take money out or reverse it.');return}
   var rec=clone(t);rec.deleted={by:S.user.name,uid:S.user.id,at:Date.now(),reason:reason};rec.src=src;
   if(src==='ent'&&t.kind==='cin'&&wtype(t.w)==='cold'){
     var dc=cdat(t.w),no=t.no;
@@ -4286,7 +4287,9 @@ function dumpOK(){return !!S.user&&(S.user.role==='admin'||(S.user.role==='ceo'&
 function dumpAdm(){return !!S.user&&S.user.role==='admin'&&S.canWrite!==false}
 function vault(){var v=S.vault||(S.vault={});if(!v.fds)v.fds=[];if(!v.log)v.log=[];return v}
 function fdOf(id){return vault().fds.filter(function(f){return f.id===id})[0]}
-function fdEnts(id){return S.ent.filter(function(t){return t.dumpFd===id&&t.kind==='fundx'}).sort(function(a,b){return skey(a)>skey(b)?1:-1})}
+function fdEnts(id){return S.ent.filter(function(t){return t.dumpFd===id&&(t.kind==='fundx'||t.kind==='expense')}).sort(function(a,b){return skey(a)>skey(b)?1:-1})}
+function fdNet(id,mode){return fdEnts(id).filter(function(t){return (t.dumpMode||'res')===mode}).reduce(function(r,t){return r+(t.dumpK==='dep'?q(t.amount):-q(t.dumpPrin))},0)}
+function fdHeadOf(id){var l=fdEnts(id).filter(function(t){return t.kind==='expense'});return l.length?l[l.length-1].cat:''}
 function fdBal(id){return fdEnts(id).reduce(function(r,t){return r+(t.dumpK==='dep'?q(t.amount):-q(t.dumpPrin))},0)}
 function fdLog(txt,fd){var v=vault();v.log.unshift({at:Date.now(),by:S.user.name,uid:S.user.id,fd:fd||'',t:txt});if(v.log.length>400)v.log.length=400}
 function fdSaveVault(){if(!dumpAdm())return Promise.resolve();var v=clone(vault());if(db)return db.doc('vault/dump').set(v).catch(function(e){toast('Could not save the vault: '+((e&&e.message)||'try again'))});return Promise.resolve()}
@@ -4309,7 +4312,7 @@ function vFd(id){
    +'<div class="grid g3"><div class="stat"><div class="l">Held now</div><div class="v">'+money(bal)+'</div></div><div class="stat"><div class="l">Total put in</div><div class="v">'+money(dep)+'</div></div><div class="stat"><div class="l">Maturity</div><div class="v" style="font-size:18px">'+(f.maturity?esc(nice(f.maturity)):'—')+'</div><div class="s">'+(d==null?'':d<0?'Matured '+(-d)+' days ago':d+' days left')+'</div></div></div>'
    +'<div class="card" style="margin-top:12px"><div class="grid g3">'+[['A/C no.',f.acno],['FDR no.',f.fdrno],['Account holder',f.holder],['Nominee',f.nominee],['Interest rate',f.rate?f.rate+'%':''],['Started',f.start?nice(f.start):''],['Status',f.status==='closed'?'Closed':'Active']].map(function(x){return '<div><div class="hint">'+x[0]+'</div><b>'+esc(x[1]||'—')+'</b></div>'}).join('')+'</div>'+(f.note?'<div class="hint" style="margin-top:8px">'+esc(f.note)+'</div>':'')+'</div>'
    +(adm&&f.status!=='closed'?'<div class="chips" style="margin-top:12px"><button class="btn pri" data-act="fddep" data-v="'+id+'">Put money in (from a Head Office fund)</button><button class="btn" data-act="fdwd" data-v="'+id+'">Take money out / close</button></div>':'')
-   +'<div class="sec"><h2>Money in and out</h2></div>'+(ents.length?'<div class="card feed">'+ents.slice().reverse().map(function(t){return '<div class="fi"><div style="min-width:0"><span class="pill '+(t.dumpK==='dep'?'ok':'warn')+'">'+(t.dumpK==='dep'?'Put in':'Taken out')+'</span> <b>'+money(t.dumpK==='dep'?q(t.amount):q(t.dumpPrin))+'</b>'+(t.dumpK==='wd'&&q(t.amount)>q(t.dumpPrin)?' <span class="hint">+ earning '+money(q(t.amount)-q(t.dumpPrin))+'</span>':'')+'<div class="hint">'+esc(dts(t))+' · '+esc(t.by&&t.by.name||'')+(t.dumpK==='dep'?' · from '+esc(fundName(t.from)):' · to '+esc(fundName(t.to)))+(t.note?' · '+esc(t.note):'')+'</div></div></div>'}).join('')+'</div>':'<div class="empty"><b>No money moved yet</b></div>')
+   +'<div class="sec"><h2>Money in and out</h2></div>'+(ents.length?'<div class="card feed">'+ents.slice().reverse().map(function(t){return '<div class="fi"><div style="min-width:0"><span class="pill '+(t.dumpK==='dep'?'ok':'warn')+'">'+(t.dumpK==='dep'?'Put in':'Taken out')+'</span> <b>'+money(t.dumpK==='dep'?q(t.amount):q(t.dumpPrin))+'</b>'+(t.dumpK==='wd'&&q(t.amount)>q(t.dumpPrin)?' <span class="hint">+ earning '+money(q(t.amount)-q(t.dumpPrin))+'</span>':'')+'<div class="hint">'+esc(dts(t))+' · '+esc(t.by&&t.by.name||'')+(t.kind==='expense'?' · expense head '+esc(t.cat)+' · '+esc(fundName('a:'+t.fund)):(t.dumpK==='dep'?' · from '+esc(fundName(t.from)):' · to '+esc(fundName(t.to))))+(t.note?' · '+esc(t.note):'')+'</div></div></div>'}).join('')+'</div>':'<div class="empty"><b>No money moved yet</b></div>')
    +(vault().log.filter(function(l){return l.fd===id}).length?'<div class="sec"><h2>History</h2></div><div class="card feed">'+vault().log.filter(function(l){return l.fd===id}).map(function(l){return '<div class="fi"><div><b>'+esc(l.t)+'</b><div class="hint">'+esc(new Date(l.at).toLocaleString('en-GB'))+' · '+esc(l.by)+'</div></div></div>'}).join('')+'</div>':'');
 }
 function fdSheet(id){
@@ -4329,25 +4332,39 @@ function fdSave(id){
 }
 function fdMoveSheet(id,out){
   var f=fdOf(id),ac=freeAccts(),bal=fdBal(id);if(!f)return;
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Move money"><header><h2>'+(out?'Take money out':'Put money in')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="hint" style="margin-bottom:8px"><b>'+esc(f.n)+'</b> · held now '+money(bal)+'</div>'
+  var nr=fdNet(id,'res'),ne=fdNet(id,'exp'),hd=fdHeadOf(id),heads=wcats('ho').slice();if(hd&&heads.indexOf(hd)<0)heads.push(hd);
+  var mode=out?(ne>0.004&&nr<=0.004?'exp':'res'):(hd?'exp':'res');
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Move money"><header><h2>'+(out?'Take money out':'Put money in')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="hint" style="margin-bottom:8px"><b>'+esc(f.n)+'</b> · held now '+money(bal)+(out?' · booked as expense '+money(ne)+' · moved as transfer '+money(nr):'')+'</div>'
    +'<div class="frow"><label class="fld"><span>Date</span><input id="fm-d" type="date" value="'+today()+'"></label><label class="fld"><span>Time</span><input id="fm-t" type="time" value="'+hm()+'"></label></div>'
-   +'<div class="frow"><label class="fld"><span>'+(out?'Principal taken out ৳':'Amount ৳')+'</span><input id="fm-a" type="number" inputmode="decimal" min="0" value="'+(out?bal:'')+'"></label>'+(out?'<label class="fld"><span>Bank profit / return ৳ (optional)</span><input id="fm-e" type="number" inputmode="decimal" min="0"></label>':'')+'</div>'
-   +'<label class="fld"><span>'+(out?'Into which Head Office fund':'Take from which Head Office fund')+'</span><select id="fm-f">'+sOpts(ac.map(function(a){return [a.id,acctName(a.id)+' · '+money(acctBal(a.id))]}),'')+'</select></label><label class="fld"><span>Note</span><input id="fm-n" autocomplete="off"></label>'+(out?'<label class="fld"><span>After this</span><select id="fm-c"><option value="0">Keep the deposit active</option><option value="1">Mark the deposit closed</option></select></label>':'')
+   +'<div class="frow"><label class="fld"><span>'+(out?'Principal taken out ৳':'Amount ৳')+'</span><input id="fm-a" type="number" inputmode="decimal" min="0" value="'+(out?(mode==='exp'?ne:nr):'')+'"></label>'+(out?'<label class="fld"><span>Bank profit / return ৳ (optional)</span><input id="fm-e" type="number" inputmode="decimal" min="0"></label>':'')+'</div>'
+   +'<label class="fld"><span>'+(out?'Into which Head Office fund (cash flow)':'Take from which Head Office fund (cash flow)')+'</span><select id="fm-f">'+sOpts(ac.map(function(a){return [a.id,acctName(a.id)+' · '+money(acctBal(a.id))]}),'')+'</select></label>'
+   +'<label class="fld"><span>Show in Head Office books as</span><select id="fm-m" data-act="fdmode"><option value="res" '+(mode==='res'?'selected':'')+'>Transfer to Reserve (no expense shown)</option><option value="exp" '+(mode==='exp'?'selected':'')+'>Expense under a head'+(out?' (reversed with a minus entry)':'')+'</option></select></label>'
+   +'<div id="fm-hw" '+(mode==='exp'?'':'hidden')+'><label class="fld"><span>Expense head</span><input id="fm-h" list="fm-hl" value="'+esc(hd)+'" autocomplete="off" placeholder="e.g. Fazle Rabbi"><datalist id="fm-hl">'+heads.map(function(h){return '<option value="'+esc(h)+'">'}).join('')+'</datalist></label><div class="hint">'+(out?'The money returns to the fund and a minus entry cancels the expense on this head.':'The money leaves the fund and shows as an expense on this head in Head Office expenses.')+'</div></div>'
+   +'<label class="fld"><span>Note</span><input id="fm-n" autocomplete="off"></label>'+(out?'<label class="fld"><span>After this</span><select id="fm-c"><option value="0">Keep the deposit active</option><option value="1">Mark the deposit closed</option></select></label>':'')
    +'<div class="err" id="fm-e2"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="fdmoveok" data-v="'+id+'" data-o="'+(out?1:0)+'">Save</button></div></footer></div></div>';
 }
 function fdMoveSave(id,out){
   if(!dumpAdm())return;var f=fdOf(id),er=function(m){$('#fm-e2').textContent=m};if(!f)return;
-  var amt=q($('#fm-a').value),ern=out?q($('#fm-e').value):0,fund=$('#fm-f').value,d=$('#fm-d').value||today(),tm=$('#fm-t').value||hm(),nt=($('#fm-n').value||'').trim();
+  var amt=q($('#fm-a').value),ern=out?q($('#fm-e').value):0,fund=$('#fm-f').value,d=$('#fm-d').value||today(),tm=$('#fm-t').value||hm(),nt=($('#fm-n').value||'').trim(),mode=$('#fm-m').value==='exp'?'exp':'res',head=($('#fm-h')||{value:''}).value.trim();
   if(!fund||!acct(fund))return er('Choose the fund.');if(amt<=0&&ern<=0)return er('Enter the amount.');if(amt<0||ern<0)return er('Amounts cannot be negative.');
+  if(mode==='exp'&&!head)return er('Choose or type the expense head.');
   if(out&&amt>fdBal(id)+1e-9)return er('This is more than the deposit holds.');
+  if(out&&amt>fdNet(id,mode)+1e-9)return er('Only '+money(fdNet(id,mode))+' of this deposit was booked '+(mode==='exp'?'as an expense':'as a transfer')+'. Choose the other way, or a smaller amount.');
   dumpAcctEnsure();var now=Date.now(),by={id:S.user.id,name:S.user.name},list=[];
-  if(out){if(ern>0)list.push({kind:'income',w:'ho',date:d,time:tm,cat:BDI,amount:ern,fund:'acdump',proj:'',note:'Earning on a reserve deposit',id:uid(),ts:now,by:by,dumpFd:id,dumpK:'int'});
-    list.push({kind:'fundx',w:'ho',date:d,time:tm,from:'a:acdump',to:'a:'+fund,amount:amt+ern,proj:'',note:'Returned from reserve'+(nt?' · '+nt:''),id:uid(),ts:now+1,by:by,dumpFd:id,dumpK:'wd',dumpPrin:amt})}
-  else list.push({kind:'fundx',w:'ho',date:d,time:tm,from:'a:'+fund,to:'a:acdump',amount:amt,proj:'',note:'Transferred to reserve'+(nt?' · '+nt:''),id:uid(),ts:now,by:by,dumpFd:id,dumpK:'dep'});
+  if(mode==='exp'){var hx=wcats('ho').filter(function(x){return x.toLowerCase()===head.toLowerCase()})[0];if(!hx){var cl=wcats('ho').slice();cl.push(head);wdat('ho').cats=cl;persistW();hx=head}head=hx}
+  var src=mode==='exp'?'':'acdump';
+  if(out){
+    if(ern>0)list.push({kind:'income',w:'ho',date:d,time:tm,cat:BDI,amount:ern,fund:mode==='exp'?fund:'acdump',proj:'',note:'Earning on a deposit'+(nt?' · '+nt:''),id:uid(),ts:now,by:by,dumpFd:id,dumpK:'int',dumpMode:mode});
+    if(mode==='exp')list.push({kind:'expense',w:'ho',date:d,time:tm,cat:head,paidTo:'',amount:-amt,fund:fund,proj:'',note:'Reversed · money returned'+(nt?' · '+nt:''),id:uid(),ts:now+1,by:by,dumpFd:id,dumpK:'wd',dumpPrin:amt,dumpMode:'exp'});
+    else list.push({kind:'fundx',w:'ho',date:d,time:tm,from:'a:acdump',to:'a:'+fund,amount:amt+ern,proj:'',note:'Returned from reserve'+(nt?' · '+nt:''),id:uid(),ts:now+1,by:by,dumpFd:id,dumpK:'wd',dumpPrin:amt,dumpMode:'res'});
+  }else{
+    if(mode==='exp')list.push({kind:'expense',w:'ho',date:d,time:tm,cat:head,paidTo:'',amount:amt,fund:fund,proj:'',note:'Deposit'+(nt?' · '+nt:''),id:uid(),ts:now,by:by,dumpFd:id,dumpK:'dep',dumpMode:'exp'});
+    else list.push({kind:'fundx',w:'ho',date:d,time:tm,from:'a:'+fund,to:'a:acdump',amount:amt,proj:'',note:'Transferred to reserve'+(nt?' · '+nt:''),id:uid(),ts:now,by:by,dumpFd:id,dumpK:'dep',dumpMode:'res'});
+  }
   var g=cashGuard(list.reduce(function(r,t){return r.concat(entMoves(t))},[]),'','ent');if(g)return er(g);
   if(out&&$('#fm-c')&&$('#fm-c').value==='1')f.status='closed';
-  fdLog((out?'Took out '+money(amt)+(ern>0?' + earning '+money(ern):'')+' from ':'Put in '+money(amt)+' to ')+f.n,id);fdSaveVault();
-  logEvent('settings',(out?'Money returned from':'Money moved to')+' the reserve: '+money(amt+ern));
+  fdLog((out?'Took out '+money(amt)+(ern>0?' + earning '+money(ern):'')+' from ':'Put in '+money(amt)+' to ')+f.n+(mode==='exp'?' (expense head '+head+')':''),id);fdSaveVault();
+  logEvent('settings',(out?'Money returned from':'Money moved to')+' a vault deposit: '+money(amt+ern)+(mode==='exp'?' · expense head '+head:''));
   list.forEach(putEnt);closeSheet();render();toast('Saved');
 }
 function acctSave(id){
@@ -6083,6 +6100,7 @@ function wingClick(a,v,el,ev){
   case 'fdsave':fdSave(v);return true;
   case 'fddep':if(dumpAdm())fdMoveSheet(v,false);return true;
   case 'fdwd':if(dumpAdm())fdMoveSheet(v,true);return true;
+  case 'fdmode':{var hw=$('#fm-hw');if(hw)hw.hidden=$('#fm-m').value!=='exp';return true}
   case 'fdmoveok':fdMoveSave(v,el.dataset.o==='1');return true;
   case 'acctedit':if(v?!hoCan('ho_e_acct'):!isAdmin()){toast('Only an editor with permission can edit funds');return true}acctSheet(v);return true;
   case 'acctsave':acctSave(v);return true;
@@ -7237,6 +7255,7 @@ document.addEventListener('change',function(ev){
   if(wingChange(el))return;
   if(el.dataset&&el.dataset.cfg){cfgChange(el,true);return}
   if(el.id==='restorefile'&&el.files&&el.files[0]){var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);if(!j||(!Array.isArray(j.txns)&&!Array.isArray(j.ent)&&!j.wings))throw 0;S.restore=j;render()}catch(e){toast('That file is not a valid backup')}};rd.readAsText(el.files[0]);return}
+  if(el.id==='fm-m'){var hw=$('#fm-hw');if(hw)hw.hidden=el.value!=='exp';return}
   if(el.id==='hc-w'||el.id==='hc-k'){var hk=hoCashRead();hoCashSheet(hk.w,hk);return}
   if(el.id==='us-pre'){var pr=PRESETS.filter(function(x){return x[0]===el.value})[0];if(pr){$$('#sheetroot [data-perm]').forEach(function(c){var k=c.dataset.perm;if(k.indexOf('wg:')===0||k.indexOf('hof:')===0||k==='onlyOwn')return;c.checked=pr[2].indexOf(FB[k]&&k.indexOf('cs_v')!==0?FB[k]:(FB[k]||k))>=0})}return}
   if(el.id==='us-r'){var pe=$('#us-perms');if(pe)pe.hidden=(el.value==='admin'||el.value==='moderator'||el.value==='ceo');var pd=$('#us-dump');if(pd)pd.hidden=(el.value!=='ceo');return}
@@ -8013,7 +8032,7 @@ function kOK(kind,w,via){if(isRep()){var rw=repWingOf(S.user);return (kind==='sa
 function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
 function hoTabOK(t){if(t==='dump')return dumpOK();if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
 function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
-function canEditEnt(t){if(t&&t.mirOf)return false;if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
+function canEditEnt(t){if(t&&(t.mirOf||t.dumpFd))return false;if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
 function canExport(){return isAdmin()||!perm('noExport')}
 function defPerm(){return {sale:1,empties:1,receipt:1,expense:1,vParties:1,vExpenses:1,'wg:lpg':1,w_set:1}}
 var FB={cs_sr:'sale',cs_si:'sale',cs_out:'sale',cs_loan:'sale',cs_agent:'sale',cs_dolil:'sale',cs_vagent:'vParties',cs_vlots:'vParties',f_prod:'sale',f_trip:'sale',f_rent:'sale',f_inc:'sale',f_disc:'sale'};
