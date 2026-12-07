@@ -150,7 +150,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .cembox{margin-top:16px;padding:22px 24px;border:2px solid var(--accent)}.cembox .chead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}.cembox .chead h2{margin:0;font-size:22px}.cembox .chead .btn{margin-left:auto}
 .cembox .bigstats .stat .v{font-size:17px}.cembox h3{font-size:13px;margin:0 0 6px}.cembox .item2{padding:7px 0;font-size:13px}
 .cgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:16px;align-items:start}@media(min-width:1000px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.cgrid>.cembox{margin-top:0;padding:12px 14px;border-width:1.5px;font-size:12.5px;min-width:0}.cgrid .cembox .chead{margin-bottom:8px}.cgrid .cembox .chead h2{font-size:15px}.cgrid .cembox .grid{gap:6px}.cgrid .cembox .stat{padding:6px 8px;min-height:0}.cgrid .cembox .stat .v{font-size:14px!important}.cgrid .cembox .stat .l,.cgrid .cembox .stat .k{font-size:9.5px;letter-spacing:.02em}.cgrid .cembox th{font-size:10px;letter-spacing:0}.cgrid .cembox .btn.sm{padding:3px 9px;font-size:12px}.cgrid .cembox .stat .s{font-size:11px}.cgrid .cembox .stat .l{font-size:11px}.cgrid .cembox .cols2{grid-template-columns:minmax(0,1fr)!important;gap:10px;margin-top:10px!important}.cgrid .cembox table{font-size:12px}.cgrid .cembox th,.cgrid .cembox td{padding:4px 6px}.cgrid .cembox .rkb .rn{flex-basis:24px;height:24px;font-size:12px}.cgrid .cembox .rkb .rt{font-size:12.5px}.cgrid .cembox .bar{height:7px}.cgrid .cembox>div[style*="margin-top:16px"]{margin-top:10px!important}
+.cgrid>.cembox{margin-top:0;padding:12px 14px;border-width:1.5px;font-size:12.5px;min-width:0}.cgrid .cembox .chead{margin-bottom:8px}.cgrid .cembox .chead h2{font-size:15px}.cgrid .cembox .grid{gap:6px}.cgrid .cembox .stat{padding:6px 8px;min-height:0}.cgrid .cembox .stat .v{font-size:14px!important}.cgrid .cembox .stat .l,.cgrid .cembox .stat .k{font-size:9.5px;letter-spacing:.02em}.cgrid .cembox th{font-size:10px;letter-spacing:0}.cgrid .cembox .tw{overflow-x:visible}.cgrid .cembox table{width:100%;min-width:0!important;table-layout:auto}.cgrid .cembox th,.cgrid .cembox td{white-space:normal;word-break:break-word;padding:4px 5px!important}.cgrid .cembox th:first-child,.cgrid .cembox td:first-child{min-width:70px}.cgrid .cembox .btn.sm{padding:3px 9px;font-size:12px}.cgrid .cembox .stat .s{font-size:11px}.cgrid .cembox .stat .l{font-size:11px}.cgrid .cembox .cols2{grid-template-columns:minmax(0,1fr)!important;gap:10px;margin-top:10px!important}.cgrid .cembox table{font-size:12px}.cgrid .cembox th,.cgrid .cembox td{padding:4px 6px}.cgrid .cembox .rkb .rn{flex-basis:24px;height:24px;font-size:12px}.cgrid .cembox .rkb .rt{font-size:12.5px}.cgrid .cembox .bar{height:7px}.cgrid .cembox>div[style*="margin-top:16px"]{margin-top:10px!important}
 .paybox{margin:10px 0;padding:12px 14px 14px;border:2px solid var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,var(--card,transparent))}
 .paybox .payrem{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .paybox .payrem b{font-size:21px;color:var(--text,inherit);font-weight:800}
@@ -1498,12 +1498,29 @@ function hoBrickCard(){
      +creditTodayHtml(w)+'</div>'}).join('');
 }
 function hoOtherCard(){
-  var skip={cement:1,lpg:1,rice:1,pump:1,brick:1};
+  var skip={cement:1,lpg:1,rice:1,pump:1,brick:1,stockb:1,fert:1};
   return S.W.wings.filter(function(x){return !skip[wtype(x.id)]}).map(function(wg){
     var w=wg.id,td=today(),all=entsOf(w),rt=engSummary(w,all.filter(function(t){return t.date===td}),td,td),
       paidIn=sum(all.filter(function(t){return t.date===td&&(t.kind==='sale'||t.kind==='receipt'||t.kind==='rent'||t.kind==='trip'||t.kind==='cout')}),function(t){return t.kind==='receipt'?q(t.amount):q(t.paid)});
     return '<div class="card cembox"><div class="chead"><h2>'+esc(wg.name)+' \u00b7 daily update</h2><span class="hint">'+esc(nice(td))+'</span><button class="btn sm" data-act="enter" data-v="'+esc(w)+'">Open wing</button></div>'
      +'<div class="grid g4 bigstats">'+stat('Sales / income today',money(rt.sales),rt.qty?nfmt(rt.qty)+' units':'')+stat('Money collected today',money(paidIn),'')+stat('Purchases today',money(rt.purchases),'')+stat('Expenses today',money(rt.exp),'')+'</div>'+creditTodayHtml(w)+'</div>'}).join('');
+}
+function hoStockCard(){
+  return S.W.wings.filter(function(x){var t=wtype(x.id);return t==='stockb'||t==='fert'}).map(function(wg){
+    var w=wg.id,ty=wtype(w),td=today(),all=entsOf(w),d=wdat(w),st=engStock(w),ps=engParties(w),owed=sum(ps,function(x){return Math.max(0,x.total)}),
+      rt=engSummary(w,all.filter(function(t){return t.date===td}),td,td),val=stockValue(w,td),
+      paidIn=sum(all.filter(function(t){return t.date===td&&(t.kind==='sale'||t.kind==='receipt')}),function(t){return t.kind==='sale'?q(t.paid):q(t.amount)}),
+      av={};
+    all.forEach(function(t){if(t.kind==='purchase')(t.lines||[]).forEach(function(l){var o=av[l.it]||(av[l.it]={a:0,q:0});o.a+=q(l.q)*q(l.p);o.q+=q(l.q)})});
+    var rows=d.items.map(function(i){var s=(st[i.id]||{tot:0}).tot,a=av[i.id],r=a&&a.q>0?a.a/a.q:0;return {n:i.n+(i.co?' ('+i.co+')':''),s:s,u:i.u||'',r:r,v:Math.max(0,s)*r}}).filter(function(x){return x.s!==0||x.v>0});
+    var sales=all.filter(function(t){return t.kind==='sale'}),days=[],i;for(i=0;i<7;i++){var dd=addDays(td,-i),L=sales.filter(function(t){return t.date===dd});days.push({d:dd,n:L.length,q:sum(L,eQty),v:sum(L,eTotal)})}
+    var top5=ps.filter(function(p){return p.total>0}).sort(function(a,b){return b.total-a.total}).slice(0,5);
+    return '<div class="card cembox"><div class="chead"><h2>'+esc(wg.name)+' · daily update</h2><span class="hint">'+esc(nice(td))+'</span><button class="btn sm" data-act="enter" data-v="'+esc(w)+'">Open wing</button></div>'
+     +'<div class="grid g4 bigstats">'+stat('Total stock value',money(Math.round(val)),'At average purchase price')+stat('Sold today',money(rt.sales),rt.qty?nfmt(rt.qty)+' units':'')+stat('Money collected today',money(paidIn),'Cash on sales and receipts')+stat('Party balance',money(owed),'Owed to you by credit parties')+'</div>'
+     +'<div class="cols2" style="margin-top:12px"><div><h3>Stock and value · item wise</h3>'+(rows.length?'<div class="tw"><table><thead><tr><th>Item</th><th>In stock</th><th>Avg cost</th><th>Value</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.n)+'</td><td class="num '+(x.s<0?'neg':'')+'">'+nfmt(x.s)+' '+esc(x.u)+'</td><td class="num">'+(x.r?money(x.r):'–')+'</td><td class="num">'+money(x.v)+'</td></tr>'}).join('')+'<tr class="tot"><td colspan="3">Total stock value</td><td class="num">'+money(sum(rows,function(x){return x.v}))+'</td></tr></tbody></table></div>':'<div class="hint">No stock.</div>')+'</div>'
+     +'<div><h3>Daily sales · last 7 days</h3><div class="tw"><table><thead><tr><th>Date</th><th>Sales</th><th>Quantity</th><th>Amount</th></tr></thead><tbody>'+days.map(function(x){return '<tr><td>'+esc(x.d===td?'Today':nice(x.d))+'</td><td class="num">'+x.n+'</td><td class="num">'+nfmt(x.q)+'</td><td class="num">'+money(x.v)+'</td></tr>'}).join('')+'</tbody></table></div></div>'
+     +'<div><h3>Party balance · '+(ty==='stockb'?'item':'company')+' wise</h3><div class="stat" style="margin:2px 0 6px"><div class="v neg">'+money(owed)+'</div><div class="s">Owed to you by credit parties</div></div>'+coBalHtml(w,ps)+'</div>'
+     +'<div><h3>Sold this month · '+(ty==='stockb'?'item':'company')+' ranking</h3>'+coSoldHtml(w,false)+(top5.length?'<h3 style="margin-top:10px">Highest party balances</h3>'+top5.map(function(p){return '<div class="item2"><span>'+esc(p.p.n)+'</span><b class="num neg">'+money(p.total)+'</b></div>'}).join(''):'')+'</div></div>'+creditTodayHtml(w)+'</div>'}).join('');
 }
 function hoCementCard(){
   var td=today();
@@ -4132,7 +4149,7 @@ function vHOHome(){
   var pos=funds+c.tot.cash+c.tot.recv-c.tot.pay-loanOutAll();
   return top('Head Office',esc(grp())+' · all wings together','<button class="btn" data-act="prt" data-v="hoc">Print consolidated</button>')
    +hoActions()
-   +alertsCard(null)+'<div class="cgrid">'+hoCementCard()+hoLpgCard()+hoRiceCard()+hoPumpCard()+hoBrickCard()+hoOtherCard()+'</div>'+hoInvHTML()+hoPartyCard()+((isAdmin()||isCeo())?invSearchCard(null):'')
+   +alertsCard(null)+'<div class="cgrid">'+hoCementCard()+hoLpgCard()+hoRiceCard()+hoPumpCard()+hoBrickCard()+hoStockCard()+hoOtherCard()+'</div>'+hoInvHTML()+hoPartyCard()+((isAdmin()||isCeo())?invSearchCard(null):'')
    +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
    +'<div class="grid g4">'+stat('Funds held by Head Office',cashOK?money(funds):'\u2013',cashOK?shownAccts().length+(shownAccts().length===1?' account':' accounts'):'No cashflow access')+stat('Net result · '+ttl,money(c.tot.net),'All wings, after Head Office costs')+stat('Customers owe the group',money(c.tot.recv),'')+stat('Group owes suppliers',money(c.tot.pay),'')+'</div>'
    +'<div class="sec"><h2>Wing by wing · '+ttl+'</h2></div><div class="tw"><table><thead><tr><th>Wing</th><th>Sales</th><th>Expenses</th><th>Net</th><th>Cash</th><th>Owed to us</th><th>HO balance</th></tr></thead><tbody>'
