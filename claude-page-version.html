@@ -6818,8 +6818,8 @@ document.addEventListener('click',function(ev){
   else if(a==='useredit'){openUserEdit(v)}
   else if(a==='usersave'){saveUser()}
   else if(a==='userdel'){delUser(v)}
-  else if(a==='repuser'){repUserSheet(v||'')}
-  else if(a==='repbulk'){repBulkSheet()}
+  else if(a==='repuser'){S.admBack=!!document.querySelector('[aria-label="Admin control"]');repUserSheet(v||'')}
+  else if(a==='repbulk'){S.admBack=!!document.querySelector('[aria-label="Admin control"]');repBulkSheet()}
   else if(a==='repusersave'){repUserSave(v||'')}
   else if(a==='repbulksave'){repBulkSave()}
   else if(a==='rpnew'){rpOpen(v)}
@@ -7081,15 +7081,15 @@ function openAdminPop(){
   var act=S.users.filter(function(u){return u.on!==false}).length;
   var rows=S.users.map(function(u){
     var g=isAdm(u)?null:permSum(u),me=u.id===S.user.id;
-    var sub=u.role==='ceo'?'View and print everything, no entries':isAdm(u)?(u.role==='moderator'?'Full access except users':'Full access'):((g&&g.Wings&&g.Wings.length)?g.Wings.length+' wing'+(g.Wings.length>1?'s':'')+': '+g.Wings.join(', '):'No wing access')+((g&&g['Head Office']&&g['Head Office'].length)?' · Head Office':'');
-    return '<div class="admrow"><div class="admn"><b>'+esc(u.name)+'</b>'+(me?' <span class="hint">(you)</span>':'')+' <span class="pill '+(u.role==='staff'?'mute':'')+'">'+(u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':u.role==='ceo'?'Owner':'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+esc(sub)+'</div></div><div class="chips">'
+    var sub=u.role==='rep'?'Sales representative \u00b7 '+(ucoOf(u)||'no company')+' \u00b7 can only send sales orders and payment proposals':u.role==='ceo'?'View and print everything, no entries':isAdm(u)?(u.role==='moderator'?'Full access except users':'Full access'):((g&&g.Wings&&g.Wings.length)?g.Wings.length+' wing'+(g.Wings.length>1?'s':'')+': '+g.Wings.join(', '):'No wing access')+((g&&g['Head Office']&&g['Head Office'].length)?' · Head Office':'');
+    return '<div class="admrow"><div class="admn"><b>'+esc(u.name)+'</b>'+(me?' <span class="hint">(you)</span>':'')+' <span class="pill '+(u.role==='staff'?'mute':'')+'">'+(u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':u.role==='ceo'?'Owner':u.role==='rep'?'Sales rep':'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+esc(sub)+'</div></div><div class="chips">'
       +(me?'':'<button class="btn sm" type="button" data-act="admtog" data-v="'+u.id+'">'+(u.on===false?'Turn on':'Turn off')+'</button>')
-      +'<button class="btn sm pri" type="button" data-act="admedit" data-v="'+u.id+'">Edit</button></div></div>';
+      +'<button class="btn sm pri" type="button" data-act="'+(u.role==='rep'?'repuser':'admedit')+'" data-v="'+u.id+'">Edit</button></div></div>';
   }).join('');
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Admin control"><header><h2>Admin control</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
    +'<div class="hint" style="margin-bottom:10px">Users, passwords and what each person can open or do. Only an admin sees this.</div>'
    +'<div class="grid g3"><div class="stat"><div class="l">Users</div><div class="v">'+S.users.length+'</div><div class="s">'+act+' active</div></div><div class="stat"><div class="l">Admins</div><div class="v">'+S.users.filter(function(u){return u.role==='admin'&&u.on!==false}).length+'</div></div><div class="stat"><div class="l">Staff</div><div class="v">'+S.users.filter(function(u){return u.role==='staff'}).length+'</div></div></div>'
-   +'<div class="chips" style="margin:12px 0 4px"><button class="btn pri" type="button" data-act="admnew">+ Add user</button>'+(S.users.some(function(x){return x.name.toLowerCase()==='owner'})?'':'<button class="btn" type="button" data-act="mkowner">+ Create OWNER account</button>')+prtBtn('uacc','Print access list')+'</div>'
+   +'<div class="chips" style="margin:12px 0 4px"><button class="btn pri" type="button" data-act="admnew">+ Add user</button><button class="btn pri" type="button" data-act="repuser" data-v="">+ Add sales rep</button><button class="btn" type="button" data-act="repbulk">+ Add several sales reps</button>'+(S.users.some(function(x){return x.name.toLowerCase()==='owner'})?'':'<button class="btn" type="button" data-act="mkowner">+ Create OWNER account</button>')+prtBtn('uacc','Print access list')+'</div>'
    +rows+'</div><footer><div></div><div class="chips"><button class="btn" data-act="close">Close</button></div></footer></div></div>';
 }
 function admBackIf(){if(S.admBack){S.admBack=false;openAdminPop();return true}return false}
@@ -7555,7 +7555,7 @@ function repUserSave(id){
   var old=clone(S.users);
   if(!u){u={id:uid(),name:n,role:'rep',on:on,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};S.users.push(u)}else{u.name=n;u.co=co;u.on=on;u.role='rep';u.w=uwOf(u)||(w?w.id:'');u.perm={co:co,w:u.w}}
   if(pw){u.salt=uid()+uid();u.hash=hashPw(u.salt,pw)}
-  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+' sales representative '+n+' ('+co+')');closeSheet();render();toast('Saved')});
+  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+' sales representative '+n+' ('+co+')');closeSheet();render();toast('Saved');admBackIf()});
 }
 function repBulkSheet(){
   var w=repWingOf(null);
@@ -7569,7 +7569,7 @@ function repBulkSave(){
   var seen={};for(var i=0;i<names.length;i++){var k=names[i].toLowerCase();if(seen[k])return bad('The name "'+names[i]+'" is typed twice.');seen[k]=1;if(S.users.some(function(x){return x.name.toLowerCase()===k}))return bad('Another user already has the name "'+names[i]+'".')}
   var old=clone(S.users);
   names.forEach(function(n){var u={id:uid(),name:n,role:'rep',on:true,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};u.salt=uid()+uid();u.hash=hashPw(u.salt,pw);S.users.push(u)});
-  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The accounts could not be saved.');return}logEvent('user','Created '+names.length+' sales representatives for '+co);closeSheet();render();toast(names.length+' sales representatives created')});
+  persistUsers().then(function(ok){if(!ok){S.users=old;bad('The accounts could not be saved.');return}logEvent('user','Created '+names.length+' sales representatives for '+co);closeSheet();render();toast(names.length+' sales representatives created');admBackIf()});
 }
 function propSearchHtml(term,wf){
   var t=String(term||'').trim().toLowerCase();if(!t||!(isAdmin()||isCeo()||hoCan('propOk')))return '';

@@ -71,4 +71,8 @@ t=await p.evaluate(()=>document.body.innerText);ok('other rep sees none',!/SO-00
 // non-permitted staff cannot approve
 await E("S.user=uref({id:'x1',name:'Staff1',role:'staff',perm:{sale:1}});S.wing=null;render()");
 ok('staff without permission blocked',await E("(function(){var p={id:'q',status:'pending',kind:'pay',w:'cement',vno:'PR-9',amount:1,rep:{}};S.props.push(p);propApprove('q');return p.status==='pending'})()"));
+await E("S.user=uref(S.users.filter(function(u){return u.role==='admin'})[0]);S.wing=null;S.mem=false;render();openAdminPop()");await p.waitForTimeout(150);
+t=await p.evaluate(()=>document.querySelector('[aria-label="Admin control"]').innerText);ok('admin popup lists reps',/Rafiq/.test(t)&&/Sales rep/.test(t)&&/Add sales rep/.test(t),t.slice(0,300));
+await p.locator('.admrow:has-text("Karim") [data-act=repuser]').click();await p.waitForTimeout(150);ok('edit opens rep sheet',(await p.locator('#ru-n').inputValue())==='Karim');
+await p.click('[data-act=repusersave][data-v]');await p.waitForTimeout(250);ok('back to admin popup',await p.locator('[aria-label="Admin control"]').count()===1);
 console.log('pass/fail',f,errs);await b.close()})()
