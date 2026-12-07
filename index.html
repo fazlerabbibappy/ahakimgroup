@@ -3603,15 +3603,16 @@ function eBlk(title,n,add,hint,extra){
   return '<div class="blk"><div class="bh"><b>'+title+'</b><button type="button" class="btn sm" data-act="eaddrow" data-n="'+n+'">'+add+'</button></div>'+(hint?'<div class="hint">'+hint+'</div>':'')+E[n].map(function(r,i){return eRowHTML(n,r,i)}).join('')+(extra||'')+'</div>';
 }
 function drawE(){
-  var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),b='',title=(E.id?'Edit ':'New ')+(EK[k]||k).toLowerCase();
+  var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),b='',title=(E.prop?(E.propId?'Edit ':'New ')+(k==='sale'?'sales order':'payment received')+' (needs approval)':(E.id?'Edit ':'New ')+(EK[k]||k).toLowerCase());
   var dateF=ef('date','Date',E.date,'date')+ef('time','Time',E.time,'time');
-  var partyF='<div class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'})+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"')+((ty==='cold'&&k==='cin')?'':ef('partyPhone','Phone',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Address',E.partyAddr,'','autocomplete="off"')):'')+((k==='sale')?ef('partyName','Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span>',E.partyName,'','autocomplete="off" placeholder="Name of the person buying"'):'');
-  var bk=bucketed(ty),bl=bucketNames(w).map(function(n){return [n,n]}),CL=ty==='stockb'?'Item':'Company';
-  var coF=dist?'<label class="fld"><span>Company</span><select data-e="co" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.co)+'</select></label>':'';
+  var partyF='<div class="fld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,(isRep()?{ph:'Type party name or address…'}:{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'}))+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"')+((ty==='cold'&&k==='cin')?'':ef('partyPhone','Phone',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Address',E.partyAddr,'','autocomplete="off"')):'')+((k==='sale'&&!isRep())?ef('partyName','Reference / name <span class="hint">(optional, e.g. a walk-in customer)</span>',E.partyName,'','autocomplete="off" placeholder="Name of the person buying"'):'');
+  var bk=bucketed(ty),bl=bucketNames(w).filter(function(n){return !isRep()||!ucoOf(S.user)||n===ucoOf(S.user)}).map(function(n){return [n,n]}),CL=ty==='stockb'?'Item':'Company';
+  var coF=dist?'<label class="fld"><span>Company</span><select data-e="co" data-redraw="1">'+sOpts(d.cos.filter(function(c){return !isRep()||!ucoOf(S.user)||c.n===ucoOf(S.user)}).map(function(c){return [c.n,c.n]}),E.co)+'</select></label>':'';
   var coAllF=bk?'<label class="fld"><span>'+CL+'</span><select data-e="co">'+sOpts(bl,E.co,'Not item-specific')+'</select></label>':'';
   var supSel=dist?'<label class="fld"><span>Company</span><select data-e="sup" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.sup)+'</select></label>':'<div class="fld"><span>Supplier</span>'+pk('data-e="sup" data-redraw="1"',d.sups.map(function(s){return {v:s.n,n:s.n,a:'',p:''}}),E.sup,{ph:'Type supplier name…',newKey:'supNew',newWord:'supplier'})+'</div>'+(E.sup==='__new'?ef('supNew','New supplier name',E.supNew,'','autocomplete="off"'):'');
   var noteF=E.hoPre?'<div class="blk" style="padding:8px 10px"><b>'+esc(E.hoPre)+'</b> <span class="hint">\u00b7 fixed, cannot be changed</span></div>'+ef('note','Extra note (optional)',E.note,'','autocomplete="off"'):ef('note','Note (optional)',E.note,'','autocomplete="off"');
   var fund=function(inflow){
+    if(isRep())return '';
     if(w==='ho')return '<div class="blk fundblk"><div class="bh"><b>Fund</b></div><div class="frow"><label class="fld"><span>'+(inflow?'Cash goes to':'Paid from')+'</span><select data-e="fund">'+sOpts(freeAccts().concat(accts().filter(function(a){return a.fixed&&a.id===E.fund})).map(function(a){return [a.id,acctName(a.id)]}),E.fund)+'</select></label>'+(projects().length||E.proj?'<label class="fld"><span>Project (optional)</span><select data-e="proj">'+projOpts(E.proj,'ho')+'</select></label>':'')+'</div></div>';
     return fundBlock('data-e',E.fund,E.proj,w,inflow);
   };
@@ -3685,7 +3686,8 @@ function drawE(){
   if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+efp('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   else if(ty==='logistics'&&(k==='expense'||k==='income'))b=b.replace('</div>','</div><div class="frow">'+truckSel+'</div>');
   var tot=(k==='sale'||k==='purchase')?'':((k==='rent'||k==='trip'||(k==='cout'&&ty==='cold'))?'<div class="sumbar" id="etot"></div>':'');
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+b+tot+'<div class="err" id="e-err">'+esc(E.err||'')+'</div></div><footer><div class="hint">'+(E.id?'The earlier version is kept.':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="esave">Save</button></div></footer></div></div>';
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+(E.prop?'<div class="notice">This is a proposal. It is posted in the books only after Head Office approves it. Head Office also decides which fund the cash goes to.</div>':'')+b+tot+'<div class="err" id="e-err">'+esc(E.err||'')+'</div></div><footer><div class="hint">'+(E.id?'The earlier version is kept.':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="esave">'+(E.prop?'Send for approval':'Save')+'</button></div></footer></div></div>';
+  if(E.prop)$$('#sheetroot option[value=__new]').forEach(function(o){o.remove()});
   updE();
 }
 function readE(){
@@ -3697,7 +3699,7 @@ function readE(){
 function entBefore(t,fn){var keep=S.ent;if(t)S.ent=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.ent=keep}}
 function txnBefore(t,fn){var keep=S.txns;if(t)S.txns=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.txns=keep}}
 function hdLine(inv,nm,bal,lab){return '<div class="tiles"><div class="tile gr"><i>Invoice no.</i><b>'+esc(inv||'\u2014')+'</b></div><div class="tile gr"><i>Party</i><b>'+esc(nm||'\u2014')+'</b></div>'+(bal!=null?'<div class="tile '+(Math.abs(bal)>0.004?'rd':'gr')+'"><i>'+lab+'</i><b>'+money(bal)+'</b></div>':'')+'</div>'}
-function prevOn(){return isAdmin()&&((S.cfg&&S.cfg.prevBal)||'show')!=='hide'}
+function prevOn(){return (isAdmin()||isRep())&&((S.cfg&&S.cfg.prevBal)||'show')!=='hide'}
 function payRemHtml(tot,lab,bal,blab){
   return (tot!=null?'<span>'+lab+' <b>'+money(tot)+'</b></span>':'')+(bal!=null&&prevOn()?'<span class="pv">'+blab+' <b>'+money(bal)+'</b></span>':'')}
 function prevBalE(){
@@ -3707,11 +3709,11 @@ function prevBalE(){
   return null}
 function efp(k,label,val,type,extra){return '<div class="paybox"><div class="payrem" id="e-rem"></div>'+ef(k,label,val,type,extra)+'</div>'}
 function eHead(){
-  var w=E.w,k=E.kind,old=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null,inv=E.inv||(old&&old.inv)||nextInvCode(w,k),nm='',bal=null,lab='Previous balance';
+  var w=E.w,k=E.kind,old=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null,inv=E.prop?'After approval':(E.inv||(old&&old.inv)||nextInvCode(w,k)),nm='',bal=null,lab='Previous balance';
   if(k==='sale'||k==='receipt'){var pid=E.party;
     if(pid&&pid!=='__new'){var x=entBefore(old,function(){return engParties(w).filter(function(y){return y.p.id===pid})[0]});if(x){nm=x.p.n;bal=x.total}}
     else if(pid==='__new')nm=(E.partyNew||'').trim()||'New party';
-    else nm=k==='sale'?('Walk-in customer'+(E.partyName?' \u2014 '+E.partyName:'')):''}
+    else nm=k==='sale'?(E.prop?'Choose a party':'Walk-in customer'+(E.partyName?' \u2014 '+E.partyName:'')):''}
   else{var sn=E.sup&&E.sup!=='__new'?E.sup:(E.sup==='__new'?(E.supNew||'New supplier'):'');nm=sn;
     if(E.sup&&E.sup!=='__new'){var sp=entBefore(old,function(){return engSups(w)[E.sup]});if(sp){bal=sp.due;lab='We owe (previous)'}}}
   return hdLine(inv,nm,null,lab);
@@ -3788,6 +3790,7 @@ function openE(kind,w,pre){
 }
 function saveE(){
   if(E&&E.id&&!canEditEnt(S.ent.filter(function(x){return x.id===E.id})[0])){E.err='You cannot edit this entry. Ask the admin.';var eg=$('#e-err');if(eg)eg.textContent=E.err;return}
+  if(isRep()&&!(E&&E.prop)){return}
   if(E&&!E.id&&!kOK(E.kind,E.w,E.viaHO)){E.err='You do not have access to record this.';var eg2=$('#e-err');if(eg2)eg2.textContent=E.err;return}
   readE();var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),t={kind:k,w:w,date:E.date||today(),time:E.time||hm()},err='';
   var isNew=!E.id;
@@ -3851,6 +3854,7 @@ function saveE(){
   if(err){E.err=err;var el=$('#e-err');if(el)el.textContent=err;return}
   if(['sale','purchase','receipt','payment','expense','income','commrec','rent','trip','cout'].indexOf(k)>=0&&!(k==='commrec'&&E.method==='offset')){t.fund=E.fund||'';t.proj=E.proj||''}
   else if(['sale','purchase','receipt','payment','expense','income','rent','trip','cout'].indexOf(k)<0){t.proj=E.proj||''}
+  if(isRep()&&E.prop){rpSendE(t);return}
   var g1=fundPolicyGuard(t,E)||stockGuardE(t,E.id)||cashGuard(entMoves(t),E.id,'ent');
   if(g1){E.err=g1;var el1=$('#e-err');if(el1)el1.textContent=g1;return}
   t.note=E.hoPre?hoJoin(E.hoPre,E.note):(E.note||'').trim();
@@ -7001,12 +7005,11 @@ document.addEventListener('click',function(ev){
   else if(a==='repseed'){S.admBack=!!document.querySelector('[aria-label="Admin control"]');repSeed10()}
   else if(a==='rpnew'){rpOpen(v)}
   else if(a==='rpedit'){rpEdit(v)}
+  else if(a==='rpmon'){var mm=rpMon().split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1);S.rpm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);render()}
   else if(a==='plog'){S.plog=v;render()}
   else if(a==='rbqsel'){S.rbq=v;S.rbgs=0;render()}
   else if(a==='rcsel'){S.rcq=v;render()}
   else if(a==='aaall'){S.aaAll=(v==='1');render()}
-  else if(a==='rpadd'){rpRead();var u0=S.user,w0=repWingOf(u0),i0=itemsFor(w0.id,'sale',u0.co);RD.lines.push({it:i0[0]?i0[0].id:'',q:'',p:''});rpDraw()}
-  else if(a==='rpdel'){rpRead();RD.lines.splice(+v,1);rpDraw()}
   else if(a==='rpsubmit'){rpSubmit()}
   else if(a==='propok'){propApprove(v)}
   else if(a==='propno'){S.rejId=v;render()}
@@ -7031,7 +7034,8 @@ document.addEventListener('input',function(ev){
   var el=ev.target;
   if(el.id==='psearch'){S.psearch=el.value;render();return}
   if(el.id==='isq'){S.isq=el.value;render();return}
-  if(el.id==='rp-q'){S.rpq=el.value;render();return}
+  if(el.id==='rp-q'){S.rpq=el.value;render();var r1=$('#rp-q');if(r1){r1.focus();r1.setSelectionRange(r1.value.length,r1.value.length)}return}
+  if(el.id==='rp-pq'){S.rpp=el.value;render();var r2=$('#rp-pq');if(r2){r2.focus();r2.setSelectionRange(r2.value.length,r2.value.length)}return}
   if(el.id==='rbw'){S.rw=el.value;if(S.hps&&S.rw!=='*'&&S.hps.w!==S.rw)S.hps=null;S.rbp='';render();return}
   if(el.id==='rbcc'){S.rbcc=el.value;render();return}
   if(el.id==='rbp'){S.rbp=el.value;render();return}
@@ -7570,7 +7574,8 @@ function uwOf(u){return (u&&(u.w||(u.perm&&u.perm.w)))||''}
 function isRep(){return !!(S.user&&S.user.role==='rep')}
 function props(){return S.props||(S.props=[])}
 function repWingOf(u){var l=S.W.wings.filter(function(x){return x.type==='cement'}),w=uwOf(u);return (w&&l.filter(function(x){return x.id===w})[0])||l[0]||null}
-function propNo(kind){var pre=kind==='order'?'SO-':'PR-',mx=0;props().forEach(function(p){if(p.kind===kind){var n=parseInt(String(p.vno||'').replace(/\D/g,''),10);if(n>mx)mx=n}});return pre+('0000'+(mx+1)).slice(-4)}
+function propKindLbl(p){return p.kind==='order'?'Sales order':p.kind==='pay'?'Payment received':'New party'}
+function propNo(kind){var pre=kind==='order'?'SO-':kind==='pay'?'PR-':'NP-',mx=0;props().forEach(function(p){if(p.kind===kind){var n=parseInt(String(p.vno||'').replace(/\D/g,''),10);if(n>mx)mx=n}});return pre+('0000'+(mx+1)).slice(-4)}
 function propSave(p){
   var i=props().findIndex(function(x){return x.id===p.id});if(i>=0)S.props[i]=p;else S.props.push(p);
   if(db)return db.collection('props').doc(p.id).set(clone(p)).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
@@ -7579,7 +7584,7 @@ function propLog(p,act,note){(p.hist||(p.hist=[])).push({ts:Date.now(),by:S.user
 var PACT={sent:'Sent for approval',edited:'Edited',approved:'Approved',rejected:'Rejected'};
 function propEvents(acts,since){var o=[];props().forEach(function(p){(p.hist||[]).forEach(function(h){if(acts.indexOf(h.act)>=0&&(!since||h.ts>=since))o.push({p:p,h:h})})});return o.sort(function(a,b){return b.h.ts-a.h.ts})}
 function propHist(p){var h=p.hist||[];if(!h.length)return '';return '<details style="margin-top:8px"><summary class="hint">History ('+h.length+')</summary>'+h.map(function(e){return '<div class="hint">'+esc(new Date(e.ts).toLocaleString('en-GB'))+' \u00b7 <b>'+esc(PACT[e.act]||e.act)+'</b> by '+esc(e.by)+(e.role?' ('+esc(e.role)+')':'')+(e.note?' \u2014 '+esc(e.note):'')+'</div>'}).join('')+'</details>'}
-function propEvRow(e){var p=e.p,h=e.h;return '<div class="fi"><div style="min-width:0"><span class="pill '+(h.act==='rejected'?'bad':h.act==='approved'?'ok':'warn')+'">'+esc(PACT[h.act]||h.act)+'</span> <b>'+esc(p.vno)+'</b> \u00b7 '+(p.kind==='order'?'Sales order':'Payment')+' \u00b7 '+esc(money(propTotal(p)))+'<div class="hint">'+esc(new Date(h.ts).toLocaleString('en-GB'))+' \u00b7 by '+esc(h.by)+(h.role?' ('+esc(h.role)+')':'')+' \u00b7 '+esc(propParty(p))+(h.note?' \u00b7 '+esc(h.note):'')+'</div></div></div>'}
+function propEvRow(e){var p=e.p,h=e.h;return '<div class="fi"><div style="min-width:0"><span class="pill '+(h.act==='rejected'?'bad':h.act==='approved'?'ok':'warn')+'">'+esc(PACT[h.act]||h.act)+'</span> <b>'+esc(p.vno)+'</b> \u00b7 '+propKindLbl(p)+(p.kind==='party'?'':' \u00b7 '+esc(money(propTotal(p))))+'<div class="hint">'+esc(new Date(h.ts).toLocaleString('en-GB'))+' \u00b7 by '+esc(h.by)+(h.role?' ('+esc(h.role)+')':'')+' \u00b7 '+esc(propParty(p))+(h.note?' \u00b7 '+esc(h.note):'')+'</div></div></div>'}
 function propLogs(){
   var d3=Date.now()-3*864e5,v=S.plog||'',h='<div class="chips" style="margin:6px 0"><button class="btn sm'+(v==='alert'?' pri':'')+'" data-act="plog" data-v="'+(v==='alert'?'':'alert')+'">Alert log</button><button class="btn sm'+(v==='appr'?' pri':'')+'" data-act="plog" data-v="'+(v==='appr'?'':'appr')+'">Approval log</button></div>';
   if(v==='alert'){var a=propEvents(['sent','edited']);h+='<div class="hint"><b>Alert log</b> \u00b7 all alerts ('+a.length+')</div>'+(a.map(propEvRow).join('')||'<div class="hint">No alerts yet.</div>')}
@@ -7587,16 +7592,18 @@ function propLogs(){
   else{var r=propEvents(['sent','edited'],d3);h+='<div class="hint"><b>Alerts \u00b7 last 3 days</b> ('+r.length+'). Open the Alert log for all of them.</div>'+(r.slice(0,8).map(propEvRow).join('')||'<div class="hint">No alerts in the last 3 days.</div>')}
   return h;
 }
-function propTotal(p){return p.kind==='order'?sum(p.lines||[],function(l){return q(l.q)*q(l.p)}):q(p.amount)}
+function propTotal(p){return p.kind==='order'?Math.max(0,sum(p.lines||[],function(l){return q(l.q)*q(l.p)})-q(p.discount)):p.kind==='pay'?q(p.amount):0}
 function propParty(p){if(p.party){var x=eparty(p.w,p.party);return x?x.n:'(party removed)'}return p.partyNew?p.partyNew+' (new party)':'—'}
 function propPill(p){return p.status==='approved'?'<span class="pill ok">Approved</span>':p.status==='rejected'?'<span class="pill bad">Rejected</span>':'<span class="pill warn">Waiting for approval</span>'}
 function propCard(p,open){
   var d=wdat(p.w),its=(p.lines||[]).map(function(l){var it=d.items.filter(function(x){return x.id===l.it})[0];return '<tr><td>'+esc(it?it.n:'?')+'</td><td class="num">'+nfmt(q(l.q))+'</td><td class="num">'+money(l.p)+'</td><td class="num">'+money(q(l.q)*q(l.p))+'</td></tr>'}).join('');
-  return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(p.vno)+'</b> · '+(p.kind==='order'?'Sales order':'Payment received')+' '+propPill(p)+'<div class="hint">'+esc(propParty(p))+' · '+esc(p.co||'')+' · by '+esc((p.rep||{}).name||'')+' · '+esc(nice(p.date))+(p.time?' '+esc(p.time):'')+'</div></div><b class="num">'+money(propTotal(p))+'</b></div>'
-   +(p.kind==='order'&&its?'<div class="tw" style="margin-top:8px"><table><thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+its+'</tbody></table></div>':'')
-   +(p.kind==='pay'&&p.how?'<div class="hint">Received by: '+esc(p.how)+'</div>':'')+(p.note?'<div class="hint">Note: '+esc(p.note)+'</div>':'')
+  var gross=sum(p.lines||[],function(l){return q(l.q)*q(l.p)});
+  return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(p.vno)+'</b> · '+propKindLbl(p)+' '+propPill(p)+'<div class="hint">'+esc(propParty(p))+' · '+esc(p.co||'all companies')+' · by '+esc((p.rep||{}).name||'')+' · '+esc(nice(p.date))+(p.time?' '+esc(p.time):'')+'</div></div>'+(p.kind==='party'?'':'<b class="num">'+money(propTotal(p))+'</b>')+'</div>'
+   +(p.kind==='order'&&its?'<div class="tw" style="margin-top:8px"><table><thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+its+'</tbody></table></div><div class="hint">'+(q(p.discount)?'Discount '+money(p.discount)+' · ':'')+'Cash received '+money(p.paid||0)+' · on credit '+money(Math.max(0,gross-q(p.discount)-q(p.paid)))+(p.partyName?' · Reference: '+esc(p.partyName):'')+'</div>':'')
+   +(p.kind==='party'?'<div class="hint" style="margin-top:6px">'+(p.phone?'Phone '+esc(p.phone)+' · ':'')+(p.addr?esc(p.addr)+' · ':'')+'Opening balance <b>'+money(p.openAmt||0)+'</b>'+(p.co?' ('+esc(p.co)+')':'')+'</div>':'')
+   +(p.note?'<div class="hint">Note: '+esc(p.note)+'</div>':'')
    +(p.status==='rejected'?'<div class="notice" style="margin-top:8px"><b>Rejected</b> by '+esc(p.dBy||'')+' on '+esc(new Date(p.dTs||0).toLocaleString('en-GB'))+'<br>Reason: '+esc(p.cause||'')+'<div class="hint">Kept on record with its voucher number. It has no effect on any account and cannot be edited.</div></div>':'')
-   +(p.status==='approved'?'<div class="hint" style="margin-top:6px">Approved by '+esc(p.dBy||'')+' on '+esc(new Date(p.dTs||0).toLocaleString('en-GB'))+' · posted in the books</div>':'')
+   +(p.status==='approved'?'<div class="hint" style="margin-top:6px">Approved by '+esc(p.dBy||'')+' on '+esc(new Date(p.dTs||0).toLocaleString('en-GB'))+' · '+(p.kind==='party'?'party created':'posted in the books')+'</div>':'')
    +propHist(p)+(open||'')+'</div>';
 }
 /* ---- approval box (Head Office settlement) ---- */
@@ -7604,14 +7611,14 @@ function propApprovalBox(noLogs){
   if(!hoCan('propOk'))return '';
   var pend=props().filter(function(p){return p.status==='pending'}).sort(function(a,b){return (a.ts||0)-(b.ts||0)});
   var done=props().filter(function(p){return p.status!=='pending'}).sort(function(a,b){return (b.dTs||0)-(a.dTs||0)}).slice(0,15);
-  var h='<div class="card" style="margin-top:14px;border:2px solid var(--accent)"><h3>Sales representative proposals · waiting for approval '+(pend.length?'<span class="pill warn">'+pend.length+'</span>':'')+'</h3>'
+  var h='<div class="card" style="margin-top:14px;border:2px solid var(--accent)"><h3 style="display:flex;align-items:center;gap:8px">'+apLogo(28)+'Sales representative proposals · waiting for approval '+(pend.length?'<span class="pill warn">'+pend.length+'</span>':'')+'</h3>'
    +'<div class="hint" style="margin-bottom:6px">Approve to post the sale or the receipt in the books and update the balance. Reject with a reason to keep it on record without any accounting.</div>'+(noLogs?'':propLogs());
   if(!pend.length)h+='<div class="hint">Nothing waiting.</div>';
   pend.forEach(function(p){
     var act='<div class="chips" style="margin-top:8px">';
     if(S.rejId===p.id)act+='<label class="fld" style="flex:1;min-width:220px"><span>Reason for rejecting (required)</span><input id="pr-c-'+p.id+'" autocomplete="off"></label><button class="btn danger" data-act="propnogo" data-v="'+p.id+'">Confirm reject</button><button class="btn" data-act="propnoc">Cancel</button>';
     else{
-      if(p.kind==='pay')act+='<label class="fld"><span>Cash goes to</span><select id="pa-f-'+p.id+'">'+fundOpts('')+'</select></label>';
+      if(p.kind==='pay'||(p.kind==='order'&&q(p.paid)>0))act+='<label class="fld"><span>Cash goes to</span><select id="pa-f-'+p.id+'">'+fundOpts('')+'</select></label>';
       act+='<button class="btn pri" data-act="propok" data-v="'+p.id+'">Approve</button><button class="btn" data-act="propno" data-v="'+p.id+'">Reject…</button>';
     }
     h+=propCard(p,act+'</div><div class="err" id="pe-'+p.id+'"></div>');
@@ -7623,24 +7630,29 @@ function propErr(id,m){var e=$('#pe-'+id);if(e)e.textContent=m;toast(m)}
 function propApprove(id){
   if(!hoCan('propOk')){toast('You do not have permission to approve');return}
   var p=props().filter(function(x){return x.id===id})[0];if(!p||p.status!=='pending')return;
-  var w=p.w,d=wdat(w),party=p.party,now=Date.now(),t;
+  var w=p.w,d=wdat(w),now=Date.now(),t;
   if(!wingOpen(w)){propErr(id,'The wing is closed.');return}
-  if(!party&&p.partyNew){var ex=d.parties.filter(function(x){return x.n.toLowerCase()===p.partyNew.toLowerCase()})[0];if(ex)party=ex.id;else{party=uid();d.parties.push({id:party,n:p.partyNew,phone:'',addr:'',open:{}});persistW()}}
-  if(!party){propErr(id,'The party is missing.');return}
-  var who=(p.rep||{}).name||'',note=(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' by '+who+(p.note?' · '+p.note:'')+' · approved by '+S.user.name;
+  var who=(p.rep||{}).name||'';
+  if(p.kind==='party'){
+    if(d.parties.some(function(x){return x.n.toLowerCase()===String(p.partyNew).toLowerCase()})){propErr(id,'A party with this name already exists.');return}
+    var np={id:uid(),n:p.partyNew,phone:p.phone||'',addr:p.addr||'',open:{}};if(q(p.openAmt))np.open[p.co||'_']=q(p.openAmt);
+    d.parties.push(np);persistW();p.party=np.id;p.status='approved';p.dBy=S.user.name;p.dTs=now;propLog(p,'approved','Party created'+(q(p.openAmt)?' with opening balance '+money(p.openAmt):''));propSave(p);
+    logEvent('settings','New party '+p.partyNew+' from '+who+' approved ('+p.vno+')'+(q(p.openAmt)?', opening balance '+money(p.openAmt):''),null,null,w);toast('Party created');render();return;
+  }
+  if(!eparty(w,p.party)){propErr(id,'The party is missing.');return}
+  var note=(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' by '+who+(p.note?' · '+p.note:'')+' · approved by '+S.user.name,fe=$('#pa-f-'+id);
   if(p.kind==='order'){
-    t={id:uid(),kind:'sale',w:w,date:p.date,time:p.time||hm(),party:party,partyName:'',co:p.co,lines:(p.lines||[]).map(function(l){return {it:l.it,q:l.q,p:l.p,loc:'',loc2:''}}),discount:0,paid:0,fund:'',proj:'',note:note};
+    t={id:uid(),kind:'sale',w:w,date:p.date,time:p.time||hm(),party:p.party,partyName:p.partyName||'',co:p.co,lines:(p.lines||[]).map(function(l){return {it:l.it,q:l.q,p:l.p}}),discount:q(p.discount),paid:q(p.paid),fund:fe?fe.value:'',proj:'',note:note};
     var g=stockGuardE(t,'');if(g){propErr(id,g);return}
     t.no=nextNo(w,'sale');t.inv=nextInvCode(w,'sale');
   }else{
-    var fe=$('#pa-f-'+id);
-    t={id:uid(),kind:'receipt',w:w,date:p.date,time:p.time||hm(),party:party,co:p.co,amount:q(p.amount),fund:fe?fe.value:'',proj:'',note:note};
+    t={id:uid(),kind:'receipt',w:w,date:p.date,time:p.time||hm(),party:p.party,co:p.co,amount:q(p.amount),fund:fe?fe.value:'',proj:'',note:note};
     t.inv=nextInvCode(w,'receipt');
   }
   t.ts=now;t.by={id:S.user.id,name:S.user.name};t.repBy={id:(p.rep||{}).id,name:who,vno:p.vno};
-  p.status='approved';p.dBy=S.user.name;p.dTs=now;p.entId=t.id;if(!p.party)p.party=party;
+  p.status='approved';p.dBy=S.user.name;p.dTs=now;p.entId=t.id;
   propLog(p,'approved','Posted as '+(t.inv||t.no||''));propSave(p);putEnt(t);
-  logEvent('settings',(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' from '+who+' approved and posted ('+money(propTotal(p))+')',null,null,w);
+  logEvent('settings',propKindLbl(p)+' '+p.vno+' from '+who+' approved and posted ('+money(propTotal(p))+')',null,null,w);
   toast('Approved and posted');render();
 }
 function propReject(id){
@@ -7648,73 +7660,105 @@ function propReject(id){
   var p=props().filter(function(x){return x.id===id})[0];if(!p||p.status!=='pending')return;
   var c=(($('#pr-c-'+id)||{}).value||'').trim();if(!c){propErr(id,'Write the reason for rejecting.');return}
   p.status='rejected';p.cause=c;p.dBy=S.user.name;p.dTs=Date.now();propLog(p,'rejected',c);propSave(p);S.rejId=null;
-  logEvent('settings',(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' from '+((p.rep||{}).name||'')+' rejected: '+c,null,null,p.w);
+  logEvent('settings',propKindLbl(p)+' '+p.vno+' from '+((p.rep||{}).name||'')+' rejected: '+c,null,null,p.w);
   toast('Rejected and kept on record');render();
 }
 /* ---- representative page ---- */
+function rpMon(){return S.rpm||monthOf(today())}
+function rpBalRows(w,co,qs){
+  var d=wdat(w),eps=engParties(w),t=(qs||'').trim().toLowerCase(),rows=[];
+  eps.forEach(function(x){
+    var p=x.p;if(t&&(p.n+' '+(p.phone||'')+' '+(p.addr||'')).toLowerCase().indexOf(t)<0)return;
+    var cb=co?(x.by[co]||0):null;rows.push({n:p.n,ph:p.phone||'',ad:p.addr||'',total:x.total,co:cb,by:x.by,un:x.un,last:x.last});
+  });
+  rows.sort(function(a,b){return a.n.localeCompare(b.n)});
+  return rows;
+}
+function rpBalHtml(w,co,qs){
+  var t=(qs||'').trim();
+  if(!t)return '<div class="hint">Type a party name, phone or address to see the current balance. Positive means the party owes us.</div>';
+  var r=rpBalRows(w,co,t),pend=props().filter(function(p){return p.kind==='party'&&p.status==='pending'&&String(p.partyNew).toLowerCase().indexOf(t.toLowerCase())>=0});
+  if(!r.length&&!pend.length)return '<div class="hint">No party matches “'+esc(t)+'”. You can send a new party for approval.</div>';
+  return '<div class="tw"><table><thead><tr><th>Party</th><th>Phone</th><th class="r">Balance</th>'+(co?'<th class="r">'+esc(co)+'</th>':'')+'<th>Last entry</th></tr></thead><tbody>'
+   +r.slice(0,30).map(function(x){var det=Object.keys(x.by).filter(function(c){return Math.abs(x.by[c])>0.004}).map(function(c){return esc(c)+' '+money(x.by[c])}).join(' · ');
+     return '<tr><td><b>'+esc(x.n)+'</b>'+(x.ad?'<div class="hint">'+esc(x.ad)+'</div>':'')+(det&&!co?'<div class="hint">'+det+'</div>':'')+'</td><td>'+esc(x.ph)+'</td><td class="num"><b>'+money(x.total)+'</b></td>'+(co?'<td class="num">'+money(x.co||0)+'</td>':'')+'<td>'+(x.last?esc(nice(x.last)):'—')+'</td></tr>'}).join('')
+   +pend.map(function(p){return '<tr><td><b>'+esc(p.partyNew)+'</b><div class="hint">New party · waiting for approval</div></td><td></td><td class="num">—</td>'+(co?'<td></td>':'')+'<td></td></tr>'}).join('')+'</tbody></table></div>';
+}
+function rpReportHtml(w,co){
+  var m=rpMon(),ents=entsOf(w).filter(function(t){return t.kind==='sale'&&(!co||t.co===co)}),mon=ents.filter(function(t){return monthOf(t.date)===m}),days={},cos={};
+  mon.forEach(function(t){var b=eQty(t);days[t.date]=(days[t.date]||0)+b;cos[t.co||'—']=(cos[t.co||'—']||0)+b});
+  var ds=Object.keys(days).sort().reverse(),tot=sum(ds,function(k){return days[k]}),all=sum(ents,eQty),first=m+'-01';
+  var lbl=new Date(first+'T00:00:00').toLocaleString('en-GB',{month:'long',year:'numeric'});
+  return '<div class="sec"><h2>Cement sold · '+(co?esc(co):'all companies')+'</h2><div class="chips"><button class="btn sm" data-act="rpmon" data-v="-1">‹</button><b style="align-self:center">'+esc(lbl)+'</b><button class="btn sm" data-act="rpmon" data-v="1">›</button></div></div>'
+   +'<div class="grid g3">'+stat('Bags sold this month',nfmt(tot),esc(lbl))+stat('Selling days',ds.length,'days with a sale')+stat('Total bags sold (all time)',nfmt(all),co?esc(co):'all companies')+'</div>'
+   +(!co&&Object.keys(cos).length?'<div class="hint" style="margin-top:8px">By company: '+Object.keys(cos).sort().map(function(c){return esc(c)+' <b>'+nfmt(cos[c])+'</b>'}).join(' · ')+'</div>':'')
+   +(ds.length?'<div class="tw" style="margin-top:8px"><table><thead><tr><th>Date</th><th class="r">Bags sold</th></tr></thead><tbody>'+ds.map(function(k){return '<tr><td>'+esc(nice(k))+'</td><td class="num">'+nfmt(days[k])+'</td></tr>'}).join('')+'</tbody><tfoot><tr><td><b>Month total</b></td><td class="num"><b>'+nfmt(tot)+'</b></td></tr></tfoot></table></div>':'<div class="hint" style="margin-top:8px">No sales in this month.</div>');
+}
 function vRep(){
-  var u=S.user,w=repWingOf(u),mine=props().filter(function(p){return p.rep&&p.rep.id===u.id}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  var u=S.user,w=repWingOf(u),co=ucoOf(u),mine=props().filter(function(p){return p.rep&&p.rep.id===u.id}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
   var pend=mine.filter(function(p){return p.status==='pending'}),rej=mine.filter(function(p){return p.status==='rejected'}),ok=mine.filter(function(p){return p.status==='approved'});
   var qs=(S.rpq||'').trim().toLowerCase(),flt=function(l){return qs?l.filter(function(p){return (String(p.vno)+' '+propParty(p)).toLowerCase().indexOf(qs)>=0}):l};
-  return top('Sales representative','<b>'+esc(u.name)+'</b>'+(u.co?' · '+esc(u.co):'')+(w?' · '+esc(w.name):''),'<button class="btn pri" data-act="rpnew" data-v="order">+ Sales order</button><button class="btn pri" data-act="rpnew" data-v="pay">+ Payment received</button>')
-   +'<div class="notice" style="margin-top:10px">Your orders and payments are proposals. They are posted in the books only after Head Office approves them.</div>'
-   +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,propTotal)))+stat('Approved',ok.length,money(sum(ok,propTotal)))+stat('Rejected',rej.length,'with reasons below')+'</div>'
-   +'<label class="fld" style="max-width:360px;margin-top:12px"><span>Search my vouchers</span><input id="rp-q" value="'+esc(S.rpq||'')+'" placeholder="Voucher number or party" autocomplete="off"></label>'
-   +'<div class="sec"><h2>Waiting for approval</h2></div>'+(flt(pend).length?flt(pend).map(function(p){return propCard(p,'<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="rpedit" data-v="'+p.id+'">Edit</button></div>')}).join(''):'<div class="hint">Nothing waiting.</div>')
+  var edit=function(p){return '<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="rpedit" data-v="'+p.id+'">Edit</button></div>'};
+  return top('Sales representative','<b>'+esc(u.name)+'</b> · '+(co?esc(co):'all companies')+(w?' · '+esc(w.name):''),'<button class="btn pri" data-act="rpnew" data-v="order">+ Sales order</button><button class="btn pri" data-act="rpnew" data-v="pay">+ Payment received</button><button class="btn" data-act="rpnew" data-v="party">+ New party</button>')
+   +'<div class="notice" style="margin-top:10px">Everything you enter is a proposal. It is posted in the books only after Head Office approves it. To sell to a new party, first send the party for approval.</div>'
+   +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
+   +(w?rpReportHtml(w.id,co):'')
+   +'<div class="sec"><h2>Party balance</h2></div><label class="fld" style="max-width:420px"><span>Find a party (type to search)</span><input id="rp-pq" value="'+esc(S.rpp||'')+'" placeholder="Name, phone or address" autocomplete="off"></label><div style="margin-top:8px">'+(w?rpBalHtml(w.id,co,S.rpp):'')+'</div>'
+   +'<label class="fld" style="max-width:360px;margin-top:16px"><span>Search my vouchers</span><input id="rp-q" value="'+esc(S.rpq||'')+'" placeholder="Voucher number or party" autocomplete="off"></label>'
+   +'<div class="sec"><h2>Waiting for approval</h2></div>'+(flt(pend).length?flt(pend).map(function(p){return propCard(p,edit(p))}).join(''):'<div class="hint">Nothing waiting.</div>')
    +'<div class="sec"><h2>Rejected (kept on record)</h2></div>'+(flt(rej).length?flt(rej).map(function(p){return propCard(p)}).join(''):'<div class="hint">No rejected proposals.</div>')
    +'<div class="sec"><h2>Approved</h2></div>'+(flt(ok).length?flt(ok).slice(0,30).map(function(p){return propCard(p)}).join(''):'<div class="hint">None yet.</div>');
 }
-var RD=null;
-function rpRows(){
-  var u=S.user,w=repWingOf(u),its=itemsFor(w.id,'sale',u.co);
-  return RD.lines.map(function(l,i){return '<div class="frow"><label class="fld"><span>Product</span><select data-rd="i" data-i="'+i+'">'+sOpts(its.map(function(x){return [x.id,x.n]}),l.it)+'</select></label><label class="fld"><span>Quantity</span><input type="number" inputmode="decimal" min="0" data-rd="q" data-i="'+i+'" value="'+esc(l.q)+'"></label><label class="fld"><span>Rate ৳</span><input type="number" inputmode="decimal" min="0" data-rd="p" data-i="'+i+'" value="'+esc(l.p)+'"></label>'+(RD.lines.length>1?'<button class="btn sm" type="button" data-act="rpdel" data-v="'+i+'">Remove</button>':'')+'</div>'}).join('');
+/* real sales / receipt form in proposal mode */
+function rpOpen(kind){
+  var u=S.user,w=repWingOf(u);if(!w){toast('No cement distribution is set up yet');return}
+  if(kind==='party'){RD={kind:'party',w:w.id,co:ucoOf(u),name:'',phone:'',addr:'',open:''};rpPartyDraw();return}
+  E=blankE(kind==='order'?'sale':'receipt',w.id,{co:ucoOf(u)||undefined});E.prop=true;E.propId='';drawE();
 }
 function rpEdit(id){
   var p=props().filter(function(x){return x.id===id})[0],u=S.user;if(!p||!u||!p.rep||p.rep.id!==u.id)return;if(p.status!=='pending'){toast('Only a proposal that is still waiting can be edited.');return}
-  RD={edit:id,kind:p.kind,w:p.w,date:p.date,party:p.party||'',partyNew:p.partyNew||'',note:p.note||'',how:p.how||'',amount:p.amount||'',lines:(p.lines||[]).map(function(l){return {it:l.it,q:l.q,p:l.p}})};rpDraw();
+  if(p.kind==='party'){RD={kind:'party',edit:id,w:p.w,co:p.co||'',name:p.partyNew,phone:p.phone||'',addr:p.addr||'',open:p.openAmt?String(p.openAmt):''};rpPartyDraw();return}
+  var t={kind:p.kind==='order'?'sale':'receipt',w:p.w,date:p.date,time:p.time,party:p.party,co:p.co,lines:p.lines||[],discount:p.discount||0,paid:p.paid||0,amount:p.amount||0,note:p.note||'',partyName:p.partyName||'',fund:''};
+  E=formFromEnt(t);E.id='';E.prop=true;E.propId=id;drawE();
 }
-function rpOpen(kind){
-  var u=S.user,w=repWingOf(u);if(!w){toast('No cement distribution is set up yet');return}
-  var its=itemsFor(w.id,'sale',u.co);
-  if(kind==='order'&&!its.length){toast('No products are set up for '+(u.co||'your company')+' yet. Ask the admin.');return}
-  RD={kind:kind,w:w.id,date:today(),party:'',partyNew:'',note:'',how:'',amount:'',lines:kind==='order'?[{it:its[0].id,q:'',p:lastEPrice(w.id,'sale',its[0].id)}]:[]};
-  rpDraw();
+function rpSendE(t){
+  var u=S.user,w=repWingOf(u),k=E.kind,isE=!!E.propId,o=isE?props().filter(function(x){return x.id===E.propId})[0]:null;
+  if(isE&&(!o||o.status!=='pending')){E.err='This proposal can no longer be edited.';var e0=$('#e-err');if(e0)e0.textContent=E.err;return}
+  if(!t.party){E.err='Choose the party. A new party must be approved first.';var e1=$('#e-err');if(e1)e1.textContent=E.err;return}
+  var p={id:isE?o.id:uid(),kind:k==='sale'?'order':'pay',w:w.id,co:t.co||ucoOf(u)||'',rep:{id:u.id,name:u.name},date:t.date,time:isE?o.time:hm(),ts:isE?o.ts:Date.now(),party:t.party,partyNew:'',note:t.note||'',status:'pending'};
+  if(k==='sale'){p.lines=t.lines;p.discount=q(t.discount);p.paid=q(t.paid);p.partyName=t.partyName||''}else{p.amount=q(t.amount);p.how=''}
+  if(isE){
+    var ch=[];if(o.date!==p.date)ch.push('date '+o.date+' → '+p.date);if(propTotal(o)!==propTotal(p))ch.push('total '+money(propTotal(o))+' → '+money(propTotal(p)));if(o.party!==p.party)ch.push('party changed');if(JSON.stringify(o.lines||[])!==JSON.stringify(p.lines||[])&&propTotal(o)===propTotal(p))ch.push('items changed');if(q(o.paid)!==q(p.paid))ch.push('cash received '+money(o.paid)+' → '+money(p.paid));if((o.note||'')!==p.note)ch.push('note changed');
+    p.vno=o.vno;p.hist=(o.hist||[]).slice();propLog(p,'edited',ch.join('; ')||'no visible change');propSave(p);
+    logEvent('settings','Sales representative '+u.name+' edited '+p.vno+(ch.length?' ('+ch.join('; ')+')':''),null,null,w.id);toast('Updated '+p.vno);
+  }else{
+    p.vno=propNo(p.kind);propLog(p,'sent','');propSave(p);
+    logEvent('settings','Sales representative '+u.name+' sent '+(p.kind==='order'?'sales order ':'payment proposal ')+p.vno+' ('+money(propTotal(p))+') for approval',null,null,w.id);toast('Sent for approval. Voucher '+p.vno);
+  }
+  closeSheet();E=null;render();
 }
-function rpRead(){
-  if(!RD)return;var g=function(i){var e=$('#'+i);return e?e.value:''};
-  RD.date=g('rp-d')||RD.date;RD.party=g('rp-p');RD.partyNew=g('rp-pn');RD.note=g('rp-n');if(RD.kind==='pay'){RD.amount=g('rp-a');RD.how=g('rp-h')}
-  $$('#sheetroot [data-rd]').forEach(function(e){var l=RD.lines[+e.dataset.i];if(l)l[e.dataset.rd]=e.value});
-}
-function rpDraw(){
-  var u=S.user,w=repWingOf(u),d=wdat(w.id),ps=d.parties.map(function(p){return {v:p.id,n:p.n,a:'',p:p.phone||''}}),tot=RD.kind==='order'?sum(RD.lines,function(l){return q(l.q)*q(l.p)}):q(RD.amount);
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Proposal"><header><h2>'+(RD.edit?'Edit ':'')+(RD.kind==='order'?(RD.edit?'sales order':'New sales order'):'Payment received')+' · '+esc(u.co||'')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
-   +'<div class="notice">This is a proposal. It is posted only after Head Office approves it.</div>'
-   +'<div class="frow"><label class="fld"><span>Date</span><input id="rp-d" type="date" value="'+esc(RD.date)+'"></label><div class="fld"><span>Party (type to search)</span>'+pk('id="rp-p"',ps,RD.party,{ph:'Type the party name…'})+'</div></div>'
-   +'<label class="fld"><span>Or a new party (name)</span><input id="rp-pn" value="'+esc(RD.partyNew)+'" autocomplete="off" placeholder="Only if the party is not in the list"></label>'
-   +(RD.kind==='order'?rpRows()+'<div class="chips"><button class="btn sm" type="button" data-act="rpadd">+ Add another product</button></div><div class="hint" style="margin-top:6px">Order total: <b>'+money(tot)+'</b></div>'
-     :'<div class="frow"><label class="fld"><span>Amount received ৳</span><input id="rp-a" type="number" inputmode="decimal" min="0" value="'+esc(RD.amount)+'"></label><label class="fld"><span>How received (cash, bank, bKash…)</span><input id="rp-h" value="'+esc(RD.how)+'" autocomplete="off"></label></div>')
-   +'<label class="fld"><span>Note (optional)</span><input id="rp-n" value="'+esc(RD.note)+'" autocomplete="off"></label><div class="err" id="rp-e" role="alert"></div></div>'
-   +'<footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="rpsubmit">Send for approval</button></div></footer></div></div>';
+var RD=null;
+function rpPartyDraw(){
+  var u=S.user,w=wdat(RD.w),fixed=!!RD.co;
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="New party"><header><h2>'+(RD.edit?'Edit new party':'New party')+' (needs approval)</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
+   +'<div class="notice">The party can be used for sales only after Head Office approves it.</div>'
+   +'<label class="fld"><span>Party name</span><input id="np-n" value="'+esc(RD.name)+'" autocomplete="off"></label>'
+   +'<div class="frow"><label class="fld"><span>Phone</span><input id="np-p" type="tel" value="'+esc(RD.phone)+'" autocomplete="off"></label><label class="fld"><span>Address</span><input id="np-a" value="'+esc(RD.addr)+'" autocomplete="off"></label></div>'
+   +'<div class="frow"><label class="fld"><span>Opening balance ৳ (what the party owes us)</span><input id="np-o" type="number" inputmode="decimal" value="'+esc(RD.open)+'"></label>'+(fixed?'<label class="fld"><span>Company</span><input value="'+esc(RD.co)+'" disabled></label>':'<label class="fld"><span>Company of the balance</span><select id="np-c">'+sOpts(w.cos.map(function(c){return [c.n,c.n]}),RD.co,'Not company-specific')+'</select></label>')+'</div>'
+   +'<div class="err" id="np-e" role="alert"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="rpsubmit">Send for approval</button></div></footer></div></div>';
 }
 function rpSubmit(){
-  rpRead();var u=S.user,w=repWingOf(u),er=$('#rp-e');function bad(m){if(er)er.textContent=m}
-  if(!RD||!w)return;if(!/^\d{4}-\d\d-\d\d$/.test(RD.date))return bad('Pick the date.');
-  var pn=(RD.partyNew||'').trim();if(!RD.party&&!pn)return bad('Choose the party, or type a new party name.');
-  var p={id:uid(),kind:RD.kind,w:w.id,co:u.co||'',rep:{id:u.id,name:u.name},date:RD.date,time:hm(),ts:Date.now(),party:RD.party&&!pn?RD.party:'',partyNew:pn,note:(RD.note||'').trim(),status:'pending'};
-  if(RD.kind==='order'){
-    var ls=RD.lines.filter(function(l){return q(l.q)>0});if(!ls.length)return bad('Enter the quantity of at least one product.');
-    if(ls.some(function(l){return !(q(l.p)>0)}))return bad('Enter the rate for every product.');
-    p.lines=ls.map(function(l){return {it:l.it,q:q(l.q),p:q(l.p)}});
-  }else{p.amount=q(RD.amount);if(!(p.amount>0))return bad('Enter the amount received.');p.how=(RD.how||'').trim()}
-  if(RD.edit){
-    var o=props().filter(function(x){return x.id===RD.edit})[0];if(!o||o.status!=='pending')return bad('This proposal can no longer be edited.');
-    var ch=[];if(o.date!==p.date)ch.push('date '+o.date+' \u2192 '+p.date);if(propTotal(o)!==propTotal(p))ch.push('total '+money(propTotal(o))+' \u2192 '+money(propTotal(p)));if((o.party||o.partyNew)!==(p.party||p.partyNew))ch.push('party changed');if(JSON.stringify(o.lines||[])!==JSON.stringify(p.lines||[])&&propTotal(o)===propTotal(p))ch.push('items changed');if((o.note||'')!==p.note)ch.push('note changed');if((o.how||'')!==(p.how||''))ch.push('method changed');
-    p.id=o.id;p.vno=o.vno;p.ts=o.ts;p.time=o.time;p.hist=(o.hist||[]).slice();propLog(p,'edited',ch.join('; ')||'no visible change');propSave(p);
-    logEvent('settings','Sales representative '+u.name+' edited '+p.vno+(ch.length?' ('+ch.join('; ')+')':''),null,null,w.id);closeSheet();RD=null;toast('Updated '+p.vno);render();return;
-  }
-  p.vno=propNo(p.kind);propLog(p,'sent','');propSave(p);
-  logEvent('settings','Sales representative '+u.name+' sent '+(p.kind==='order'?'sales order ':'payment proposal ')+p.vno+' ('+money(propTotal(p))+') for approval',null,null,w.id);
-  closeSheet();RD=null;toast('Sent. Voucher '+p.vno);render();
+  var u=S.user,w=repWingOf(u),er=$('#np-e');function bad(m){if(er)er.textContent=m}
+  if(!RD||!w||RD.kind!=='party')return;
+  var n=($('#np-n').value||'').trim(),ph=($('#np-p').value||'').trim(),ad=($('#np-a').value||'').trim(),op=q($('#np-o').value),cEl=$('#np-c'),co=RD.co||(cEl?cEl.value:'');
+  if(!n)return bad('Enter the party name.');
+  if(wdat(w.id).parties.some(function(p){return p.n.toLowerCase()===n.toLowerCase()}))return bad('A party with this name already exists. Find it in Party balance and sell to it.');
+  if(props().some(function(p){return p.kind==='party'&&p.status==='pending'&&p.id!==RD.edit&&String(p.partyNew).toLowerCase()===n.toLowerCase()}))return bad('This party is already waiting for approval.');
+  var isE=!!RD.edit,o=isE?props().filter(function(x){return x.id===RD.edit})[0]:null;if(isE&&(!o||o.status!=='pending'))return bad('This proposal can no longer be edited.');
+  var p={id:isE?o.id:uid(),kind:'party',w:w.id,co:co,rep:{id:u.id,name:u.name},date:today(),time:isE?o.time:hm(),ts:isE?o.ts:Date.now(),party:'',partyNew:n,phone:ph,addr:ad,openAmt:op,note:'',status:'pending'};
+  if(isE){p.vno=o.vno;p.hist=(o.hist||[]).slice();propLog(p,'edited','party details changed');}else{p.vno=propNo('party');propLog(p,'sent','')}
+  propSave(p);logEvent('settings','Sales representative '+u.name+(isE?' edited ':' sent new party ')+p.vno+' ('+n+(op?', opening balance '+money(op):'')+') for approval',null,null,w.id);
+  closeSheet();RD=null;toast('Sent for approval. Voucher '+p.vno);render();
 }
 /* ---- representatives: users segment ---- */
 function acctPersist(items){
@@ -7778,13 +7822,16 @@ function propSearchHtml(term,wf){
 }
 
 /* ===== Head Office: Alerts & approvals page (printable) ===== */
+function apLogo(sz){
+  return '<svg class="aplogo" width="'+sz+'" height="'+sz+'" viewBox="0 0 64 64" role="img" aria-label="Alerts and approvals" style="flex:none"><defs><linearGradient id="apg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d58"/><stop offset="1" stop-color="#075a32"/></linearGradient></defs><path d="M32 3l23 8v17c0 15-10 27-23 33C19 55 9 43 9 28V11z" fill="url(#apg)" stroke="#d9b45a" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 15a10 10 0 00-10 10v8l-3 5h26l-3-5v-8a10 10 0 00-10-10z" fill="#fff6dc"/><path d="M28 44a4 4 0 008 0z" fill="#fff6dc"/><path d="M27 27l4 4 7-8" fill="none" stroke="#0a7a3f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="14" r="5" fill="#e5484d" stroke="#fff" stroke-width="1.5"/></svg>';
+}
 function aaDT(ts){return ts?new Date(ts).toLocaleString('en-GB'):''}
 function aaEmp(t){var e=emps().filter(function(x){return x.id===t.emp})[0];return e?e.n:'(employee)'}
 function aaRows(){
   var al=[],ap=[];
-  propEvents(['sent','edited']).forEach(function(e){var p=e.p,h=e.h;al.push({ts:h.ts,type:'Sales rep proposal '+(h.act==='sent'?'sent':'edited'),ref:p.vno,desc:(p.kind==='order'?'Sales order ':'Payment ')+money(propTotal(p))+' · '+propParty(p)+(h.note?' · '+h.note:''),by:h.by})});
+  propEvents(['sent','edited']).forEach(function(e){var p=e.p,h=e.h;al.push({ts:h.ts,type:'Sales rep proposal '+(h.act==='sent'?'sent':'edited'),ref:p.vno,desc:propKindLbl(p)+(p.kind==='party'?'':' '+money(propTotal(p)))+' · '+propParty(p)+(h.note?' · '+h.note:''),by:h.by})});
   terms().forEach(function(t){al.push({ts:t.ts||0,type:'Termination request',ref:aaEmp(t),desc:'Last day '+nice(t.last)+(t.amt>0?' · final dues '+money(t.amt):'')+(t.reason?' · '+t.reason:''),by:t.by||''})});
-  propEvents(['approved','rejected']).forEach(function(e){var p=e.p,h=e.h;ap.push({ts:h.ts,type:p.kind==='order'?'Sales order':'Payment received',ref:p.vno,res:h.act==='approved'?'Approved':'Rejected',desc:money(propTotal(p))+' · '+propParty(p)+' · sent by '+((p.rep||{}).name||'')+(h.act==='rejected'&&h.note?' · reason: '+h.note:''),by:h.by})});
+  propEvents(['approved','rejected']).forEach(function(e){var p=e.p,h=e.h;ap.push({ts:h.ts,type:propKindLbl(p),ref:p.vno,res:h.act==='approved'?'Approved':'Rejected',desc:(p.kind==='party'?'':money(propTotal(p))+' · ')+propParty(p)+' · sent by '+((p.rep||{}).name||'')+(h.act==='rejected'&&h.note?' · reason: '+h.note:''),by:h.by})});
   terms().filter(function(t){return t.status==='approved'||t.status==='rejected'}).forEach(function(t){ap.push({ts:t.dTs||0,type:'Termination',ref:aaEmp(t),res:t.status==='approved'?'Approved':'Rejected',desc:'Last day '+nice(t.last)+(t.amt>0?' · final dues '+money(t.amt):''),by:t.dBy||''})});
   al.sort(function(a,b){return b.ts-a.ts});ap.sort(function(a,b){return b.ts-a.ts});
   return {al:al,ap:ap,sys:sysAlerts(null)};
@@ -7805,7 +7852,7 @@ function vAA(){
   PR.aaP=function(){return {title:'Approvals',file:'approvals-'+today()+'.html',html:aaDoc('P')}};
   CV.aa=function(){var rr=aaRows();return {file:'alerts-approvals-'+today()+'.csv',rows:[['Date and time','Section','Type','Reference','Result','Details','By']].concat(rr.al.map(function(x){return [aaDT(x.ts),'Alert',x.type,x.ref,'',x.desc,x.by]})).concat(rr.ap.map(function(x){return [aaDT(x.ts),'Approval',x.type,x.ref,x.res,x.desc,x.by]}))}};
   var tp=terms().filter(function(t){return t.status==='pending'});
-  return top('Alerts & approvals','Everything that needs attention or a decision, with who did what and when','<div class="chips">'+prtBtn('aa','Print all')+prtBtn('aaA','Print alerts')+prtBtn('aaP','Print approvals')+csvBtn('aa','CSV')+'</div>')
+  return '<div style="display:flex;align-items:center;gap:14px">'+apLogo(60)+'<div style="flex:1;min-width:0">'+top('Alerts & approvals','Everything that needs attention or a decision, with who did what and when','<div class="chips">'+prtBtn('aa','Print all')+prtBtn('aaA','Print alerts')+prtBtn('aaP','Print approvals')+csvBtn('aa','CSV')+'</div>')+'</div></div>'
    +'<div class="grid g3" style="margin-top:10px">'+stat('Current alerts',r.sys.length,r.sys.filter(function(a){return a.sev==='bad'}).length+' need action')+stat('Waiting for approval',props().filter(function(p){return p.status==='pending'}).length+tp.length,'sales rep proposals and terminations')+stat('Decisions logged',r.ap.length,'approved or rejected')+'</div>'
    +'<div class="sec"><h2>Waiting for approval</h2></div>'+propApprovalBox(true)
    +(tp.length?'<div class="card" style="margin-top:14px"><h3>Termination requests <span class="pill warn">'+tp.length+'</span></h3>'+tp.map(function(t){return '<div class="fi"><div style="min-width:0"><b>'+esc(aaEmp(t))+'</b> · last day '+esc(nice(t.last))+(t.amt>0?' · final dues '+esc(money(t.amt)):'')+'<div class="hint">'+esc(t.reason||'')+' · requested by '+esc(t.by||'')+' on '+esc(aaDT(t.ts))+'</div></div>'+(isAdmin()?'<div class="chips"><button class="btn sm pri" data-act="termok" data-v="'+t.id+'">Approve</button><button class="btn sm" data-act="termno" data-v="'+t.id+'">Reject</button></div>':'')+'</div>'}).join('')+'</div>':'')
@@ -7823,7 +7870,7 @@ function hoNote(n){n=(n||'').trim();if(/^Entry from Head Office/i.test(n))return
 function hoWAny(){return HOW.some(function(k){return perm(k)})}
 function hoForOK(kind,w){return w!=='ho'&&!!HWK[kind]&&hoCan(HWK[kind])&&(isAdmin()||perm('hof:'+w))}
 function hoForWings(){return S.W.wings.filter(function(x){return x.id!=='ho'&&wingOpen(x.id)&&(isAdmin()||perm('hof:'+x.id))})}
-function kOK(kind,w,via){if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
+function kOK(kind,w,via){if(isRep()){var rw=repWingOf(S.user);return (kind==='sale'||kind==='receipt')&&!!rw&&rw.id===w}if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
 function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
 function hoTabOK(t){if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
 function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
