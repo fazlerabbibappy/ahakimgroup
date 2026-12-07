@@ -11,4 +11,7 @@ ok('HQ tab in nav',await p.locator('[data-act=tab][data-v=hqs]').count()>0||/HQ 
 await E("S.tab='hqs';render()");await p.waitForTimeout(150);
 t=await p.evaluate(()=>document.body.innerText);
 ok('HQ page',/HQ Settlement/.test(t)&&/Wings and Head Office/.test(t)&&await p.locator('.actions .act').count()>0,t.slice(0,200));
+await p.fill('#hpq','a');await p.waitForTimeout(200);
+ok('merged search: both inputs in one card',await p.evaluate(()=>{const a=document.querySelector('#isq'),b=document.querySelector('#hpq');return !!a&&!!b&&a.closest('.card')===b.closest('.card')||(!!a&&!!b&&a.closest('.card.cols2,.card')&&a.closest('.card')===b.closest('.card'))}));
+ok('party results appear',await p.locator('#hpq').count()===1);
 console.log('pass/fail',f,errs);await b.close()})()

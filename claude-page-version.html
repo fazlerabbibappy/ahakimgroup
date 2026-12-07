@@ -4015,12 +4015,18 @@ function vHOHome(){
    +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>Where the money is</h3>'+(!cashOK?'<div class="hint">Cashflow is hidden for your account.</div>':'')+(!cashOK?'':hbars(shownAccts().map(function(a){return {l:a.n+(a.fixed?' (fixed)':'')+(a.bank?' · '+a.bank:''),v:Math.max(0,acctBal(a.id,mv)),t:money(acctBal(a.id,mv))}}).concat(S.W.wings.filter(function(w){return wShown(w)||Math.abs(wingCash(w.id,mv))>0.004}).map(function(w){return {l:w.name+' (cash)',v:Math.max(0,wingCash(w.id,mv)),t:money(wingCash(w.id,mv))}}))))+(cashOK?'<div class="hint" style="margin-top:8px">Group position: funds + wing cash + owed to us − we owe − loans = <b>'+money(pos)+'</b></div>':'')+'</div>'
    +'<div class="card"><h3>Recent fund movements</h3>'+(function(){var l=mv.filter(function(m){return m.acct}).sort(function(a,b){return (b.t.ts||0)-(a.t.ts||0)}).slice(0,8);return l.length?l.map(function(m){return '<div class="fi"><div style="min-width:0"><b>'+esc(acctName(m.acct))+'</b><div class="hint">'+short(m.date)+' · '+esc(wname(m.w))+' · '+esc(anyKind(m.t,m.src==='ent'?'ent':'txns'))+'</div></div><b class="num '+(m.amt<0?'neg':'')+'">'+(m.amt>0?'+':'')+money(m.amt)+'</b></div>'}).join(''):'<div class="hint">No fund movements yet.</div>'})()+'</div></div>';
 }
+function hqSearch(){
+  var a=(isAdmin()||isCeo())?invSearchCard(null):'',b=hoPartyCard();
+  function inner(h){return h.replace(/^<div class="card"[^>]*>/,'').replace(/<\/div>$/,'')}
+  if(!a&&!b)return '';
+  return '<div class="card" style="margin-top:14px"><div class="cols2">'+(a?'<div>'+inner(a)+'</div>':'')+(b?'<div>'+inner(b)+'</div>':'')+'</div></div>';
+}
 function vHQS(){
   var mv=allMoves(),cashOK=perm('ho_cash');
   return top('HQ Settlement','Entries for the wings, invoice search, inventories, party balances and the position of every wing with Head Office','')
-   +hoActions()+((isAdmin()||isCeo())?invSearchCard(null):'')
+   +hoActions()+hqSearch()
    +'<div class="sec"><h2>Wings and Head Office</h2><span class="hint">Positive means the wing owes Head Office</span></div><div class="tw"><table><thead><tr><th>Wing</th><th>Business cash</th><th>Position with Head Office</th></tr></thead><tbody>'+S.W.wings.map(function(w){var h=hoNet(w.id,mv);return '<tr><td>'+esc(w.name)+'</td><td class="num">'+(cashOK?money(wingCash(w.id,mv)):'\u2013')+'</td><td class="num">'+(!cashOK?'\u2013':h?money(Math.abs(h))+' <span class="hint">'+(h>0?'wing owes HO':'HO owes wing')+'</span>':'Settled')+'</td></tr>'}).join('')+'</tbody></table></div>'
-   +hoInvHTML()+hoPartyCard();
+   +hoInvHTML();
 }
 /* ---- funds ---- */
 function vFunds(){
