@@ -469,6 +469,8 @@ th .bn2,.stat .bn2,.k .bn2{font-size:.78em}
 .qcn{position:absolute;opacity:.9}.qcn.tl{top:4px;left:4px}.qcn.tr{top:4px;right:4px;transform:scaleX(-1)}.qcn.bl{bottom:4px;left:4px;transform:scaleY(-1)}.qcn.br{bottom:4px;right:4px;transform:scale(-1,-1)}
 .qbody,.qnav{position:relative;z-index:1}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .qart{opacity:.32}}:root[data-theme=dark] .qart{opacity:.32}
+button:focus-visible,a:focus-visible,select:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+@media print{button:focus-visible{outline:none}}
 @media(max-width:520px){.qcn{width:26px;height:26px}.chip,.btn.sm{min-height:34px;display:inline-flex;align-items:center}.chips .chip{padding-top:7px;padding-bottom:7px}}
 /* ---- interface artwork (can be turned off in Appearance) ---- */
 html:not([data-art=off]) body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23C9A24A' stroke-width='1'%3E%3Cpath d='M10 10H46V46H10Z M28 1.7L54.3 28L28 54.3L1.7 28Z'/%3E%3Ccircle cx='28' cy='28' r='3'/%3E%3C/g%3E%3C/svg%3E") 0 0/56px 56px;opacity:.07;-webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%)}
@@ -1259,6 +1261,10 @@ function eparty(w,id){return wdat(w).parties.filter(function(p){return p.id===id
 function elocName(w,id){if(!id)return '';var l=wdat(w).locs.filter(function(x){return x.id===id})[0];return l?l.n:''}
 function eTotal(t){return Math.round((sum(t.lines||[],function(l){return q(l.q)*q(l.p)})-q(t.discount))*100)/100}
 function eQty(t){return sum(t.lines||[],function(l){return q(l.q)})}
+function saveMsg(t,isNew){
+  var m='';try{var k=t.kind,nm=(EK&&EK[k])||(KINDS&&KINDS[k])||k||'Entry',who=t.party||t.supplier||t.paidTo||t.partyName||'',a=eAmt(t);
+    m=(isNew?'Saved: ':'Updated: ')+nm+(t.inv?' '+t.inv:'')+(who?' \u00b7 '+who:'')+(a!=null&&a!==''?' \u00b7 '+money(a):'')+(t.date?' \u00b7 '+nice(t.date):'')}catch(e){m=isNew?'Saved':'Updated'}
+  return m}
 function eAmt(t){
   var k=t.kind;
   if(k==='lnin')return q(t.amount);if(k==='lnpay')return q(t.amount)+q(t.interest);
@@ -3878,7 +3884,7 @@ function saveE(){
   if(E._newParty||E._newSup||E._newTruck||E._locChanged)persistW();
   if(ty==='cold'&&k==='cout'&&!E.id&&q(t.loanPay)>0){var rc={kind:'receipt',w:w,date:t.date,time:t.time,party:t.party,amount:q(t.loanPay),fund:E.fund||'',proj:'',co:'',loanFor:t.lot,note:'Loan repayment \u2014 SR '+t.lot+' (at store-out)',id:uid(),ts:now-1,by:{id:S.user.id,name:S.user.name}};rc.inv=nextInvCode(w,'receipt');putEnt(rc);t.loanRcpt=rc.id}else if(ty==='cold'&&k==='cout'&&E.id){var ob=S.ent.filter(function(x){return x.id===E.id})[0];if(ob&&ob.loanRcpt)t.loanRcpt=ob.loanRcpt}
   putEnt(t);if(t.kind==='cin'&&t.no&&wtype(w)==='cold'&&srDupes(w).indexOf(t.no)>=0)setTimeout(function(){toast('WARNING: SR number '+t.no+' is already used by another SR!')},300);if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
-  closeSheet();E=null;toast(isNew?(t.kind==='cin'&&t.no&&wtype(t.w)==='cold'?'Saved. SR number '+t.no:'Saved'):'Updated');render();if(isNew&&autoPrintOn(t.w)&&(t.kind==='sale'||t.kind==='trip'||(t.kind==='cout'&&t.rentAmt!=null)))showDocA('Invoice '+(t.no||''),eInvDoc(t),'invoice-'+(t.no||t.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:t.id}:null);if(isNew&&autoPrintOn(t.w)&&t.kind==='cin'&&t.no&&wtype(t.w)==='cold')showDocA('SR creation '+t.no,eInvDoc(t),'sr-creation-'+t.no+'.html',isAdmin()&&t.id?{act:'eedit',v:t.id}:null);
+  closeSheet();E=null;toast(isNew?(t.kind==='cin'&&t.no&&wtype(t.w)==='cold'?'Saved. SR number '+t.no+' \u00b7 '+nice(t.date):saveMsg(t,true)):saveMsg(t,false));render();if(isNew&&autoPrintOn(t.w)&&(t.kind==='sale'||t.kind==='trip'||(t.kind==='cout'&&t.rentAmt!=null)))showDocA('Invoice '+(t.no||''),eInvDoc(t),'invoice-'+(t.no||t.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:t.id}:null);if(isNew&&autoPrintOn(t.w)&&t.kind==='cin'&&t.no&&wtype(t.w)==='cold')showDocA('SR creation '+t.no,eInvDoc(t),'sr-creation-'+t.no+'.html',isAdmin()&&t.id?{act:'eedit',v:t.id}:null);
 }
 function openEMenu(){
   var w=S.wing,ty=wtype(w),lab={sale:['Sale','Sell items'+(isDist(ty)?' by company':'')],purchase:['Purchase',isDist(ty)?'Buy from a company, with commission':'Buy raw materials / stock'],receipt:['Payment received','From a credit party'],payment:['Paid to supplier','Settle a supplier balance'],expense:['Expense','Any running cost'],commrec:['Commission received','A company pays your commission'],commadj:['Commission adjustment','Correct commission due'],adjust:['Stock adjustment','Fix stock after counting'],prod:['Production',ty==='rice'?'Raw material in, rice and by-products out':'Record what was produced'],xfer:['Move stock','Between locations'],shift:['Shift fuel','To the other petrol pump, no money moves'],cin:['SR creation','Register a new SR: customer, bags, empty bags'],cout:['Store out','Take goods out and bill the customer'],rent:['Bill rent','Per unit per day'],income:['Other income','Any other income'],trip:['Trip / freight','Truck trip earning, with route and customer'],badj:['Balance adjustment','Carry over a previous-year due or correct a balance']};
@@ -7025,7 +7031,7 @@ function saveForm(){
   F=null;$('#sheetroot').innerHTML='';
   putTxn(t);
   if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
-  toast(wasNew?'Saved':'Updated');
+  toast(saveMsg(t,wasNew));
   render();
   if(wasNew&&autoPrintOn('lpg')&&['wxfer','receipt','purchase'].indexOf(t.kind)>=0)showDocA((DOCT[t.kind]||['Entry'])[0],docTxn(t),'entry-'+t.kind+'-'+(t.date||today())+'.html');
   if(wasNew&&autoPrintOn('lpg')&&t.kind==='sale')showDocA('Invoice '+invNo(t),docInvoice(t),'invoice-'+invNo(t)+'.html',isAdmin()?{act:'edit',v:t.id}:null);
