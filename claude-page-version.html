@@ -5250,8 +5250,8 @@ function tdFx(m,one){
 }
 function tdLabel(m,one){return m.t.kind==='fundx'?tdFx(m,one):tdNat(m)}
 function tdTot(list){return {open:sum(list,function(p){return p.open}),in:sum(list,function(p){return p.i}),out:sum(list,function(p){return p.x}),close:sum(list,function(p){return p.close}),books:sum(list,function(p){return p.books})}}
-function tdCore(all,D,sc){
-  var one=!!sc&&sc!=='*',pots={},order=[],bad=0,day=[],mvs=one?all.filter(function(m){return m.w===sc}):all,dre=/^\d{4}-\d\d-\d\d$/;
+function tdCore(all,D,sc,F){
+  F=F||D;var one=!!sc&&sc!=='*',pots={},order=[],bad=0,day=[],mvs=one?all.filter(function(m){return m.w===sc}):all,dre=/^\d{4}-\d\d-\d\d$/;
   function pot(k,n,o,tag){if(!pots[k]){pots[k]={k:k,n:n,o:o,tag:tag||'',pre:0,i:0,x:0};order.push(k)}return pots[k]}
   if(one){pot('w',wname(sc)+' · business cash',q((wing(sc)||{}).cash));pot('h','Head Office funds used by '+wname(sc),0)}
   else{accts().forEach(function(a){pot('a:'+a.id,'Head Office · '+acctName(a.id),q(a.open),a.fixed?'fixed':'')});S.W.wings.forEach(function(w){pot('w:'+w.id,w.name+' (business cash)',q(w.cash))})}
@@ -5259,7 +5259,7 @@ function tdCore(all,D,sc){
     if(!dre.test(m.date||'')){bad++;return}
     var k=one?(m.acct?'h':'w'):(m.acct?'a:'+m.acct:'w:'+m.w),p=pots[k]||pot(k,m.acct?'Head Office · '+acctName(m.acct):wname(m.w)+' (business cash)',0);
     m._k=k;
-    if(m.date<D)p.pre+=m.amt;else if(m.date===D){if(m.amt>0)p.i+=m.amt;else p.x-=m.amt;day.push(m)}
+    if(m.date<F)p.pre+=m.amt;else if(m.date>=F&&m.date<=D){if(m.amt>0)p.i+=m.amt;else p.x-=m.amt;day.push(m)}
   });
   var le=mvs.filter(function(m){return dre.test(m.date||'')&&m.date<=D});
   var rows=order.map(function(k){var p=pots[k],bk;
@@ -5273,21 +5273,21 @@ function tdCore(all,D,sc){
   dsp.forEach(function(m){var c=tdLabel(m,one);if(m.amt>0)ic[c]=(ic[c]||0)+m.amt;else oc[c]=(oc[c]||0)-m.amt});
   var ids=one?[sc]:S.W.wings.map(function(w){return w.id});
   day.forEach(function(m){if(ids.indexOf(m.w)<0)ids.push(m.w)});
-  if(!one&&ids.indexOf('ho')<0&&S.ent.some(function(t){return t.w==='ho'&&t.date===D}))ids.push('ho');
+  if(!one&&ids.indexOf('ho')<0&&S.ent.some(function(t){return t.w==='ho'&&(t.date>=F&&t.date<=D)}))ids.push('ho');
   var dept=ids.map(function(id){
     var sm={sales:0,purchases:0,exp:0};
-    if(id==='ho')sm.exp=sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='expense'&&t.date===D}),function(t){return q(t.amount)})+sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='lnpay'&&t.date===D}),function(t){return q(t.interest)});
-    else if(wing(id))sm=wingSum(id,D,D);
-    var inc=sum(S.ent.filter(function(t){return t.w===id&&t.kind==='income'&&t.date===D}),function(t){return q(t.amount)}),
+    if(id==='ho')sm.exp=sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='expense'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.amount)})+sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='lnpay'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.interest)});
+    else if(wing(id))sm=wingSum(id,F,D);
+    var inc=sum(S.ent.filter(function(t){return t.w===id&&t.kind==='income'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.amount)}),
       ci=sum(day.filter(function(m){return m.w===id&&m.amt>0}),function(m){return m.amt}),co=-sum(day.filter(function(m){return m.w===id&&m.amt<0}),function(m){return m.amt});
     return {id:id,n:wname(id),sales:sm.sales,pur:sm.purchases,exp:sm.exp,inc:inc,ci:ci,co:co,net:ci-co};
   });
-  return {D:D,sc:sc||'*',one:one,pots:rows,T:T,G:G,ic:ic,oc:oc,dept:dept,day:day,bad:bad};
+  return {D:D,F:F,sc:sc||'*',one:one,pots:rows,T:T,G:G,ic:ic,oc:oc,dept:dept,day:day,bad:bad};
 }
 function tdChecks(c,pv){
   var T=c.T,G=c.G,l=[
    ['Receipts side = Payments side (previous cash + receipts = payments + closing cash)',T.open+T.in,T.out+T.books],
-   ['Previous cash = yesterday’s closing cash',T.open,pv.T.close],
+   [c.F&&c.F!==c.D?'Previous cash = closing cash of the day before the period':'Previous cash = yesterday’s closing cash',T.open,pv.T.close],
    ['Closing of every account added up = closing by the books',T.close,T.books],
    ['Receipt lines added up = total receipts',sum(Object.keys(c.ic),function(k){return c.ic[k]}),T.in],
    ['Payment lines added up = total payments',sum(Object.keys(c.oc),function(k){return c.oc[k]}),T.out]];
@@ -5301,6 +5301,12 @@ function tdAll(D,sc){
   var all=allMoves(),ch=[],i;for(i=7;i>=0;i--)ch.push(tdCore(all,addDays(D,-i),sc));
   var c=ch[7];return {c:c,chain:ch,checks:tdChecks(c,ch[6])};
 }
+function tdAllR(F,T,sc){
+  var all=allMoves(),pv=tdCore(all,addDays(F,-1),sc),days=dayDiff(F,T)+1,ch=[pv],i;
+  var c=tdCore(all,T,sc,F);c.rep=true;
+  if(days>1&&days<=62){for(i=0;i<days;i++){ch.push(tdCore(all,addDays(F,i),sc))}}else ch.push(c);
+  return {c:c,chain:ch,checks:tdChecks(c,pv)};
+}
 function tdOK(R){return R.checks.every(function(x){return x.ok})&&R.chain.every(function(x,j){return j===0||(Math.abs(r2(x.T.open-R.chain[j-1].T.close))<0.005&&Math.abs(r2(x.G.open-R.chain[j-1].G.close))<0.005)})}
 function tdDay(D){return new Date(D+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})}
 function tdDate(D){return D.split('-').reverse().join('-')}
@@ -5311,17 +5317,17 @@ function tdPairs(c){
   return left.map(function(l,i){return [l[0],l[1],right[i][0],right[i][1]]});
 }
 function tdHtml(R){
-  var c=R.c,one=c.one,T=c.T,ok=tdOK(R),L=r2(T.open+T.in),X=r2(T.out),C=r2(T.books),Rt=r2(X+C),df=r2(L-Rt),cl=one?wname(c.sc)+' cash':'Head Office cash in hand';
-  var h=hdrW('Today Summary Report — Daily Accounts Statement',esc(one?wname(c.sc):'All wings (whole group)'),one?c.sc:'ho');
-  h+='<div class="dgrid"><div><b>Day:</b> '+esc(tdDay(c.D))+'</div><div class="dr"><b>Date:</b> '+esc(tdDate(c.D))+'</div></div>';
+  var c=R.c,per=!!(c.rep||(c.F&&c.F!==c.D)),nx=per?'the next period':'tomorrow',one=c.one,T=c.T,ok=tdOK(R),L=r2(T.open+T.in),X=r2(T.out),C=r2(T.books),Rt=r2(X+C),df=r2(L-Rt),cl=one?wname(c.sc)+' cash':'Head Office cash in hand';
+  var h=hdrW(per?'Cash in Hand Report — Accounts Statement':'Today Summary Report — Daily Accounts Statement',esc(one?wname(c.sc):'All wings (whole group)'),one?c.sc:'ho');
+  h+=per?'<div class="dgrid"><div><b>Period from:</b> '+esc(tdDate(c.F))+'</div><div class="dr"><b>To:</b> '+esc(tdDate(c.D))+'</div></div>':'<div class="dgrid"><div><b>Day:</b> '+esc(tdDay(c.D))+'</div><div class="dr"><b>Date:</b> '+esc(tdDate(c.D))+'</div></div>';
   h+='<div class="dmeta" style="font-size:13px"><b style="color:'+(ok?'#0a6b34':'#b00020')+'">'+(ok?'✔ BALANCED':'✘ NOT BALANCED')+'</b> · Receipts side '+m2(L)+' = Payments side '+m2(Rt)+' · Difference '+m2(df)+'</div>';
   var rows=tdPairs(c).map(function(r){return [esc(r[0]),r[1]===''?'':m2(r[1]),esc(r[2]),r[3]===''?'':m2(r[3])]});
   rows.push(['<b>Total received (previous cash + receipts)</b>','<b>'+m2(L)+'</b>','<b>Total expenses / payments</b>','<b>'+m2(X)+'</b>']);
-  rows.push(['','','<b>Closing cash — carried to tomorrow</b>','<b>'+m2(C)+'</b>']);
+  rows.push(['','','<b>Closing cash — carried to '+nx+'</b>','<b>'+m2(C)+'</b>']);
   h+='<div class="dsub">1. Daily accounts — '+esc(cl)+'</div>'+dtbl(['Receipts / bank withdrawals (particulars)','Taka','Expenses / bank deposits (particulars)','Taka'],rows,'lrlr',['GRAND TOTAL',m2(L),'GRAND TOTAL',m2(Rt)]);
-  h+='<div class="dmeta">Difference (left − right): <b>'+m2(df)+'</b>. Tomorrow’s previous cash will be <b>'+m2(C)+'</b>.</div>';
+  h+='<div class="dmeta">Difference (left − right): <b>'+m2(df)+'</b>. The previous cash of '+nx+' will be <b>'+m2(C)+'</b>.</div>';
   var D2=c.dept;
-  h+='<div class="dsub">2. All wings today</div>'+dtbl(['Wing','Sales','Purchases','Expenses','Other income','Cash received','Cash paid','Net cash'],D2.map(function(d){return [esc(d.n),m2(d.sales),m2(d.pur),m2(d.exp),m2(d.inc),m2(d.ci),m2(d.co),m2(d.net)]}),'lrrrrrrr',['Total'].concat(['sales','pur','exp','inc','ci','co','net'].map(function(k){return m2(sum(D2,function(d){return d[k]}))})))
+  h+='<div class="dsub">2. All wings '+(per?'in this period':'today')+'</div>'+dtbl(['Wing','Sales','Purchases','Expenses','Other income','Cash received','Cash paid','Net cash'],D2.map(function(d){return [esc(d.n),m2(d.sales),m2(d.pur),m2(d.exp),m2(d.inc),m2(d.ci),m2(d.co),m2(d.net)]}),'lrrrrrrr',['Total'].concat(['sales','pur','exp','inc','ci','co','net'].map(function(k){return m2(sum(D2,function(d){return d[k]}))})))
    +'<div class="dmeta">Sales, purchases, expenses and income are the day’s business figures (credit included). Cash columns are money actually received or paid from any account, and add up to the change in all cash.</div>';
   var pr=c.pots.filter(function(p){return Math.abs(p.open)+p.i+p.x+Math.abs(p.close)>0.004}),G=c.G;
   h+='<div class="dsub">3. Where the money is — '+(one?'this wing':'all cash, banks and wing cash')+'</div>'+dtbl(['Account','Opening','Receipts','Payments','Closing'],pr.map(function(p){return [esc(p.n)+(p.tag?' (fixed)':''),m2(p.open),m2(p.i),m2(p.x),m2(p.close)]}),'lrrrr',['Total',m2(G.open),m2(G.in),m2(G.out),m2(G.close)]);
@@ -5558,6 +5564,7 @@ function rcReg(){
   RC.forEach(function(g){g[1].forEach(function(x){var id=x[0],fn=function(){return rcDef(id)};
     PR['rc_'+id]=function(){var d=fn();return {title:d.title,file:id+'-'+d.sub.replace(/[^0-9A-Za-z]+/g,'-')+'.html',html:rcHtml(d)}};
     CV['rc_'+id]=function(){var d=fn();return {file:id+'-'+xrange(S.hp||'month').from+'_'+xrange(S.hp||'month').to+'.csv',rows:rcRows(d)}}})});
+  PR.rc_hocash=function(){var rg=rbRange(),R=tdAllR(rg.from,rg.to,'*');return {title:'Cash in hand report',file:'cash-in-hand-'+rg.from+'_'+rg.to+'.html',html:tdHtml(R)}};
   PR.rc_pack=function(){var h=[];RC.forEach(function(g){g[1].forEach(function(x){if(!rcOK(x[0]))return;h.push('<div style="page-break-after:always">'+rcHtml(rcDef(x[0]))+'</div>')})});return {title:'Complete report pack',file:'report-pack-'+today()+'.html',html:h.join('')}};
 }
 /* ---- real Excel (.xlsx) files: built in the page, no outside library ---- */
@@ -5843,7 +5850,7 @@ function wingClick(a,v,el,ev){
   case 'htab':S.wdv=null;if(!hoTabOK(v)){toast('You do not have access to this');return true}S.tab=v;S.sub=null;render();window.scrollTo(0,0);return true;
   case 'hp':S.hp=v;if(v==='custom'){S.xf=S.xf||today().slice(0,7)+'-01';S.xt=S.xt||today()}render();return true;
   case 'wrep':S.wing=v;S.tab=v==='lpg'?'more':'rep';S.sub=null;render();window.scrollTo(0,0);return true;
-  case 'twclear':S.tw=null;render();return true;
+  case 'twclear':S.tmw=null;render();return true;
   case 'prt':{var o=null;if(PR[v]){if(S._twShown&&twOn())o=twRun(PR[v]);else o=PR[v]()}if(o){if(S._twShown&&twOn())o.html+='<div class="dsub">Time window: '+esc(twLabel())+' (each day in the period)</div>';showDoc(o.title,o.html,o.file,null,o.editable)}return true}
   case 'del':if(!adm())return true;S.confirm=v;render();return true;
   case 'delno':S.confirm=null;render();return true;
@@ -6191,7 +6198,7 @@ function render(){
   else if(t==='exec')html=vExec();else if(t==='more')html=vReports()+rbCard('lpg');else if(t==='settings')html=vSettings();
   }
   S._chipActs={};build();S._twShown=false;
-  if(twOn()&&S._chipActs[S.tw.v]){twRun(build);S._twShown=true}
+  if(twOn()&&S._chipActs[S.tmw.v]){twRun(build);S._twShown=true}
   var keep=document.activeElement&&document.activeElement.id;
   v.innerHTML=banner()+html+(creditOn()?'<div class="credit">Software created by <b>'+esc(creditName())+'</b></div>':'');
   if(keep){var el=document.getElementById(keep);if(el&&el.focus){try{el.focus();if(el.setSelectionRange&&el.type==='search')el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
@@ -7093,7 +7100,7 @@ document.addEventListener('change',function(ev){
   if(el.id==='hrm-q'){S.hrmQ=el.value;render();return}
   if(el.id==='hxf'){S.hxf=el.value;render();return}
   if(el.id==='hxh'){S.hxh=el.value;render();return}
-  if(el.id==='tw-f'||el.id==='tw-t'){var tv=el.dataset.tv||'hp',a0=$('#tw-f'),b0=$('#tw-t');S.tw={v:tv,f:a0?a0.value:'',t:b0?b0.value:''};if(!S.tw.f&&!S.tw.t)S.tw=null;render();return}
+  if(el.id==='tw-f'||el.id==='tw-t'){var tv=el.dataset.tv||'hp',a0=$('#tw-f'),b0=$('#tw-t');S.tmw={v:tv,f:a0?a0.value:'',t:b0?b0.value:''};if(!S.tmw.f&&!S.tmw.t)S.tmw=null;render();return}
   if(el.dataset&&el.dataset.act==='xfrom'){if(el.value){S.xf=el.value;render()}return}
   if(el.dataset&&el.dataset.act==='xto'){if(el.value){S.xt=el.value;render()}return}
   if(el.dataset&&el.dataset.act==='udin'){if(el.value){S.ud=el.value;render()}return}
@@ -8079,17 +8086,17 @@ function doAuditClear(){toast('The activity history cannot be cleared.');return;
 function brandName(){return grp()||S.cfg.company}
 function grp(){return S.cfg.group!=null?S.cfg.group:'A. Hakim Group'}
 var XP=[['today','Today'],['yest','Yesterday'],['7','7 days'],['30','30 days'],['month','This month'],['year','This year'],['all','All time'],['custom','Pick dates']];
-function twOn(){return !!(S.tw&&(S.tw.f||S.tw.t))}
-function twOK(tm){var f=S.tw.f,t=S.tw.t;if(!tm)return false;tm=String(tm).slice(0,5);if(f&&t&&f>t)return tm>=f||tm<=t;return (!f||tm>=f)&&(!t||tm<=t)}
-function twLabel(){return (S.tw.f&&S.tw.t?S.tw.f+' to '+S.tw.t:S.tw.f?'from '+S.tw.f:'until '+S.tw.t)}
+function twOn(){return !!(S.tmw&&(S.tmw.f||S.tmw.t))}
+function twOK(tm){var f=S.tmw.f,t=S.tmw.t;if(!tm)return false;tm=String(tm).slice(0,5);if(f&&t&&f>t)return tm>=f||tm<=t;return (!f||tm>=f)&&(!t||tm<=t)}
+function twLabel(){return (S.tmw.f&&S.tmw.t?S.tmw.f+' to '+S.tmw.t:S.tmw.f?'from '+S.tmw.f:'until '+S.tmw.t)}
 function twRun(fn){
-  var v=S.tw.v==='xp'?S.xp:S.hp,rg=xrange(v||'month'),e0=S.ent,t0=S.txns;
+  var v=S.tmw.v==='xp'?S.xp:S.hp,rg=xrange(v||'month'),e0=S.ent,t0=S.txns;
   function ok(t){return t.date<rg.from||t.date>rg.to||twOK(t.time)}
   S.ent=e0.filter(ok);S.txns=t0.filter(ok);
   try{return fn()}finally{S.ent=e0;S.txns=t0}
 }
 function twBar(act){
-  S._chipActs=S._chipActs||{};S._chipActs[act]=1;var w=(S.tw&&S.tw.v===act)?S.tw:{f:'',t:''},on=twOn()&&S.tw.v===act;
+  S._chipActs=S._chipActs||{};S._chipActs[act]=1;var w=(S.tmw&&S.tmw.v===act)?S.tmw:{f:'',t:''},on=twOn()&&S.tmw.v===act;
   return '<span class="xdates" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:6px"><span class="hint" style="margin:0">Time</span><input type="time" id="tw-f" data-tv="'+act+'" value="'+esc(w.f||'')+'" aria-label="From time"> to <input type="time" id="tw-t" data-tv="'+act+'" value="'+esc(w.t||'')+'" aria-label="To time">'+(on?'<button class="chip" data-act="twclear">Clear time</button>':'')+'</span>'+(on?'<div class="hint" style="width:100%;margin-top:4px">Showing only entries made '+esc(twLabel())+' on each day. Entries with no time recorded are left out.</div>':'');
 }
 function xpChips(p,act){return XP.map(function(x){return '<button class="chip '+(p===x[0]?'on':'')+'" data-act="'+act+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+(p==='custom'?'<span class="xdates"><input type="date" id="xf" data-act="xfrom" value="'+(S.xf||today().slice(0,7)+'-01')+'" aria-label="From"> to <input type="date" id="xt" data-act="xto" value="'+(S.xt||today())+'" aria-label="To"></span>':'')+twBar(act)}
