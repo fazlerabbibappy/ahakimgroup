@@ -6000,7 +6000,8 @@ function wingClick(a,v,el,ev){
   case 'htab':S.wdv=null;if(!hoTabOK(v)){toast('You do not have access to this');return true}S.tab=v;S.sub=null;render();window.scrollTo(0,0);return true;
   case 'hp':S.hp=v;if(v==='custom'){S.xf=S.xf||today().slice(0,7)+'-01';S.xt=S.xt||today()}render();return true;
   case 'wrep':S.wing=v;S.tab=v==='lpg'?'more':'rep';S.sub=null;render();window.scrollTo(0,0);return true;
-  case 'prt':{var o=PR[v]&&PR[v]();if(o)showDoc(o.title,o.html,o.file,null,o.editable);return true}
+  case 'twclear':S.tw=null;render();return true;
+  case 'prt':{var o=null;if(PR[v]){if(S._twShown&&twOn())o=twRun(PR[v]);else o=PR[v]()}if(o){if(S._twShown&&twOn())o.html+='<div class="dsub">Time window: '+esc(twLabel())+' (each day in the period)</div>';showDoc(o.title,o.html,o.file,null,o.editable)}return true}
   case 'del':if(!adm())return true;S.confirm=v;render();return true;
   case 'delno':S.confirm=null;render();return true;
   case 'delok':{if(!adm())return true;var rs=(($('#del-r')||{}).value||'').trim();if(!rs){toast('Type a reason for deleting');return true}if((($('#del-w')||{}).value||'').trim().toLowerCase()!=='delete'){toast('Type the word delete to confirm');return true}S.confirm=null;softDelete(A.src||'txns',v,rs);toast('Deleted. A record is kept in the trace.');return true}
@@ -6338,12 +6339,16 @@ function render(){
   else{if(!(tabsFor().some(function(t){return t[0]===S.tab})||(S.tab==='settings'&&isAdmin()))){S.tab='home';S.sub=null}renderNav()}
   navRec();
   var t=S.tab,html='';
+  function build(){html='';
   if(isRep()){S.wing=null;html=vRep()}
   else if(!S.wing)html=S.sbg?vStockGroup():vLauncher();else if(S.wing==='ho')html=vHO();else if(S.wing!=='lpg')html=(wtype(S.wing)==='cold'?srDupBanner(S.wing):'')+vE();
   else if(t==='activity')html=isAdmin()&&actOK()?vActivity('lpg'):'';
   else if(t==='home')html=vHome();else if(t==='log')html=vLog();else if(t==='parties')html=S.sub?vParty():vParties();
   else if(t==='suppliers')html=S.sub?vSupplier():vSuppliers();else if(t==='expenses')html=vExpenses();
   else if(t==='exec')html=vExec();else if(t==='more')html=vReports()+rbCard('lpg');else if(t==='settings')html=vSettings();
+  }
+  S._chipActs={};build();S._twShown=false;
+  if(twOn()&&S._chipActs[S.tw.v]){twRun(build);S._twShown=true}
   var keep=document.activeElement&&document.activeElement.id;
   v.innerHTML=banner()+html+(creditOn()?'<div class="credit">Software created by <b>'+esc(creditName())+'</b></div>':'');
   if(keep){var el=document.getElementById(keep);if(el&&el.focus){try{el.focus();if(el.setSelectionRange&&el.type==='search')el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
@@ -7246,6 +7251,7 @@ document.addEventListener('change',function(ev){
   if(el.id==='hrm-q'){S.hrmQ=el.value;render();return}
   if(el.id==='hxf'){S.hxf=el.value;render();return}
   if(el.id==='hxh'){S.hxh=el.value;render();return}
+  if(el.id==='tw-f'||el.id==='tw-t'){var tv=el.dataset.tv||'hp',a0=$('#tw-f'),b0=$('#tw-t');S.tw={v:tv,f:a0?a0.value:'',t:b0?b0.value:''};if(!S.tw.f&&!S.tw.t)S.tw=null;render();return}
   if(el.dataset&&el.dataset.act==='xfrom'){if(el.value){S.xf=el.value;render()}return}
   if(el.dataset&&el.dataset.act==='xto'){if(el.value){S.xt=el.value;render()}return}
   if(el.dataset&&el.dataset.act==='udin'){if(el.value){S.ud=el.value;render()}return}
@@ -8237,7 +8243,20 @@ function doAuditClear(){toast('The activity history cannot be cleared.');return;
 function brandName(){return grp()||S.cfg.company}
 function grp(){return S.cfg.group!=null?S.cfg.group:'A. Hakim Group'}
 var XP=[['today','Today'],['yest','Yesterday'],['7','7 days'],['30','30 days'],['month','This month'],['year','This year'],['all','All time'],['custom','Pick dates']];
-function xpChips(p,act){return XP.map(function(x){return '<button class="chip '+(p===x[0]?'on':'')+'" data-act="'+act+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+(p==='custom'?'<span class="xdates"><input type="date" id="xf" data-act="xfrom" value="'+(S.xf||today().slice(0,7)+'-01')+'" aria-label="From"> to <input type="date" id="xt" data-act="xto" value="'+(S.xt||today())+'" aria-label="To"></span>':'')}
+function twOn(){return !!(S.tw&&(S.tw.f||S.tw.t))}
+function twOK(tm){var f=S.tw.f,t=S.tw.t;if(!tm)return false;tm=String(tm).slice(0,5);if(f&&t&&f>t)return tm>=f||tm<=t;return (!f||tm>=f)&&(!t||tm<=t)}
+function twLabel(){return (S.tw.f&&S.tw.t?S.tw.f+' to '+S.tw.t:S.tw.f?'from '+S.tw.f:'until '+S.tw.t)}
+function twRun(fn){
+  var v=S.tw.v==='xp'?S.xp:S.hp,rg=xrange(v||'month'),e0=S.ent,t0=S.txns;
+  function ok(t){return t.date<rg.from||t.date>rg.to||twOK(t.time)}
+  S.ent=e0.filter(ok);S.txns=t0.filter(ok);
+  try{return fn()}finally{S.ent=e0;S.txns=t0}
+}
+function twBar(act){
+  S._chipActs=S._chipActs||{};S._chipActs[act]=1;var w=(S.tw&&S.tw.v===act)?S.tw:{f:'',t:''},on=twOn()&&S.tw.v===act;
+  return '<span class="xdates" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:6px"><span class="hint" style="margin:0">Time</span><input type="time" id="tw-f" data-tv="'+act+'" value="'+esc(w.f||'')+'" aria-label="From time"> to <input type="time" id="tw-t" data-tv="'+act+'" value="'+esc(w.t||'')+'" aria-label="To time">'+(on?'<button class="chip" data-act="twclear">Clear time</button>':'')+'</span>'+(on?'<div class="hint" style="width:100%;margin-top:4px">Showing only entries made '+esc(twLabel())+' on each day. Entries with no time recorded are left out.</div>':'');
+}
+function xpChips(p,act){return XP.map(function(x){return '<button class="chip '+(p===x[0]?'on':'')+'" data-act="'+act+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+(p==='custom'?'<span class="xdates"><input type="date" id="xf" data-act="xfrom" value="'+(S.xf||today().slice(0,7)+'-01')+'" aria-label="From"> to <input type="date" id="xt" data-act="xto" value="'+(S.xt||today())+'" aria-label="To"></span>':'')+twBar(act)}
 function xttl(p){if(p==='all')return 'All time';if(p==='custom'){var r=xrange('custom');return nice(r.from)+' to '+nice(r.to)}return XP.filter(function(x){return x[0]===p})[0][1]}
 var XV=[['over','Overview'],['sales','Sales'],['money','Money'],['stock','Stock'],['sup','Suppliers']];
 function dayDiff(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
