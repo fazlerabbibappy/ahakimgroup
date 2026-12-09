@@ -7,7 +7,7 @@ const it=await E("wdat('cement').items[0].id"),co=await E("wdat('cement').items[
 const base=await E("engStock('cement')['"+it+"'].tot");
 await E("putEnt({id:'rv1',w:'cement',kind:'purchase',date:today(),time:'10:00',sup:'"+co+"',co:'"+co+"',lines:[{it:'"+it+"',q:100,p:400}],discount:0,paid:0,fund:'',note:'',ts:Date.now(),by:{id:'x',name:'Admin'},no:'P1',inv:'INV-PUR/CD99',rv:{recv:[]}})");
 const sell=(q,id)=>"openE('sale','cement',{});readE=function(){};E.id='"+(id||'')+"';E.co='"+co+"';E.party='"+party+"';E.fromWay='1';E.lines=[{it:'"+it+"',q:'"+q+"',p:'500'}];E.paid='0';E.paidTouched=true;saveE()";
-await E("openE('sale','cement',{})");ok('form has Sell from',(await p.innerHTML('#sheetroot')).includes('Sell from'));await E("closeSheet()");
+await E("openE('sale','cement',{})");ok('cement sale defaults to On the way when stock is incoming',await E("E.fromWay")==='1');await E("closeSheet()");await E("openE('sale','cement',{})");ok('form has Sell from',(await p.innerHTML('#sheetroot')).includes('Sell from'));await E("closeSheet()");
 await E("openE('sale','cement',{});E.fromWay='1';drawE?drawE():0");ok('OTW fixed shown, no warehouse picker',await E("(function(){var h=document.querySelector('#sheetroot').innerHTML;return h.indexOf('OTW')>=0&&h.indexOf('data-k=\"loc\"')<0})()"));
 await E("E.fromWay='';drawE?drawE():0");ok('warehouse picker back for Warehouse',await E("document.querySelector('#sheetroot').innerHTML.indexOf('data-k=\"loc\"')>=0"));await E("closeSheet()");
 await E(sell(30));
