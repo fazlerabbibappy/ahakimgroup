@@ -4,7 +4,7 @@ var log=[];var D=function(n){return addDays(today(),-n)};
 S.W.ho.accounts[0].open=500000000;readE=function(){};
 function mk(kind,w,f,day,tm){
   try{openE(kind,w,{});}catch(e){log.push('OPEN FAIL '+w+' '+kind+' '+e.message);return}
-  readE=function(){};
+  readE=function(){};E.later='0';
   E.date=D(day||0);E.time=tm||'10:00';
   Object.keys(f).forEach(function(k){E[k]=f[k]});
   saveE();
