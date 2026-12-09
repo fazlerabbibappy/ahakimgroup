@@ -57,4 +57,15 @@ ok('lpg stock print upcoming absent when none',!(await E("stockDoc()")).includes
 await E("S.user={id:'u2',name:'Staff',role:'staff',perm:{}};S.wing='cement';S.tab='incoming';render()");ok('no receive button without access',!(await p.innerHTML('#view')).includes('data-act="rvopen"'));
 await E("S.user={id:'u9',name:'Admin',role:'admin',perm:null};S.wing='cement';S.tab='home';render()");ok('cement home shows incoming card',(await p.innerHTML('#view')).includes('data-act="rvopen"'));
 await E("S.wing='lpg';S.tab='home';render()");ok('lpg home renders',true);
+// warehouse on receive
+await E("S.user={id:'u9',name:'Admin',role:'admin',perm:null};S.cfg.lwh=(S.cfg.lwh&&S.cfg.lwh.length?S.cfg.lwh:[{id:'lw1',n:'Main'}]);if(S.cfg.lwh.length<2)S.cfg.lwh.push({id:'lw2',n:'Second'})");
+const w2=await E("lwhs()[1].id");
+await E("putTxn({id:'lr2',kind:'purchase',supplier:'"+br+"',lines:[{b:'"+br+"',s:'12',t:'buy',q:40,p:1000}],empties:[],paid:0,commission:0,commBasis:'total',commMode:'later',pend:1,date:today(),time:'10:00',ts:Date.now(),by:{id:'x',name:'Admin'},inv:'INV-PUR/LPG98',rv:{recv:[]}})");
+await E("rvSheet('lpg','lr2')");ok('lpg sheet has warehouse',(await p.innerHTML('#sheetroot')).includes('id="rv-wh"'));
+await p.selectOption('#rv-wh',w2);await E("rvSave('lpg','lr2')");
+ok('lpg received into chosen warehouse',await E("(whStock()['"+w2+"']['"+br+"']||{f12:0}).f12")===40,await E("JSON.stringify(whStock())"));
+await E("wdat('cement').locs.push({id:'L9',n:'Godown 9'})");
+await E("rvSheet('cement','rv4')");ok('cement sheet has warehouse',(await p.innerHTML('#sheetroot')).includes('id="rv-l0"'));
+await p.selectOption('#rv-l0','L9');await E("rvSave('cement','rv4')");
+ok('cement received into chosen location',await E("engStock('cement')['"+it+"'].loc['L9']")===10);
 console.log('pass/fail',f,errs);await b.close()})()

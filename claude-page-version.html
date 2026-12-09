@@ -619,7 +619,7 @@ function whStock(upto){
     if(upto&&t.date>upto)return;
     var w=lwhOf(t);
     if(t.kind==='sale'){(t.lines||[]).forEach(function(l){g(w,l.b)['f'+l.s]-=q(l.q)});(t.empties||[]).forEach(function(e){g(w,e.b)['e'+e.s]+=q(e.q)})}
-    else if(t.kind==='purchase'){(t.lines||[]).forEach(function(l,i){g(w,t.supplier)['f'+l.s]+=rvGot(t,i,upto)});(t.empties||[]).forEach(function(e){g(w,e.b)['e'+e.s]-=q(e.q)})}
+    else if(t.kind==='purchase'){if(t.rv)(t.rv.recv||[]).forEach(function(r){if(upto&&r.date>upto)return;var rw=(r.wh&&m[r.wh])?r.wh:w;(t.lines||[]).forEach(function(l,i){g(rw,t.supplier)['f'+l.s]+=q((r.q||[])[i])})});else (t.lines||[]).forEach(function(l){g(w,t.supplier)['f'+l.s]+=q(l.q)});(t.empties||[]).forEach(function(e){g(w,e.b)['e'+e.s]-=q(e.q)})}
     else if(t.kind==='empties'){(t.empties||[]).forEach(function(e){g(w,e.b)['e'+e.s]+=q(e.q)});(t.outs||[]).forEach(function(e){g(w,e.b)['e'+e.s]-=q(e.q)})}
     else if(t.kind==='adjust'){(t.lines||[]).forEach(function(l){var r=g(w,l.b);r['f'+l.s]+=q(l.f);r['e'+l.s]+=q(l.e)})}
     else if(t.kind==='wxfer'){var a=t.from,z=t.to;(t.lines||[]).forEach(function(l){var r1=g(a,l.b),r2=g(z,l.b);r1['f'+l.s]-=q(l.f);r1['e'+l.s]-=q(l.e);r2['f'+l.s]+=q(l.f);r2['e'+l.s]+=q(l.e)})}
@@ -677,7 +677,7 @@ function vIncoming(w){
   var cards=P.map(function(t){var st=rvState(t),can=rvCanRcv(w);
     return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(t.inv||t.no||'Purchase')+'</b> · '+esc(w==='lpg'?(t.supplier||''):(t.sup||''))+'<div class="hint">Ordered '+nice(t.date)+(t.time?' '+esc(t.time):'')+' · <span class="pill '+(st==='part'?'warn':'mute')+'">'+rvLbl(st)+'</span></div></div>'+(can?'<button class="btn pri" data-act="rvopen" data-w="'+w+'" data-v="'+t.id+'">Receive stock</button>':'')+'</div>'
      +rvTable(w,[t])+'</div>'}).join('');
-  var hh=hist.slice(0,25).map(function(x){var t=x.t,r=x.r;return '<tr><td>'+nice(r.date)+' '+esc(r.time||'')+'</td><td>'+esc(t.inv||t.no||'')+'</td><td>'+(t.lines||[]).map(function(l,i){var n=q((r.q||[])[i]);return n?esc(rvLine(w,t,l).n)+' × '+nfmt(n):''}).filter(Boolean).join(', ')+'</td><td>'+(r.auto?'<span class="pill ok">Sold on the way</span>':r.flag?'<span class="pill warn">'+esc(r.kind==='more'?'More than ordered':'Less than ordered')+'</span>':'<span class="pill ok">As ordered</span>')+'</td><td>'+esc(r.by||'')+(r.auto?' · sale '+esc(r.saleInv||''):'')+(r.note?' · '+esc(r.note):'')+'</td></tr>'}).join('');
+  var hh=hist.slice(0,25).map(function(x){var t=x.t,r=x.r;return '<tr><td>'+nice(r.date)+' '+esc(r.time||'')+'</td><td>'+esc(t.inv||t.no||'')+'</td><td>'+(t.lines||[]).map(function(l,i){var n=q((r.q||[])[i]);return n?esc(rvLine(w,t,l).n)+' × '+nfmt(n):''}).filter(Boolean).join(', ')+'</td><td>'+(r.auto?'<span class="pill ok">Sold on the way</span>':r.flag?'<span class="pill warn">'+esc(r.kind==='more'?'More than ordered':'Less than ordered')+'</span>':'<span class="pill ok">As ordered</span>')+'</td><td>'+esc(r.by||'')+(r.wh?' · '+esc(rvLocName('lpg',r.wh)):'')+(r.auto?' · sale '+esc(r.saleInv||''):'')+(r.note?' · '+esc(r.note):'')+'</td></tr>'}).join('');
   return top('Incoming stock','Purchases waiting to arrive · stock rises only when you press Receive','')
    +'<div class="grid g3">'+stat('Orders on the way',P.length,'')+stat('Items still to come',nfmt(sum(P,function(t){return sum(t.lines||[],function(l,i){return 0})+Math.max(0,rvOrdTot(t)-rvGotTot(t))})),'')+stat('Partly received',P.filter(function(t){return rvState(t)==='part'}).length,'')+'</div>'
    +'<div class="notice" style="margin-top:10px">The money, the bill and the supplier balance are recorded when you buy. Only the stock waits until the goods arrive. Press “Receive stock” when the goods reach you; the full quantity is filled in, change it if less or more came. A shortage or excess raises an alert in Head Office.</div>'
@@ -694,7 +694,7 @@ function rvAlloc(sale){
   var w=sale.w,need={};(sale.lines||[]).forEach(function(l){need[l.it]=(need[l.it]||0)+q(l.q)});
   S.ent.filter(function(p){return p.w===w&&p.kind==='purchase'&&p.rv&&!p.rv.closed}).sort(function(a,b){return (a.date+(a.time||''))>(b.date+(b.time||''))?1:-1}).forEach(function(p){
     var qs=[],any=false;(p.lines||[]).forEach(function(l,i){var r=Math.max(0,q(l.q)-rvGot(p,i)),take=Math.min(r,need[l.it]||0);qs.push(take);if(take>0){any=true;need[l.it]-=take}});
-    if(!any)return;var n=clone(p);n.rv.recv=(n.rv.recv||[]).concat([{id:uid(),date:sale.date>p.date?sale.date:p.date,time:sale.time||hm(),ts:Date.now(),by:S.user.name,uid:S.user.id,q:qs,auto:1,saleId:sale.id,saleInv:sale.inv||sale.no||'',note:'Received and sold through on the way'}]);rvPut(n)})}
+    if(!any)return;var n=clone(p);var lc=(p.lines||[]).map(function(l){var sl=(sale.lines||[]).filter(function(x){return x.it===l.it})[0];return sl&&sl.loc?sl.loc:(l.loc||'')});n.rv.recv=(n.rv.recv||[]).concat([{id:uid(),locs:lc,date:sale.date>p.date?sale.date:p.date,time:sale.time||hm(),ts:Date.now(),by:S.user.name,uid:S.user.id,q:qs,auto:1,saleId:sale.id,saleInv:sale.inv||sale.no||'',note:'Received and sold through on the way'}]);rvPut(n)})}
 function rvHomeCard(w){
   var P=rvPending(w);if(!P.length)return '';var can=rvCanRcv(w);
   return '<div class="card" style="margin-top:14px;border-left:4px solid var(--accent)"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Incoming stock <span class="pill warn">'+P.length+' waiting</span></span><button class="btn sm" data-act="rvtab" data-w="'+w+'">Open Incoming</button></h3>'
@@ -704,14 +704,18 @@ function rvHomeCard(w){
 function rvIns(w,h){var c=rvHomeCard(w);if(!c)return h;var i=h.indexOf('<div class="grid');return i>=0?h.slice(0,i)+c+h.slice(i):c+h}
 var _vEHome=vEHome;vEHome=function(w){return rvWing(w)?rvIns(w,_vEHome(w)):_vEHome(w)};
 var _vHome=vHome;vHome=function(){return rvIns('lpg',_vHome())};
+function rvLocOn(w){var ty=wtype(w);if(w==='lpg')return lwhs().length>1;return wdat(w).locs.length>0&&ty!=='brick'&&ty!=='pump'}
+function rvLocOpts(w,sel){return (w==='lpg'?lwhs().map(function(x){return [x.id,x.n]}):[['','Unassigned']].concat(wdat(w).locs.map(function(x){return [x.id,x.n]}))).map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===sel?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')}
+function rvLocName(w,id){if(w==='lpg'){var x=lwhs().filter(function(y){return y.id===id})[0];return x?x.n:''}var l=wdat(w).locs.filter(function(y){return y.id===id})[0];return l?l.n:''}
 function rvFind(w,id){return (w==='lpg'?S.txns:S.ent).filter(function(x){return x.id===id})[0]}
 function rvSheet(w,id){
   var t=rvFind(w,id);if(!t||!t.rv)return;
   var rows=(t.lines||[]).map(function(l,i){var o=q(l.q),g=rvGot(t,i),r=Math.max(0,o-g),nm=rvLine(w,t,l);
-    return '<div class="blk"><div class="bh"><b>'+esc(nm.n)+'</b><span class="hint">'+esc(nm.u)+'</span></div><div class="hint" style="margin-bottom:6px">Ordered '+nfmt(o)+' \u00b7 Already received '+nfmt(g)+' \u00b7 Still to come '+nfmt(r)+'</div><label class="fld"><span>Received now</span><input id="rv-q'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+r+'" aria-label="Received now '+esc(nm.n)+'"></label></div>'}).join('');
+    return '<div class="blk"><div class="bh"><b>'+esc(nm.n)+'</b><span class="hint">'+esc(nm.u)+'</span></div><div class="hint" style="margin-bottom:6px">Ordered '+nfmt(o)+' \u00b7 Already received '+nfmt(g)+' \u00b7 Still to come '+nfmt(r)+'</div><div class="frow"><label class="fld"><span>Received now</span><input id="rv-q'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+r+'" aria-label="Received now '+esc(nm.n)+'"></label>'+(w!=='lpg'&&rvLocOn(w)?'<label class="fld"><span>Warehouse</span><select id="rv-l'+i+'">'+rvLocOpts(w,l.loc||'')+'</select></label>':'')+'</div></div>'}).join('');
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Receive stock"><header><h2>Receive stock · '+esc(t.inv||t.no||'')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
    +'<div class="notice" style="margin:0 0 10px">Supplier: <b>'+esc(w==='lpg'?(t.supplier||''):(t.sup||''))+'</b> · Order date: '+nice(t.date)+'<br>The amount filled in is what is still to come. Change it to what actually arrived.</div>'
    +rows
+   +(w==='lpg'&&rvLocOn(w)?'<label class="fld"><span>Warehouse</span><select id="rv-wh">'+rvLocOpts(w,t.wh&&lwhs().some(function(x){return x.id===t.wh})?t.wh:lwhDef())+'</select></label>':'')
    +'<div class="frow" style="margin-top:10px"><label class="fld"><span>Date received</span><input id="rv-d" type="date" value="'+today()+'" min="'+t.date+'"></label><label class="fld"><span>Time</span><input id="rv-t" type="time" value="'+hm()+'"></label></div>'
    +'<label class="fld"><span>If less than still to come</span><select id="rv-c"><option value="">Keep the order open — the rest is still coming</option><option value="1">Close the order — the rest will not come</option></select></label>'
    +'<label class="fld"><span>Note (optional)</span><input id="rv-n" placeholder="Vehicle, driver, shortage reason…" autocomplete="off"></label>'
@@ -729,6 +733,7 @@ function rvSave(w,id){
   if(!any&&!close){$('#rv-e').textContent='Enter the quantity received, or choose to close the order.';return}
   var d=$('#rv-d').value||today(),tm=$('#rv-t').value||hm();if(d<t.date){$('#rv-e').textContent='The receiving date cannot be before the purchase date ('+nice(t.date)+').';return}
   var rec={id:uid(),date:d,time:tm,ts:Date.now(),by:S.user.name,uid:S.user.id,q:qs,note:($('#rv-n').value||'').trim()};
+  if(w==='lpg'){var whs=$('#rv-wh');rec.wh=whs?whs.value:(t.wh||lwhDef())}else if(rvLocOn(w)){rec.locs=(t.lines||[]).map(function(l,i){var e=$('#rv-l'+i);return e?e.value:(l.loc||'')})}
   if(msgs.length){rec.kind=kind;rec.flag='Stock received for '+(t.inv||t.no||'purchase')+' from '+(w==='lpg'?(t.supplier||''):(t.sup||''))+' on '+nice(d)+' '+tm+' by '+S.user.name+' — '+msgs.join('; ')+(close?'. Order closed.':'.')}
   var n=clone(t);n.rv.recv=(n.rv.recv||[]).concat([rec]);if(close)n.rv.closed=true;
   logEvent('settings','Stock received · '+(t.inv||t.no||'')+(msgs.length?' (differs from order)':''),null,null,w);
@@ -1255,7 +1260,7 @@ function engStock(w,upto){
   wdat(w).items.forEach(function(i){if(q(i.open))add(i.id,i.openLoc||'',q(i.open))});
   entsOf(w).forEach(function(t){
     if(upto&&t.date>upto)return;var k=t.kind,ls=t.lines||[];
-    if(k==='purchase')ls.forEach(function(l,i){add(l.it,l.loc,rvGot(t,i,upto))});else if(k==='cin')ls.forEach(function(l){add(l.it,l.loc,q(l.q))});
+    if(k==='purchase'){if(t.rv)(t.rv.recv||[]).forEach(function(r){if(upto&&r.date>upto)return;ls.forEach(function(l,i){var v=q((r.q||[])[i]);if(v)add(l.it,(r.locs&&r.locs[i]!=null&&r.locs[i]!=='')?r.locs[i]:l.loc,v)})});else ls.forEach(function(l){add(l.it,l.loc,q(l.q))})}else if(k==='cin')ls.forEach(function(l){add(l.it,l.loc,q(l.q))});
     else if(k==='sale'||k==='cout')ls.forEach(function(l){add(l.it,l.loc,-q(l.q))});
     else if(k==='prod'){(t.use||[]).forEach(function(l){add(l.it,l.loc,-q(l.q))});ls.forEach(function(l){add(l.it,l.loc,q(l.q))})}
     else if(k==='xfer')ls.forEach(function(l){add(l.it,l.loc,-q(l.q));add(l.it,l.loc2,q(l.q))});
@@ -9225,6 +9230,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Supplier:": "সরবরাহকারী:", "Order date:": "অর্ডারের তারিখ:", "The amount filled in is what is still to come. Change it to what actually arrived.": "যা বসানো আছে সেটাই আসতে বাকি পরিমাণ। যা সত্যিই এসেছে তা লিখে বদলে নিন।", "The money, the bill and the supplier balance are recorded when you buy. Only the stock waits until the goods arrive. Press “Receive stock” when the goods reach you; the full quantity is filled in, change it if less or more came. A shortage or excess raises an alert in Head Office.": "টাকা, বিল ও সরবরাহকারীর ব্যালেন্স ক্রয়ের সময়ই হিসাবে লেখা হয়। শুধু মজুদ মাল পৌঁছানো পর্যন্ত অপেক্ষা করে। মাল পৌঁছালে “মাল গ্রহণ করুন” চাপুন; পুরো পরিমাণ বসানো থাকবে, কম বা বেশি এলে বদলে নিন। কম বা বেশি হলে হেড অফিসে সতর্কতা যাবে।", "Vehicle, driver, shortage reason…": "গাড়ি, চালক, ঘাটতির কারণ…"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Sell from": "কোথা থেকে বিক্রি", "Warehouse — stock already received": "গুদাম — মজুদ আগেই গ্রহণ করা", "On the way — goods not received yet (received and sold together)": "পথে — মাল এখনো গ্রহণ হয়নি (একসাথে গ্রহণ ও বিক্রি)", "Sold on the way": "পথেই বিক্রি", "Sold from on the way": "পথের মাল থেকে বিক্রি", "Received and sold through on the way": "পথে থাকা মাল গ্রহণ করে বিক্রি করা হয়েছে"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Open Incoming": "আসন্ন মাল খুলুন", "waiting": "অপেক্ষায়"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Warehouse": "গুদাম"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
