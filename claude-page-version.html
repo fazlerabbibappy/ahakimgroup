@@ -469,6 +469,7 @@ th .bn2,.stat .bn2,.k .bn2{font-size:.78em}
 .qcn{position:absolute;opacity:.9}.qcn.tl{top:4px;left:4px}.qcn.tr{top:4px;right:4px;transform:scaleX(-1)}.qcn.bl{bottom:4px;left:4px;transform:scaleY(-1)}.qcn.br{bottom:4px;right:4px;transform:scale(-1,-1)}
 .qbody,.qnav{position:relative;z-index:1}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .qart{opacity:.32}}:root[data-theme=dark] .qart{opacity:.32}
+.cadj .bh{flex-wrap:wrap;gap:4px}.cadj .bh .hint{flex-basis:100%;text-align:left}
 button:focus-visible,a:focus-visible,select:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 @media print{button:focus-visible{outline:none}}
 @media(max-width:520px){.qcn{width:26px;height:26px}.chip,.btn.sm{min-height:34px;display:inline-flex;align-items:center}.chips .chip{padding-top:7px;padding-bottom:7px}}
@@ -1358,7 +1359,7 @@ function vE(){
 function wBadge(w){var ty=wtype(w);return '<span class="wbadge" style="--wc:'+WCOL[ty]+'"><i>'+WICON[ty]+'</i>'+esc(wname(w))+'</span>'}
 function canK(k){return perm(EKP[k])}
 function quick(w){
-  var ty=wtype(w),ks=WK[ty].filter(function(k){return canK(k)&&k!=='adjust'&&k!=='badj'&&k!=='commadj'&&!(k==='shift')}),lab={payment:'Pay supplier',trip:'New trip',sale:'New Sale',purchase:'Buy stock',receipt:'Receive payment',expense:'Add expense',prod:'Production',xfer:'Move stock',cin:'SR creation',cout:'Store out',rent:'Bill rent',income:'Other income',commrec:'Commission received',fundx:'Fund transfer'};
+  var ty=wtype(w),ks=WK[ty].filter(function(k){return canK(k)&&k!=='adjust'&&k!=='badj'&&(k!=='commadj'||hasComm(ty))&&!(k==='shift')}),lab={payment:'Pay supplier',trip:'New trip',sale:'New Sale',purchase:'Buy stock',receipt:'Receive payment',expense:'Add expense',prod:'Production',xfer:'Move stock',cin:'SR creation',cout:'Store out',rent:'Bill rent',income:'Other income',commrec:'Commission received',commadj:'Adjust commission',fundx:'Fund transfer'};
   var siBtn='';if(ty==='cold'&&perm('cs_si')){var np=lotsOf(w).list.filter(function(o){return !(o.si&&o.si.done)}).length;siBtn='<button class="act main" data-act="tab" data-v="storein"><b>Store in'+(np?' <span class="pill bad">'+np+' waiting</span>':'')+'</b><span>Costs, location and finishing</span></button>'}
   var shBtn=(shiftable(w)&&canK('shift')&&otherPumps(w).length)?'<button class="act" data-act="enew" data-v="shift"><b>Shift fuel</b><span>To the other pump</span></button>':'';
   if(ks.indexOf('payment')>=0){ks=ks.filter(function(k){return k!=='payment'});var pix=ks.indexOf('receipt');ks.splice(pix>=0?pix+1:Math.min(2,ks.length),0,'payment')}
@@ -3344,17 +3345,18 @@ function formFromEnt(t){
   var e=blankE(t.kind,t.w,{});e.fund=t.fund||'';if(t.kind==='cin'&&t.rentOverride)e.rentTotal=String(t.rentDue);if(t.charges)e.charges=t.charges.map(function(c){return {n:c.n,a:c.a,auto:c.auto,cnt:c.cnt,lc:c.lc}});e.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','time','inv','party','partyName','co','sup','discount','paid','amount','commission','commOff','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
   e.lines=clone(t.lines||[]);e.use=clone(t.use||[]);e.fromWay=t.fromWay||'';e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';e.toW=t.toW||'';e.loanPay=t.loanPay!=null?String(t.loanPay):'';e.loanTouched=t.kind==='cout';e.agentCode=t.agent||'';e.agHide=t.agHide?'1':'';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
-  if(t.kind==='purchase'&&t.commBasis==='unit')e.commission=t.commRate;
+  if(t.kind==='purchase'&&hasComm(wtype(t.w))){if(t.commBasis==='unit'){e.lines.forEach(function(l){if(!q(l.cr))l.cr=t.commRate})}else if(q(t.commission)>0&&!(t.lines||[]).some(function(l){return q(l.cr)>0}))e.commLegacy=t.commission}
   if(t.kind==='badj'){e.who=t.party?'party':'sup';e.dir=q(t.amount)<0?'dec':'inc';e.amount=Math.abs(q(t.amount))}
   return e;
 }
+function commCurE(){if(!E||E.kind!=='purchase')return 0;return Math.round((sum(E.lines,function(l){return q(l.q)*q(l.cr)})+q(E.commLegacy))*100)/100}
 function cpendE(){
   if(!E||!E.sup||E.sup==='__new')return 0;var s=engSups(E.w)[E.sup];if(!s)return 0;
   var old=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null;
   return Math.max(0,Math.round((s.cOut+(old?cOffOf(old):0)-(old&&old.kind==='purchase'?q(old.commission):0))*100)/100)}
 function cadjBlk(){
   if(!E||!hasComm(wtype(E.w))||!E.sup||E.sup==='__new')return '';
-  return '<div class="blk cadj"><div class="bh"><b>Adjust commission</b><span class="hint" id="e-cpend"></span></div>'+ef('commOff',E.kind==='purchase'?'Set off pending commission against this bill \u09f3':'Set off pending commission with this payment \u09f3',E.commOff,'number')+'<div class="chips"><button type="button" class="btn sm" data-act="ecomall">Use all pending</button><button type="button" class="btn sm" data-act="ecomclr">None</button></div><div id="e-csug" class="hint"></div></div>'}
+  return '<div class="blk cadj"><div class="bh"><b>Adjust commission</b><span class="hint" id="e-cpend"></span></div>'+ef('commOff',E.kind==='purchase'?'Adjust \u09f3 \u2014 set off from previous + this purchase commission against this bill':'Set off pending commission with this payment \u09f3',E.commOff,'number')+'<div class="chips"><button type="button" class="btn sm" data-act="ecomall">Use all pending</button><button type="button" class="btn sm" data-act="ecomclr">None</button></div><div id="e-csug" class="hint"></div></div>'}
 function eTotE(){return Math.round((sum(E.lines,function(l){return q(l.q)*q(l.p)})-q(E.discount))*100)/100}
 
 /* ---- party search box (type to search by name, address, phone) ---- */
@@ -3550,7 +3552,7 @@ function eRowHTML(n,r,i){
   h+=(k==='sale'&&E.fromWay==='1'&&rvWing(w)&&wtype(w)==='cement')?'<label class="fld"><span>From warehouse</span><input value="OTW \u2014 On the way (fixed)" disabled aria-label="Warehouse is OTW, on the way"></label>':((cold&&(k==='cin'||k==='cout'))||ty==='brick'||ty==='pump')?'':'<label class="fld"><span>'+(cold?(k==='cin'?'Pocket (chamber \u00b7 floor \u00b7 pocket)':'From pocket'):(k==='xfer'||n==='use'||k==='sale'||k==='cout'?'From warehouse':'Warehouse'))+'</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n+(stc&&l.cap?' \u2014 free '+nfmt(l.cap-pocketUsed(stc,l.id)):'')]}),r.loc,'\u2014')+(cold?'':'<option value="__new" '+(r.loc==='__new'?'selected':'')+'>＋ New warehouse…</option>')+'</select></label>'+(r.loc==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln" value="'+esc(r.ln||'')+'" autocomplete="off"></label>':'');
   if(k==='xfer'&&ty!=='brick')h+='<label class="fld"><span>To warehouse</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc2" data-redraw="1">'+sOpts(d.locs.map(function(l){return [l.id,l.n]}),r.loc2,'—')+'<option value="__new" '+(r.loc2==='__new'?'selected':'')+'>＋ New warehouse…</option></select></label>'+(r.loc2==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln2" value="'+esc(r.ln2||'')+'" autocomplete="off"></label>':'');
   h+='<label class="fld"><span>'+(adj?'Qty ± ':'Qty')+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" '+(adj?'':'min="0"')+' data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label>';
-  if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+(ty==='rice'?'per bag':'each'):'Cost ৳ '+(ty==='rice'?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>'+((n==='lines'&&(k==='sale'||k==='purchase'))?'<label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>':'');
+  if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+(ty==='rice'?'per bag':'each'):'Cost ৳ '+(ty==='rice'?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>'+((n==='lines'&&(k==='sale'||k==='purchase'))?'<label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>':'')+((n==='lines'&&k==='purchase'&&hasComm(ty))?'<label class="fld"><span>Commission \u09f3 each</span><input type="number" min="0" inputmode="decimal" data-er="lines" data-i="'+i+'" data-k="cr" value="'+esc(r.cr||'')+'"></label>':'');
   return h+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">×</button></div>';
 }
 function eBlk(title,n,add,hint,extra){
@@ -3574,7 +3576,6 @@ function drawE(){
     b='<div class="frow">'+dateF+(dist?coF:'')+'</div><div class="frow">'+partyF+'</div>'+(rvWing(w)&&wtype(w)==='cement'?'<label class="fld"><span>Sell from</span><select data-e="fromWay" data-redraw="1"><option value="" '+(E.fromWay==='1'?'':'selected')+'>Warehouse \u2014 stock already received</option><option value="1" '+(E.fromWay==='1'?'selected':'')+'>On the way \u2014 goods not received yet (received and sold together)</option></select></label>':'')+'<div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items sold','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+efp('paid','Cash received ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div></div></div>'+fund(true)+noteF;
   }else if(k==='purchase'){
     b='<div class="frow">'+dateF+supSel+'</div><div id="pbal" class="hint"></div>'+'<div class="sg"><div class="sg-l">'+eBlk('Items bought','lines','+ Add item',null,gtF())+'</div><div class="sg-r"><div class="ph">Payment</div>'+ef('discount','Discount ৳',E.discount,'number')+efp('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'<div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div><div id="e-warn" class="warnr"></div><div class="sumbar" id="etot"></div>'+cadjBlk()+'</div></div>';
-    if(hasComm(ty))b+='<div class="blk"><div class="bh"><b>Commission from company</b><span class="hint">Never deducted from what you owe until settled</span></div><div class="frow"><label class="fld"><span>Basis</span><select data-e="commBasis" data-redraw="1"><option value="amt" '+(E.commBasis==='amt'?'selected':'')+'>Total amount</option><option value="unit" '+(E.commBasis==='unit'?'selected':'')+'>Per unit</option></select></label>'+ef('commission',E.commBasis==='unit'?'Commission ৳ per unit':'Commission ৳',E.commission,'number')+'</div></div>';
     b+=(rvWing(w)&&!E.id?'<label class="fld" style="margin-top:8px"><span>When does the stock arrive?</span><select data-e="later"><option value="1" '+(E.later==='0'?'':'selected')+'>Later \u2014 add to stock when I press Receive (Incoming tab)</option><option value="0" '+(E.later==='0'?'selected':'')+'>Now \u2014 already in stock</option></select></label>':(E.id&&rvWing(w)?'<div class="hint" style="margin-top:8px">Stock status: '+esc(rvLbl(rvState(S.ent.filter(function(x){return x.id===E.id})[0]))||'Received')+'</div>':''))+fund(false)+noteF;
   }else if(k==='receipt'){
     b='<div class="frow">'+dateF+partyF+'</div>'+(bk?'<div class="frow">'+coAllF+'</div>':'')+'<div id="pbal" class="hint"></div><div class="frow">'+efp('amount','Amount received ৳',E.amount,'number')+'</div>'+fund(true)+noteF;
@@ -3702,10 +3703,10 @@ function updE(){
     var pv=(k==='sale'||k==='receipt'||k==='purchase'||k==='payment')?prevBalE():null;
     rm.innerHTML=payRemHtml(tt,lb,pv?pv.b:null,pv?pv.l:'')||'<span class="hint">Enter the amount below</span>'})();
   (function(){var cp=$('#e-cpend');if(!cp)return;var pend=cpendE(),co=q(E.commOff),sg=$('#e-csug');
-    var cph='Pending commission with '+esc(E.sup)+': <b>'+money(pend)+'</b>';if(cp.dataset.h!==cph){cp.innerHTML=cph;cp.dataset.h=cph}
-    var bad=co>pend+0.005;cp.classList.toggle('red',bad);
+    var cur=commCurE(),avail=Math.round((pend+cur)*100)/100;var cph='Previous commission balance: <b>'+money(pend)+'</b>'+(E.kind==='purchase'?' \u00b7 This purchase adds: <b>'+money(cur)+'</b> \u00b7 Total available: <b>'+money(avail)+'</b>':'');if(cp.dataset.h!==cph){cp.innerHTML=cph;cp.dataset.h=cph}
+    var bad=co>avail+0.005;pend=avail;cp.classList.toggle('red',bad);
     if(sg){var ms='';
-      if(bad)ms='<span class="red">Only '+money(pend)+' commission is pending.</span>';
+      if(bad)ms='<span class="red">Only '+money(pend)+' commission is available to adjust.</span>';
       else if(E.kind==='purchase'){var tt1=eTotE(),pe1=$('#e-paid'),pd1=pe1?(pe1.value===''?(E.paidTouched?0:tt1-co):q(pe1.value)):0,short=tt1-co-pd1;
         if(pend-co>0.005&&short>0.005)ms='You are leaving '+money(short)+' unpaid and '+money(pend-co)+' commission is pending. <button type="button" class="btn sm" data-act="ecomsug" data-v="'+Math.min(pend-co,short)+'">Set off '+money(Math.min(pend-co,short))+' now</button>';
         else if(co>0)ms='Commission set off reduces what you owe the company by '+money(co)+'.'}
@@ -3770,7 +3771,7 @@ function saveE(){
     if(!ex){ex={id:'i'+uid(),n:nn,u:(l.nu||'').trim()||(ty==='rice'?'bag':'unit'),kgb:q(l.nk)>0?q(l.nk):'',open:0,kind:(ty==='rice'&&(k==='purchase'||g[0]==='use'))?'raw':'fin'};if(dist)ex.co=co2;d.items.push(ex);newIt=true}
     l.it=ex.id})});
   if(newIt)persistW();
-  var lines=E.lines.filter(function(l){return q(l.q)!==0&&l.it&&l.it!=='__new'}).map(function(l){var o={it:l.it,q:q(l.q)};if(k==='sale'||k==='purchase')o.p=q(l.p);if(l.loc)o.loc=l.loc;if(l.loc2)o.loc2=l.loc2;return o});
+  var lines=E.lines.filter(function(l){return q(l.q)!==0&&l.it&&l.it!=='__new'}).map(function(l){var o={it:l.it,q:q(l.q)};if(k==='sale'||k==='purchase')o.p=q(l.p);if(k==='purchase'&&hasComm(ty)&&q(l.cr)>0)o.cr=q(l.cr);if(l.loc)o.loc=l.loc;if(l.loc2)o.loc2=l.loc2;return o});
   if(k==='sale'||k==='purchase'||k==='cin'||k==='cout'||k==='adjust'||k==='prod'||k==='xfer'||k==='shift'){if(!lines.length)err='Add at least one item with a quantity.';t.lines=lines}
   if(k==='sale'||k==='purchase'||k==='cin'||k==='cout'||k==='adjust'||k==='prod'||k==='shift'){if(k!=='adjust'&&lines.some(function(l){return l.q<0}))err=err||'Quantities cannot be negative.'}
   if(k==='xfer'&&lines.some(function(l){return !l.loc||!l.loc2||l.loc===l.loc2}))err=err||'Choose two different locations.';
@@ -3783,8 +3784,8 @@ function saveE(){
     }else if(k==='sale'){party();t.co=dist?E.co:'';if(ty==='stockb'){var dn={};lines.forEach(function(l){dn[l.it]=1});if(Object.keys(dn).length>1&&!err)err='Use one item per sale so item-wise balances stay accurate.';var it0=eitem(w,lines[0]&&lines[0].it);t.co=it0?it0.n:''}t.discount=q(E.discount);var tot=eTotE();t.paid=E.paidTouched?q(E.paid):(E.paid===''?tot:q(E.paid));if(!E.paidTouched&&E.paid==='')t.paid=tot;
       var gr0=tot+t.discount;var de0=discErr(w,t.discount,gr0);if(!err&&de0)err=de0;if(!err&&!t.party&&t.paid<tot-0.005)err='A walk-in customer cannot have a credit balance. Take the full amount or pick a party.';
       if(t.paid>tot&&!err)err='Cash received is more than the total.';if(!t.party&&t.paid<tot&&!err)err='Choose a party for credit, or collect full cash.'}
-    else if(k==='purchase'){sup();var rwg=wing(w);if(rwg&&rwg.retail){var rD=cementDist(rwg);if(rD&&t.sup===rD.name&&!err)err='Stock from '+rD.name+' comes in automatically when the distribution sells to this store. Make the sale in '+rD.name+' instead.'}t.discount=q(E.discount);var tp=eTotE(),cf=hasComm(ty)?q(E.commOff):0;t.commOff=cf;if(cf<0&&!err)err='Commission set off cannot be negative.';if(cf>0&&cf>cpendE()+0.005&&!err)err='Only '+money(cpendE())+' commission is pending with this company.';if(cf>tp+0.005&&!err)err='Commission set off is more than the bill.';t.paid=E.paidTouched?q(E.paid):(E.paid===''?tp-cf:q(E.paid));if(t.paid>tp-cf+0.005&&!err)err='Paid plus commission set off is more than the total.';
-      if(hasComm(ty)){var qt=sum(lines,function(l){return l.q});t.commBasis=E.commBasis;t.commRate=E.commBasis==='unit'?q(E.commission):0;t.commission=E.commBasis==='unit'?q(E.commission)*qt:q(E.commission)}}
+    else if(k==='purchase'){sup();var rwg=wing(w);if(rwg&&rwg.retail){var rD=cementDist(rwg);if(rD&&t.sup===rD.name&&!err)err='Stock from '+rD.name+' comes in automatically when the distribution sells to this store. Make the sale in '+rD.name+' instead.'}t.discount=q(E.discount);var tp=eTotE(),cf=hasComm(ty)?q(E.commOff):0;t.commOff=cf;if(cf<0&&!err)err='Commission set off cannot be negative.';if(cf>0&&cf>cpendE()+commCurE()+0.005&&!err)err='Only '+money(cpendE()+commCurE())+' commission is available to adjust (previous balance plus this purchase).';if(cf>tp+0.005&&!err)err='Commission set off is more than the bill.';t.paid=E.paidTouched?q(E.paid):(E.paid===''?tp-cf:q(E.paid));if(t.paid>tp-cf+0.005&&!err)err='Paid plus commission set off is more than the total.';
+      if(hasComm(ty)){var cl0=Math.round(sum(lines,function(l){return q(l.q)*q(l.cr)})*100)/100,lg0=q(E.commLegacy);t.commBasis=lg0>0?'amt':'lines';t.commRate=0;t.commission=Math.round((cl0+lg0)*100)/100}}
     else if(k==='receipt'){party();t.co=bucketed(ty)?E.co:'';t.amount=q(E.amount);if(!t.party&&!err)err='Select the party.';if(t.amount<=0&&!err)err='Enter the amount.'}
     else if(k==='payment'){sup();t.amount=q(E.amount);var cf2=hasComm(ty)?q(E.commOff):0;t.commOff=cf2;if(cf2>0&&cf2>cpendE()+0.005&&!err)err='Only '+money(cpendE())+' commission is pending with this company.';if(t.amount<=0&&!(cf2>0)&&!err)err='Enter the amount.'}
     else if(k==='expense'){if(ty==='logistics')trk(false);if(E.ebQty)t.ebQty=q(E.ebQty);if(E.ebPrice&&E.ebQty)t.ebPrice=q(E.ebPrice);if(E.agentId)t.agentId=E.agentId;t.cat=E.cat;if(E.cat==='__new'){var hn=(E.catNew||'').trim();if(!hn)err='Type the new expense head name.';else{var cl0=wcats(w).slice(),hx=cl0.filter(function(x){return x.toLowerCase()===hn.toLowerCase()})[0];if(!hx){cl0.push(hn);d.cats=cl0;persistW();hx=hn}t.cat=hx}}t.paidTo=(E.paidTo||'').trim();t.amount=q(E.amount);if(t.amount===0&&!err)err='Enter the amount. Use a minus (for example -500) for a refund or reversal.'}
@@ -5979,9 +5980,9 @@ function wingClick(a,v,el,ev){
   case 'eaddrow':{readE();var n=A.n;if(n==='charges'){E.charges.push({n:'',a:''});drawE();return true}if(n==='use')E.use.push({it:(wdat(E.w).items.filter(function(i){return i.kind==='raw'})[0]||{}).id||'',q:'',loc:''});else{var r=newERow(E.kind,E.kind==='purchase'?E.sup:E.co);if(E.kind==='sale'||E.kind==='purchase')r.p=lastEPrice(E.w,E.kind,r.it);if(E.kind==='xfer'){var dd=wdat(E.w);r.loc=dd.locs[0]?dd.locs[0].id:'';r.loc2=dd.locs[1]?dd.locs[1].id:''}E.lines.push(r)}drawE();return true}
   case 'edelrow':{readE();E[A.n].splice(+A.i,1);if(!E[A.n].length&&A.n==='lines')E.lines.push(newERow(E.kind,E.kind==='purchase'?E.sup:E.co));drawE();return true}
   case 'eallcash':readE();E.paidTouched=false;E.paid='';E.loanTouched=false;E.loanPay='';drawE();return true;
-  case 'fcomall':{var sp0=F.supplier&&F.supplier!=='__new'?lpgPend(F.supplier,F.id):0,tt0=sum(F.lines,function(l){return q(l.q)*q(l.p)});F.commOff=String(Math.min(sp0,tt0)||'');drawForm();return true}
+  case 'fcomall':{var sp0=F.supplier&&F.supplier!=='__new'?lpgPend(F.supplier,F.id):0,tt0=sum(F.lines,function(l){return q(l.q)*q(l.p)});F.commOff=String(Math.min(sp0+commAmt(),tt0)||'');drawForm();return true}
   case 'fcomclr':{F.commOff='';drawForm();return true}
-  case 'ecomall':readE();E.commOff=String(cpendE()>0?Math.min(cpendE(),E.kind==='purchase'?eTotE():cpendE()):'');drawE();return true;
+  case 'ecomall':{readE();var av0=cpendE()+commCurE();E.commOff=String(av0>0?Math.min(av0,E.kind==='purchase'?eTotE():av0):'');drawE();return true}
   case 'ecomclr':readE();E.commOff='';drawE();return true;
   case 'ecomsug':readE();E.commOff=String(Math.round((q(E.commOff)+q(v))*100)/100);drawE();return true;
   case 'eallcredit':readE();E.paidTouched=true;E.paid='0';E.loanTouched=true;E.loanPay='0';drawE();return true;
@@ -6351,6 +6352,7 @@ function vHome(){
     +(perm('purchase')?'<button class="act" data-act="new" data-v="purchase"><b>Buy from Supplier</b><span>Filled in, empties back</span></button>':'<button class="act" data-act="new" data-v="expense"><b>Add Expense</b><span>Office, transport, other</span></button>')
     +'<button class="act" data-act="new" data-v="empties"><b>Empties In</b><span>Any brand, any party</span></button>'
     +'<button class="act" data-act="new" data-v="receipt"><b>Receive Payment</b><span>Credit party pays</span></button>'
+    +((isAdmin()||perm('commission'))?'<button class="act" data-act="new" data-v="commadj"><b>Adjust Commission</b><span>Previous and running commission</span></button><button class="act" data-act="new" data-v="commrec"><b>Commission Received</b><span>From a company</span></button>':'')
     +(perm('adjust')?'<button class="act mv" data-act="new" data-v="wxfer"><b>⇄ Move Stock</b><span>Between warehouses</span></button>':'');
   return top('Dashboard',nice(td)+' · Welcome, '+esc(S.user.name),'<button class="btn" data-act="rptday">End-of-day report</button>')
   +alertsCard('lpg')+(isCeo()?'':'<div class="actions">'+acts+'</div>')+invSearchCard('lpg')
@@ -6737,7 +6739,7 @@ function gapHTML(){
   if(any)out+='<button type="button" class="chip" data-act="matchempt">Add missing empties</button>';
   return out;
 }
-function commAmt(){return F.commBasis==='cyl'?q(F.commission)*sum(F.lines,function(l){return q(l.q)}):q(F.commission)}
+function commAmt(){return Math.round((sum(F.lines,function(l){return q(l.q)*q(l.cr)})+q(F.commLegacy))*100)/100}
 function newOut(){return {b:brandNames(true)[0]||'',s:'12',q:'',p:''}}
 function newEmpty(){return {b:brandNames(true)[0]||'',s:'12',q:'',p:''}}
 function prefill(l,f){
@@ -6750,10 +6752,11 @@ function openForm(kind,pre){if(isCeo()){toast('Owner accounts are view only');re
 function formFromTxn(t){
   var f=blankForm(t.kind,{});f.fund=t.fund||'';f.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','inv','party','partyName','salesman','supplier','discount','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','commOff','fund','proj','from','to'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
-  if(t.kind==='purchase')f.commMode='later';if(t.kind==='purchase'&&t.commBasis==='cyl')f.commission=t.commRate;
+  if(t.kind==='purchase')f.commMode='later';
   f.lines=clone(t.lines||[]).map(function(l){l.pt=true;if(t.kind==='purchase'&&l.t!=='package')l.t='refill';return l});
   if(t.viaHO){var hs2=hoSplit(t.note);f.hoPre=hs2.pre||('Entry from Head Office by '+(t.by?t.by.name:''));f.note=hs2.extra;f.viaHO=true}
   if(t.kind==='wxfer'){var wl=t.lines||[];f.mode=wl.every(function(l){return !q(l.f)})?'e':wl.every(function(l){return !q(l.e)})?'f':'both'}
+  if(t.kind==='purchase'){if(t.commBasis==='cyl'){f.lines.forEach(function(l){if(!q(l.cr))l.cr=t.commRate})}else if(q(t.commission)>0&&!(t.lines||[]).some(function(l){return q(l.cr)>0}))f.commLegacy=t.commission}
   f.empties=clone(t.empties||[]);f.outs=clone(t.outs||[]);f.paidTouched=true;f.scTouched=t.salComm!=null;
   return f;
 }
@@ -6765,7 +6768,7 @@ function rowHTML(n,r,i){
   var h='<div class="row">';
   if(n==='lines'&&F.kind==='sale')h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b" data-reprice="1">'+brandOpts(brandNames(true),r.b)+(isAdmin()?'<option value="__new" '+(r.b==='__new'?'selected':'')+'>＋ New brand…</option>':'')+'</select></label>'+(r.b==='__new'?'<label class="fld"><span>New brand name</span><input data-r="lines" data-i="'+i+'" data-k="bn" value="'+esc(r.bn||'')+'" autocomplete="off"></label>':'')+segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)
     +'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label><label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>';
-  else if(n==='lines'&&F.kind==='purchase')h+=segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)+'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Cost ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>';
+  else if(n==='lines'&&F.kind==='purchase')h+=segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)+'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Cost ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label><label class="fld"><span>Commission ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="cr" value="'+esc(r.cr||'')+'"></label>';
   else if(n==='lines'&&(F.kind==='adjust'||F.kind==='wxfer'))h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('lines',i,'s',r.s,SZS)
     +((F.kind==='wxfer'&&F.mode==='e')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Filled':'Filled ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="f" value="'+esc(r.f)+'"></label>')+((F.kind==='wxfer'&&F.mode==='f')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Empty':'Empty ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="e" value="'+esc(r.e)+'"></label>');
   else if(n==='outs')h+='<label class="fld wide"><span>Brand given</span><select data-r="outs" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('outs',i,'s',r.s,SZS)+'<label class="fld"><span>Qty</span><input type="number" min="0" inputmode="numeric" data-r="outs" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="outs" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'" placeholder="0 = exchange"></label>';
@@ -6804,9 +6807,7 @@ function drawForm(){
      +blk('Empties sent back to supplier','empties','+ Add empty','Every refill needs an empty of the same size. Packages need none.')
      +(!F.id?'<label class="fld"><span>When does the stock arrive?</span><select data-f="later"><option value="1" '+(F.later==='0'?'':'selected')+'>Later \u2014 add to stock when I press Receive (Incoming tab)</option><option value="0" '+(F.later==='0'?'selected':'')+'>Now \u2014 already in stock</option></select></label>':'')
      +(isAdmin()?'<div class="frow"><label class="fld"><span>Empties for refills</span><select data-f="pend"><option value="" '+(F.pend?'':'selected')+'>Must be sent back now</option><option value="1" '+(F.pend?'selected':'')+'>Will be sent later (admin)</option></select></label></div>':'')
-     +'<div class="blk"><div class="frow"><label class="fld"><span>Commission type</span><select data-f="commBasis"><option value="total" '+(F.commBasis!=='cyl'?'selected':'')+'>Fixed amount</option><option value="cyl" '+(F.commBasis==='cyl'?'selected':'')+'>Per cylinder</option></select></label><label class="fld"><span>'+(F.commBasis==='cyl'?'Commission ৳ per cylinder':'Commission earned ৳ (adjustable)')+'</span><input type="number" min="0" inputmode="decimal" data-f="commission" value="'+esc(F.commission)+'"></label>'
-     +'<div class="hint" style="align-self:end">Commission is not deducted from what you owe. It stays as "to receive" until the company pays it, or you set it off.</div></div>'
-     +'<div class="blk cadj"><div class="bh"><b>Adjust commission</b><span class="hint" id="f-cpend">'+(F.supplier&&F.supplier!=='__new'?'Pending with '+esc(F.supplier)+': '+money(lpgPend(F.supplier,F.id)):'Choose the company first')+'</span></div><label class="fld"><span>Set off pending commission against this bill ৳</span><input type="number" min="0" inputmode="decimal" data-f="commOff" value="'+esc(F.commOff||'')+'"></label><div class="chips"><button type="button" class="btn sm" data-act="fcomall">Use all pending</button><button type="button" class="btn sm" data-act="fcomclr">None</button></div></div>'
+     +'<div class="blk cadj"><div class="bh"><b>Adjust commission</b><span class="hint" id="f-cpend">'+(F.supplier&&F.supplier!=='__new'?'Previous commission balance: '+money(lpgPend(F.supplier,F.id))+' \u00b7 This purchase adds: '+money(commAmt())+' \u00b7 Total available: '+money(lpgPend(F.supplier,F.id)+commAmt()):'Choose the company first')+'</span></div><label class="fld"><span>Adjust ৳ — set off from previous + this purchase commission against this bill</span><input type="number" min="0" inputmode="decimal" data-f="commOff" value="'+esc(F.commOff||'')+'"></label><div class="chips"><button type="button" class="btn sm" data-act="fcomall">Use all pending</button><button type="button" class="btn sm" data-act="fcomclr">None</button></div></div>'
      +'<div class="frow" style="margin-top:10px"><label class="fld"><span>Invoice ৳</span><div class="big" id="tot">৳0</div></label></div><div class="paybox"><div class="payrem" id="f-rem"></div><label class="fld"><span>Paid now ৳</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label></div>'
      +'<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="allcash">Paid in full</button><button type="button" class="chip" data-act="allcredit">On credit</button></div>'
      +'<div class="sumbar" style="margin-top:10px" id="info"></div></div>'
@@ -6869,7 +6870,7 @@ function updTotals(){
     if(k==='sale'&&!F.scTouched){var sm0=S.cfg.salesmen.filter(function(x){return x.n===F.salesman})[0];F.salComm=String(Math.round(c.cyl*q(sm0&&sm0.rate)));var sc0=$('#salcomm');if(sc0)sc0.value=F.salComm}
     if(!F.paidTouched&&paid){F.paid=net>0?String(Math.round(net*100)/100):'';paid.value=F.paid}
     if(t)t.textContent=money(c.tot);
-    var cpe=$('#f-cpend');if(cpe&&k==='purchase')cpe.textContent=(F.supplier&&F.supplier!=='__new')?'Pending with '+F.supplier+': '+money(lpgPend(F.supplier,F.id)):'Choose the company first';
+    var cpe=$('#f-cpend');if(cpe&&k==='purchase')cpe.textContent=(F.supplier&&F.supplier!=='__new')?'Previous commission balance: '+money(lpgPend(F.supplier,F.id))+' \u00b7 This purchase adds: '+money(commAmt())+' \u00b7 Total available: '+money(lpgPend(F.supplier,F.id)+commAmt()):'Choose the company first';
     (function(){var rm=$('#f-rem');if(!rm)return;var p0=F.party&&F.party!=='__new'?party(F.party):null,old0=F.id?S.txns.filter(function(x){return x.id===F.id})[0]:null,bl=null;if(p0&&k==='sale')bl=txnBefore(old0,function(){var z=partyStats()[p0.id];return z?z.bal:0});rm.innerHTML=payRemHtml(net,k==='sale'?'Total to collect':'Total to pay',bl,'Previous balance')})();
     var due=net-q(F.paid);
     if(info){
@@ -6936,10 +6937,10 @@ function saveForm(){
     if(!fixEmpties())return;
     var gp=gaps();
     if(!(isAdmin()&&F.pend)){for(var z2 in gp){if(gp[z2].miss)return err(z2+' kg refill needs a '+z2+' kg empty each: '+gp[z2].need+' needed, '+gp[z2].have+' entered. Tap \u201cAdd missing empties\u201d or mark some as packages.')}}
-    var pcm=lpgPend(F.supplier,F.id),cof=q(F.commOff),ptot=pl.reduce(function(a,l){return a+q(l.q)*q(l.p)},0);
-    if(cof<0)return err('Commission set off cannot be negative.');if(cof>pcm+0.005)return err('Commission set off ('+money(cof)+') is more than the pending commission with '+F.supplier+' ('+money(pcm)+').');if(cof>ptot+0.005)return err('Commission set off cannot be more than this bill ('+money(ptot)+').');
-    t.commOff=cof;t.pend=(isAdmin()&&F.pend)?1:0;t.supplier=F.supplier;t.commBasis=F.commBasis==='cyl'?'cyl':'total';t.commRate=t.commBasis==='cyl'?q(F.commission):0;t.commission=commAmt();t.commMode='later';t.paid=q(F.paid);t.ref=(F.ref||'').trim();
-    t.lines=pl.map(function(l){return {b:F.supplier,s:l.s,t:l.t==='package'?'package':'buy',q:q(l.q),p:q(l.p)}});
+    var pcm=lpgPend(F.supplier,F.id)+commAmt(),cof=q(F.commOff),ptot=pl.reduce(function(a,l){return a+q(l.q)*q(l.p)},0);
+    if(cof<0)return err('Commission set off cannot be negative.');if(cof>pcm+0.005)return err('Commission set off ('+money(cof)+') is more than the commission available with '+F.supplier+' ('+money(pcm)+', previous balance plus this purchase).');if(cof>ptot+0.005)return err('Commission set off cannot be more than this bill ('+money(ptot)+').');
+    t.commOff=cof;t.pend=(isAdmin()&&F.pend)?1:0;t.supplier=F.supplier;t.commBasis=q(F.commLegacy)>0?'total':'lines';t.commRate=0;t.commission=commAmt();t.commMode='later';t.paid=q(F.paid);t.ref=(F.ref||'').trim();
+    t.lines=pl.map(function(l){var o={b:F.supplier,s:l.s,t:l.t==='package'?'package':'buy',q:q(l.q),p:q(l.p)};if(q(l.cr)>0)o.cr=q(l.cr);return o});
     t.empties=F.empties.filter(function(e){return q(e.q)>0}).map(function(e){return {b:e.b,s:e.s,q:q(e.q)}});
   }else if(k==='empties'){
     var ee=F.empties.filter(function(e){return q(e.q)>0}),oo=(F.outs||[]).filter(function(e){return q(e.q)>0});
@@ -8019,7 +8020,7 @@ function perm(k){if(!S.user)return false;if(isAdm(S.user))return true;if(S.user.
 function visible(t){return !S.user||isAdm(S.user)||!(S.user.perm&&S.user.perm.onlyOwn)||(t.by&&t.by.id===S.user.id)}
 function cats(){return S.cfg.cats&&S.cfg.cats.length?S.cfg.cats:CATS}
 function commNow(t){return t&&t.kind==='purchase'?q(t.commOff):0}
-function lpgPend(sup,exId){var z=supplierStats()[sup];if(!z)return 0;var own=0;if(exId){var o=S.txns.filter(function(x){return x.id===exId})[0];if(o)own=q(o.commOff)}return Math.max(0,Math.round((z.cOut+own)*100)/100)}
+function lpgPend(sup,exId){var z=supplierStats()[sup];if(!z)return 0;var own=0;if(exId){var o=S.txns.filter(function(x){return x.id===exId})[0];if(o)own=q(o.commOff)-q(o.commission)}return Math.max(0,Math.round((z.cOut+own)*100)/100)}
 function exchSigned(t){return (t.exchDir==='get'?-1:1)*q(t.exch)}
 function emptyCost(t){return sum(t.empties||[],function(e){return q(e.q)*q(e.p)})-sum(t.outs||[],function(e){return q(e.q)*q(e.p)})+exchSigned(t)}
 function hasEPrice(t){return q(t.exch)>0||(t.empties||[]).concat(t.outs||[]).some(function(e){return q(e.p)>0})}
@@ -9243,6 +9244,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Receive stock": "মাল গ্রহণ করুন", "Goods that arrived": "যে মাল পৌঁছেছে"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"From warehouse": "যে গুদাম থেকে", "OTW — On the way (fixed)": "ওটিডব্লিউ — পথে (স্থির)"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Adjust commission": "কমিশন সমন্বয়", "Set off pending commission against this bill ৳": "এই বিলের বিপরীতে অপেক্ষমাণ কমিশন সমন্বয় ৳", "Use all pending": "সব অপেক্ষমাণ ব্যবহার করুন", "None": "কিছু না", "Choose the company first": "আগে কোম্পানি বাছুন", "Pending with": "অপেক্ষমাণ —"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Previous commission balance:": "আগের কমিশন ব্যালেন্স:", "This purchase adds:": "এই ক্রয়ে যোগ হচ্ছে:", "Total available:": "মোট সমন্বয়যোগ্য:", "Commission ৳ each": "কমিশন ৳ প্রতিটি", "Adjust Commission": "কমিশন সমন্বয়", "Commission Received": "কমিশন প্রাপ্তি", "Previous and running commission": "আগের ও চলমান কমিশন", "From a company": "কোম্পানি থেকে", "Adjust ৳ — set off from previous + this purchase commission against this bill": "সমন্বয় ৳ — আগের ও এই ক্রয়ের কমিশন থেকে এই বিলের বিপরীতে বাদ"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}

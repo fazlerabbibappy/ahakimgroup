@@ -6,7 +6,7 @@ function mk(kind,w,f,day,tm){
   try{openE(kind,w,{});}catch(e){log.push('OPEN FAIL '+w+' '+kind+' '+e.message);return}
   readE=function(){};E.later='0';E.fromWay='';
   E.date=D(day||0);E.time=tm||'10:00';
-  Object.keys(f).forEach(function(k){E[k]=f[k]});
+  Object.keys(f).forEach(function(k){E[k]=f[k]});if(E.kind==='purchase'&&+E.commission>0){if(E.commBasis==='unit'){(E.lines||[]).forEach(function(l){l.cr=E.commission})}else{E.commLegacy=E.commission}}
   saveE();
   var er=E&&E.err;
   if(er){log.push('ERR '+w+' '+kind+': '+er);E=null;var r=document.querySelector('#sheetroot');if(r)r.innerHTML='';return}

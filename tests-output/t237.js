@@ -7,14 +7,14 @@ const J=async c=>JSON.parse(await E("JSON.stringify("+c+")"));
 const before=await J("(function(){var s=engSups('cement').Fresh;return {due:s.due,cOut:s.cOut,cRec:s.cRec}})()");console.log(before);const P=before.cOut,PS=new Intl.NumberFormat('en-IN').format(P),PB=45000+0;
 // UI: open purchase form, short pay, see suggestion
 await E("S.wing='cement';S.tab='home';render();openE('purchase','cement',{});E.sup='Fresh';E.lines=[{it:wdat('cement').items.filter(function(i){return i.co==='Fresh'})[0].id,q:'100',p:'500',loc:''}];drawE();updE()");
-let t=await p.evaluate(()=>document.querySelector('#sheetroot').innerText);ok('pending shown',new RegExp('Pending commission with Fresh:\\s*৳'+PS).test(t),t.slice(0,300));
+let t=await p.evaluate(()=>document.querySelector('#sheetroot').innerText);ok('pending shown',new RegExp('Previous commission balance:\\s*৳'+PS).test(t),t.slice(0,300));
 await p.fill('#e-paid',String(50000-P));await p.waitForTimeout(150);t=await p.evaluate(()=>document.querySelector('#sheetroot').innerText);
 ok('suggestion shown',new RegExp('Set off ৳'+PS+' now').test(t),t);
 await p.click('[data-act=ecomsug]');await p.waitForTimeout(200);t=await p.evaluate(()=>document.querySelector('#sheetroot').innerText);
 ok('set off applied',+(await E('String(q(E.commOff))'))===P);ok('no still-due after set off',!/Still due/.test(t),await p.evaluate(()=>document.querySelector('#etot').innerText));ok('shows set off in bar',new RegExp('Commission set off\\s*৳'+PS).test(t));
 // over-pending error
 await p.fill('[data-e=commOff]','9000');await p.waitForTimeout(150);
-const er=await E("(function(){saveE();var r=E&&E.err;return r||''})()");ok('over pending blocked',/pending/.test(er),er);
+const er=await E("(function(){saveE();var r=E&&E.err;return r||''})()");ok('over pending blocked',/available/.test(er),er);
 await p.fill('[data-e=commOff]',String(P));await p.fill('#e-paid',String(50000-P));await E('saveE();closeSheet()');
 const pur=await J("S.ent.filter(function(t){return t.kind==='purchase'&&t.sup==='Fresh'}).sort(function(a,b){return (a.ts||0)-(b.ts||0)}).pop()");
 ok('saved commOff',pur.commOff===P&&pur.paid===50000-P,pur);

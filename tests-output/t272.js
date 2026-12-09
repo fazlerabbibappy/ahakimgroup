@@ -6,7 +6,7 @@ await E(seed);await E(seed2);await E("closeSheet();S.user={id:'u9',name:'Admin',
 const br=await E("S.cfg.brands.filter(function(b){return b.own})[0].n");
 // earn commission via purchase 1
 await E("openForm('purchase',{});");ok('form has Adjust commission',(await p.innerHTML('#sheetroot')).includes('data-f="commOff"'));
-const buy=(q,comm,off,paid)=>"readForm=function(){};openForm('purchase',{});F.supplier='"+br+"';F.lines=[{s:'12',t:'refill',q:'"+q+"',p:'1000',pt:true}];F.empties=[{b:'"+br+"',s:'12',q:'"+q+"'}];F.commission='"+comm+"';F.commOff='"+off+"';F.paid='"+paid+"';F.paidTouched=true;saveForm();(F&&F.err)||''";
+const buy=(q,comm,off,paid)=>"readForm=function(){};openForm('purchase',{});F.supplier='"+br+"';F.lines=[{s:'12',t:'refill',q:'"+q+"',p:'1000',cr:'"+(comm/q)+"',pt:true}];F.empties=[{b:'"+br+"',s:'12',q:'"+q+"'}];F.commOff='"+off+"';F.paid='"+paid+"';F.paidTouched=true;saveForm();(F&&F.err)||''";
 console.log('e1',await E(buy(100,20000,'',100000)),await E("S.txns.length+' '+JSON.stringify(supplierStats()['"+br+"'])"));
 const dueBefore=await E("supplierStats()['"+br+"'].due"),pendBefore=await E("lpgPend('"+br+"')");
 ok('pending commission exists',pendBefore>=10000,pendBefore);
@@ -19,4 +19,8 @@ await E("E.lines=[{it:'"+it+"',q:'10',p:'500'}];updE()");
 ok('unit readout hidden when item price entered',await E("document.querySelector('#e-unit').parentNode.style.display")==='none');
 await E("E.lines=[{it:'"+it+"',q:'10',p:''}];updE()");
 ok('unit readout shown when no price entered',await E("document.querySelector('#e-unit').parentNode.style.display")==='');
+for(const w of ['cement','lpg']){await E("S.wing='"+w+"';S.tab='home';render()");const h=await p.innerHTML('#view');ok(w+' home has Adjust commission + Commission received',h.includes('data-v="commadj"')&&h.includes('data-v="commrec"'))}
+const fw=await E("(S.W.wings.filter(function(x){return x.type==='fert'})[0]||{}).id"),pw=await E("(S.W.wings.filter(function(x){return x.type==='pump'})[0]||{}).id");
+for(const w of [fw,pw]){if(!w)continue;await E("S.wing='"+w+"';S.tab='home';render()");const h=await p.innerHTML('#view');ok(w+' home has commission buttons',h.includes('data-v="commadj"')&&h.includes('data-v="commrec"'))}
+await E("S.wing='cement';S.tab='home';render();openE('purchase','cement',{})");const fh=await p.innerHTML('#sheetroot');ok('cement purchase: commission per item, no separate block',fh.includes('data-k="cr"')&&!fh.includes('Commission from company')&&fh.includes('Adjust commission'));
 console.log('pass/fail',f,errs);await b.close()})()
