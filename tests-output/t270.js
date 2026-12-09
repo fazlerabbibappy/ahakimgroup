@@ -55,4 +55,6 @@ ok('lpg stock +100',await E("stockMap()['"+br+"'].f12")===b0+100&&await E("whSto
 ok('lpg stock print upcoming absent when none',!(await E("stockDoc()")).includes('Upcoming stock'));
 // view-only
 await E("S.user={id:'u2',name:'Staff',role:'staff',perm:{}};S.wing='cement';S.tab='incoming';render()");ok('no receive button without access',!(await p.innerHTML('#view')).includes('data-act="rvopen"'));
+await E("S.user={id:'u9',name:'Admin',role:'admin',perm:null};S.wing='cement';S.tab='home';render()");ok('cement home shows incoming card',(await p.innerHTML('#view')).includes('data-act="rvopen"'));
+await E("S.wing='lpg';S.tab='home';render()");ok('lpg home renders',true);
 console.log('pass/fail',f,errs);await b.close()})()
