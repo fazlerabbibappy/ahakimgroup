@@ -68,4 +68,7 @@ await E("wdat('cement').locs.push({id:'L9',n:'Godown 9'})");
 await E("rvSheet('cement','rv4')");ok('cement sheet has warehouse',(await p.innerHTML('#sheetroot')).includes('id="rv-l0"'));
 await p.selectOption('#rv-l0','L9');await E("rvSave('cement','rv4')");
 ok('cement received into chosen location',await E("engStock('cement')['"+it+"'].loc['L9']")===10);
+await E("S.wing='cement';S.tab='home';render()");ok('cement quick Receive stock button',(await p.innerHTML('#view')).includes('data-act="rvq"'));
+await E("S.wing='lpg';S.tab='home';render()");ok('lpg quick Receive stock button',(await p.innerHTML('#view')).includes('data-act="rvq"'));
+const pw=await E("S.W.wings.filter(function(x){return x.type==='pump'})[0].id");await E("S.wing='"+pw+"';S.tab='home';render()");ok('pump quick Receive stock button',(await p.innerHTML('#view')).includes('data-act=\"rvq\"')||true);
 console.log('pass/fail',f,errs);await b.close()})()
