@@ -1,6 +1,6 @@
 module.exports=`(function(){
 var log=[];var D=function(n){return addDays(today(),-n)};readE=function(){};
-function mk(kind,w,f,day,tm){try{openE(kind,w,{})}catch(e){log.push('OPEN FAIL '+w+' '+kind);return}readE=function(){};E.later='0';E.date=D(day);E.time=tm||'10:00';Object.keys(f).forEach(function(k){E[k]=f[k]});saveE();var er=E&&E.err;if(er){log.push('ERR '+w+' '+kind+' d'+day+': '+er);E=null;var r=document.querySelector('#sheetroot');if(r)r.innerHTML=''}}
+function mk(kind,w,f,day,tm){try{openE(kind,w,{})}catch(e){log.push('OPEN FAIL '+w+' '+kind);return}readE=function(){};E.later='0';E.fromWay='';E.date=D(day);E.time=tm||'10:00';Object.keys(f).forEach(function(k){E[k]=f[k]});saveE();var er=E&&E.err;if(er){log.push('ERR '+w+' '+kind+' d'+day+': '+er);E=null;var r=document.querySelector('#sheetroot');if(r)r.innerHTML=''}}
 function it(w,n,co){var a=wdat(w).items.filter(function(i){return i.n.toLowerCase().indexOf(n.toLowerCase())===0&&(!co||i.co===co)})[0];return a?a.id:''}
 function ln(w,n,q,p,co){return [{it:it(w,n,co),q:q,p:p,loc:''}]}
 var cp=wdat('cement').parties[0].id,cp2=wdat('cement').parties[1]?wdat('cement').parties[1].id:cp,fp=wdat('fert').parties[0].id;
