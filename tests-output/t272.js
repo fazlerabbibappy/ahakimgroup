@@ -23,4 +23,6 @@ for(const w of ['cement','lpg']){await E("S.wing='"+w+"';S.tab='home';render()")
 const fw=await E("(S.W.wings.filter(function(x){return x.type==='fert'})[0]||{}).id"),pw=await E("(S.W.wings.filter(function(x){return x.type==='pump'})[0]||{}).id");
 for(const w of [fw,pw]){if(!w)continue;await E("S.wing='"+w+"';S.tab='home';render()");const h=await p.innerHTML('#view');ok(w+' home has commission buttons',h.includes('data-v="commadj"')&&h.includes('data-v="commrec"'))}
 await E("S.wing='cement';S.tab='home';render();openE('purchase','cement',{})");const fh=await p.innerHTML('#sheetroot');ok('cement purchase: commission per item, no separate block',fh.includes('data-k="cr"')&&!fh.includes('Commission from company')&&fh.includes('Adjust commission'));
+await E("S.wing='lpg';openForm('purchase',{})");const lh=await p.innerHTML('#sheetroot');ok('LPG purchase: invoice automatic, no manual ref box',lh.includes('id="f-inv"')&&!lh.includes('data-f="ref"')&&/INV-PUR\/LPG/.test(lh));
+for(const k of ['sale','purchase','receipt','payment','expense','empties','adjust','wxfer','commrec','commadj']){await E("closeSheet();S.wing='lpg';openForm('"+k+"',{})");const h2=await p.innerHTML('#sheetroot');if(h2.includes('data-f=\"ref\"'))ok('LPG '+k+' has no manual invoice box',false)}
 console.log('pass/fail',f,errs);await b.close()})()

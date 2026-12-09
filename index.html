@@ -6969,7 +6969,7 @@ function drawForm(){
      +'<div class="frow" style="margin-top:10px"><label class="fld"><span>Invoice ৳</span><div class="big" id="tot">৳0</div></label></div><div class="paybox"><div class="payrem" id="f-rem"></div><label class="fld"><span>Paid now ৳</span><input type="number" inputmode="numeric" data-f="paid" id="paid" value="'+esc(F.paid)+'"></label></div>'
      +'<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-act="allcash">Paid in full</button><button type="button" class="chip" data-act="allcredit">On credit</button></div>'
      +'<div class="sumbar" style="margin-top:10px" id="info"></div></div>'
-     +'<div class="frow"><label class="fld"><span>Invoice / ref no. (optional)</span><input data-f="ref" value="'+esc(F.ref)+'"></label>'+noteF+'</div>';
+     +'<div class="frow">'+(INVK[F.kind]?'<div class="fld"><span>Invoice / ref no. (automatic)</span><div class="big" id="f-inv">'+esc(F.inv||nextInvCode('lpg',F.kind))+'</div></div>':'')+noteF+'</div>';
   }else if(k==='empties'){
     b='<div class="frow">'+dateF+partyF+'</div><div id="pbal" class="hint"></div>'
      +blk('Empties received (returned, bought or swapped in)','empties','+ Add empty','Any company. Leave the price blank if nothing is paid. Enter a price when you buy empties.')
@@ -9410,6 +9410,7 @@ Object.assign(BN,{"Hide from dashboard":"ড্যাশবোর্ড থে�
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"From warehouse": "যে গুদাম থেকে", "OTW — On the way (fixed)": "ওটিডব্লিউ — পথে (স্থির)"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Adjust commission": "কমিশন সমন্বয়", "Set off pending commission against this bill ৳": "এই বিলের বিপরীতে অপেক্ষমাণ কমিশন সমন্বয় ৳", "Use all pending": "সব অপেক্ষমাণ ব্যবহার করুন", "None": "কিছু না", "Choose the company first": "আগে কোম্পানি বাছুন", "Pending with": "অপেক্ষমাণ —"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Previous commission balance:": "আগের কমিশন ব্যালেন্স:", "This purchase adds:": "এই ক্রয়ে যোগ হচ্ছে:", "Total available:": "মোট সমন্বয়যোগ্য:", "Commission ৳ each": "কমিশন ৳ প্রতিটি", "Adjust Commission": "কমিশন সমন্বয়", "Commission Received": "কমিশন প্রাপ্তি", "Previous and running commission": "আগের ও চলমান কমিশন", "From a company": "কোম্পানি থেকে", "Adjust ৳ — set off from previous + this purchase commission against this bill": "সমন্বয় ৳ — আগের ও এই ক্রয়ের কমিশন থেকে এই বিলের বিপরীতে বাদ"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Invoice / ref no. (automatic)": "ইনভয়েস / রেফারেন্স নং (স্বয়ংক্রিয়)"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
