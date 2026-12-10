@@ -3536,10 +3536,11 @@ document.addEventListener('keydown',function(ev){
   var el=ev.target;if(!el||(el.tagName!=='INPUT'&&el.tagName!=='SELECT'&&el.tagName!=='TEXTAREA'))return;
   var ty=(el.type||'text').toLowerCase();if(el.tagName==='TEXTAREA'&&(ev.shiftKey||!el.closest('#sheetroot .sheet')))return;if(el.tagName==='INPUT'&&['text','number','date','time','search','tel','email','password'].indexOf(ty)<0)return;
   if(el.id&&el.id.indexOf('ql-')===0&&el.tagName==='INPUT'){var qs=$('#ql-s'),qb=document.querySelector('[data-act="qlocsave"]'),qv=function(i){var x=$('#ql-'+i);return x&&String(x.value||'').trim()};
-    ev.preventDefault();if(qs&&qb&&qv('s')&&(qv('c')||qv('f')||qv('p'))){qb.click();return}
-    var qo=['s','c','f','p','w'],qi=qo.indexOf(el.id.slice(3)),qn=$('#ql-'+qo[qi+1]);if(qn)qn.focus();return}
+    ev.preventDefault();
+    var qo=['s','c','f','p','w'],qi=qo.indexOf(el.id.slice(3)),qn=$('#ql-'+qo[qi+1]);if(qn){qn.focus();try{qn.select()}catch(e){}}else if(qb)qb.focus();return}
   var sh=el.closest&&el.closest('#sheetroot .sheet');if(!sh)return;
-  if(el.id&&el.id.indexOf('ln-')===0){var la=$('#ln-a'),lbg=$('#ln-b'),lrt=$('#ln-r'),lb=sh.querySelector('[data-act="loangive"]');if(lb&&((la&&parseFloat(la.value)>0)||(lbg&&lrt&&parseFloat(lbg.value)>0&&parseFloat(lrt.value)>0))){ev.preventDefault();lb.click();return}}
+  if(el.id&&el.id.indexOf('ln-')===0){ev.preventDefault();var lg=el.id==='ln-rp'||el.id==='ln-rf'?['ln-rp','ln-rf']:['ln-a','ln-b','ln-r','ln-sc','ln-p','ln-f'],lfs=lg.map(function(i){return $('#'+i)}).filter(function(x){return x&&!x.disabled&&x.offsetParent!==null}),li=lfs.indexOf(el);
+    if(li>=0&&li<lfs.length-1){var ln=lfs[li+1];ln.focus();try{if(ln.tagName==='INPUT')ln.select()}catch(e){}}else{var lbt=sh.querySelector('[data-act="'+(lg[0]==='ln-rp'?'loanrepay':'loangive')+'"]');if(lbt)lbt.focus()}return}
   ev.preventDefault();kbNext(el);
 },false);
 document.addEventListener('keydown',function(ev){
