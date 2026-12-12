@@ -1037,10 +1037,10 @@ var ICON={
 /* ================= WINGS: core data, funds, soft delete ================= */
 var WT={logistics:'Logistics / trucks',lpg:'LPG',cement:'Cement',fert:'Fertiliser',rice:'Rice mill',stockb:'Stock business',pump:'Filling station',cold:'Cold storage',brick:'Brick field',agb:'Agent bank',ho:'Head Office'};
 var WCOL={logistics:'#c2410c',lpg:'#1457d2',cement:'#475569',fert:'#15803d',ho:'#3730a3',rice:'#a16207',stockb:'#be123c',pump:'#7c3aed',cold:'#0e7490',brick:'#b91c1c',agb:'#047857'};
-var EK={sale:'Sale',purchase:'Purchase',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',commrec:'Commission received',commadj:'Commission adjustment',adjust:'Stock adjustment',prod:'Production',xfer:'Stock transfer',shift:'Fuel shifted out',shin:'Fuel received',cin:'SR created',loan:'Loan given',cout:'Store out',rent:'Rent billed',fundx:'Fund transfer',income:'Other income',badj:'Balance adjustment',trip:'Trip / freight',lnin:'Loan received',lnpay:'Loan repayment'};
-var EPILL={trip:'ok',badj:'mute',sale:'',purchase:'warn',receipt:'ok',payment:'warn',expense:'bad',commrec:'ok',commadj:'warn',adjust:'mute',prod:'ok',xfer:'mute',shift:'warn',shin:'ok',cin:'ok',loan:'warn',cout:'warn',rent:'',fundx:'warn',income:'ok',lnin:'ok',lnpay:'warn'};
+var EK={sale:'Sale',purchase:'Purchase',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',commrec:'Commission received',commadj:'Commission adjustment',adjust:'Stock adjustment',prod:'Production',xfer:'Stock transfer',shift:'Fuel shifted out',shin:'Fuel received',cin:'SR created',loan:'Loan given',cout:'Store out',rent:'Rent billed',fundx:'Fund transfer',agact:'Agent bank activity',income:'Other income',badj:'Balance adjustment',trip:'Trip / freight',lnin:'Loan received',lnpay:'Loan repayment'};
+var EPILL={trip:'ok',badj:'mute',sale:'',purchase:'warn',receipt:'ok',payment:'warn',expense:'bad',commrec:'ok',commadj:'warn',adjust:'mute',prod:'ok',xfer:'mute',shift:'warn',shin:'ok',cin:'ok',loan:'warn',cout:'warn',rent:'',fundx:'warn',agact:'warn',income:'ok',lnin:'ok',lnpay:'warn'};
 var WK={agb:[],logistics:['trip','expense','receipt','income','badj'],cement:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],fert:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],pump:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj','income','shift'],stockb:['sale','purchase','receipt','payment','expense','xfer','adjust','badj','income'],rice:['sale','purchase','prod','xfer','receipt','payment','expense','adjust','badj'],cold:['cin','cout','receipt','expense','income','badj'],brick:['prod','sale','receipt','expense','income','badj'],ho:['fundx','expense','income']};
-var EKP={shift:'f_shift',shin:'__admin',sale:'sale',rent:'f_rent',cin:'cs_sr',cout:'cs_out',prod:'f_prod',xfer:'f_prod',income:'f_inc',loan:'cs_loan',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',commrec:'commission',commadj:'commission',adjust:'adjust',badj:'adjust',trip:'f_trip',fundx:'__admin',lnin:'__admin',lnpay:'__admin'};
+var EKP={shift:'f_shift',shin:'__admin',sale:'sale',rent:'f_rent',cin:'cs_sr',cout:'cs_out',prod:'f_prod',xfer:'f_prod',income:'f_inc',loan:'cs_loan',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',commrec:'commission',commadj:'commission',adjust:'adjust',badj:'adjust',trip:'f_trip',fundx:'__admin',agact:'__admin',lnin:'__admin',lnpay:'__admin'};
 var DEFCATS={logistics:['Fuel (diesel)','Driver & helper pay','Toll & road tax','Repair & maintenance','Tyres & parts','Permit, fitness & insurance','Police & fines','Loading / unloading','Parking & misc','Office','Other'],cement:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],fert:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],stockb:['Salaries','Labour','Warehouse Rent','Transport','Packaging','Other'],pump:['Salaries','Electricity','Generator fuel','Maintenance','Licence & Fees','Transport','Other'],rice:['Salaries','Labour','Electricity','Fuel','Maintenance','Transport','Packaging','Other'],cold:['Salaries','Electricity','Fuel / Generator','Maintenance','Labour','Insurance','Other'],brick:['Salaries','Labour','Coal / Fuel','Clay / Soil','Transport','Maintenance','Other'],ho:['Salaries','Office','Legal & Fees','Travel','Bank Charges',"Owner's drawing",'Other']};
 function isDist(t){return t==='cement'||t==='fert'}
 function bucketed(t){return t==='cement'||t==='fert'||t==='stockb'}
@@ -1191,6 +1191,7 @@ function entMoves(t){
   else if(k==='sale'||k==='rent'||k==='trip'||k==='cout')m(q(t.paid));else if(k==='receipt'||k==='income')m(q(t.amount));
   else if(k==='purchase')m(-q(t.paid));else if(k==='payment'||k==='expense')m(-q(t.amount));
   else if(k==='commrec'&&t.method!=='offset')m(q(t.amount));
+  else if(k==='agact'){var sg0=(t.act==='pubdep'||t.act==='trfin')?1:-1;m(sg0*q(t.amount))}
   else if(k==='fundx'){
     var f=parseRef(t.from),to=parseRef(t.to),amt=q(t.amount);
     function side(r,o2,sign){
@@ -1367,11 +1368,13 @@ function eAmt(t){
   if(k==='lnin')return q(t.amount);if(k==='lnpay')return q(t.amount)+q(t.interest);
   if(k==='sale'||k==='purchase')return eTotal(t);
   if(k==='cout')return t.rentAmt!=null?q(t.amount):null;
-  if(k==='rent'||k==='trip'||k==='loan'||k==='receipt'||k==='payment'||k==='expense'||k==='commrec'||k==='commadj'||k==='income'||k==='fundx'||k==='badj')return q(t.amount);
+  if(k==='rent'||k==='trip'||k==='loan'||k==='receipt'||k==='payment'||k==='expense'||k==='commrec'||k==='commadj'||k==='income'||k==='fundx'||k==='agact'||k==='badj')return q(t.amount);
   return null;
 }
 function payTitle(t){var p=t.pay;if(!p)return '';var n=t.paidTo||'';if(p.items)return 'Staff salary — whole wing ('+p.items.length+' staff)';if(p.adv)return 'Advance salary — '+n;if(p.term)return 'Final settlement — '+n;if(p.bonus)return 'Bonus — '+n;if(p.ot)return 'Overtime — '+(p.emp?n:'whole wing');return (p.early?'Early salary — ':'Salary — ')+n}
+var AGA={pubdep:'Cash deposited by public',pubwd:'Cash withdrawn by public',trfout:'Transferred out for customers',trfin:'Transferred in for customers'};
 function eTitle(t){
+  if(t.kind==='agact')return (AGA[t.act]||'Agent bank activity')+(t.note?' \u00b7 '+t.note:'');
   if(t.kind==='expense'&&t.pay)return payTitle(t);
   var k=t.kind;
   if(k==='lnin'||k==='lnpay'){var ln=loanOf(t.loan);return (ln?ln.n:'Loan')+(k==='lnpay'&&q(t.interest)>0?' \u00b7 incl. service charge '+money(t.interest):'')+(k==='lnpay'&&q(t.discount)>0?' \u00b7 discount '+money(t.discount):'')}
@@ -3514,6 +3517,7 @@ function blankE(kind,w,pre){
   if(kind==='prod'&&ty==='rice')e.use.push({it:(d.items.filter(function(i){return i.kind==='raw'})[0]||{}).id||'',q:'',loc:''});
   if(kind==='xfer')e.lines.push({it:d.items[0]?d.items[0].id:'',q:'',loc:d.locs[0]?d.locs[0].id:'',loc2:d.locs[1]?d.locs[1].id:''});
   if(kind==='income'&&w==='ho')e.cat=hoIncs()[0];
+  if(kind==='agact'){e.act=pre.aa||'pubdep';e.agb=pre.agb||''}
   if(kind==='fundx'){var ac=freeAccts();e.bm=pre.bm||'';e.agb=pre.agb||'';e.from=ac[0]?'a:'+ac[0].id:'';e.to='w:'+(S.wing==='ho'?'cement':S.wing);if(pre.from)e.from=pre.from;if(pre.to)e.to=pre.to;if(pre.note)e.note=pre.note;if(pre.dps)e.to='a:'+pre.dps;if(e.agb&&/^(agbout|dps)$/.test(e.bm)){var ag0=agbAcct(e.agb);if(ag0)e.from='a:'+ag0.id}if(e.agb&&e.bm==='agbin'){var ag1=agbAcct(e.agb);if(ag1)e.to='a:'+ag1.id}}
   if(kind==='sale'&&(ty==='cement'||ty==='fert'))e.lines[0].p=lastEPrice(w,'sale',e.lines[0].it);
   if(kind==='purchase'&&e.lines[0])e.lines[0].p=lastEPrice(w,'purchase',e.lines[0].it);
@@ -3826,6 +3830,8 @@ function drawE(){
   }else if(k==='rent'){
     var lotR='';if(ty==='cold'){lotR='<div class="frow"><label class="fld wide"><span>SR (stock code)</span><select data-e="lot">'+sOpts(lotsOf(w).list.map(function(o){return [o.code,lotName(w,o)+' \u00b7 '+nfmt(o.rem)+' in store']}),E.lot,'No lot (manual bill)')+'</select></label></div>'+(E.lot&&E.rateSrc?'<div class="hint">Rate taken from: '+esc(E.rateSrc)+'. You can change it.</div>':'')}
     b=lotR+'<div class="frow">'+dateF+partyF+'</div><div class="frow">'+ef('qty','Quantity stored (units)',E.qty,'number')+ef('days','Days stored',E.days,'number')+ef('rate','Rent ৳ '+(BASIS[E.basis||'day']||'per unit per day'),E.rate,'number')+(ty==='cold'?'<label class="fld"><span>Rent basis</span><select data-e="basis" data-redraw="1">'+sOpts(Object.keys(BASIS).map(function(x){return [x,BASIS[x]]}),E.basis||'day')+'</select></label>':'')+'</div><div class="frow">'+efp('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
+  }else if(k==='agact'){
+    b='<div class="frow">'+dateF+'<label class="fld"><span>What happened</span><select data-e="act">'+sOpts(Object.keys(AGA).map(function(x){return [x,AGA[x]]}),E.act)+'</select></label></div><div class="hint" style="margin:-2px 0 8px">Only the total is kept. No customer names. Cash deposits and transfers in add to the agent bank balance. Withdrawals and transfers out reduce it.</div><div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
   }else if(k==='fundx'){
     var bm=E.bm||'',fa=freeAccts().concat(fixedAccts());
     function refOf(a){return ['a:'+a.id,'HO \u00b7 '+acctName(a.id)+(isBankAcct(a)?' (bank)':' (cash)')+(a.fixed?' (fixed)':'')]}
@@ -3841,7 +3847,7 @@ function drawE(){
     function okIn(l,v){return l.some(function(x){return x[0]===v})}
     if(!okIn(fromL,E.from)&&fromL[0])E.from=fromL[0][0];if(!okIn(toL,E.to)&&toL[0])E.to=toL[0][0];
     var bmNote=bm==='dep'?'Cash account \u2192 bank account. The money leaves the cash account and is added to the bank.':bm==='wd'?'Bank account \u2192 cash account. The money leaves the bank and is added to the cash account.':'Move money between any two accounts or wings.';
-    b='<div class="frow">'+dateF+'<label class="fld"><span>What are you doing</span>'+(agbM?'<input value="'+esc(bm==='agbin'?'Deposit into agent bank':bm==='agbout'?'Deposit to Head Office':'DPS monthly deposit')+'" readonly>':'<select data-e="bm" data-redraw="1">'+sOpts([['dep','Deposit to bank (cash \u2192 bank)'],['wd','Withdraw from bank (bank \u2192 cash)'],['','Move between accounts (any \u2192 any)']],bm)+'</select>')+'</label></div><div class="hint" style="margin:-2px 0 8px">'+(agbM?(bm==='agbin'?'Money from Head Office (or a wing) goes into the agent bank account.':bm==='agbout'?'The agent bank deposits money to Head Office. Choose which Head Office account (cash or bank) received it.':'Choose where the DPS money comes from. It is added to the DPS balance.'):bmNote)+'</div>'+((bm&&!agbM&&(!fromL.length||!toL.length))?'<div class="err">You need at least one cash account and one bank account. Add them in Funds.</div>':'')+'<div class="frow"><label class="fld"><span>From</span><select data-e="from">'+sOpts(fromL,E.from)+'</select></label><label class="fld"><span>To</span><select data-e="to">'+sOpts(toL,E.to)+'</select></label></div><div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
+    b='<div class="frow">'+dateF+'<label class="fld"><span>What are you doing</span>'+(agbM?'<input value="'+esc(bm==='agbin'?'Deposit into agent bank':bm==='agbout'?'Return / settle to Head Office':'DPS monthly deposit')+'" readonly>':'<select data-e="bm" data-redraw="1">'+sOpts([['dep','Deposit to bank (cash \u2192 bank)'],['wd','Withdraw from bank (bank \u2192 cash)'],['','Move between accounts (any \u2192 any)']],bm)+'</select>')+'</label></div><div class="hint" style="margin:-2px 0 8px">'+(agbM?(bm==='agbin'?'Money from Head Office (or a wing) goes into the agent bank account.':bm==='agbout'?'The agent bank returns surplus or settles cash to Head Office. Choose which Head Office account (cash or bank) received it.':'Choose where the DPS money comes from. It is added to the DPS balance.'):bmNote)+'</div>'+((bm&&!agbM&&(!fromL.length||!toL.length))?'<div class="err">You need at least one cash account and one bank account. Add them in Funds.</div>':'')+'<div class="frow"><label class="fld"><span>From</span><select data-e="from">'+sOpts(fromL,E.from)+'</select></label><label class="fld"><span>To</span><select data-e="to">'+sOpts(toL,E.to)+'</select></label></div><div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
   }
   var truckSel=ty==='logistics'?'<label class="fld"><span>Truck</span><select data-e="truck" data-redraw="1">'+sOpts((d.trucks||[]).map(function(x){return [x.id,x.n]}),E.truck,k==='trip'?'Select truck':'No specific truck (general)')+'<option value="__new" '+(E.truck==='__new'?'selected':'')+'>\uff0b New truck\u2026</option></select></label>'+(E.truck==='__new'?ef('truckNew','New truck name / number',E.truckNew,'','autocomplete="off"'):''):'';
   if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+efp('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
@@ -4011,6 +4017,7 @@ function saveE(){
           var rq=sum(E.lines,function(l){return q(l.q)});if(rq>rm+own+1e-9)err='SR '+t.lot+' has only '+nfmt(rm+own)+' bags left.';
           E.lines.forEach(function(l){if(!err&&q(l.q)>0&&lt0.its.indexOf(l.it)<0)err='That product is not part of SR '+t.lot+'.'});if(!err)t.party=lt0.party}}}
       if(ty==='cold'&&k==='cout'&&!err&&!t.party&&t.paid<t.amount)err='Choose a party for credit.'}
+    else if(k==='agact'){var gA=agbAcct(E.agb);if(!gA){err='Agent bank not found.'}else{t.act=E.act||'pubdep';t.agb=E.agb;t.fund=gA.id;t.amount=q(E.amount);if(t.amount<=0)err='Enter the amount.'}}
     else if(k==='fundx'){t.from=E.from;t.to=E.to;t.bm=E.bm||'';if(E.agb)t.agb=E.agb;t.amount=q(E.amount);if(t.from===t.to)err='Choose two different places.';else if(t.amount<=0)err='Enter the amount.'}
   }
   if(err){E.err=err;var el=$('#e-err');if(el)el.textContent=err;return}
@@ -4682,7 +4689,7 @@ function agbDps(wid){return rawAccts().filter(function(a){return a.dpsOf===wid})
 function agbCan(){return S.canWrite&&(isAdmin()||hoCan('ho_e_fx'))}
 function agbStats(wid){
   var a=agbAcct(wid),mv=allMoves().filter(function(m){return m.acct===a.id}).sort(function(x,y){return skey(x.t)>skey(y.t)?1:-1}),
-    o={a:a,open:q(a.open),inT:0,toHO:0,dps:0,used:0,recd:0,rows:[],by:{},hoBy:{},inBy:{}},bal=o.open;
+    o={a:a,open:q(a.open),inT:0,toHO:0,dps:0,used:0,recd:0,rows:[],by:{},hoBy:{},inBy:{},act:{}},bal=o.open;
   mv.forEach(function(m){
     var t=m.t,k=t.kind,r={d:t.date,tm:t.time||'',what:'',w:'',i:0,x:0,t:t};
     if(k==='fundx'){
@@ -4692,11 +4699,14 @@ function agbStats(wid){
         if(ta&&ta.dpsOf){o.dps+=r.x;r.what='DPS deposit · '+ta.n;r.w='Head Office'}
         else if(to.t==='a'){o.toHO+=r.x;r.what='Deposited to Head Office · '+fundName(t.to);r.w='Head Office';o.hoBy[fundName(t.to)]=(o.hoBy[fundName(t.to)]||0)+r.x}
         else{o.used+=r.x;r.what='Sent to '+fundName(t.to);r.w=wname(to.id);o.by[r.w]=(o.by[r.w]||0)+r.x}}
+    }else if(k==='agact'){
+      r.w='Customers';r.what=AGA[t.act]||'Agent bank activity';if(m.amt>0){o.inT+=0;r.i=m.amt}else r.x=-m.amt;
+      o.act[t.act]=(o.act[t.act]||0)+Math.abs(m.amt);
     }else{
       r.w=wname(t.w);r.what=(EK[k]||KINDS[k]||k)+' · '+anyTitle(t,m.src);
       if(m.amt<0){o.used-=m.amt;r.x=-m.amt;o.by[r.w]=(o.by[r.w]||0)-m.amt}else{o.recd+=m.amt;r.i=m.amt}
     }
-    if(t.note&&k==='fundx')r.what+=' · '+t.note;
+    if(t.note&&(k==='fundx'||k==='agact'))r.what+=' · '+t.note;
     bal+=m.amt;r.b=bal;o.rows.push(r);
   });
   o.bal=bal;o.dpsBal=sum(agbDps(wid),function(a2){return acctBal(a2.id)});
@@ -4710,7 +4720,7 @@ function vAgb(w){
   var t=S.tab,st=agbStats(w),nm=wname(w),can=agbCan();
   PR.agb=function(){var rows=st.rows.map(function(r){return [nice(r.d),esc(r.what),esc(r.w),r.i?money(r.i):'',r.x?money(r.x):'',money(r.b)]});
     return {title:nm+' report',file:'agent-bank-'+today()+'.html',html:hdrW(nm+' · Report','As of '+nice(today()),w)
-    +dtbl(['Item','Amount'],[['Opening amount',money(st.open)],['Deposited into agent bank',money(st.inT)],['Deposited to Head Office',money(st.toHO)],['Used for wings (purchases, expenses, payments)',money(st.used)],['Received for wings',money(st.recd)],['Put in DPS',money(st.dps)],['Balance now',money(st.bal)]],'lr')
+    +dtbl(['Item','Amount'],[['Opening amount',money(st.open)],['Deposited into agent bank',money(st.inT)],['Deposited to Head Office',money(st.toHO)],['Used for wings (purchases, expenses, payments)',money(st.used)],['Received for wings',money(st.recd)],['Put in DPS',money(st.dps)],['Cash deposited by public',money(st.act.pubdep||0)],['Cash withdrawn by public',money(st.act.pubwd||0)],['Transferred out',money(st.act.trfout||0)],['Transferred in',money(st.act.trfin||0)],['Balance now',money(st.bal)]],'lr')
     +'<div class="dsub">Transactions</div>'+dtbl(['Date','What','Wing','In','Out','Balance'],rows,'lllrrr')+ftr()}};
   if(t==='dps')return vAgbDps(w,st);
   if(t==='wset')return vAgbSet(w,st);
@@ -4721,8 +4731,9 @@ function vAgb(w){
   }
   function grp(m,none){var k=Object.keys(m).sort(function(a,b){return m[b]-m[a]});return k.length?k.map(function(x){return '<div class="lr" style="display:flex;justify-content:space-between;padding:4px 0"><span>'+esc(x)+'</span><b>'+money(m[x])+'</b></div>'}).join(''):'<div class="hint">'+none+'</div>'}
   return top(nm,'Agent bank · linked to Head Office funds',hdrBtns)
-   +(can?'<div class="chips" style="margin:12px 0">'+agbBtn(w,'agbin','Deposit into agent bank',1)+agbBtn(w,'agbout','Deposit to Head Office')+'<button class="btn" data-act="agbdps">DPS</button></div>':'')
+   +(can?'<div class="chips" style="margin:12px 0">'+agbBtn(w,'agbin','Deposit into agent bank',1)+agbBtn(w,'agbout','Return / settle to Head Office')+'<button class="btn" data-act="agbdps">DPS</button></div><div class="chips" style="margin:-4px 0 12px">'+['pubdep','pubwd','trfout','trfin'].map(function(x){return '<button class="btn" data-act="enew" data-v="agact" data-w="ho" data-aa="'+x+'" data-agb="'+w+'">'+AGA[x]+'</button>'}).join('')+'</div>':'')
    +'<div class="grid g4">'+stat('Balance now',money(st.bal),'shown in the cash flow as a bank account')+stat('Deposited into agent bank',money(st.inT),'from Head Office / wings')+stat('Deposited to Head Office',money(st.toHO),'sent back by the agent bank')+stat('Used for wings',money(st.used),'purchases, expenses, payments')+'</div>'
+   +'<div class="grid g4" style="margin-top:10px">'+stat('Cash deposited by public',money(st.act.pubdep||0),'total only')+stat('Cash withdrawn by public',money(st.act.pubwd||0),'total only')+stat('Transferred out',money(st.act.trfout||0),'for customers')+stat('Transferred in',money(st.act.trfin||0),'for customers')+'</div>'
    +'<div class="grid g4" style="margin-top:10px">'+stat('Opening amount',money(st.open),isAdmin()?'change in Setup':'')+stat('Received for wings',money(st.recd),'collected into this account')+stat('Put in DPS',money(st.dps),'deposited into DPS accounts')+stat('DPS balance now',money(st.dpsBal),agbDps(w).length+' DPS')+'</div>'
    +'<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Deposited into agent bank · from where</h3>'+grp(st.inBy,'Nothing deposited yet')+'</div><div class="card"><h3>Deposited to Head Office · into which account</h3>'+grp(st.hoBy,'Nothing sent yet')+'</div></div>'
    +'<div class="card" style="margin-top:14px"><h3>Used · which wing</h3>'+grp(st.by,'Nothing used yet')+'</div>';
@@ -6259,7 +6270,7 @@ function wingClick(a,v,el,ev){
   case 'delno':S.confirm=null;render();return true;
   case 'delok':{if(!canDelAny()){toast('You do not have permission to delete entries');return true}var rs=(($('#del-r')||{}).value||'').trim();if(!rs){toast('Type a reason for deleting');return true}if((($('#del-w')||{}).value||'').trim().toLowerCase()!=='delete'){toast('Type the word delete to confirm');return true}S.confirm=null;softDelete(A.src||'txns',v,rs);toast('Deleted. A record is kept in the trace.');return true}
   case 'restore':restoreEntry(v);toast('Entry restored');return true;
-  case 'enew':{var tw=A.w||S.wing,vho=S.wing==='ho'&&tw!=='ho';if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hoForOK(v,'lpg')){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,agb:A.agb,dps:A.dps,viaHO:S.wing==='ho'&&tw!=='ho'});return true}
+  case 'enew':{var tw=A.w||S.wing,vho=S.wing==='ho'&&tw!=='ho';if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hoForOK(v,'lpg')){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:S.wing==='ho'&&tw!=='ho'});return true}
   case 'etruck':S.sub=v||null;S.tab='trucks';render();window.scrollTo(0,0);return true;
   case 'truckedit':truckSheet(v);return true;
   case 'trucksave':truckSave(v);return true;
@@ -8019,7 +8030,7 @@ var PRESETS=[['operator','Entry operator',['sale','empties','receipt','expense',
  ['updview','Update page viewer (view only)',['ho_upd']],
  ['cash','Dashboard & cashflow viewer',['vReports','profit','ho_dash','ho_cash','ho_rep']]];
 var HOT=[['home','ho_dash'],['update','ho_upd'],['funds','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrm','ho_pay'],['hrep','ho_rep']];
-var HOE=['ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan'],HOK={income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx'};
+var HOE=['ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan'],HOK={income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx',agact:'ho_e_fx'};
 /* ===== Sales representatives: proposals (sales order / payment) approved in Head Office ===== */
 function ucoOf(u){return (u&&(u.co||(u.perm&&u.perm.co)))||''}
 function uwOf(u){return (u&&(u.w||(u.perm&&u.perm.w)))||''}
@@ -9578,6 +9589,7 @@ BN['In stock %']='মজুদ %';
 (function(o){for(var k in o)BN[k]=o[k]})({"Agent bank": "এজেন্ট ব্যাংক", "Deposit into agent bank": "এজেন্ট ব্যাংকে জমা", "Deposit to Head Office": "হেড অফিসে জমা", "DPS": "ডিপিএস", "Transactions": "লেনদেন", "Setup": "সেটআপ", "Opening amount": "শুরুর জমা", "Balance now": "বর্তমান ব্যালেন্স", "Print report": "রিপোর্ট প্রিন্ট", "Open DPS": "ডিপিএস খুলুন", "Open a new DPS": "নতুন ডিপিএস খুলুন", "Deposit this month": "এই মাসের জমা", "DPS name": "ডিপিএসের নাম", "Monthly amount ৳": "মাসিক কিস্তি ৳", "Months paid": "জমা মাস", "Put in DPS": "ডিপিএসে জমা", "Used for wings": "উইংয়ের জন্য ব্যবহৃত", "Deposited into agent bank": "এজেন্ট ব্যাংকে জমা হয়েছে", "Deposited to Head Office": "হেড অফিসে জমা দেওয়া হয়েছে", "Received for wings": "উইংয়ের জন্য প্রাপ্ত", "DPS balance now": "বর্তমান ডিপিএস ব্যালেন্স", "Already deposited ৳": "আগে জমা ৳", "Start date": "শুরুর তারিখ", "Months": "মাস", "Monthly": "মাসিক", "Started": "শুরু", "What are you doing": "কী করছেন", "Agent bank (deposits, DPS, Head Office deposits)": "এজেন্ট ব্যাংক (জমা, ডিপিএস, হেড অফিসে জমা)", "Opening amount ৳": "শুরুর জমা ৳", "Bank / branch": "ব্যাংক / শাখা"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Agent bank · linked to Head Office funds": "এজেন্ট ব্যাংক · হেড অফিস ফান্ডের সাথে যুক্ত", "sent back by the agent bank": "এজেন্ট ব্যাংক থেকে ফেরত", "change in Setup": "সেটআপে পরিবর্তন করুন", "collected into this account": "এই অ্যাকাউন্টে আদায়", "deposited into DPS accounts": "ডিপিএস অ্যাকাউন্টে জমা", "Deposited into agent bank · from where": "এজেন্ট ব্যাংকে জমা · কোথা থেকে", "Nothing deposited yet": "এখনও কিছু জমা হয়নি", "Deposited to Head Office · into which account": "হেড অফিসে জমা · কোন অ্যাকাউন্টে", "Nothing sent yet": "এখনও কিছু পাঠানো হয়নি", "Used · which wing": "ব্যবহৃত · কোন উইং", "Monthly deposit schemes. Enter each month manually.": "মাসিক জমার স্কিম। প্রতি মাসে নিজে জমা দিন।", "No DPS yet": "এখনও কোনো ডিপিএস নেই", "A/C no.": "অ্যাকাউন্ট নং", "All transactions on this account": "এই অ্যাকাউন্টের সব লেনদেন", "No transactions yet": "এখনও কোনো লেনদেন নেই", "Money already in the agent bank account before you started using this app. It counts in the balance and in the cash flow.": "অ্যাপ ব্যবহারের আগে এজেন্ট ব্যাংক অ্যাকাউন্টে যে টাকা ছিল। এটি ব্যালেন্স ও ক্যাশ ফ্লোতে ধরা হয়।"});
 BN['shown in the cash flow as a bank account']='ক্যাশ ফ্লোতে ব্যাংক অ্যাকাউন্ট হিসেবে দেখা যায়';
+(function(o){for(var k in o)BN[k]=o[k]})({"Return / settle to Head Office": "হেড অফিসে ফেরত / নিষ্পত্তি", "Cash deposited by public": "জনগণের নগদ জমা", "Cash withdrawn by public": "জনগণের নগদ উত্তোলন", "Transferred out for customers": "কাস্টমারদের জন্য ট্রান্সফার (বাইরে)", "Transferred in for customers": "কাস্টমারদের জন্য ট্রান্সফার (ভিতরে)", "Transferred out": "ট্রান্সফার আউট", "Transferred in": "ট্রান্সফার ইন", "What happened": "কী হয়েছে", "for customers": "কাস্টমারদের জন্য", "total only": "শুধু মোট", "Agent bank activity": "এজেন্ট ব্যাংক কার্যক্রম", "Only the total is kept. No customer names. Cash deposits and transfers in add to the agent bank balance. Withdrawals and transfers out reduce it.": "শুধু মোট রাখা হয়, কাস্টমারের নাম নয়। নগদ জমা ও ট্রান্সফার ইন ব্যালেন্স বাড়ায়; উত্তোলন ও ট্রান্সফার আউট কমায়।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
