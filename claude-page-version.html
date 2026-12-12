@@ -1033,7 +1033,7 @@ function entMoves(t){
   else if(k==='sale'||k==='rent'||k==='trip'||k==='cout')m(q(t.paid));else if(k==='receipt'||k==='income')m(q(t.amount));
   else if(k==='purchase')m(-q(t.paid));else if(k==='payment'||k==='expense')m(-q(t.amount));
   else if(k==='commrec'&&t.method!=='offset')m(q(t.amount));
-  else if(k==='agact'){var sg0=(t.act==='pubdep'||t.act==='trfin')?1:-1;m(sg0*q(t.amount))}
+  else if(k==='agact'){var cid0='cash_'+t.agb;if(t.act==='trfin')m(q(t.amount));else if(t.act==='trfout')m(-q(t.amount));else if(t.act==='pubdep')o.push({w:'ho',acct:cid0,amt:q(t.amount)});else if(t.act==='pubwd')o.push({w:'ho',acct:cid0,amt:-q(t.amount)});else if(t.act==='cashhq'){var ch=parseRef(t.to);if(ch.t==='a'&&q(t.amount)){o.push({w:'ho',acct:cid0,amt:-q(t.amount)});o.push({w:'ho',acct:ch.id,amt:q(t.amount)})}}}
   else if(k==='fundx'){
     var f=parseRef(t.from),to=parseRef(t.to),amt=q(t.amount);
     function side(r,o2,sign){
@@ -1214,7 +1214,7 @@ function eAmt(t){
   return null;
 }
 function payTitle(t){var p=t.pay;if(!p)return '';var n=t.paidTo||'';if(p.items)return 'Staff salary — whole wing ('+p.items.length+' staff)';if(p.adv)return 'Advance salary — '+n;if(p.term)return 'Final settlement — '+n;if(p.bonus)return 'Bonus — '+n;if(p.ot)return 'Overtime — '+(p.emp?n:'whole wing');return (p.early?'Early salary — ':'Salary — ')+n}
-var AGA={pubdep:'Cash deposited by public',pubwd:'Cash withdrawn by public',trfout:'Transferred out for customers',trfin:'Transferred in for customers'};
+var AGA={pubdep:'Cash deposited by public',pubwd:'Cash withdrawn by public',trfout:'Transferred out for customers',trfin:'Transferred in for customers',cashhq:'Cash deposited to Head Office'};
 function eTitle(t){
   if(t.kind==='agact')return (AGA[t.act]||'Agent bank activity')+(t.note?' \u00b7 '+t.note:'');
   if(t.kind==='expense'&&t.pay)return payTitle(t);
@@ -3673,23 +3673,23 @@ function drawE(){
     var lotR='';if(ty==='cold'){lotR='<div class="frow"><label class="fld wide"><span>SR (stock code)</span><select data-e="lot">'+sOpts(lotsOf(w).list.map(function(o){return [o.code,lotName(w,o)+' \u00b7 '+nfmt(o.rem)+' in store']}),E.lot,'No lot (manual bill)')+'</select></label></div>'+(E.lot&&E.rateSrc?'<div class="hint">Rate taken from: '+esc(E.rateSrc)+'. You can change it.</div>':'')}
     b=lotR+'<div class="frow">'+dateF+partyF+'</div><div class="frow">'+ef('qty','Quantity stored (units)',E.qty,'number')+ef('days','Days stored',E.days,'number')+ef('rate','Rent ৳ '+(BASIS[E.basis||'day']||'per unit per day'),E.rate,'number')+(ty==='cold'?'<label class="fld"><span>Rent basis</span><select data-e="basis" data-redraw="1">'+sOpts(Object.keys(BASIS).map(function(x){return [x,BASIS[x]]}),E.basis||'day')+'</select></label>':'')+'</div><div class="frow">'+efp('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   }else if(k==='agact'){
-    b='<div class="frow">'+dateF+'<label class="fld"><span>What happened</span><select data-e="act">'+sOpts(Object.keys(AGA).map(function(x){return [x,AGA[x]]}),E.act)+'</select></label></div><div class="hint" style="margin:-2px 0 8px">Only the total is kept. No customer names. Cash deposits and transfers in add to the agent bank balance. Withdrawals and transfers out reduce it.</div><div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
+    b='<div class="frow">'+dateF+'<label class="fld"><span>What happened</span><select data-e="act" data-redraw="1">'+sOpts(Object.keys(AGA).map(function(x){return [x,AGA[x]]}),E.act)+'</select></label></div><div class="hint" style="margin:-2px 0 8px">'+(E.act==='cashhq'?'Cash in hand (from public deposits) goes to a Head Office account. Choose which one received it.':'Only the total is kept. No customer names. Cash deposits add to cash in hand, withdrawals reduce it. Transfers in add to the bank account, transfers out reduce it.')+'</div>'+(E.act==='cashhq'?(function(){var fa2=freeAccts().filter(function(a){return !a.dpsOf&&!a.agb});if(!E.to||E.to.indexOf('a:')!==0||!fa2.some(function(a){return 'a:'+a.id===E.to}))E.to=fa2[0]?'a:'+fa2[0].id:'';return '<div class="frow"><label class="fld"><span>Deposited to (Head Office account)</span><select data-e="to">'+sOpts(fa2.map(function(a){return ['a:'+a.id,'HO \u00b7 '+acctName(a.id)+(isBankAcct(a)?' (bank)':' (cash)')]}),E.to)+'</select></label></div>'})():'')+'<div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
   }else if(k==='fundx'){
     var bm=E.bm||'',fa=freeAccts().concat(fixedAccts());
     function refOf(a){return ['a:'+a.id,'HO \u00b7 '+acctName(a.id)+(isBankAcct(a)?' (bank)':' (cash)')+(a.fixed?' (fixed)':'')]}
     var refs=fa.map(refOf).concat(S.W.wings.map(function(x){return ['w:'+x.id,x.name+' (business cash)']})),
       fromL=refs,toL=refs;
-    var plainBk=function(a){return isBankAcct(a)&&!a.agb&&!a.dpsOf};if(bm==='dep'){fromL=fa.filter(function(a){return !isBankAcct(a)}).map(refOf);toL=fa.filter(plainBk).map(refOf)}
-    else if(bm==='wd'){fromL=fa.filter(plainBk).map(refOf);toL=fa.filter(function(a){return !isBankAcct(a)}).map(refOf)}
+    var plainBk=function(a){return isBankAcct(a)&&!a.agb&&!a.dpsOf};if(bm==='dep'){fromL=fa.filter(function(a){return !isBankAcct(a)&&!a.agb}).map(refOf);toL=fa.filter(plainBk).map(refOf)}
+    else if(bm==='wd'){fromL=fa.filter(plainBk).map(refOf);toL=fa.filter(function(a){return !isBankAcct(a)&&!a.agb}).map(refOf)}
     var agbM=/^(agbin|agbout|dps)$/.test(bm),agA=agbM&&E.agb?agbAcct(E.agb):null;
     if(agA){var agR=refOf(agA),notAg=function(x){return x[0]!=='a:'+agA.id},noDps=fa.filter(function(a){return !a.dpsOf}).map(refOf).concat(S.W.wings.filter(function(x){return x.type!=='agb'}).map(function(x){return ['w:'+x.id,x.name+' (business cash)']})).filter(notAg);
       if(bm==='agbin'){fromL=noDps;toL=[agR]}
-      else if(bm==='agbout'){fromL=[agR];toL=fa.filter(function(a){return !a.dpsOf&&a.id!==agA.id}).map(refOf)}
+      else if(bm==='agbout'){var agL=[agR],cA=agbCashAcct(E.agb);if(cA)agL.push(['a:'+cA.id,'Agent bank cash in hand']);var hoL=fa.filter(function(a){return !a.dpsOf&&!a.agb}).map(refOf);if(!E.dir)E.dir='ret';if(E.dir==='take'){fromL=hoL;toL=agL}else{fromL=agL;toL=hoL}}
       else{fromL=[agR].concat(noDps);toL=fa.filter(function(a){return a.dpsOf===E.agb}).map(refOf)}}
     function okIn(l,v){return l.some(function(x){return x[0]===v})}
     if(!okIn(fromL,E.from)&&fromL[0])E.from=fromL[0][0];if(!okIn(toL,E.to)&&toL[0])E.to=toL[0][0];
     var bmNote=bm==='dep'?'Cash account \u2192 bank account. The money leaves the cash account and is added to the bank.':bm==='wd'?'Bank account \u2192 cash account. The money leaves the bank and is added to the cash account.':'Move money between any two accounts or wings.';
-    b='<div class="frow">'+dateF+'<label class="fld"><span>What are you doing</span>'+(agbM?'<input value="'+esc(bm==='agbin'?'Deposit into agent bank':bm==='agbout'?'Return / settle to Head Office':'DPS monthly deposit')+'" readonly>':'<select data-e="bm" data-redraw="1">'+sOpts([['dep','Deposit to bank (cash \u2192 bank)'],['wd','Withdraw from bank (bank \u2192 cash)'],['','Move between accounts (any \u2192 any)']],bm)+'</select>')+'</label></div><div class="hint" style="margin:-2px 0 8px">'+(agbM?(bm==='agbin'?'Money from Head Office (or a wing) goes into the agent bank account.':bm==='agbout'?'The agent bank returns surplus or settles cash to Head Office. Choose which Head Office account (cash or bank) received it.':'Choose where the DPS money comes from. It is added to the DPS balance.'):bmNote)+'</div>'+((bm&&!agbM&&(!fromL.length||!toL.length))?'<div class="err">You need at least one cash account and one bank account. Add them in Funds.</div>':'')+'<div class="frow"><label class="fld"><span>From</span><select data-e="from">'+sOpts(fromL,E.from)+'</select></label><label class="fld"><span>To</span><select data-e="to">'+sOpts(toL,E.to)+'</select></label></div><div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
+    b='<div class="frow">'+dateF+'<label class="fld"><span>What are you doing</span>'+(agbM?(bm==='agbout'?'<select data-e="dir" data-redraw="1">'+sOpts([['ret','Return / settle to Head Office'],['take','Take money from Head Office']],E.dir||'ret')+'</select>':'<input value="'+esc(bm==='agbin'?'Deposit into agent bank':'DPS monthly deposit')+'" readonly>'):'<select data-e="bm" data-redraw="1">'+sOpts([['dep','Deposit to bank (cash \u2192 bank)'],['wd','Withdraw from bank (bank \u2192 cash)'],['','Move between accounts (any \u2192 any)']],bm)+'</select>')+'</label></div><div class="hint" style="margin:-2px 0 8px">'+(agbM?(bm==='agbin'?'Money from Head Office (or a wing) goes into the agent bank account.':bm==='agbout'?(E.dir==='take'?'Head Office gives money to the agent bank. Choose the Head Office account it comes from, and whether it goes to the bank account or to cash in hand.':'The agent bank returns surplus or settles to Head Office. Choose whether it comes from the bank account or from cash in hand, and which Head Office account received it.'):'Choose where the DPS money comes from. It is added to the DPS balance.'):bmNote)+'</div>'+((bm&&!agbM&&(!fromL.length||!toL.length))?'<div class="err">You need at least one cash account and one bank account. Add them in Funds.</div>':'')+'<div class="frow"><label class="fld"><span>From</span><select data-e="from">'+sOpts(fromL,E.from)+'</select></label><label class="fld"><span>To</span><select data-e="to">'+sOpts(toL,E.to)+'</select></label></div><div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
   }
   var truckSel=ty==='logistics'?'<label class="fld"><span>Truck</span><select data-e="truck" data-redraw="1">'+sOpts((d.trucks||[]).map(function(x){return [x.id,x.n]}),E.truck,k==='trip'?'Select truck':'No specific truck (general)')+'<option value="__new" '+(E.truck==='__new'?'selected':'')+'>\uff0b New truck\u2026</option></select></label>'+(E.truck==='__new'?ef('truckNew','New truck name / number',E.truckNew,'','autocomplete="off"'):''):'';
   if(k==='trip')b='<div class="frow">'+dateF+truckSel+'</div><div class="frow">'+partyF+'</div><div class="frow">'+ef('rt','Route (from \u2192 to)',E.rt,'','autocomplete="off" placeholder="Lalmonirhat \u2192 Dhaka"')+ef('ld','Load / goods',E.ld,'','autocomplete="off"')+'</div><div class="frow">'+ef('amount','Freight / hire earned \u09f3',E.amount,'number')+efp('paid','Received now \u09f3',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
@@ -3859,8 +3859,8 @@ function saveE(){
           var rq=sum(E.lines,function(l){return q(l.q)});if(rq>rm+own+1e-9)err='SR '+t.lot+' has only '+nfmt(rm+own)+' bags left.';
           E.lines.forEach(function(l){if(!err&&q(l.q)>0&&lt0.its.indexOf(l.it)<0)err='That product is not part of SR '+t.lot+'.'});if(!err)t.party=lt0.party}}}
       if(ty==='cold'&&k==='cout'&&!err&&!t.party&&t.paid<t.amount)err='Choose a party for credit.'}
-    else if(k==='agact'){var gA=agbAcct(E.agb);if(!gA){err='Agent bank not found.'}else{t.act=E.act||'pubdep';t.agb=E.agb;t.fund=gA.id;t.amount=q(E.amount);if(t.amount<=0)err='Enter the amount.'}}
-    else if(k==='fundx'){t.from=E.from;t.to=E.to;t.bm=E.bm||'';if(E.agb)t.agb=E.agb;t.amount=q(E.amount);if(t.from===t.to)err='Choose two different places.';else if(t.amount<=0)err='Enter the amount.'}
+    else if(k==='agact'){var gA=agbAcct(E.agb);if(!gA){err='Agent bank not found.'}else{t.act=E.act||'pubdep';t.agb=E.agb;t.fund=gA.id;t.amount=q(E.amount);if(t.act==='cashhq'){t.to=E.to;if(!t.to)err='Choose the Head Office account.'}if(!err&&t.amount<=0)err='Enter the amount.'}}
+    else if(k==='fundx'){t.from=E.from;t.to=E.to;t.bm=E.bm||'';if(E.agb)t.agb=E.agb;if(E.bm==='agbout')t.dir=E.dir||'ret';t.amount=q(E.amount);if(t.from===t.to)err='Choose two different places.';else if(t.amount<=0)err='Enter the amount.'}
   }
   if(err){E.err=err;var el=$('#e-err');if(el)el.textContent=err;return}
   if(['sale','purchase','receipt','payment','expense','income','commrec','rent','trip','cout'].indexOf(k)>=0&&!(k==='commrec'&&E.method==='offset')){t.fund=E.fund||'';t.proj=E.proj||''}
@@ -4524,34 +4524,45 @@ function newWingData(ty){
 function agbLink(w){
   var a=w.acct&&acct(w.acct);
   if(!a){a={id:'agbac'+uid(),n:w.name,type:'bank',bank:'Agent bank',cf:true,wingUse:true,open:0,agb:w.id};S.W.ho.accounts.push(a);w.acct=a.id}
+  var cid='cash_'+w.id,c=acct(cid);if(!c){c={id:cid,n:w.name+' \u00b7 Cash in hand',type:'cash',cf:true,wingUse:true,open:0,agb:w.id,agbCash:1};S.W.ho.accounts.push(c)}
   return a;
 }
+function agbCashAcct(wid){agbAcct(wid);return acct('cash_'+wid)}
 function agbAcct(wid){var w=wing(wid);return w?agbLink(w):null}
 function agbDps(wid){return rawAccts().filter(function(a){return a.dpsOf===wid})}
 function agbCan(){return S.canWrite&&(isAdmin()||hoCan('ho_e_fx'))}
 function agbStats(wid){
-  var a=agbAcct(wid),mv=allMoves().filter(function(m){return m.acct===a.id}).sort(function(x,y){return skey(x.t)>skey(y.t)?1:-1}),
-    o={a:a,open:q(a.open),inT:0,toHO:0,dps:0,used:0,recd:0,rows:[],by:{},hoBy:{},inBy:{},act:{}},bal=o.open;
-  mv.forEach(function(m){
-    var t=m.t,k=t.kind,r={d:t.date,tm:t.time||'',what:'',w:'',i:0,x:0,t:t};
-    if(k==='fundx'){
-      var f=parseRef(t.from),to=parseRef(t.to);
-      if(m.amt>0){o.inT+=m.amt;r.i=m.amt;r.what='Deposited into agent bank from '+fundName(t.from);r.w='Head Office';o.inBy[fundName(t.from)]=(o.inBy[fundName(t.from)]||0)+m.amt}
+  var a=agbAcct(wid),ca=agbCashAcct(wid),cid=ca.id,all=allMoves(),ev=[],
+    o={a:a,open:q(a.open),inT:0,toHO:0,dps:0,used:0,recd:0,rows:[],by:{},hoBy:{},inBy:{},act:{},cash:0,cashHQ:0,cashIn:0,cashOut:0},bal=o.open,cash=q(ca.open);
+  all.forEach(function(m){if(m.acct===a.id||m.acct===cid)ev.push({t:m.t,m:m,src:m.src,cashSide:m.acct===cid})});
+  S.ent.forEach(function(t){if(t.kind==='agact'&&t.agb===wid)o.act[t.act]=(o.act[t.act]||0)+q(t.amount)});
+  ev.sort(function(x,y){return skey(x.t)>skey(y.t)?1:-1});
+  ev.forEach(function(e){
+    var t=e.t,m=e.m,k=t.kind,r={d:t.date,tm:t.time||'',what:'',w:'',i:0,x:0,c:0,t:t},amt=q(t.amount);
+    if(k==='agact'){
+      r.w='Customers';r.what=AGA[t.act]||'Agent bank activity';
+      if(e.cashSide){if(t.act==='cashhq'){o.cashHQ+=amt;r.w='Head Office';r.what+=' · '+fundName(t.to)}}
+      else{if(m.amt>0)r.i=m.amt;else r.x=-m.amt}
+    }else if(k==='fundx'){
+      var f=parseRef(t.from),to=parseRef(t.to),oth=m.amt>0?t.from:t.to;
+      if(e.cashSide){
+        r.w='Head Office';
+        if(m.amt>0){o.cashIn+=m.amt;r.what='Cash in hand taken from '+fundName(t.from)}
+        else{o.cashOut+=-m.amt;var tw=to.t==='w'?wname(to.id):'';r.what='Cash in hand sent to '+fundName(t.to);if(tw)r.w=tw}
+      }else if(m.amt>0){o.inT+=m.amt;r.i=m.amt;r.what='Deposited into agent bank from '+fundName(t.from);r.w='Head Office';o.inBy[fundName(t.from)]=(o.inBy[fundName(t.from)]||0)+m.amt}
       else{var ta=to.t==='a'?acct(to.id):null;r.x=-m.amt;
         if(ta&&ta.dpsOf){o.dps+=r.x;r.what='DPS deposit · '+ta.n;r.w='Head Office'}
-        else if(to.t==='a'){o.toHO+=r.x;r.what='Deposited to Head Office · '+fundName(t.to);r.w='Head Office';o.hoBy[fundName(t.to)]=(o.hoBy[fundName(t.to)]||0)+r.x}
+        else if(to.t==='a'){o.toHO+=r.x;r.what='Returned to Head Office · '+fundName(t.to);r.w='Head Office';o.hoBy[fundName(t.to)]=(o.hoBy[fundName(t.to)]||0)+r.x}
         else{o.used+=r.x;r.what='Sent to '+fundName(t.to);r.w=wname(to.id);o.by[r.w]=(o.by[r.w]||0)+r.x}}
-    }else if(k==='agact'){
-      r.w='Customers';r.what=AGA[t.act]||'Agent bank activity';if(m.amt>0){o.inT+=0;r.i=m.amt}else r.x=-m.amt;
-      o.act[t.act]=(o.act[t.act]||0)+Math.abs(m.amt);
     }else{
-      r.w=wname(t.w);r.what=(EK[k]||KINDS[k]||k)+' · '+anyTitle(t,m.src);
-      if(m.amt<0){o.used-=m.amt;r.x=-m.amt;o.by[r.w]=(o.by[r.w]||0)-m.amt}else{o.recd+=m.amt;r.i=m.amt}
+      r.w=wname(t.w);r.what=(EK[k]||KINDS[k]||k)+' · '+anyTitle(t,e.src)+(e.cashSide?' (from cash in hand)':'');
+      if(m.amt<0){o.used-=m.amt;if(!e.cashSide)r.x=-m.amt;o.by[r.w]=(o.by[r.w]||0)-m.amt}else{o.recd+=m.amt;if(!e.cashSide)r.i=m.amt}
     }
     if(t.note&&(k==='fundx'||k==='agact'))r.what+=' · '+t.note;
-    bal+=m.amt;r.b=bal;o.rows.push(r);
+    if(e.cashSide){r.c=m.amt;cash+=m.amt}else bal+=m.amt;
+    r.b=bal;r.cb=cash;o.rows.push(r);
   });
-  o.bal=bal;o.dpsBal=sum(agbDps(wid),function(a2){return acctBal(a2.id)});
+  o.bal=bal;o.cash=cash;o.dpsBal=sum(agbDps(wid),function(a2){return acctBal(a2.id)});
   return o;
 }
 function agbBtn(wid,bm,label,pri,extra){
@@ -4560,23 +4571,24 @@ function agbBtn(wid,bm,label,pri,extra){
 }
 function vAgb(w){
   var t=S.tab,st=agbStats(w),nm=wname(w),can=agbCan();
-  PR.agb=function(){var rows=st.rows.map(function(r){return [nice(r.d),esc(r.what),esc(r.w),r.i?money(r.i):'',r.x?money(r.x):'',money(r.b)]});
+  PR.agb=function(){var rows=st.rows.map(function(r){return [nice(r.d),esc(r.what),esc(r.w),r.i?money(r.i):'',r.x?money(r.x):'',money(r.b),money(r.cb)]});
     return {title:nm+' report',file:'agent-bank-'+today()+'.html',html:hdrW(nm+' · Report','As of '+nice(today()),w)
-    +dtbl(['Item','Amount'],[['Opening amount',money(st.open)],['Deposited into agent bank',money(st.inT)],['Deposited to Head Office',money(st.toHO)],['Used for wings (purchases, expenses, payments)',money(st.used)],['Received for wings',money(st.recd)],['Put in DPS',money(st.dps)],['Cash deposited by public',money(st.act.pubdep||0)],['Cash withdrawn by public',money(st.act.pubwd||0)],['Transferred out',money(st.act.trfout||0)],['Transferred in',money(st.act.trfin||0)],['Balance now',money(st.bal)]],'lr')
-    +'<div class="dsub">Transactions</div>'+dtbl(['Date','What','Wing','In','Out','Balance'],rows,'lllrrr')+ftr()}};
+    +dtbl(['Item','Amount'],[['Opening amount (bank)',money(st.open)],['Deposited into agent bank',money(st.inT)],['Returned to Head Office from bank',money(st.toHO)],['Cash deposited to Head Office',money(st.cashHQ)],['Used for wings (purchases, expenses, payments)',money(st.used)],['Received for wings',money(st.recd)],['Put in DPS',money(st.dps)],['Cash deposited by public',money(st.act.pubdep||0)],['Cash withdrawn by public',money(st.act.pubwd||0)],['Transferred out',money(st.act.trfout||0)],['Transferred in',money(st.act.trfin||0)],['In bank account now',money(st.bal)],['Cash in hand now',money(st.cash)],['Total (bank + cash)',money(st.bal+st.cash)]],'lr')
+    +'<div class="dsub">Transactions</div>'+dtbl(['Date','What','Wing','Bank in','Bank out','Bank balance','Cash in hand'],rows,'lllrrrr')+ftr()}};
   if(t==='dps')return vAgbDps(w,st);
   if(t==='wset')return vAgbSet(w,st);
   var hdrBtns=prtBtn('agb','Print report');
   if(t==='agtx'){
-    return top(nm,'All transactions on this account',hdrBtns)+'<div class="tw"><table><thead><tr><th>Date</th><th>What</th><th>Wing</th><th class="r">In</th><th class="r">Out</th><th class="r">Balance</th></tr></thead><tbody>'
-     +(st.rows.length?st.rows.slice().reverse().map(function(r){return '<tr><td>'+nice(r.d)+(r.tm?'<div class="hint">'+esc(r.tm)+'</div>':'')+'</td><td>'+esc(r.what)+'</td><td>'+esc(r.w)+'</td><td class="num">'+(r.i?money(r.i):'')+'</td><td class="num">'+(r.x?money(r.x):'')+'</td><td class="num">'+money(r.b)+'</td></tr>'}).join(''):'<tr><td colspan="6" style="text-align:center">No transactions yet</td></tr>')+'</tbody></table></div>';
+    return top(nm,'All transactions on this account',hdrBtns)+'<div class="tw"><table><thead><tr><th>Date</th><th>What</th><th>Wing</th><th class="r">Bank in</th><th class="r">Bank out</th><th class="r">Bank balance</th><th class="r">Cash in hand</th></tr></thead><tbody>'
+     +(st.rows.length?st.rows.slice().reverse().map(function(r){return '<tr><td>'+nice(r.d)+(r.tm?'<div class="hint">'+esc(r.tm)+'</div>':'')+'</td><td>'+esc(r.what)+'</td><td>'+esc(r.w)+'</td><td class="num">'+(r.i?money(r.i):'')+'</td><td class="num">'+(r.x?money(r.x):'')+'</td><td class="num">'+money(r.b)+'</td><td class="num">'+money(r.cb)+'</td></tr>'}).join(''):'<tr><td colspan="7" style="text-align:center">No transactions yet</td></tr>')+'</tbody></table></div>';
   }
   function grp(m,none){var k=Object.keys(m).sort(function(a,b){return m[b]-m[a]});return k.length?k.map(function(x){return '<div class="lr" style="display:flex;justify-content:space-between;padding:4px 0"><span>'+esc(x)+'</span><b>'+money(m[x])+'</b></div>'}).join(''):'<div class="hint">'+none+'</div>'}
   return top(nm,'Agent bank · linked to Head Office funds',hdrBtns)
-   +(can?'<div class="chips" style="margin:12px 0">'+agbBtn(w,'agbin','Deposit into agent bank',1)+agbBtn(w,'agbout','Return / settle to Head Office')+'<button class="btn" data-act="agbdps">DPS</button></div><div class="chips" style="margin:-4px 0 12px">'+['pubdep','pubwd','trfout','trfin'].map(function(x){return '<button class="btn" data-act="enew" data-v="agact" data-w="ho" data-aa="'+x+'" data-agb="'+w+'">'+AGA[x]+'</button>'}).join('')+'</div>':'')
-   +'<div class="grid g4">'+stat('Balance now',money(st.bal),'shown in the cash flow as a bank account')+stat('Deposited into agent bank',money(st.inT),'from Head Office / wings')+stat('Deposited to Head Office',money(st.toHO),'sent back by the agent bank')+stat('Used for wings',money(st.used),'purchases, expenses, payments')+'</div>'
+   +(can?'<div class="chips" style="margin:12px 0">'+agbBtn(w,'agbin','Deposit into agent bank',1)+agbBtn(w,'agbout','Settle with Head Office (return or take)')+'<button class="btn" data-act="agbdps">DPS</button></div><div class="chips" style="margin:-4px 0 12px">'+['cashhq','pubdep','pubwd','trfout','trfin'].map(function(x){return '<button class="btn" data-act="enew" data-v="agact" data-w="ho" data-aa="'+x+'" data-agb="'+w+'"'+(x==='cashhq'?' style="border-color:#047857;font-weight:700"':'')+'>'+(x==='cashhq'?'Deposit cash in hand to Head Office':AGA[x])+'</button>'}).join('')+'</div>':'')
+   +'<div class="grid g4">'+stat('In bank account',money(st.bal),'shown in the cash flow as a bank account')+stat('Cash in hand',money(st.cash),'its own cash account, shown in the cash flow')+stat('Total (bank + cash)',money(st.bal+st.cash),'')+stat('Used for wings',money(st.used),'purchases, expenses, payments')+'</div>'
+   +'<div class="grid g4" style="margin-top:10px">'+stat('Deposited into agent bank',money(st.inT),'from Head Office / wings')+stat('Returned from bank to Head Office',money(st.toHO),'sent back by the agent bank')+stat('Cash deposited to Head Office',money(st.cashHQ),'cash in hand sent to Head Office')+stat('Put in DPS',money(st.dps),'deposited into DPS accounts')+'</div>'
    +'<div class="grid g4" style="margin-top:10px">'+stat('Cash deposited by public',money(st.act.pubdep||0),'total only')+stat('Cash withdrawn by public',money(st.act.pubwd||0),'total only')+stat('Transferred out',money(st.act.trfout||0),'for customers')+stat('Transferred in',money(st.act.trfin||0),'for customers')+'</div>'
-   +'<div class="grid g4" style="margin-top:10px">'+stat('Opening amount',money(st.open),isAdmin()?'change in Setup':'')+stat('Received for wings',money(st.recd),'collected into this account')+stat('Put in DPS',money(st.dps),'deposited into DPS accounts')+stat('DPS balance now',money(st.dpsBal),agbDps(w).length+' DPS')+'</div>'
+   +'<div class="grid g4" style="margin-top:10px">'+stat('Opening amount',money(st.open),isAdmin()?'bank. Cash opening and bank in Setup':'')+stat('Received for wings',money(st.recd),'collected into this account')+stat('DPS balance now',money(st.dpsBal),agbDps(w).length+' DPS')+'</div>'
    +'<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Deposited into agent bank · from where</h3>'+grp(st.inBy,'Nothing deposited yet')+'</div><div class="card"><h3>Deposited to Head Office · into which account</h3>'+grp(st.hoBy,'Nothing sent yet')+'</div></div>'
    +'<div class="card" style="margin-top:14px"><h3>Used · which wing</h3>'+grp(st.by,'Nothing used yet')+'</div>';
 }
@@ -4590,7 +4602,7 @@ function vAgbDps(w,st){
 }
 function vAgbSet(w,st){
   if(!isAdmin())return '<div class="card">Only the main admin can change setup.</div>';
-  return top(wname(w)+' · Setup','','')+'<div class="card"><h3>Opening amount</h3><div class="hint" style="margin-bottom:8px">Money already in the agent bank account before you started using this app. It counts in the balance and in the cash flow.</div><div class="frow"><label class="fld"><span>Opening amount ৳</span><input id="ab-o" type="number" inputmode="decimal" value="'+esc(String(q(st.a.open)))+'"></label><label class="fld"><span>Bank / branch</span><input id="ab-b" value="'+esc(st.a.bank||'')+'"></label><label class="fld"><span>A/C no.</span><input id="ab-a" value="'+esc(st.a.acno||'')+'"></label></div><div class="chips"><button class="btn pri" data-act="agbopen">Save</button></div></div>';
+  return top(wname(w)+' · Setup','','')+'<div class="card"><h3>Opening amount</h3><div class="hint" style="margin-bottom:8px">Money already in the agent bank account before you started using this app. It counts in the balance and in the cash flow.</div><div class="frow"><label class="fld"><span>Opening amount ৳</span><input id="ab-o" type="number" inputmode="decimal" value="'+esc(String(q(st.a.open)))+'"></label><label class="fld"><span>Opening cash in hand \u09f3</span><input id="ab-c" type="number" inputmode="decimal" value="'+esc(String(q((agbCashAcct(w)||{}).open)))+'"></label><label class="fld"><span>Bank / branch</span><input id="ab-b" value="'+esc(st.a.bank||'')+'"></label><label class="fld"><span>A/C no.</span><input id="ab-a" value="'+esc(st.a.acno||'')+'"></label></div><div class="chips"><button class="btn pri" data-act="agbopen">Save</button></div></div>';
 }
 function isRetail(w){var x=wing(w);return !!(x&&x.retail)}
 function isAgro(w){var x=wing(w);return !!(x&&x.agro)}
@@ -5488,7 +5500,7 @@ function tdNat(m){
 function tdFx(m,one){
   var t=m.t,pos=m.amt>0,o=parseRef(pos?t.from:t.to);
   if(t.bm==='agbin')return pos?'Deposited into agent bank \u00b7 from '+fundName(t.from):'Deposited into agent bank \u00b7 '+fundName(t.to);
-  if(t.bm==='agbout')return pos?'Agent bank deposit to Head Office \u00b7 '+fundName(t.from):'Deposited to Head Office \u00b7 '+fundName(t.to);
+  if(t.bm==='agbout')return t.dir==='take'?(pos?'Agent bank took from Head Office \u00b7 '+fundName(t.from):'Head Office gave to agent bank \u00b7 '+fundName(t.to)):(pos?'Agent bank returned to Head Office \u00b7 '+fundName(t.from):'Returned to Head Office \u00b7 '+fundName(t.to));
   if(t.bm==='dps')return pos?'DPS \u00b7 '+fundName(t.from):'DPS deposit \u00b7 '+fundName(t.to);
   if(o.t==='w')return (pos?'Cash received from ':'Cash sent to ')+wname(o.id);
   var a=acct(o.id);
@@ -6098,7 +6110,7 @@ function wingClick(a,v,el,ev){
   case 'dpsadd':{if(!agbCan()){toast('Only Head Office can do this');return true}var dn=(($('#dp-n')||{}).value||'').trim();if(!dn){toast('Enter a DPS name');return true}
     var dw=S.wing,da={id:'dps'+uid(),n:'DPS \u00b7 '+dn,type:'bank',bank:(($('#dp-b')||{}).value||'').trim(),acno:(($('#dp-a')||{}).value||'').trim(),cf:true,wingUse:false,open:q(($('#dp-o')||{}).value),monthly:q(($('#dp-m')||{}).value),start:(($('#dp-s')||{}).value||today()),tenure:(($('#dp-t')||{}).value||''),dpsOf:dw};
     S.W.ho.accounts.push(da);logEvent('settings','Opened DPS '+dn);persistW();toast('DPS opened');render();return true}
-  case 'agbopen':{if(!isAdmin()){toast('Only the main admin can do this');return true}var ag=agbAcct(S.wing);if(ag){ag.open=q(($('#ab-o')||{}).value);ag.bank=(($('#ab-b')||{}).value||'').trim();ag.acno=(($('#ab-a')||{}).value||'').trim();logEvent('settings','Agent bank opening amount set to '+ag.open);persistW();toast('Saved');render()}return true}
+  case 'agbopen':{if(!isAdmin()){toast('Only the main admin can do this');return true}var ag=agbAcct(S.wing);if(ag){ag.open=q(($('#ab-o')||{}).value);var cg=agbCashAcct(S.wing);if(cg)cg.open=q(($('#ab-c')||{}).value);ag.bank=(($('#ab-b')||{}).value||'').trim();ag.acno=(($('#ab-a')||{}).value||'').trim();logEvent('settings','Agent bank opening amount set to '+ag.open);persistW();toast('Saved');render()}return true}
   case 'wsweep':{if(!((isAdmin()||hoCan('ho_e_fx'))&&S.canWrite)){toast('Only Head Office can do this');return true}var sc=wingCash(v);if(!(sc>0.5))return true;openE('fundx','ho',{from:'w:'+v,to:'a:'+defFund()});if(E){E.amount=String(Math.round(sc*100)/100);E.note='Wing cash sent to Head Office vault';drawE()}return true}
   case 'wdopen':S.wdv=v;render();window.scrollTo(0,0);return true;
   case 'cmore':(S.cmore||(S.cmore={}))[v]=!S.cmore[v];render();return true;
@@ -9425,6 +9437,9 @@ BN['In stock %']='মজুদ %';
 (function(o){for(var k in o)BN[k]=o[k]})({"Agent bank · linked to Head Office funds": "এজেন্ট ব্যাংক · হেড অফিস ফান্ডের সাথে যুক্ত", "sent back by the agent bank": "এজেন্ট ব্যাংক থেকে ফেরত", "change in Setup": "সেটআপে পরিবর্তন করুন", "collected into this account": "এই অ্যাকাউন্টে আদায়", "deposited into DPS accounts": "ডিপিএস অ্যাকাউন্টে জমা", "Deposited into agent bank · from where": "এজেন্ট ব্যাংকে জমা · কোথা থেকে", "Nothing deposited yet": "এখনও কিছু জমা হয়নি", "Deposited to Head Office · into which account": "হেড অফিসে জমা · কোন অ্যাকাউন্টে", "Nothing sent yet": "এখনও কিছু পাঠানো হয়নি", "Used · which wing": "ব্যবহৃত · কোন উইং", "Monthly deposit schemes. Enter each month manually.": "মাসিক জমার স্কিম। প্রতি মাসে নিজে জমা দিন।", "No DPS yet": "এখনও কোনো ডিপিএস নেই", "A/C no.": "অ্যাকাউন্ট নং", "All transactions on this account": "এই অ্যাকাউন্টের সব লেনদেন", "No transactions yet": "এখনও কোনো লেনদেন নেই", "Money already in the agent bank account before you started using this app. It counts in the balance and in the cash flow.": "অ্যাপ ব্যবহারের আগে এজেন্ট ব্যাংক অ্যাকাউন্টে যে টাকা ছিল। এটি ব্যালেন্স ও ক্যাশ ফ্লোতে ধরা হয়।"});
 BN['shown in the cash flow as a bank account']='ক্যাশ ফ্লোতে ব্যাংক অ্যাকাউন্ট হিসেবে দেখা যায়';
 (function(o){for(var k in o)BN[k]=o[k]})({"Return / settle to Head Office": "হেড অফিসে ফেরত / নিষ্পত্তি", "Cash deposited by public": "জনগণের নগদ জমা", "Cash withdrawn by public": "জনগণের নগদ উত্তোলন", "Transferred out for customers": "কাস্টমারদের জন্য ট্রান্সফার (বাইরে)", "Transferred in for customers": "কাস্টমারদের জন্য ট্রান্সফার (ভিতরে)", "Transferred out": "ট্রান্সফার আউট", "Transferred in": "ট্রান্সফার ইন", "What happened": "কী হয়েছে", "for customers": "কাস্টমারদের জন্য", "total only": "শুধু মোট", "Agent bank activity": "এজেন্ট ব্যাংক কার্যক্রম", "Only the total is kept. No customer names. Cash deposits and transfers in add to the agent bank balance. Withdrawals and transfers out reduce it.": "শুধু মোট রাখা হয়, কাস্টমারের নাম নয়। নগদ জমা ও ট্রান্সফার ইন ব্যালেন্স বাড়ায়; উত্তোলন ও ট্রান্সফার আউট কমায়।"});
+(function(o){for(var k in o)BN[k]=o[k]})({"In bank account": "ব্যাংক অ্যাকাউন্টে আছে", "Cash in hand": "হাতে নগদ", "Total (bank + cash)": "মোট (ব্যাংক + নগদ)", "cash from public deposits, not yet sent to Head Office": "জনগণের নগদ জমা, এখনও হেড অফিসে পাঠানো হয়নি", "Returned from bank to Head Office": "ব্যাংক থেকে হেড অফিসে ফেরত", "Cash deposited to Head Office": "হেড অফিসে নগদ জমা", "cash in hand sent to Head Office": "হাতের নগদ হেড অফিসে পাঠানো", "Deposit cash in hand to Head Office": "হাতের নগদ হেড অফিসে জমা দিন", "Deposited to (Head Office account)": "জমা হবে (হেড অফিস অ্যাকাউন্ট)", "Cash in hand (from public deposits) goes to a Head Office account. Choose which one received it.": "হাতের নগদ (জনগণের জমা) হেড অফিসের একটি অ্যাকাউন্টে যাবে। কোনটিতে গেল বেছে নিন।", "Only the total is kept. No customer names. Cash deposits add to cash in hand, withdrawals reduce it. Transfers in add to the bank account, transfers out reduce it.": "শুধু মোট রাখা হয়, কাস্টমারের নাম নয়। নগদ জমা হাতের নগদ বাড়ায়, উত্তোলন কমায়। ট্রান্সফার ইন ব্যাংক বাড়ায়, ট্রান্সফার আউট কমায়।", "bank, change in Setup": "ব্যাংক, সেটআপে পরিবর্তন করুন", "Bank in": "ব্যাংকে ঢুকেছে", "Bank out": "ব্যাংক থেকে গেছে", "Bank balance": "ব্যাংক ব্যালেন্স"});
+(function(o){for(var k in o)BN[k]=o[k]})({"its own cash account, shown in the cash flow": "নিজস্ব ক্যাশ অ্যাকাউন্ট, ক্যাশ ফ্লোতে দেখা যায়", "bank. Cash opening and bank in Setup": "ব্যাংক। সেটআপে শুরুর নগদ ও ব্যাংক", "Opening cash in hand ৳": "শুরুর হাতে নগদ ৳"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Settle with Head Office (return or take)": "হেড অফিসের সাথে নিষ্পত্তি (ফেরত বা গ্রহণ)", "Take money from Head Office": "হেড অফিস থেকে টাকা নিন", "Agent bank cash in hand": "এজেন্ট ব্যাংকের হাতে নগদ", "Head Office gives money to the agent bank. Choose the Head Office account it comes from, and whether it goes to the bank account or to cash in hand.": "হেড অফিস এজেন্ট ব্যাংককে টাকা দেয়। কোন হেড অফিস অ্যাকাউন্ট থেকে আসছে এবং ব্যাংক অ্যাকাউন্টে নাকি হাতে নগদে যাচ্ছে বেছে নিন।", "The agent bank returns surplus or settles to Head Office. Choose whether it comes from the bank account or from cash in hand, and which Head Office account received it.": "এজেন্ট ব্যাংক উদ্বৃত্ত ফেরত দেয় বা নিষ্পত্তি করে। ব্যাংক অ্যাকাউন্ট নাকি হাতের নগদ থেকে যাচ্ছে এবং কোন হেড অফিস অ্যাকাউন্টে গেল বেছে নিন।"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
