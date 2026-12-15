@@ -848,6 +848,8 @@ function rvDoc(w){var P=rvPending(w);if(!P.length)return '';return '<div class="
 function rvPut(t){var i=S.ent.findIndex(function(x){return x.id===t.id});if(i>=0)S.ent[i]=t;if(db)db.collection('ent').doc(t.id).set(clone(t)).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))})}
 function rvUnalloc(saleId){S.ent.filter(function(p){return p.kind==='purchase'&&p.rv&&(p.rv.recv||[]).some(function(r){return r.saleId===saleId})}).forEach(function(p){var n=clone(p);n.rv.recv=n.rv.recv.filter(function(r){return r.saleId!==saleId});rvPut(n)})}
 function rvAvail(w,it,saleId){var a=0;S.ent.forEach(function(p){if(p.w!==w||p.kind!=='purchase'||!p.rv||p.rv.closed)return;(p.lines||[]).forEach(function(l,i){if(l.it!==it)return;var own=0;(p.rv.recv||[]).forEach(function(r){if(r.saleId===saleId)own+=q((r.q||[])[i])});a+=Math.max(0,q(l.q)-rvGot(p,i)+own)})});return a}
+function rvOTWok(t,id){var w=t.w,need={};(t.lines||[]).forEach(function(l){need[l.it]=(need[l.it]||0)+q(l.q)});var ks=Object.keys(need);return ks.length>0&&ks.every(function(i){return need[i]<=rvAvail(w,i,id||'')+1e-9})}
+function rvAutoWay(t,id){if(t.kind!=='sale'||t.fromWay==='1'||wtype(t.w)!=='cement'||!rvWing(t.w))return false;if(stockGuardE(t,id||'')&&rvOTWok(t,id)){t.fromWay='1';(t.lines||[]).forEach(function(l){l.loc='otw'});return true}return false}
 function rvAlloc(sale){
   rvUnalloc(sale.id);if(sale.fromWay!=='1')return;
   var w=sale.w,need={};(sale.lines||[]).forEach(function(l){need[l.it]=(need[l.it]||0)+q(l.q)});
@@ -4025,6 +4027,7 @@ function saveE(){
   else if(['sale','purchase','receipt','payment','expense','income','rent','trip','cout'].indexOf(k)<0){t.proj=E.proj||''}
   if(isRep()&&E.prop){rpSendE(t);return}
   var fw=(k==='sale'&&rvWing(w)&&wtype(w)==='cement'&&E.fromWay==='1');if(k==='sale'&&rvWing(w))(t.lines||[]).forEach(function(l){if(fw)l.loc='otw';else if(l.loc==='otw')l.loc=''});if(fw){t.fromWay='1';var fwe='';(function(){var nd={};(t.lines||[]).forEach(function(l){nd[l.it]=(nd[l.it]||0)+q(l.q)});Object.keys(nd).forEach(function(i){if(!fwe&&nd[i]>rvAvail(w,i,E.id)+1e-9)fwe='Only '+nfmt(rvAvail(w,i,E.id))+' '+eiUnit(w,i)+' of '+eiName(w,i)+' is on the way. Receive more stock, lower the quantity, or sell from the warehouse.'})})();}
+  if(!fw&&k==='sale'&&rvAutoWay(t,E.id)){fw=true;fwe='';E.autoWay=1}
   var g1=fundPolicyGuard(t,E)||(fw?fwe:stockGuardE(t,E.id))||cashGuard(entMoves(t),E.id,'ent');
   if(g1){E.err=g1;var el1=$('#e-err');if(el1)el1.textContent=g1;return}
   t.note=E.hoPre?hoJoin(E.hoPre,E.note):(E.note||'').trim();
@@ -4044,7 +4047,7 @@ function saveE(){
   if(E._newParty||E._newSup||E._newTruck||E._locChanged)persistW();
   if(ty==='cold'&&k==='cout'&&!E.id&&q(t.loanPay)>0){var rc={kind:'receipt',w:w,date:t.date,time:t.time,party:t.party,amount:q(t.loanPay),fund:E.fund||'',proj:'',co:'',loanFor:t.lot,note:'Loan repayment \u2014 SR '+t.lot+' (at store-out)',id:uid(),ts:now-1,by:{id:S.user.id,name:S.user.name}};rc.inv=nextInvCode(w,'receipt');putEnt(rc);t.loanRcpt=rc.id}else if(ty==='cold'&&k==='cout'&&E.id){var ob=S.ent.filter(function(x){return x.id===E.id})[0];if(ob&&ob.loanRcpt)t.loanRcpt=ob.loanRcpt}
   if(k==='sale'&&rvWing(w))rvUnalloc(t.id||'');
-  putEnt(t);if(k==='sale'&&rvWing(w))rvAlloc(t);if(t.kind==='cin'&&t.no&&wtype(w)==='cold'&&srDupes(w).indexOf(t.no)>=0)setTimeout(function(){toast('WARNING: SR number '+t.no+' is already used by another SR!')},300);if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
+  putEnt(t);if(k==='sale'&&rvWing(w))rvAlloc(t);if(E.autoWay)setTimeout(function(){toast('Not enough in the warehouse, so it was sold from the on-the-way stock and received automatically')},50);if(t.kind==='cin'&&t.no&&wtype(w)==='cold'&&srDupes(w).indexOf(t.no)>=0)setTimeout(function(){toast('WARNING: SR number '+t.no+' is already used by another SR!')},300);if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
   closeSheet();E=null;toast(isNew?(t.kind==='cin'&&t.no&&wtype(t.w)==='cold'?'Saved. SR number '+t.no+' \u00b7 '+nice(t.date):saveMsg(t,true)):saveMsg(t,false));render();if(isNew&&autoPrintOn(t.w)&&(t.kind==='sale'||t.kind==='trip'||(t.kind==='cout'&&t.rentAmt!=null)))showDocA('Invoice '+(t.no||''),eInvDoc(t),'invoice-'+(t.no||t.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:t.id}:null);if(isNew&&autoPrintOn(t.w)&&t.kind==='cin'&&t.no&&wtype(t.w)==='cold')showDocA('SR creation '+t.no,eInvDoc(t),'sr-creation-'+t.no+'.html',isAdmin()&&t.id?{act:'eedit',v:t.id}:null);
 }
 function openEMenu(){
@@ -8119,7 +8122,8 @@ function propApprove(id){
   var note=(p.kind==='order'?'Sales order ':'Payment proposal ')+p.vno+' by '+who+(p.note?' · '+p.note:'')+' · approved by '+S.user.name,fe=$('#pa-f-'+id);
   if(p.kind==='order'){
     t={id:uid(),kind:'sale',w:w,date:p.date,time:p.time||hm(),party:p.party,partyName:p.partyName||'',co:p.co,lines:(p.lines||[]).map(function(l){return {it:l.it,q:l.q,p:l.p}}),discount:q(p.discount),paid:q(p.paid),fund:fe?fe.value:'',proj:'',note:note};
-    var g=stockGuardE(t,'');if(g){propErr(id,g);return}
+    var wayAuto=rvAutoWay(t,''),g=t.fromWay==='1'?'':stockGuardE(t,'');if(g){propErr(id,g);return}
+    if(wayAuto)note+=' · sold from on the way (received automatically)';t.note=note;
     t.no=nextNo(w,'sale');t.inv=nextInvCode(w,'sale');
   }else{
     t={id:uid(),kind:'receipt',w:w,date:p.date,time:p.time||hm(),party:p.party,co:p.co,amount:q(p.amount),fund:fe?fe.value:'',proj:'',note:note};
@@ -9605,6 +9609,7 @@ BN['shown in the cash flow as a bank account']='ক্যাশ ফ্লোত�
 (function(o){for(var k in o)BN[k]=o[k]})({"In bank account": "ব্যাংক অ্যাকাউন্টে আছে", "Cash in hand": "হাতে নগদ", "Total (bank + cash)": "মোট (ব্যাংক + নগদ)", "cash from public deposits, not yet sent to Head Office": "জনগণের নগদ জমা, এখনও হেড অফিসে পাঠানো হয়নি", "Returned from bank to Head Office": "ব্যাংক থেকে হেড অফিসে ফেরত", "Cash deposited to Head Office": "হেড অফিসে নগদ জমা", "cash in hand sent to Head Office": "হাতের নগদ হেড অফিসে পাঠানো", "Deposit cash in hand to Head Office": "হাতের নগদ হেড অফিসে জমা দিন", "Deposited to (Head Office account)": "জমা হবে (হেড অফিস অ্যাকাউন্ট)", "Cash in hand (from public deposits) goes to a Head Office account. Choose which one received it.": "হাতের নগদ (জনগণের জমা) হেড অফিসের একটি অ্যাকাউন্টে যাবে। কোনটিতে গেল বেছে নিন।", "Only the total is kept. No customer names. Cash deposits add to cash in hand, withdrawals reduce it. Transfers in add to the bank account, transfers out reduce it.": "শুধু মোট রাখা হয়, কাস্টমারের নাম নয়। নগদ জমা হাতের নগদ বাড়ায়, উত্তোলন কমায়। ট্রান্সফার ইন ব্যাংক বাড়ায়, ট্রান্সফার আউট কমায়।", "bank, change in Setup": "ব্যাংক, সেটআপে পরিবর্তন করুন", "Bank in": "ব্যাংকে ঢুকেছে", "Bank out": "ব্যাংক থেকে গেছে", "Bank balance": "ব্যাংক ব্যালেন্স"});
 (function(o){for(var k in o)BN[k]=o[k]})({"its own cash account, shown in the cash flow": "নিজস্ব ক্যাশ অ্যাকাউন্ট, ক্যাশ ফ্লোতে দেখা যায়", "bank. Cash opening and bank in Setup": "ব্যাংক। সেটআপে শুরুর নগদ ও ব্যাংক", "Opening cash in hand ৳": "শুরুর হাতে নগদ ৳"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Settle with Head Office (return or take)": "হেড অফিসের সাথে নিষ্পত্তি (ফেরত বা গ্রহণ)", "Take money from Head Office": "হেড অফিস থেকে টাকা নিন", "Agent bank cash in hand": "এজেন্ট ব্যাংকের হাতে নগদ", "Head Office gives money to the agent bank. Choose the Head Office account it comes from, and whether it goes to the bank account or to cash in hand.": "হেড অফিস এজেন্ট ব্যাংককে টাকা দেয়। কোন হেড অফিস অ্যাকাউন্ট থেকে আসছে এবং ব্যাংক অ্যাকাউন্টে নাকি হাতে নগদে যাচ্ছে বেছে নিন।", "The agent bank returns surplus or settles to Head Office. Choose whether it comes from the bank account or from cash in hand, and which Head Office account received it.": "এজেন্ট ব্যাংক উদ্বৃত্ত ফেরত দেয় বা নিষ্পত্তি করে। ব্যাংক অ্যাকাউন্ট নাকি হাতের নগদ থেকে যাচ্ছে এবং কোন হেড অফিস অ্যাকাউন্টে গেল বেছে নিন।"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Not enough in the warehouse, so it was sold from the on-the-way stock and received automatically": "গুদামে যথেষ্ট নেই, তাই পথে থাকা মাল থেকে বিক্রি হয়েছে এবং স্বয়ংক্রিয়ভাবে গ্রহণ হয়েছে", "sold from on the way (received automatically)": "পথে থাকা মাল থেকে বিক্রি (স্বয়ংক্রিয়ভাবে গ্রহণ)"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
