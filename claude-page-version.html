@@ -881,8 +881,8 @@ var ICON={
 /* ================= WINGS: core data, funds, soft delete ================= */
 var WT={logistics:'Logistics / trucks',lpg:'LPG',cement:'Cement',fert:'Fertiliser',rice:'Rice mill',stockb:'Stock business',pump:'Filling station',cold:'Cold storage',brick:'Brick field',agb:'Agent bank',ho:'Head Office'};
 var WCOL={logistics:'#c2410c',lpg:'#1457d2',cement:'#475569',fert:'#15803d',ho:'#3730a3',rice:'#a16207',stockb:'#be123c',pump:'#7c3aed',cold:'#0e7490',brick:'#b91c1c',agb:'#047857'};
-var EK={sale:'Sale',purchase:'Purchase',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',commrec:'Commission received',commadj:'Commission adjustment',adjust:'Stock adjustment',prod:'Production',xfer:'Stock transfer',shift:'Fuel shifted out',shin:'Fuel received',cin:'SR created',loan:'Loan given',cout:'Store out',rent:'Rent billed',fundx:'Fund transfer',agact:'Agent bank activity',income:'Other income',badj:'Balance adjustment',trip:'Trip / freight',lnin:'Loan received',lnpay:'Loan repayment'};
-var EPILL={trip:'ok',badj:'mute',sale:'',purchase:'warn',receipt:'ok',payment:'warn',expense:'bad',commrec:'ok',commadj:'warn',adjust:'mute',prod:'ok',xfer:'mute',shift:'warn',shin:'ok',cin:'ok',loan:'warn',cout:'warn',rent:'',fundx:'warn',agact:'warn',income:'ok',lnin:'ok',lnpay:'warn'};
+var EK={ivin:'Investor money received',ivpay:'Investor payback',sale:'Sale',purchase:'Purchase',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',commrec:'Commission received',commadj:'Commission adjustment',adjust:'Stock adjustment',prod:'Production',xfer:'Stock transfer',shift:'Fuel shifted out',shin:'Fuel received',cin:'SR created',loan:'Loan given',cout:'Store out',rent:'Rent billed',fundx:'Fund transfer',agact:'Agent bank activity',income:'Other income',badj:'Balance adjustment',trip:'Trip / freight',lnin:'Loan received',lnpay:'Loan repayment'};
+var EPILL={ivin:'ok',ivpay:'warn',trip:'ok',badj:'mute',sale:'',purchase:'warn',receipt:'ok',payment:'warn',expense:'bad',commrec:'ok',commadj:'warn',adjust:'mute',prod:'ok',xfer:'mute',shift:'warn',shin:'ok',cin:'ok',loan:'warn',cout:'warn',rent:'',fundx:'warn',agact:'warn',income:'ok',lnin:'ok',lnpay:'warn'};
 var WK={agb:[],logistics:['trip','expense','receipt','income','badj'],cement:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],fert:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],pump:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj','income','shift'],stockb:['sale','purchase','receipt','payment','expense','xfer','adjust','badj','income'],rice:['sale','purchase','prod','xfer','receipt','payment','expense','adjust','badj'],cold:['cin','cout','receipt','expense','income','badj'],brick:['prod','sale','receipt','expense','income','badj'],ho:['fundx','expense','income']};
 var EKP={shift:'f_shift',shin:'__admin',sale:'sale',rent:'f_rent',cin:'cs_sr',cout:'cs_out',prod:'f_prod',xfer:'f_prod',income:'f_inc',loan:'cs_loan',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',commrec:'commission',commadj:'commission',adjust:'adjust',badj:'adjust',trip:'f_trip',fundx:'__admin',agact:'__admin',lnin:'__admin',lnpay:'__admin'};
 var DEFCATS={logistics:['Fuel (diesel)','Driver & helper pay','Toll & road tax','Repair & maintenance','Tyres & parts','Permit, fitness & insurance','Police & fines','Loading / unloading','Parking & misc','Office','Other'],cement:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],fert:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],stockb:['Salaries','Labour','Warehouse Rent','Transport','Packaging','Other'],pump:['Salaries','Electricity','Generator fuel','Maintenance','Licence & Fees','Transport','Other'],rice:['Salaries','Labour','Electricity','Fuel','Maintenance','Transport','Packaging','Other'],cold:['Salaries','Electricity','Fuel / Generator','Maintenance','Labour','Insurance','Other'],brick:['Salaries','Labour','Coal / Fuel','Clay / Soil','Transport','Maintenance','Other'],ho:['Salaries','Office','Legal & Fees','Travel','Bank Charges',"Owner's drawing",'Other']};
@@ -1030,7 +1030,7 @@ function entMoves(t){
   var a=t.fund||'',o=[],w=t.w;
   function m(v){if(v)o.push({w:w,acct:a,amt:v})}
   var k=t.kind;
-  if(k==='lnin')m(q(t.amount));else if(k==='lnpay')m(-(q(t.amount)+q(t.interest)));
+  if(k==='lnin')m(q(t.amount));else if(k==='lnpay')m(-(q(t.amount)+q(t.interest)));else if(k==='ivin')m(q(t.amount));else if(k==='ivpay')m(-(q(t.amount)+q(t.profit)));
   else if(k==='loan'){m(-q(t.amount));m(q(t.paid))}
   else if(k==='sale'||k==='rent'||k==='trip'||k==='cout')m(q(t.paid));else if(k==='receipt'||k==='income')m(q(t.amount));
   else if(k==='purchase')m(-q(t.paid));else if(k==='payment'||k==='expense')m(-q(t.amount));
@@ -1105,7 +1105,7 @@ function wingTabs(){
   if(w!=='ho'&&ty==='stockb')t.splice(1,0,['gostock','Stock Business']);
   if(hoAny()&&w!=='ho')t.unshift(['gotoho','Head Office']);
   if(w==='lpg'){return t.concat(lpgTabs())}
-  if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['aprv','Alerts & approvals'],['update','Update page'],['funds','Funds'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);if(dumpOK())t.push(['dump','Dump vault']);t.push(['trace','Deleted trace']);if(actOK())t.push(['activity','Activity log']);t.push(['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
+  if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['aprv','Alerts & approvals'],['update','Update page'],['funds','Funds'],['investors','Investors'],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);if(dumpOK())t.push(['dump','Dump vault']);t.push(['trace','Deleted trace']);if(actOK())t.push(['activity','Activity log']);t.push(['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
   if(ty==='agb'){t.push(['home','Overview'],['dps','DPS'],['agtx','Transactions']);if(isAdmin())t.push(['wset','Setup']);return t}
   t.push(['home','Overview'],['log','Daily Log']);
   var L=ty==='logistics'?[['parties','Customers'],['trucks','Trucks'],['expenses','Expenses'],['rep','Reports']]:ty==='stockb'?[['parties','Parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='pump'?[['parties','Credit parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='cold'?[['parties','Parties'],['agents','Agents'],['create','SR creation'],['storein','Store in'],['lots','SRs & Dolil'],['trace','Trace'],['empties','Empty bags'],['stock','Stored goods'],['expenses','Expenses'],['rep','Reports']]:ty==='brick'?[['parties','Parties'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='rice'?[['parties','Buyers'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:[['parties','Parties'],['sups','Companies'],['stock','Stock'],['expenses','Expenses'],['rep','Reports']];
@@ -1138,7 +1138,7 @@ ICON.sups='<svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/></s
 ICON.stock='<svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>';
 ICON.rep='<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>';
 ICON.wset='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>';
-ICON.dps=ICON.funds;ICON.agtx=ICON.rep;
+ICON.dps=ICON.funds;ICON.investors=ICON.pay||ICON.funds;ICON.agtx=ICON.rep;
 function vStockGroup(){
   var sl=repWings().filter(function(x){return x.type==='stockb'&&!x.retail&&wingOK(x.id)});
   var cards=sl.map(function(w){return lTile({name:w.name,sub:'Stock business',col:WCOL.stockb,icon:WICON.stockb,act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id]),max:5})}).join('');
@@ -1209,7 +1209,7 @@ function saveMsg(t,isNew){
   return m}
 function eAmt(t){
   var k=t.kind;
-  if(k==='lnin')return q(t.amount);if(k==='lnpay')return q(t.amount)+q(t.interest);
+  if(k==='lnin')return q(t.amount);if(k==='lnpay')return q(t.amount)+q(t.interest);if(k==='ivin')return q(t.amount);if(k==='ivpay')return q(t.amount)+q(t.profit);
   if(k==='sale'||k==='purchase')return eTotal(t);
   if(k==='cout')return t.rentAmt!=null?q(t.amount):null;
   if(k==='rent'||k==='trip'||k==='loan'||k==='receipt'||k==='payment'||k==='expense'||k==='commrec'||k==='commadj'||k==='income'||k==='fundx'||k==='agact'||k==='badj')return q(t.amount);
@@ -1221,6 +1221,7 @@ function eTitle(t){
   if(t.kind==='agact')return (AGA[t.act]||'Agent bank activity')+(t.note?' \u00b7 '+t.note:'');
   if(t.kind==='expense'&&t.pay)return payTitle(t);
   var k=t.kind;
+  if(k==='ivin'||k==='ivpay'){var iv0=invOf(t.inv);return (iv0?iv0.n:'Investor')+(k==='ivpay'&&q(t.profit)>0?' \u00b7 incl. payback profit '+money(t.profit):'')}
   if(k==='lnin'||k==='lnpay'){var ln=loanOf(t.loan);return (ln?ln.n:'Loan')+(k==='lnpay'&&q(t.interest)>0?' \u00b7 incl. service charge '+money(t.interest):'')+(k==='lnpay'&&q(t.discount)>0?' \u00b7 discount '+money(t.discount):'')}
   if(k==='trip'){var pt=eparty(t.w,t.party),tk=truckOf(t.w,t.truck);return (tk?tk.n:'Truck')+' \u00b7 '+(t.rt||(pt?pt.n:'Trip'))}
   if(k==='sale'||k==='receipt'||k==='rent'||k==='cin'||k==='cout'||k==='loan'){var p=eparty(t.w,t.party),pn=(t.partyName||'').trim();return p?p.n+(pn?' ('+pn+')':''):'Walk-in / cash'+(pn?' \u00b7 '+pn:'')}
@@ -2109,7 +2110,7 @@ function profitOf(w,from,to){
 function profFin(r){r.inc=r.sales+r.other+r.comm;r.cogs=r.pur-r.dv;r.gross=r.inc-r.cogs;r.net=r.gross-r.exp;return r}
 function hoProfit(from,to){
   var e=S.ent.filter(function(t){return t.w==='ho'&&t.date>=from&&t.date<=to});
-  return {exp:sum(e.filter(function(t){return t.kind==='expense'}),function(t){return q(t.amount)}),sc:sum(e.filter(function(t){return t.kind==='lnpay'}),function(t){return q(t.interest)}),inc:sum(e.filter(function(t){return t.kind==='income'}),function(t){return q(t.amount)})}}
+  return {exp:sum(e.filter(function(t){return t.kind==='expense'}),function(t){return q(t.amount)}),sc:sum(e.filter(function(t){return t.kind==='lnpay'}),function(t){return q(t.interest)}),pb:sum(e.filter(function(t){return t.kind==='ivpay'}),function(t){return q(t.profit)}),inc:sum(e.filter(function(t){return t.kind==='income'}),function(t){return q(t.amount)})}}
 function pctS(a,b){return b?(Math.round(a/b*1000)/10)+'%':'\u2014'}
 function monthList(from,to){var o=[],y=+from.slice(0,4),m=+from.slice(5,7),ey=+to.slice(0,4),em=+to.slice(5,7);while(y<ey||(y===ey&&m<=em)){var mm=y+'-'+(m<10?'0':'')+m,last=new Date(y,m,0).getDate();o.push({m:mm,from:mm+'-01'>from?mm+'-01':from,to:mm+'-'+(last<10?'0':'')+last<to?mm+'-'+(last<10?'0':'')+last:to});m++;if(m>12){m=1;y++}}return o}
 function rbProfit(){
@@ -2123,9 +2124,9 @@ function rbProfit(){
   if(all){ho=hoProfit(rg.from,to);
     if(ho.inc){var r1=profFin({sales:0,other:ho.inc,comm:0,pur:0,dv:0,exp:0});add(tot,r1);rows.push(line('Head Office \u2014 other income',r1))}
     if(ho.exp){var r2=profFin({sales:0,other:0,comm:0,pur:0,dv:0,exp:ho.exp});add(tot,r2);rows.push(line('Head Office \u2014 expenses',r2))}
-    if(ho.sc){var r3=profFin({sales:0,other:0,comm:0,pur:0,dv:0,exp:ho.sc});add(tot,r3);rows.push(line('Head Office \u2014 loan service charge',r3))}}
+    if(ho.sc){var r3=profFin({sales:0,other:0,comm:0,pur:0,dv:0,exp:ho.sc});add(tot,r3);rows.push(line('Head Office \u2014 loan service charge',r3))}if(ho.pb){var r4=profFin({sales:0,other:0,comm:0,pur:0,dv:0,exp:ho.pb});add(tot,r4);rows.push(line('Head Office \u2014 investor payback profit',r4))}}
   profFin(tot);
-  monthList(rg.from,to).forEach(function(mo){var a=Z();ws.forEach(function(w){add(a,profitOf(w,mo.from,mo.to))});if(all){var h=hoProfit(mo.from,mo.to);a.other+=h.inc;a.exp+=h.exp+h.sc}profFin(a);mrows.push([mo.m,a.sales,a.other+a.comm,a.inc,a.cogs,a.gross,a.exp,a.net,pctS(a.net,a.sales+a.other)])});
+  monthList(rg.from,to).forEach(function(mo){var a=Z();ws.forEach(function(w){add(a,profitOf(w,mo.from,mo.to))});if(all){var h=hoProfit(mo.from,mo.to);a.other+=h.inc;a.exp+=h.exp+h.sc+h.pb}profFin(a);mrows.push([mo.m,a.sales,a.other+a.comm,a.inc,a.cogs,a.gross,a.exp,a.net,pctS(a.net,a.sales+a.other)])});
   var mT=function(i){return sum(mrows,function(r){return r[i]})};
   var mtab={title:'Month by month',head:['Month','Sales','Other income + commission','Total income','Cost of goods sold','Gross profit','Expenses','Net profit','Profit margin'],num:[1,2,3,4,5,6,7],rows:mrows,foot:['Total',mT(1),mT(2),mT(3),mT(4),mT(5),mT(6),mT(7),pctS(mT(7),mT(1)+(tot.other))]};
   var note='Cost of goods sold = purchases \u2212 the increase in stock value (stock is valued at its average purchase price, so only goods actually sold count as cost). Commission received from companies is counted as income.';
@@ -4004,7 +4005,7 @@ function consol(p){
     var s=wingSum(w.id,rg.from,rg.to),b=wingBal(w.id);
     return {id:w.id,n:w.name,ty:w.type,st:w.status,sales:s.sales,pur:s.purchases,exp:s.exp,net:s.net,cash:wingCash(w.id,mv),recv:b.recv,pay:b.pay,ho:hoNet(w.id,mv)};
   });
-  var hoE=S.ent.filter(function(t){return t.w==='ho'&&t.date>=rg.from&&t.date<=rg.to}),hx=sum(hoE.filter(function(t){return t.kind==='expense'}),function(t){return q(t.amount)})+sum(hoE.filter(function(t){return t.kind==='lnpay'}),function(t){return q(t.interest)}),hi=sum(hoE.filter(function(t){return t.kind==='income'}),function(t){return q(t.amount)});
+  var hoE=S.ent.filter(function(t){return t.w==='ho'&&t.date>=rg.from&&t.date<=rg.to}),hx=sum(hoE.filter(function(t){return t.kind==='expense'}),function(t){return q(t.amount)})+sum(hoE.filter(function(t){return t.kind==='lnpay'}),function(t){return q(t.interest)})+sum(hoE.filter(function(t){return t.kind==='ivpay'}),function(t){return q(t.profit)}),hi=sum(hoE.filter(function(t){return t.kind==='income'}),function(t){return q(t.amount)});
   var tot={sales:sum(rows,function(r){return r.sales}),pur:sum(rows,function(r){return r.pur}),exp:sum(rows,function(r){return r.exp})+hx,net:sum(rows,function(r){return r.net})-hx+hi,cash:sum(rows,function(r){return r.cash}),recv:sum(rows,function(r){return r.recv}),pay:sum(rows,function(r){return r.pay}),ho:sum(rows,function(r){return r.ho})};
   return {rows:rows,hoExp:hx,hoInc:hi,tot:tot,rg:rg};
 }
@@ -4090,6 +4091,7 @@ function vHO(){
   if(t==='dump')return dumpOK()?vDump():'<div class="empty"><b>No access</b></div>';
   if(t==='update')return vUpdate();
   if(t==='hexp')return vHExp();
+  if(t==='investors')return vInvestors();
   if(t==='funds')return S.sub?(String(S.sub).indexOf('loan:')===0?vLoan(String(S.sub).slice(5)):vAcctLedger(S.sub)):vFunds();
   if(t==='income')return vHOIncome();
   if(t==='firms')return vFirms();
@@ -4514,6 +4516,137 @@ function loanTxSave(kind,loanId,entryId){
   if(!old)logEvent('post',EK[kind]+' · '+l.n+' · '+money(amt)+(rp&&it?' + service charge '+money(it):'')+(rp&&dsc?' + discount '+money(dsc):''),null,null,'ho');
   putEnt(t);closeSheet();render();toast('Saved');
 }
+
+/* ---- Investors (Head Office party wing) ---- */
+function investors(){var o=S.W.ho;if(!o.investors)o.investors=[];return o.investors}
+function invOf(id){return investors().filter(function(v){return v.id===id})[0]}
+function invCan(){return !!S.canWrite&&hoCan('ho_e_inv')}
+function invEnts(id){return S.ent.filter(function(t){return t.w==='ho'&&t.inv===id&&(t.kind==='ivin'||t.kind==='ivpay')}).sort(function(a,b){return skey(a)>skey(b)?1:-1})}
+function invCalc(v,from,to){
+  from=from||'0000-00-00';to=to||'9999-99-99';
+  var r={open:q(v.open),inn:0,out:0,pf:0,n:0,last:'',close:q(v.open),totIn:0,totOut:0,totPf:0};
+  invEnts(v.id).forEach(function(t){
+    var a=q(t.amount),pf=t.kind==='ivpay'?q(t.profit):0,sg=t.kind==='ivin'?a:-a,d=t.date;
+    if(d<from)r.open+=sg;
+    else if(d<=to){if(t.kind==='ivin')r.inn+=a;else{r.out+=a;r.pf+=pf}r.n++}
+    if(d<=to){r.close+=sg;r.last=d}
+    if(t.kind==='ivin')r.totIn+=a;else{r.totOut+=a;r.totPf+=pf}
+  });
+  return r;
+}
+function invBal(v){return invCalc(v).close}
+function invAllRows(from,to){
+  var o=[];investors().forEach(function(v){invEnts(v.id).forEach(function(t){if(t.date>=from&&t.date<=to)o.push({v:v,t:t})})});
+  return o.sort(function(a,b){return skey(a.t)>skey(b.t)?1:-1});
+}
+function invStmRows(v,from,to){
+  var run=q(v.open),rows=[];
+  invEnts(v.id).forEach(function(t){
+    var a=q(t.amount),pf=t.kind==='ivpay'?q(t.profit):0;run+=t.kind==='ivin'?a:-a;
+    if(t.date>=(from||'0000-00-00')&&t.date<=(to||'9999-99-99'))rows.push({t:t,a:a,pf:pf,run:run});
+  });
+  return rows;
+}
+function invStmHTML(v,from,to){
+  var c=invCalc(v,from,to),rows=invStmRows(v,from,to),sub=(v.phone?'Phone '+esc(v.phone)+' · ':'')+(from&&from>'0001'?nice(from)+' to '+nice(to):'Full history');
+  return hdrW('Investor Statement — '+esc(v.n),sub,'ho')
+   +dtbl(['Item','Amount'],[['Opening balance (money we hold)',money(c.open)],['Money received from investor',money(c.inn)],['Principal paid back',money(c.out)],['Payback profit paid',money(c.pf)],['Balance we owe the investor',money(c.close)]],'lr')
+   +'<div class="dsub">Transactions</div>'+dtbl(['Date','Entry','Account','Received','Paid back','Payback profit','Balance'],rows.map(function(x){var t=x.t;return [nice(t.date),esc(t.kind==='ivin'?'Money received':'Paid back')+(t.note?' · '+esc(t.note):''),esc(t.fund?acctName(t.fund):''),t.kind==='ivin'?money(x.a):'',t.kind==='ivpay'?money(x.a):'',x.pf?money(x.pf):'',money(x.run)]}),'lllrrrr',['Total','','',money(c.inn),money(c.out),money(c.pf),money(c.close)])+ftr();
+}
+function invMonthRows(from,to){
+  var vs=investors(),first='9999-99-99';vs.forEach(function(v){invEnts(v.id).forEach(function(t){if(t.date<first)first=t.date})});
+  if(from<first)from=first;if(from>to)return [];
+  return monthList(from,to).map(function(mo){
+    var a={m:mo.m,inn:0,out:0,pf:0,close:0};vs.forEach(function(v){var c=invCalc(v,mo.from,mo.to);a.inn+=c.inn;a.out+=c.out;a.pf+=c.pf;a.close+=c.close});return a});
+}
+function vInvestors(){
+  if(S.sub&&String(S.sub).indexOf('inv:')===0)return vInvestor(String(S.sub).slice(4));
+  var p=S.hp||'month',rg=xrange(p),ttl=xttl(p),vs=investors(),adm=invCan(),
+    rows=vs.map(function(v){return {v:v,c:invCalc(v,rg.from,rg.to),now:invBal(v)}}),
+    T=function(f){return sum(rows,f)},owe=T(function(x){return x.now}),
+    HD=function(t){return hdrW(t,ttl+' · as of '+nice(today()),'ho')};
+  PR.invsum=function(){return {title:'Investors summary',file:'investors-summary-'+today()+'.html',html:HD('Investors — Summary')+dtbl(['Investor','Phone','Opening','Received','Paid back','Payback profit','Balance at end'],rows.map(function(x){return [esc(x.v.n),esc(x.v.phone||''),money(x.c.open),money(x.c.inn),money(x.c.out),money(x.c.pf),money(x.c.close)]}),'llrrrrr',['Total','',money(T(function(x){return x.c.open})),money(T(function(x){return x.c.inn})),money(T(function(x){return x.c.out})),money(T(function(x){return x.c.pf})),money(T(function(x){return x.c.close}))])+ftr()}};
+  PR.invlist=function(){var l=rows.filter(function(x){return x.now>0.005}).sort(function(a,b){return b.now-a.now});return {title:'Investors owed',file:'investors-owed-'+today()+'.html',html:hdrW('Investors — Money We Hold','As of '+nice(today()),'ho')+dtbl(['Investor','Phone','Last entry','Days since','Balance we owe'],l.map(function(x){var c=invCalc(x.v);return [esc(x.v.n),esc(x.v.phone||''),c.last?nice(c.last):'',c.last?String(dayDiff(c.last,today())):'',money(x.now)]}),'lllrr',['Total','','','',money(sum(l,function(x){return x.now}))])+ftr()}};
+  PR.invprofit=function(){var ev=invAllRows(rg.from,rg.to).filter(function(r){return r.t.kind==='ivpay'&&q(r.t.profit)>0}),by={};ev.forEach(function(r){var o=by[r.v.id]||(by[r.v.id]={n:r.v.n,c:0,pr:0,pf:0});o.c++;o.pr+=q(r.t.amount);o.pf+=q(r.t.profit)});var bl=Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return b.pf-a.pf}),tp=sum(ev,function(r){return q(r.t.profit)});
+    return {title:'Payback profit report',file:'payback-profit-'+today()+'.html',html:HD('Investors — Payback Profit')+'<div class="dsub">By investor</div>'+dtbl(['Investor','Payments','Principal paid back','Payback profit'],bl.map(function(o){return [esc(o.n),String(o.c),money(o.pr),money(o.pf)]}),'lrrr',['Total',String(ev.length),money(sum(bl,function(o){return o.pr})),money(tp)])
+     +'<div class="dsub">Every payback with profit</div>'+dtbl(['Date','Investor','Principal paid back','Payback profit','Profit % of principal','Paid from'],ev.map(function(r){var a=q(r.t.amount),pf=q(r.t.profit);return [nice(r.t.date),esc(r.v.n),money(a),money(pf),a>0?(Math.round(pf/a*1000)/10)+'%':'',esc(r.t.fund?acctName(r.t.fund):'')]}),'llrrrl',['Total','',money(sum(ev,function(r){return q(r.t.amount)})),money(tp),'',''])+ftr()}};
+  PR.invmonth=function(){var mr=invMonthRows(rg.from,rg.to);return {title:'Investors month by month',file:'investors-monthly-'+today()+'.html',html:HD('Investors — Month by Month')+dtbl(['Month','Received','Paid back','Payback profit','Net change','Balance at month end'],mr.map(function(a){return [a.m,money(a.inn),money(a.out),money(a.pf),money(a.inn-a.out),money(a.close)]}),'lrrrrr',['Total',money(sum(mr,function(a){return a.inn})),money(sum(mr,function(a){return a.out})),money(sum(mr,function(a){return a.pf})),money(sum(mr,function(a){return a.inn-a.out})),mr.length?money(mr[mr.length-1].close):money(0)])+ftr()}};
+  PR.invall=function(){var ev=invAllRows(rg.from,rg.to);return {title:'Investor transactions',file:'investor-transactions-'+today()+'.html',html:'<style>@page{size:A4 landscape}</style>'+HD('Investors — Every Transaction')+dtbl(['Date','Investor','Entry','Account','Received','Paid back','Payback profit','Note'],ev.map(function(r){var t=r.t,a=q(t.amount);return [nice(t.date),esc(r.v.n),t.kind==='ivin'?'Money received':'Paid back',esc(t.fund?acctName(t.fund):''),t.kind==='ivin'?money(a):'',t.kind==='ivpay'?money(a):'',t.kind==='ivpay'&&q(t.profit)?money(t.profit):'',esc(t.note||'')]}),'lllrrrrl',['Total','','','',money(sum(ev,function(r){return r.t.kind==='ivin'?q(r.t.amount):0})),money(sum(ev,function(r){return r.t.kind==='ivpay'?q(r.t.amount):0})),money(sum(ev,function(r){return r.t.kind==='ivpay'?q(r.t.profit):0})),''])+ftr()}};
+  var st=function(a,b,c,cl){return '<div class="stat"><div class="l">'+a+'</div><div class="v'+(cl?' '+cl:'')+'">'+b+'</div>'+(c?'<div class="hint">'+c+'</div>':'')+'</div>'};
+  return top('Investors','Money kept with us by investors — received, held safe, paid back with profit',adm?'<button class="btn pri" data-act="invedit" data-v="">+ Add investor</button>':'')
+   +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
+   +'<div class="grid g4">'+st('Money we hold for investors',money(owe),'balance owed to investors now','neg')+st('Received · '+ttl,money(T(function(x){return x.c.inn})),'')+st('Paid back · '+ttl,money(T(function(x){return x.c.out})),'principal')+st('Payback profit · '+ttl,money(T(function(x){return x.c.pf})),'shown in Expenses as Payback profit')+'</div>'
+   +'<div class="sec"><h2>Print reports</h2><span class="hint">Reports follow the period chosen above</span></div><div class="chips">'+prtBtn('invsum','Summary of all investors')+prtBtn('invlist','Who we owe now')+prtBtn('invprofit','Payback profit')+prtBtn('invmonth','Month by month')+prtBtn('invall','Every transaction')+'</div>'
+   +'<div class="sec"><h2>Investor accounts</h2></div>'
+   +(vs.length?'<div class="list">'+rows.map(function(x){var v=x.v;return '<div class="item" style="cursor:default"><div><div class="nm">'+esc(v.n)+(v.status==='closed'?' <span class="pill mute">Closed</span>':'')+(x.now<=0.005?' <span class="pill ok">Nothing owed</span>':'')+'</div><div class="sb">'+esc([v.phone,v.addr,x.c.last?'Last entry '+short(x.c.last):''].filter(Boolean).join(' · ')||'Investor')+'</div></div><div class="chips"><span class="hint">we hold</span><b class="num">'+money(x.now)+'</b><button class="btn sm" data-act="inv" data-v="'+v.id+'">Statement</button>'+(adm?'<button class="btn sm" data-act="invin" data-v="'+v.id+'">Receive money</button><button class="btn sm pri" data-act="invpay" data-v="'+v.id+'">Pay back</button>':'')+'</div></div>'}).join('')+'</div>':'<div class="hint">No investors yet. Add one with the button above, with the name and any opening balance already held for them.</div>');
+}
+function vInvestor(id){
+  var v=invOf(id);if(!v){S.sub=null;return vInvestors()}
+  var p=S.hp||'month',rg=xrange(p),adm=invCan(),c=invCalc(v),rows=invStmRows(v);
+  PR.invstm=function(){return {title:'Statement — '+v.n,file:'investor-'+(v.n||'').replace(/[^A-Za-z0-9]+/g,'-')+'-'+today()+'.html',html:invStmHTML(v)}};
+  var st=function(a,b,cl){return '<div class="stat"><div class="l">'+a+'</div><div class="v'+(cl?' '+cl:'')+'">'+b+'</div></div>'};
+  var run=q(v.open);
+  return top(v.n,(v.phone?v.phone+' · ':'')+(v.addr||'Investor'),'<button class="btn" data-act="inv" data-v="">← All investors</button>'+prtBtn('invstm','Print statement')+(adm?'<button class="btn" data-act="invin" data-v="'+id+'">Receive money</button><button class="btn pri" data-act="invpay" data-v="'+id+'">Pay back</button>':'')+(isAdmin()?'<button class="btn" data-act="invedit" data-v="'+id+'">Edit</button>':''))
+   +'<div class="grid g4" style="margin-top:12px">'+st('We hold now',money(c.close),'neg')+st('Total received',money(c.totIn+q(v.open)))+st('Principal paid back',money(c.totOut))+st('Payback profit paid',money(c.totPf))+'</div>'
+   +'<div class="sec"><h2>Statement</h2></div><div class="tw"><table><thead><tr><th>Date</th><th>Entry</th><th>Account</th><th class="r">Received</th><th class="r">Paid back</th><th class="r">Payback profit</th><th class="r">Balance</th><th></th></tr></thead><tbody>'
+   +(q(v.open)?'<tr><td></td><td>Opening balance</td><td></td><td></td><td></td><td></td><td class="num">'+money(v.open)+'</td><td></td></tr>':'')
+   +(rows.length?rows.map(function(x){var t=x.t;return '<tr><td>'+nice(t.date)+'<div class="hint">'+esc(t.time||'')+'</div></td><td>'+(t.kind==='ivin'?'Money received':'Paid back')+(t.note?'<div class="hint">'+esc(t.note)+'</div>':'')+'</td><td>'+esc(t.fund?acctName(t.fund):'')+'</td><td class="num">'+(t.kind==='ivin'?money(x.a):'')+'</td><td class="num">'+(t.kind==='ivpay'?money(x.a):'')+'</td><td class="num">'+(x.pf?money(x.pf):'')+'</td><td class="num">'+money(x.run)+'</td><td>'+(adm&&canEditEnt(t)?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="8" style="text-align:center">No entries yet</td></tr>')+'</tbody></table></div>';
+}
+function invSheet(id){
+  if(!invCan()){toast('You do not have access to add investors');return}
+  if(id&&!isAdmin()){toast('Only the main admin can edit investor details');return}
+  var v=id?invOf(id):{n:'',phone:'',addr:'',note:'',open:'',start:today(),status:'open'};if(!v)return;
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Investor"><header><h2>'+(id?'Edit investor':'Add investor')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
+   +'<div class="frow"><label class="fld"><span>Investor name</span><input id="iv-n" value="'+esc(v.n)+'" autocomplete="off"></label><label class="fld"><span>Phone</span><input id="iv-p" value="'+esc(v.phone||'')+'" autocomplete="off"></label></div>'
+   +'<div class="frow"><label class="fld"><span>Address</span><input id="iv-a" value="'+esc(v.addr||'')+'" autocomplete="off"></label></div>'
+   +'<div class="frow"><label class="fld"><span>Opening balance ৳ (money already held for them)</span><input id="iv-o" type="number" inputmode="decimal" min="0" step="any" value="'+esc(v.open===''?'':String(q(v.open)))+'"></label><label class="fld"><span>As of date</span><input id="iv-d" type="date" value="'+esc(v.start||today())+'"></label></div>'
+   +'<label class="fld"><span>Note (agreement, profit terms)</span><input id="iv-m" value="'+esc(v.note||'')+'" autocomplete="off"></label>'
+   +(id?'<div class="frow"><label class="fld"><span>Status</span><select id="iv-s">'+sOpts([['open','Active'],['closed','Closed']],v.status==='closed'?'closed':'open')+'</select></label></div>':'')
+   +'<div class="hint" style="margin-top:8px">The opening balance is money we already hold for this investor. It is not new cash, so no account changes. Use Receive money for new cash.</div><div class="err" id="iv-e"></div></div><footer><div>'+(id&&isAdmin()&&!invEnts(id).length?'<button class="btn danger" data-act="invdel" data-v="'+id+'">Delete investor</button>':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="invsave" data-v="'+(id||'')+'">Save</button></div></footer></div></div>';
+}
+function invSave(id){
+  var er=function(m){$('#iv-e').textContent=m};if(!invCan())return;
+  var n=($('#iv-n').value||'').trim();if(!n)return er('Enter the investor name.');
+  var dup=investors().some(function(x){return x.id!==id&&x.n.toLowerCase()===n.toLowerCase()});if(dup)return er('An investor with this name already exists.');
+  var o={n:n,phone:($('#iv-p').value||'').trim(),addr:($('#iv-a').value||'').trim(),note:($('#iv-m').value||'').trim(),open:q($('#iv-o').value)||'',start:$('#iv-d').value||today()};
+  if(o.open!==''&&o.open<0)return er('Opening balance cannot be negative.');
+  if(id){if(!isAdmin())return;var v=invOf(id);if(!v)return;o.status=$('#iv-s')&&$('#iv-s').value==='closed'?'closed':'open';Object.keys(o).forEach(function(k){v[k]=o[k]});logEvent('settings','Edited investor '+n,null,null,'ho')}
+  else{o.id='iv'+uid();o.status='open';investors().push(o);logEvent('settings','Added investor '+n+(o.open?' with opening balance '+money(o.open):''),null,null,'ho')}
+  persistW();closeSheet();render();toast('Saved');
+}
+function invDel(id){
+  if(!isAdmin())return;var v=invOf(id);if(!v||invEnts(id).length)return;
+  S.W.ho.investors=investors().filter(function(x){return x.id!==id});logEvent('settings','Deleted investor '+v.n,null,null,'ho');persistW();S.sub=null;closeSheet();render();toast('Deleted');
+}
+function invTxSheet(kind,id,entryId){
+  var v=invOf(id);if(!v)return;if(!invCan()){toast('You do not have access to record this');return}
+  var t=entryId?findEntry('ent',entryId):null,rp=kind==='ivpay',ac=freeAccts(),bal=invBal(v)+(t&&t.kind==='ivpay'?q(t.amount):0)-(t&&t.kind==='ivin'?q(t.amount):0);
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Investor entry"><header><h2>'+(rp?'Pay back investor':'Receive money from investor')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
+   +'<div class="hint" style="margin-bottom:8px"><b>'+esc(v.n)+'</b> · we hold '+money(bal)+'</div>'
+   +'<div class="frow"><label class="fld"><span>Date</span><input id="ivt-d" type="date" value="'+esc(t?t.date:today())+'"></label><label class="fld"><span>Time</span><input id="ivt-tm" type="time" value="'+esc(t?(t.time||hm()):hm())+'"></label></div>'
+   +'<div class="frow"><label class="fld"><span>'+(rp?'Principal paid back ৳':'Amount received ৳')+'</span><input id="ivt-a" type="number" inputmode="decimal" min="0" step="any" value="'+(t?q(t.amount):'')+'"></label>'+(rp?'<label class="fld"><span>Payback profit ৳ (optional)</span><input id="ivt-p" type="number" inputmode="decimal" min="0" step="any" value="'+(t&&q(t.profit)?q(t.profit):'')+'" placeholder="0"></label>':'')+'</div>'
+   +'<div class="frow"><label class="fld"><span>'+(rp?'Paid from':'Received into')+'</span><select id="ivt-f">'+sOpts(ac.map(function(a){return [a.id,acctName(a.id)]}),t&&t.fund?t.fund:(ac[0]?ac[0].id:''))+'</select></label></div>'
+   +'<label class="fld"><span>Note</span><input id="ivt-n" value="'+esc(t&&t.note||'')+'" autocomplete="off"></label>'
+   +(rp?'<div class="hint" style="margin-top:8px">The account is reduced by principal + profit. Principal reduces what we hold for the investor. The profit is booked as a Head Office expense called Payback profit.</div>':'<div class="hint" style="margin-top:8px">The money goes into the chosen account and increases what we hold for the investor.</div>')
+   +'<div class="err" id="ivt-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="invtxok" data-k="'+kind+'" data-v="'+id+'" data-e="'+esc(entryId||'')+'">Save</button></div></footer></div></div>';
+}
+function invTxSave(kind,id,entryId){
+  var er=function(m){$('#ivt-e').textContent=m},v=invOf(id);if(!v||!invCan())return;
+  var rp=kind==='ivpay',old=entryId?findEntry('ent',entryId):null,amt=q($('#ivt-a').value),pf=rp?q($('#ivt-p').value):0,f=$('#ivt-f').value;
+  if(old&&!canEditEnt(old))return er('You cannot edit this entry.');
+  if(!f||!acct(f))return er('Choose the account.');if(amt<0||pf<0)return er('Amounts cannot be negative.');
+  if(rp){if(amt<=0&&pf<=0)return er('Enter the principal or the profit.')}else if(amt<=0)return er('Enter the amount.');
+  var bal=invBal(v)+(old&&old.kind==='ivpay'?q(old.amount):0)-(old&&old.kind==='ivin'?q(old.amount):0);
+  if(rp&&amt>bal+1e-9)return er('Principal is more than we hold for this investor ('+money(bal)+').');
+  if(!rp&&old&&q(old.amount)-amt>invBal(v)+1e-9)return er('Lowering this would make the balance negative.');
+  var now=Date.now(),t={kind:kind,w:'ho',inv:id,date:$('#ivt-d').value||today(),time:$('#ivt-tm').value||hm(),amount:amt,fund:f,proj:'',note:($('#ivt-n').value||'').trim(),id:old?old.id:uid(),ts:old?old.ts:now,by:old?old.by:{id:S.user.id,name:S.user.name}};
+  if(rp)t.profit=pf;
+  if(old){var h=(old.history||[]).slice(),sn=clone(old);delete sn.history;sn.savedAt=now;h.push(sn);t.history=h;t.editedBy=S.user.name;t.editedAt=now;logEvent('edit','Edited '+EK[kind]+' · '+v.n,sn,null,'ho')}
+  var g=cashGuard(entMoves(t),t.id,'ent');if(g)return er(g);
+  if(!old)logEvent('post',EK[kind]+' · '+v.n+' · '+money(amt)+(rp&&pf?' + payback profit '+money(pf):''),null,null,'ho');
+  putEnt(t);closeSheet();render();toast('Saved');
+}
+
 /* ---- firms ---- */
 function agroData(){return {cos:[],items:[{id:'ag1',n:'Cattle',u:'head',kgb:'',open:0,kind:'fin'},{id:'ag2',n:'Milk',u:'litre',kgb:'',open:0,kind:'fin'},{id:'ag3',n:'Manure',u:'kg',kgb:'',open:0,kind:'fin'},{id:'ag4',n:'Cattle feed',u:'bag',kgb:50,open:0,kind:'raw'},{id:'ag5',n:'Straw / hay',u:'bundle',kgb:'',open:0,kind:'raw'},{id:'ag6',n:'Medicine & vaccine',u:'unit',kgb:'',open:0,kind:'raw'}],locs:[{id:'agl1',n:'Shed 1'}],parties:[],sups:[],cats:['Feed','Straw / hay','Medicine & vet','Labour','Transport','Shed & maintenance','Electricity','Other'],rent:0,_bag:1,cattle:1}}
 function newWingData(ty){
@@ -5496,7 +5629,7 @@ function tdNat(m){
   if(k==='sale')s='Sale · '+ti;else if(k==='cout')s='Store-out · '+ti;else if(k==='rent')s='Rent · '+ti;else if(k==='trip')s='Trip · '+ti;
   else if(k==='receipt')s='Received · '+ti;else if(k==='income')s='Income · '+ti;else if(k==='commrec')s='Commission · '+ti;
   else if(k==='purchase')s='Purchase · '+ti;else if(k==='payment')s='Paid · '+ti;
-  else if(k==='expense')s=(t.pay?'Salary':'Expense')+' · '+ti;else if(k==='lnin')s='Loan received \u00b7 '+ti;else if(k==='lnpay')s='Loan repaid \u00b7 '+ti;else if(k==='loan')s=(m.amt>0?'Loan repaid':'Loan given')+' · '+ti;
+  else if(k==='expense')s=(t.pay?'Salary':'Expense')+' · '+ti;else if(k==='lnin')s='Loan received \u00b7 '+ti;else if(k==='lnpay')s='Loan repaid \u00b7 '+ti;else if(k==='ivin')s='Investor deposit \u00b7 '+ti;else if(k==='ivpay')s='Investor payback \u00b7 '+ti;else if(k==='loan')s=(m.amt>0?'Loan repaid':'Loan given')+' · '+ti;
   else if(k==='empties')s='Empties · '+ti;else s=anyKind(t,m.src)+' · '+ti;
   return wname(m.w)+' — '+s;
 }
@@ -5539,7 +5672,7 @@ function tdCore(all,D,sc,F){
   if(!one&&ids.indexOf('ho')<0&&S.ent.some(function(t){return t.w==='ho'&&(t.date>=F&&t.date<=D)}))ids.push('ho');
   var dept=ids.map(function(id){
     var sm={sales:0,purchases:0,exp:0};
-    if(id==='ho')sm.exp=sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='expense'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.amount)})+sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='lnpay'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.interest)});
+    if(id==='ho')sm.exp=sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='expense'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.amount)})+sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='lnpay'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.interest)})+sum(S.ent.filter(function(t){return t.w==='ho'&&t.kind==='ivpay'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.profit)});
     else if(wing(id))sm=wingSum(id,F,D);
     var inc=sum(S.ent.filter(function(t){return t.w===id&&t.kind==='income'&&(t.date>=F&&t.date<=D)}),function(t){return q(t.amount)}),
       ci=sum(day.filter(function(m){return m.w===id&&m.amt>0}),function(m){return m.amt}),co=-sum(day.filter(function(m){return m.w===id&&m.amt<0}),function(m){return m.amt});
@@ -5941,6 +6074,7 @@ function expRows(){
   S.ent.forEach(function(t){
     if(!wShownId(t.w))return;
     if(t.kind==='expense')r.push({id:t.id,date:t.date,time:t.time||'',w:t.w,head:t.cat||'Other',payee:(t.paidTo||'').trim(),amt:q(t.amount),note:t.note||'',via:!!t.viaHO,by:t.by?t.by.name:'',fund:t.fund||''});
+    else if(t.kind==='ivpay'&&q(t.profit)>0){var iv1=invOf(t.inv);r.push({id:t.id,date:t.date,time:t.time||'',w:'ho',head:'Payback profit',payee:iv1?iv1.n:'',amt:q(t.profit),note:t.note||'',via:false,by:t.by?t.by.name:'',fund:t.fund||''})}
     else if(t.kind==='lnpay'&&q(t.interest)>0){var l=loanOf(t.loan);r.push({id:t.id,date:t.date,time:t.time||'',w:'ho',head:'Loan service charge',payee:l?l.n:'',amt:q(t.interest),note:t.note||'',via:false,by:t.by?t.by.name:'',fund:t.fund||''})}
   });
   S.txns.forEach(function(t){if(t.kind==='expense')r.push({id:t.id,date:t.date,time:t.time||'',w:'lpg',head:t.cat||'Other',payee:(t.paidTo||'').trim(),amt:q(t.amount),note:t.note||'',via:!!t.viaHO,by:t.by?t.by.name:'',fund:t.fund||''})});
@@ -6133,7 +6267,7 @@ function wingClick(a,v,el,ev){
   case 'trucksave':truckSave(v);return true;
   case 'truckdel':truckDel(v);return true;
   case 'emenu':openEMenu();return true;
-  case 'eedit':{var t=findEntry('ent',v);if(t&&(t.kind==='lnin'||t.kind==='lnpay')){if(!canEditEnt(t)||!hoCan('ho_e_loan')){toast('You cannot edit this entry');return true}loanTxSheet(t.kind,t.loan,t.id);return true}if(t&&!canEditEnt(t)){toast('You cannot edit this entry');return true}if(t){E=formFromEnt(t);E.err='';drawE()}return true}
+  case 'eedit':{var t=findEntry('ent',v);if(t&&(t.kind==='ivin'||t.kind==='ivpay')){if(!canEditEnt(t)||!hoCan('ho_e_inv')){toast('You cannot edit this entry');return true}invTxSheet(t.kind,t.inv,t.id);return true}if(t&&(t.kind==='lnin'||t.kind==='lnpay')){if(!canEditEnt(t)||!hoCan('ho_e_loan')){toast('You cannot edit this entry');return true}loanTxSheet(t.kind,t.loan,t.id);return true}if(t&&!canEditEnt(t)){toast('You cannot edit this entry');return true}if(t){E=formFromEnt(t);E.err='';drawE()}return true}
   case 'esave':saveE();return true;
   case 'lotfindgo':{readE();var fr2=findLotCode(E.w,E.lotfind,true);if(fr2.code){E.lot=fr2.code;E.lotMsg='';applyLot(E)}else E.lotMsg=fr2.err;drawE();return true}
   case 'echg':{readE();E.charges.push({n:v,a:''});drawE();return true}
@@ -6236,6 +6370,13 @@ function wingClick(a,v,el,ev){
   case 'showfixed':S.showFixed=!S.showFixed;render();return true;
   case 'redeem':redeemSheet(v);return true;
   case 'loan':S.sub=v?'loan:'+v:null;S.tab='funds';render();window.scrollTo(0,0);return true;
+  case 'inv':S.sub=v?'inv:'+v:null;S.tab='investors';render();window.scrollTo(0,0);return true;
+  case 'invedit':invSheet(v);return true;
+  case 'invsave':invSave(v);return true;
+  case 'invdel':invDel(v);return true;
+  case 'invin':invTxSheet('ivin',v,'');return true;
+  case 'invpay':invTxSheet('ivpay',v,'');return true;
+  case 'invtxok':invTxSave(A.k,v,A.e||'');return true;
   case 'loanedit':loanSheet(v);return true;
   case 'loansave':loanSave(v);return true;
   case 'loandel':loanDel(v);return true;
@@ -7540,7 +7681,7 @@ function permSum(u){
 }
 function uHas(u,k){return isAdm(u)||pEff(u.perm||defPerm(),k)}
 function uMatrix(){
-  var cols=[['Dashboard','ho_dash'],['Update page','ho_upd'],['Cash & funds','ho_cash'],['Income','ho_inc'],['HO reports','ho_rep'],['HO income','ho_e_inc'],['HO expense','ho_e_exp'],['HO cash in','ho_e_cash'],['HO transfer','ho_e_fx'],['HO salaries','ho_e_pay'],['HO loans','ho_e_loan'],['Record entries',null],['Edit own',  'edOwn'],['Edit any','edAny'],['Delete any','delAny'],['Downloads','!noExport']];
+  var cols=[['Dashboard','ho_dash'],['Update page','ho_upd'],['Cash & funds','ho_cash'],['Income','ho_inc'],['HO reports','ho_rep'],['HO income','ho_e_inc'],['HO expense','ho_e_exp'],['HO cash in','ho_e_cash'],['HO transfer','ho_e_fx'],['HO salaries','ho_e_pay'],['HO loans','ho_e_loan'],['HO investors','ho_e_inv'],['Record entries',null],['Edit own',  'edOwn'],['Edit any','edAny'],['Delete any','delAny'],['Downloads','!noExport']];
   var rows=S.users.filter(function(u){return u.role!=='rep'}).map(function(u){return [u.name+(u.on===false?' (off)':''),u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':'Staff'].concat(cols.map(function(c){
     if(c[1]===null)return isAdm(u)?'All':(PGROUPS[0][2].filter(function(p){return uHas(u,p[0])}).length+' of '+PGROUPS[0][2].length);
     if(c[1]==='delAny')return u.role==='admin'||(u.role==='moderator'&&!(u.perm&&u.perm.modDel===0))||(u.role!=='moderator'&&u.role!=='ceo'&&!!(u.perm&&u.perm.delAny))?'Yes':'No';
@@ -7864,7 +8005,7 @@ var PGROUPS=[
  ['Edit and delete rights','Every edit keeps the earlier version. Every delete needs a typed reason and the word delete, and is kept in the Deleted trace.',[['edOwn','Edit own entries posted today','own entries (same day)'],['edAny','Edit any posted entry','any entry'],['delAny','Delete any entry (reason + the word delete required)','delete any entry'],['siEdit','Edit costs of an SR after Store in is passed','SR costs after Store in'],['fundpick','Choose another fund account (otherwise money always goes to the Head Office vault)','fund account choice']]],
  ['See inside a wing','Which tabs and figures show in the wings they can open',[['vParties','Parties and balances','Parties'],['vSuppliers','Suppliers','Suppliers'],['vExpenses','Expenses tab','Expenses'],['vReports','Reports','Reports'],['profit','Profit and supplier dues on the wing dashboard','Profit & dues']]],
  ['Head Office','Opens Head Office showing only the parts ticked. Setting, firms, accounts and deleting stay admin-only.',[['ho_dash','CEO dashboard (sales, net result, wing table)','Dashboard'],['ho_upd','Update page: day-by-day view of every wing (view only)','Update page'],['ho_cash','Funds, bank balances and cashflow','Cash & funds'],['ho_inc','Head Office income','Income'],['ho_rep','Report centre','Reports'],['ho_pay','Salaries (view only)','Salaries'],['ho_proj','Projects (view only)','Projects'],['propOk','Approve or reject sales representative proposals','Rep approvals']]],
- ['Head Office \u2014 make entries','Entries this person may post in Head Office. Accounts, opening balances, redeeming fixed accounts, deleting and users stay admin-only.',[['ho_e_inc','Add Head Office income','HO income'],['ho_e_acct','Edit existing fund accounts (name, bank, branch, A/C no.)','Edit funds'],['ho_e_exp','Add Head Office expenses','HO expenses'],['ho_e_cash','Cash received for a wing (cash in)','HO cash in'],['ho_e_fx','Transfer funds between accounts and wings','HO transfers'],['ho_e_pay','Pay salaries from Head Office','HO salaries'],['ho_e_loan','Add loans, receive and repay loans (with service charge)','HO loans'],['ho_e_proj','Create, edit and close projects','HO projects']]],
+ ['Head Office \u2014 make entries','Entries this person may post in Head Office. Accounts, opening balances, redeeming fixed accounts, deleting and users stay admin-only.',[['ho_e_inc','Add Head Office income','HO income'],['ho_e_acct','Edit existing fund accounts (name, bank, branch, A/C no.)','Edit funds'],['ho_e_exp','Add Head Office expenses','HO expenses'],['ho_e_cash','Cash received for a wing (cash in)','HO cash in'],['ho_e_fx','Transfer funds between accounts and wings','HO transfers'],['ho_e_pay','Pay salaries from Head Office','HO salaries'],['ho_e_loan','Add loans, receive and repay loans (with service charge)','HO loans'],['ho_e_inv','Add investors, receive their money and pay it back (with payback profit)','HO investors'],['ho_e_proj','Create, edit and close projects','HO projects']]],
  ['Head Office \u2014 act for a wing','Lets this person buy, receive and pay on behalf of a wing. Pick the wings below. Every entry is posted automatically in that wing\'s books, marked "via Head Office", and shows in Wing entries.',[['ho_w_pur','Purchase for a wing','HO purchase'],['ho_w_rec','Receive payments for a wing','HO receive'],['ho_w_pay','Pay a wing\'s suppliers','HO pay supplier'],['ho_w_exp','Add a wing\'s expenses','HO wing expense']]],
  ['Cold storage \u2014 detailed rights','Used in cold-storage wings. Until you change them they follow \u201cSales, store in/out\u2026\u201d above, so nothing changes for existing users.',[['cs_sr','Create SRs (customer brings potatoes)','SR creation'],['cs_si','Store in: costs, location and finishing','Store in'],['cs_out','Store out and bill the customer','Store out'],['cs_loan','Give loans and take loan repayments on SRs','SR loans'],['cs_agent','Agents: add, edit, issue empty bags, pay commission','Agents (change)'],['cs_dolil','Dolil (agreements): create and edit','Dolil'],['cs_vagent','See the Agents tab and agent statements','Agents (view)'],['cs_vlots','See the SR register and traces','SR register']]],
  ['Other business parts','Finer control over parts that used to sit under Sales',[['f_prod','Production and moving stock','Production & stock moves'],['f_trip','Trips (logistics)','Trips'],['f_rent','Bill rent','Rent billing'],['f_inc','Other income entries in a wing','Wing income'],['f_disc','Give discounts (inside each wing\u2019s limit)','Discounts'],['f_shift','Shift fuel between two petrol pumps (special permission, admin and moderator always can)','Fuel shifting']]],
@@ -7876,12 +8017,12 @@ var PRESETS=[['operator','Entry operator',['sale','empties','receipt','expense',
  ['manager','Manager',['sale','empties','receipt','expense','purchase','payment','commission','adjust','vParties','vSuppliers','vExpenses','vReports','profit','edOwn','ho_dash','ho_cash','ho_inc','ho_rep','ho_proj']],
  ['viewer','Viewer (read only, no entries)',['vParties','vSuppliers','vExpenses','vReports','profit']],
  ['hoclerk','Head Office clerk (entries only, sees no balances)',['ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx']],
- ['hoacct','Head Office accountant',['ho_dash','ho_cash','ho_inc','ho_rep','ho_pay','ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_loan','edOwn']],
+ ['hoacct','Head Office accountant',['ho_dash','ho_cash','ho_inc','ho_rep','ho_pay','ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_loan','ho_e_inv','edOwn']],
  ['hobuy','Head Office buyer (buy, receive, pay for chosen wings)',['ho_w_pur','ho_w_rec','ho_w_pay','ho_w_exp']],
  ['updview','Update page viewer (view only)',['ho_upd']],
  ['cash','Dashboard & cashflow viewer',['vReports','profit','ho_dash','ho_cash','ho_rep']]];
-var HOT=[['home','ho_dash'],['update','ho_upd'],['funds','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrm','ho_pay'],['hrep','ho_rep']];
-var HOE=['ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan'],HOK={income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx',agact:'ho_e_fx'};
+var HOT=[['home','ho_dash'],['update','ho_upd'],['funds','ho_cash'],['investors','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrm','ho_pay'],['hrep','ho_rep']];
+var HOE=['ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan','ho_e_inv'],HOK={income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx',agact:'ho_e_fx',ivin:'ho_e_inv',ivpay:'ho_e_inv'};
 /* ===== Sales representatives: proposals (sales order / payment) approved in Head Office ===== */
 function ucoOf(u){return (u&&(u.co||(u.perm&&u.perm.co)))||''}
 function uwOf(u){return (u&&(u.w||(u.perm&&u.perm.w)))||''}
@@ -8188,7 +8329,7 @@ function hoForOK(kind,w){return w!=='ho'&&!!HWK[kind]&&hoCan(HWK[kind])&&(isAdmi
 function hoForWings(){return S.W.wings.filter(function(x){return x.id!=='ho'&&wingOpen(x.id)&&(isAdmin()||perm('hof:'+x.id))})}
 function kOK(kind,w,via){if(isRep()){var rw=repWingOf(S.user);return (kind==='sale'||kind==='receipt')&&!!rw&&rw.id===w}if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
 function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
-function hoTabOK(t){if(t==='dump')return dumpOK();if(t==='activity'&&!actOK())return false;if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
+function hoTabOK(t){if(t==='dump')return dumpOK();if(t==='activity'&&!actOK())return false;if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={investors:'ho_e_inv',home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
 function hoFirstTab(){var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
 function modOff(k){var u=S.user;return !!u&&u.role==='moderator'&&!!u.perm&&u.perm[k]===0}
 function canDelAny(){var u=S.user;if(!u)return false;if(u.role==='admin')return true;if(u.role==='moderator')return !modOff('modDel');return !!S.canWrite&&u.role!=='ceo'&&!!(u.perm&&u.perm.delAny)}
@@ -9445,6 +9586,8 @@ BN['shown in the cash flow as a bank account']='ক্যাশ ফ্লোত�
 (function(o){for(var k in o)BN[k]=o[k]})({"its own cash account, shown in the cash flow": "নিজস্ব ক্যাশ অ্যাকাউন্ট, ক্যাশ ফ্লোতে দেখা যায়", "bank. Cash opening and bank in Setup": "ব্যাংক। সেটআপে শুরুর নগদ ও ব্যাংক", "Opening cash in hand ৳": "শুরুর হাতে নগদ ৳"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Settle with Head Office (return or take)": "হেড অফিসের সাথে নিষ্পত্তি (ফেরত বা গ্রহণ)", "Take money from Head Office": "হেড অফিস থেকে টাকা নিন", "Agent bank cash in hand": "এজেন্ট ব্যাংকের হাতে নগদ", "Head Office gives money to the agent bank. Choose the Head Office account it comes from, and whether it goes to the bank account or to cash in hand.": "হেড অফিস এজেন্ট ব্যাংককে টাকা দেয়। কোন হেড অফিস অ্যাকাউন্ট থেকে আসছে এবং ব্যাংক অ্যাকাউন্টে নাকি হাতে নগদে যাচ্ছে বেছে নিন।", "The agent bank returns surplus or settles to Head Office. Choose whether it comes from the bank account or from cash in hand, and which Head Office account received it.": "এজেন্ট ব্যাংক উদ্বৃত্ত ফেরত দেয় বা নিষ্পত্তি করে। ব্যাংক অ্যাকাউন্ট নাকি হাতের নগদ থেকে যাচ্ছে এবং কোন হেড অফিস অ্যাকাউন্টে গেল বেছে নিন।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Not enough in the warehouse, so it was sold from the on-the-way stock and received automatically": "গুদামে যথেষ্ট নেই, তাই পথে থাকা মাল থেকে বিক্রি হয়েছে এবং স্বয়ংক্রিয়ভাবে গ্রহণ হয়েছে", "sold from on the way (received automatically)": "পথে থাকা মাল থেকে বিক্রি (স্বয়ংক্রিয়ভাবে গ্রহণ)"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Investors": "বিনিয়োগকারী", "Money kept with us by investors — received, held safe, paid back with profit": "বিনিয়োগকারীদের রাখা টাকা — গ্রহণ, নিরাপদে রাখা, লাভসহ ফেরত", "+ Add investor": "+ বিনিয়োগকারী যোগ", "Money we hold for investors": "বিনিয়োগকারীদের জন্য আমাদের কাছে রাখা টাকা", "balance owed to investors now": "এখন বিনিয়োগকারীদের পাওনা", "principal": "আসল", "shown in Expenses as Payback profit": "খরচে 'ফেরতের লাভ' হিসেবে দেখা যায়", "Print reports": "রিপোর্ট প্রিন্ট", "Reports follow the period chosen above": "রিপোর্ট উপরের নির্বাচিত সময় অনুযায়ী", "Summary of all investors": "সব বিনিয়োগকারীর সারসংক্ষেপ", "Who we owe now": "এখন কাকে কত দেনা", "Payback profit": "ফেরতের লাভ", "Month by month": "মাস অনুযায়ী", "Every transaction": "প্রতিটি লেনদেন", "Investor accounts": "বিনিয়োগকারীর অ্যাকাউন্ট", "we hold": "আমাদের কাছে আছে", "Statement": "বিবরণী", "Receive money": "টাকা গ্রহণ", "Pay back": "ফেরত দিন", "No investors yet. Use + Add investor, give the name and any opening balance already held for them.": "এখনও কোনো বিনিয়োগকারী নেই। + বিনিয়োগকারী যোগ চাপুন, নাম ও আগে থেকে রাখা শুরুর ব্যালেন্স দিন।", "Print statement": "বিবরণী প্রিন্ট", "← All investors": "← সব বিনিয়োগকারী", "We hold now": "এখন আমাদের কাছে", "Total received": "মোট গ্রহণ", "Principal paid back": "আসল ফেরত", "Payback profit paid": "ফেরতের লাভ দেওয়া", "Opening balance": "শুরুর ব্যালেন্স", "Add investor": "বিনিয়োগকারী যোগ", "Edit investor": "বিনিয়োগকারী সম্পাদনা", "Investor name": "বিনিয়োগকারীর নাম", "Opening balance ৳ (money already held for them)": "শুরুর ব্যালেন্স ৳ (আগে থেকে তাদের জন্য রাখা টাকা)", "As of date": "তারিখ অনুযায়ী", "Note (agreement, profit terms)": "নোট (চুক্তি, লাভের শর্ত)", "Delete investor": "বিনিয়োগকারী মুছুন", "Pay back investor": "বিনিয়োগকারীকে ফেরত", "Receive money from investor": "বিনিয়োগকারীর টাকা গ্রহণ", "Principal paid back ৳": "আসল ফেরত ৳", "Payback profit ৳ (optional)": "ফেরতের লাভ ৳ (ঐচ্ছিক)", "Amount received ৳": "গ্রহণ করা টাকা ৳", "Paid from": "যে অ্যাকাউন্ট থেকে দেওয়া", "Received into": "যে অ্যাকাউন্টে এসেছে", "Money received": "টাকা গ্রহণ", "Paid back": "ফেরত দেওয়া", "Investor money received": "বিনিয়োগকারীর টাকা গ্রহণ", "Investor payback": "বিনিয়োগকারীকে ফেরত", "Add investors, receive their money and pay it back (with payback profit)": "বিনিয়োগকারী যোগ, তাদের টাকা গ্রহণ ও লাভসহ ফেরত", "HO investors": "হেড অফিস বিনিয়োগকারী", "The account is reduced by principal + profit. Principal reduces what we hold for the investor. The profit is booked as a Head Office expense called Payback profit.": "অ্যাকাউন্ট থেকে আসল + লাভ কমবে। আসল বিনিয়োগকারীর রাখা টাকা কমায়। লাভ হেড অফিসের খরচে 'ফেরতের লাভ' হিসেবে ধরা হয়।", "The money goes into the chosen account and increases what we hold for the investor.": "টাকা নির্বাচিত অ্যাকাউন্টে যায় এবং বিনিয়োগকারীর রাখা টাকা বাড়ায়।", "The opening balance is money we already hold for this investor. It is not new cash, so no account changes. Use Receive money for new cash.": "শুরুর ব্যালেন্স আগে থেকেই আমাদের কাছে রাখা টাকা। এটি নতুন নগদ নয়, তাই কোনো অ্যাকাউন্ট বদলায় না। নতুন নগদের জন্য 'টাকা গ্রহণ' ব্যবহার করুন।", "Opening": "শুরু", "Received": "গ্রহণ", "Balance at end": "শেষে ব্যালেন্স", "Last entry": "শেষ এন্ট্রি", "Days since": "কত দিন আগে", "Balance we owe": "আমাদের দেনা"});
+BN['No investors yet. Add one with the button above, with the name and any opening balance already held for them.']='এখনও কোনো বিনিয়োগকারী নেই। উপরের বোতাম দিয়ে নাম ও আগে থেকে রাখা শুরুর ব্যালেন্সসহ যোগ করুন।';
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
