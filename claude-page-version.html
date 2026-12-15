@@ -4664,7 +4664,7 @@ function cbPrint(){
   var f=$('#cb-f').value||today(),t=$('#cb-t').value||today(),a=$('#cb-a').value||'*';
   if(f>t){$('#cb-e').textContent='The From date is after the To date.';return}
   S.cb={f:f,t:t,a:a};
-  var all=allMoves(),mv=all.filter(function(m){return a==='*'?!!m.acct:m.acct===a}),ids=a==='*'?accts().map(function(x){return x.id}):[a];
+  var all=allMoves(),mv=all.filter(function(m){return a==='*'?!!m.acct:m.acct===a}),ids=a==='*'?accts().map(function(x){return x.id}):[a];if(a==='*'){var seen={};ids.forEach(function(i){seen[i]=1});all.forEach(function(m){if(m.acct&&!seen[m.acct]){seen[m.acct]=1;ids.push(m.acct)}})}
   var open=sum(ids,function(id){return q((acct(id)||{}).open)}),inR=[],outR=[];
   mv.forEach(function(m){var d=m.t.date;if(d<f)open+=m.amt;else if(d<=t)(m.amt>0?inR:outR).push(m)});
   function group(list){
