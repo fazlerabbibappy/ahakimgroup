@@ -863,7 +863,7 @@ async function boot(){
   db.collection('txns').onSnapshot(function(snap){
     gotT=true;var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.txns=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='txns'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='txns';return x}));ready();render();
   },function(){gotT=true;ready();render()});
-  db.doc('config/wings').onSnapshot(function(s){if(s.exists)S.W=normW(s.data());render()},function(){});
+  db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists)S.W=normW(s.data());render()},function(){});
   db.collection('props').onSnapshot(function(snap){S.props=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});render()},function(){});
   db.collection('ent').onSnapshot(function(snap){var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.ent=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='ent'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='ent';return x}));render()},function(){});
 }
@@ -939,9 +939,66 @@ function projects(){return S.W.ho.projects||[]}
 function proj(id){return projects().filter(function(p){return p.id===id})[0]||null}
 function persistW(){
   if(!db||isCeo())return;
+  if(!S.wLoaded)return;
   var snap=clone(S.W);
-  cfgChain=cfgChain.then(function(){return db.doc('config/wings').set(snap)}).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
+  cfgChain=cfgChain.then(function(){return db.doc('config/wings').set(snap)}).then(function(){cfgHistLater()}).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
 }
+var cfgHT=0;
+function cfgHistLater(){clearTimeout(cfgHT);cfgHT=setTimeout(function(){cfgHist(clone(S.W))},15000)}
+function cfgKey(o){var t=JSON.stringify(o),h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length}
+function cfgHist(snap){
+  if(!db||!S.user||isCeo())return;
+  var k=cfgKey(snap);if(k===S.cfgLastKey)return;S.cfgLastKey=k;
+  var id='h'+Date.now()+Math.random().toString(36).slice(2,6);
+  try{db.collection('cfghist').doc(id).set({ts:Date.now(),by:S.user.name||'',W:snap}).catch(function(){})}catch(e){}
+}
+function cfgSub(){
+  if(S.cfgSub||!db||!isAdmin())return;S.cfgSub=1;
+  db.collection('cfghist').onSnapshot(function(snap){
+    var l=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return b.ts-a.ts});S.cfgh=l;
+    if(!l.length&&S.wLoaded&&isAdmin()&&!S.cfgBase){S.cfgBase=1;cfgHist(clone(S.W))}
+    if(l.length>80&&!S.cfgPrune){S.cfgPrune=1;(async function(){for(var i=80;i<l.length;i++){try{await db.collection('cfghist').doc(l[i].id).delete()}catch(e){}}})()}
+    if(S.tab==='settings')render();
+  },function(){});
+}
+function cfgGone(old){
+  var cur=S.W,out={wings:[],arr:[]};
+  (old.wings||[]).forEach(function(w){if(!cur.wings.some(function(x){return x.id===w.id}))out.wings.push(w)});
+  Object.keys(old.wd||{}).forEach(function(wid){
+    var ow=old.wd[wid],cw=cur.wd[wid];if(!cw||!ow)return;
+    Object.keys(ow).forEach(function(k){
+      var a=ow[k];if(!Array.isArray(a)||!a.length||typeof a[0]!=='object'||!a[0]||!a[0].id)return;
+      var b=Array.isArray(cw[k])?cw[k]:[],miss=a.filter(function(x){return x&&x.id&&!b.some(function(y){return y&&y.id===x.id})});
+      if(miss.length)out.arr.push({w:wid,k:k,miss:miss})
+    })
+  });
+  return out;
+}
+function cfgGoneN(g){return g.wings.length+g.arr.reduce(function(n,a){return n+a.miss.length},0)}
+function cfgRestoreMissing(h){
+  var g=cfgGone(h.W);
+  g.wings.forEach(function(w){S.W.wings.push(clone(w));if(h.W.wd&&h.W.wd[w.id])S.W.wd[w.id]=clone(h.W.wd[w.id])});
+  g.arr.forEach(function(a){var cw=S.W.wd[a.w];if(!Array.isArray(cw[a.k]))cw[a.k]=[];a.miss.forEach(function(x){cw[a.k].push(clone(x))})});
+  logEvent('settings','Restored '+cfgGoneN(g)+' missing item(s) from settings history');persistW();
+}
+function cfgRestoreAll(h){S.W=normW(clone(h.W));logEvent('settings','Restored the whole settings version from '+new Date(h.ts).toLocaleString('en-GB'));persistW()}
+function cfgStamp(ts){return new Date(ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+function cfgSec(){
+  cfgSub();
+  var l=S.cfgh||[];
+  if(!l.length)return '<div class="card"><h3>Settings history</h3><div class="hint">Every change to wings, products, parties and settings is now saved here as a version. Nothing saved yet — it fills as changes are made.</div></div>';
+  var rows=l.slice(0,40).map(function(h){var g=cfgGone(h.W),n=cfgGoneN(g);return '<tr><td>'+esc(cfgStamp(h.ts))+'</td><td>'+esc(h.by||'')+'</td><td class="num">'+(h.W.wings||[]).length+'</td><td>'+(n?'<b>'+n+' not in current settings</b>':'Same as now')+'</td><td><button class="btn sm" data-act="cfgrev" data-v="'+h.id+'">Review</button></td></tr>'}).join('');
+  return '<div class="card"><h3>Settings history</h3><div class="hint" style="margin-bottom:8px">A copy of your wings, products, parties and settings is saved after every change. If something goes missing, review an older version and bring back what is missing.</div><div class="tw"><table><thead><tr><th>Saved</th><th>By</th><th>Wings</th><th>Compared with now</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function cfgSheet(id){
+  var h=(S.cfgh||[]).filter(function(x){return x.id===id})[0];if(!h)return;
+  var g=cfgGone(h.W),n=cfgGoneN(g);
+  var det=g.wings.map(function(w){return '<li>Firm: <b>'+esc(w.name)+'</b></li>'}).join('')+g.arr.map(function(a){return '<li>'+esc(wname(a.w))+' · '+esc(a.k)+': '+a.miss.map(function(x){return esc(x.n||x.name||x.id)}).join(', ')+'</li>'}).join('');
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Settings version"><header><h2>Version of '+esc(cfgStamp(h.ts))+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +(n?'<div class="hint" style="margin-bottom:6px">These are in this version but missing now:</div><ul style="margin:0 0 10px 18px">'+det+'</ul><button class="btn pri" data-act="cfgadd" data-v="'+id+'">Bring back what is missing</button>':'<div class="hint">Nothing is missing compared with now.</div>')
+   +'<div class="hint" style="margin:14px 0 6px">Or replace all current settings with this version. Your current settings are kept in the history first.</div><button class="btn" data-act="cfgall" data-v="'+id+'">Restore this whole version</button></div></div></div>';
+}
+
 function wingOK(id){
   if(!S.user)return false;if(isAdm(S.user)||S.user.role==='ceo')return true;
   var pm=S.user.perm||{};
@@ -6302,6 +6359,9 @@ function wingClick(a,v,el,ev){
     var dw=S.wing,da={id:'dps'+uid(),n:'DPS \u00b7 '+dn,type:'bank',bank:(($('#dp-b')||{}).value||'').trim(),acno:(($('#dp-a')||{}).value||'').trim(),cf:true,wingUse:false,open:q(($('#dp-o')||{}).value),monthly:q(($('#dp-m')||{}).value),start:(($('#dp-s')||{}).value||today()),tenure:(($('#dp-t')||{}).value||''),dpsOf:dw};
     S.W.ho.accounts.push(da);logEvent('settings','Opened DPS '+dn);persistW();toast('DPS opened');render();return true}
   case 'agbopen':{if(!isAdmin()){toast('Only the main admin can do this');return true}var ag=agbAcct(S.wing);if(ag){ag.open=q(($('#ab-o')||{}).value);var cg=agbCashAcct(S.wing);if(cg)cg.open=q(($('#ab-c')||{}).value);ag.bank=(($('#ab-b')||{}).value||'').trim();ag.acno=(($('#ab-a')||{}).value||'').trim();logEvent('settings','Agent bank opening amount set to '+ag.open);persistW();toast('Saved');render()}return true}
+  case 'cfgrev':if(isAdmin())cfgSheet(v);return true
+  case 'cfgadd':{if(!(isAdmin()&&S.canWrite))return true;var h1=(S.cfgh||[]).filter(function(x){return x.id===v})[0];if(h1){cfgRestoreMissing(h1);closeSheet();render();toast('Brought back what was missing')}return true}
+  case 'cfgall':{if(!(isAdmin()&&S.canWrite))return true;var h2=(S.cfgh||[]).filter(function(x){return x.id===v})[0];if(h2){cfgRestoreAll(h2);closeSheet();render();toast('Version restored')}return true}
   case 'wdsheet':wdSheet();return true
   case 'wdfpick':wdfSheet(v);return true
   case 'wdfset':{if(!(isAdmin()&&S.canWrite)){toast('Only admin can do this');return true}var pp=v.split('|'),ww=wing(pp[0]);if(!ww)return true;if(pp[1])ww.defFund=pp[1];else delete ww.defFund;logEvent('settings','Default fund account for '+ww.name+' set to '+(pp[1]==='own'?'wing own cash':(pp[1]&&acct(pp[1])?acct(pp[1]).n:'Head Office default')),null,null,pp[0]);persistW();closeSheet();render();toast('Saved');return true}
@@ -6981,7 +7041,7 @@ function doReset(sc,note){
 }
 function vSettings(){
   var sec=S.setSec||'guide',c=S.cfg,lpgS=S.wing==='lpg';
-  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['whs','Warehouses'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['look','Appearance'],['data','Data & backup'],['reset','Reset entries'],['layout','Print layout'],['disc','Discount'],['fund','Default fund account'],['accpol','Accounts policy']].filter(function(x){return lpgS?['guide','brands','whs','sales','cats','disc','fund','layout','look'].indexOf(x[0])>=0:['biz','users','history','look','data','reset','layout','accpol'].indexOf(x[0])>=0}).filter(function(x){return x[0]!=='users'||isMain()}).filter(function(x){return x[0]!=='reset'||isRoot()});
+  var secs=[['guide','Start here'],['biz','Business'],['users','Users & access'],['brands','Brands'],['whs','Warehouses'],['sales','Salesmen'],['cats','Expense categories'],['history','Activity history (all)'],['look','Appearance'],['data','Data & backup'],['reset','Reset entries'],['layout','Print layout'],['disc','Discount'],['fund','Default fund account'],['accpol','Accounts policy'],['cfghist','Settings history']].filter(function(x){return lpgS?['guide','brands','whs','sales','cats','disc','fund','layout','look'].indexOf(x[0])>=0:['biz','users','history','look','data','reset','layout','accpol','cfghist'].indexOf(x[0])>=0}).filter(function(x){return x[0]!=='cfghist'||isAdmin()}).filter(function(x){return x[0]!=='users'||isMain()}).filter(function(x){return x[0]!=='reset'||isRoot()});
   if(!secs.some(function(x){return x[0]===sec}))sec=secs[0][0];
   var AD=isAdmin()?'':' disabled';
   function used(n){return S.txns.some(function(t){return t.supplier===n||(t.lines||[]).some(function(l){return l.b===n})||(t.empties||[]).some(function(e){return e.b===n})})}
@@ -7022,6 +7082,7 @@ function vSettings(){
   else if(sec==='sales')body='<div class="card"><h3>Add a salesman</h3><div class="frow"><label class="fld"><span>Name</span><input id="sm-n" autocomplete="off" placeholder="Salesman name"></label><label class="fld"><span>Commission ৳ / cylinder</span><input id="sm-r" type="number" min="0" inputmode="numeric" value="0"></label></div><div style="margin-top:10px"><button class="btn pri" data-act="smadd">Add salesman</button></div></div><div class="sec"><h2>Edit salesmen</h2></div><div class="card"><div class="hint" style="margin-bottom:8px">The commission rate fills in automatically on each sale. You can change the amount on any sale.</div>'
     +c.salesmen.map(function(s,i){return '<div class="row"><label class="fld wide"><span>Name</span><input data-cfg="sm" data-i="'+i+'" data-k="n" value="'+esc(s.n)+'"></label><label class="fld"><span>Commission ৳ / cylinder</span><input type="number" min="0" inputmode="numeric" data-cfg="sm" data-i="'+i+'" data-k="rate" value="'+q(s.rate)+'"></label><button class="x" data-act="rmsm" data-v="'+i+'" aria-label="Remove salesman">×</button></div>'}).join('')+'</div>';
   else if(sec==='cats')body='<div class="card"><h3>Expense categories</h3><div class="hint" style="margin-bottom:8px">These appear when you add an expense.</div><div class="chips">'+cats().map(function(x,i){return '<span class="chip">'+esc(x)+' <button class="x" style="min-width:24px;min-height:0;font-size:16px" data-act="catdel" data-v="'+i+'" aria-label="Remove '+esc(x)+'">×</button></span>'}).join('')+'</div><div class="frow" style="margin-top:12px"><label class="fld"><span>New category</span><input id="cat-n" autocomplete="off"></label><div style="display:flex;align-items:flex-end"><button class="btn pri" data-act="catadd">Add</button></div></div></div>';
+  else if(sec==='cfghist')body=cfgSec();
   else if(sec==='fund')body='<div class="card"><h3>Default fund account</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+(wing('lpg').defFund==='own'?esc(ownLbl('lpg')):(wing('lpg').defFund&&acct(wing('lpg').defFund)?esc(acct(wing('lpg').defFund).n):'Head Office default ('+esc(acctName(hqFund()))+')'))+'</b>'+(isAdmin()?'<button class="btn sm" data-act="wdfpick" data-v="lpg">Change</button>':'')+'</div><div class="hint">Used automatically in every entry of this wing.</div></div>';
   else if(sec==='layout')body=layCards(lpgS?'lpg':'ho');
   else if(sec==='accpol'){var mvp=allMoves(),yn=function(v){return v?'Yes':'No'},dis=isAdmin()?'':' disabled';
@@ -9656,6 +9717,7 @@ BN['No investors yet. Add one with the button above, with the name and any openi
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Deposit to HQ fund": "হেড অফিস ফান্ডে জমা", "Deposit to Head Office fund": "হেড অফিস ফান্ডে জমা"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Deposit wing money to Head Office": "শাখার টাকা হেড অফিসে জমা", "Pick a wing and see its balance": "শাখা বেছে ব্যালেন্স দেখুন", "Money held in this wing": "এই শাখায় থাকা টাকা", "Pick the wing. Its existing balance is shown, and the amount is filled in for you.": "শাখা বাছুন। বর্তমান ব্যালেন্স দেখানো হবে ও পরিমাণ নিজে থেকে বসবে।", "Default fund account for each wing": "প্রতিটি শাখার ডিফল্ট ফান্ড অ্যাকাউন্ট", "Pick where a wing's money goes by default. Choose the wing's own cash to keep the money in the wing and deposit it to Head Office later.": "শাখার টাকা ডিফল্টভাবে কোথায় যাবে বাছুন। শাখার নিজের নগদ বাছলে টাকা শাখাতেই থাকবে, পরে হেড অফিসে জমা দিতে পারবেন।", "Wing's own cash": "শাখার নিজের নগদ", "Wing's own cash (deposit to Head Office later)": "শাখার নিজের নগদ (পরে হেড অফিসে জমা)", "Default fund account": "ডিফল্ট ফান্ড অ্যাকাউন্ট", "Change": "পরিবর্তন"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Default fund account": "ডিফল্ট ফান্ড অ্যাকাউন্ট", "Used automatically in every entry of this wing.": "এই শাখার প্রতিটি এন্ট্রিতে নিজে থেকে বসবে।"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Settings history": "সেটিংস হিস্ট্রি", "Every change to wings, products, parties and settings is now saved here as a version. Nothing saved yet — it fills as changes are made.": "উইং, পণ্য, পার্টি ও সেটিংসের প্রতিটি পরিবর্তন এখানে ভার্সন হিসেবে জমা থাকবে। এখনো কিছু জমা হয়নি — পরিবর্তন করলেই ভরবে।", "A copy of your wings, products, parties and settings is saved after every change. If something goes missing, review an older version and bring back what is missing.": "প্রতিটি পরিবর্তনের পর উইং, পণ্য, পার্টি ও সেটিংসের কপি জমা থাকে। কিছু হারালে পুরনো ভার্সন দেখে হারানোগুলো ফিরিয়ে আনুন।", "Compared with now": "এখনকার সাথে তুলনা", "Same as now": "এখনের মতোই", "Review": "দেখুন", "These are in this version but missing now:": "এই ভার্সনে আছে কিন্তু এখন নেই:", "Bring back what is missing": "যা হারিয়েছে তা ফিরিয়ে আনুন", "Nothing is missing compared with now.": "এখনের তুলনায় কিছু হারায়নি।", "Or replace all current settings with this version. Your current settings are kept in the history first.": "অথবা বর্তমান সব সেটিংস এই ভার্সন দিয়ে বদলান। বর্তমানটি আগে হিস্ট্রিতে রাখা হবে।", "Restore this whole version": "পুরো ভার্সন ফিরিয়ে আনুন", "Saved": "জমা", "By": "কে"});
 delete BN['by'];
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
