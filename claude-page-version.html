@@ -863,7 +863,7 @@ async function boot(){
   db.collection('txns').onSnapshot(function(snap){
     gotT=true;var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.txns=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='txns'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='txns';return x}));ready();render();
   },function(){gotT=true;ready();render()});
-  db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists)S.W=normW(s.data());render()},function(){});
+  db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists){S.wBase=clone(s.data());S.W=normW(s.data())}render()},function(){});
   db.collection('props').onSnapshot(function(snap){S.props=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});render()},function(){});
   db.collection('ent').onSnapshot(function(snap){var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.ent=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='ent'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='ent';return x}));render()},function(){});
 }
@@ -941,7 +941,36 @@ function persistW(){
   if(!db||isCeo())return;
   if(!S.wLoaded)return;
   var snap=clone(S.W);
-  cfgChain=cfgChain.then(function(){return db.doc('config/wings').set(snap)}).then(function(){cfgHistLater()}).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
+  cfgChain=cfgChain.then(function(){
+    var ref=db.doc('config/wings'),pre,base0=S.wBase;
+    try{pre=(typeof ref.get==='function')?Promise.resolve(ref.get()).then(function(sv){return sv&&sv.exists?(typeof sv.data==='function'?sv.data():sv.data):null}).catch(function(){return null}):Promise.resolve(null)}catch(e){pre=Promise.resolve(null)}
+    return pre.then(function(sv){
+      var out=snap;
+      if(sv&&base0){try{out=cfgMerge(base0,snap,sv);if(cfgKey(out)!==cfgKey(snap))toast('Merged changes made on another device')}catch(e){out=snap}}
+      S.W=normW(clone(out));setTimeout(render,0);
+      S.wBase=clone(out);return ref.set(out)});
+  }).then(function(){cfgHistLater()}).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
+}
+function cfgIds(a){var o={};(a||[]).forEach(function(x){if(x&&x.id)o[x.id]=1});return o}
+function cfgMerge(base,local,server){
+  var out=clone(local);base=base||{};
+  /* firms added on another device */
+  var bw=cfgIds(base.wings),lw=cfgIds(out.wings);
+  (server.wings||[]).forEach(function(w){if(w&&w.id&&!lw[w.id]&&!bw[w.id]){out.wings.push(clone(w));if(server.wd&&server.wd[w.id])out.wd[w.id]=clone(server.wd[w.id])}});
+  function arrs(bo,lo,so){
+    if(!so||!lo)return;
+    Object.keys(so).forEach(function(k){
+      var sa=so[k],la=lo[k];
+      if(!Array.isArray(sa)||!sa.length||typeof sa[0]!=='object'||!sa[0]||!sa[0].id)return;
+      if(!Array.isArray(la)){if(la===undefined&&!(bo&&bo[k]!==undefined))lo[k]=clone(sa);return}
+      var bi=cfgIds(bo&&bo[k]),li=cfgIds(la);
+      sa.forEach(function(x){if(x&&x.id&&!li[x.id]&&!bi[x.id])la.push(clone(x))})
+    })
+  }
+  Object.keys(server.wd||{}).forEach(function(w){arrs((base.wd||{})[w],(out.wd||{})[w],server.wd[w])});
+  arrs(base.ho,out.ho,server.ho);
+  Object.keys(server).forEach(function(k){if(/Done$/.test(k)&&server[k]&&!out[k])out[k]=server[k]});
+  return out;
 }
 var cfgHT=0;
 function cfgHistLater(){clearTimeout(cfgHT);cfgHT=setTimeout(function(){cfgHist(clone(S.W))},15000)}
