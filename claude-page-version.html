@@ -6639,6 +6639,7 @@ function render(){
   try{if(S.user&&S.W&&S.canWrite&&syncRetail())persistW()}catch(e){}
   try{if(S.W&&S.W.wings)cemFlat()}catch(e){}
   try{if(S.user&&S.W&&S.canWrite&&isAdmin()&&S.W.wings&&S.W.wd&&!S.W.agbDone){S.W.agbDone=1;if(!S.W.wings.some(function(x){return x.type==='agb'})){var gi='agb'+uid(),gw={id:gi,type:'agb',name:'Agent Bank Aditmari',status:'open',cash:0,tl:'Agent bank'};S.W.wings.push(gw);S.W.wd[gi]=newWingData('agb');agbLink(gw);logEvent('settings','Added Agent Bank Aditmari')}persistW()}}catch(e){}
+  try{if(S.user&&S.W&&S.canWrite&&isAdmin()&&S.W.wings&&S.W.wd&&!S.W.retDone&&S.W.wings.some(function(x){return x.type==='cement'})){S.W.retDone=1;if(!S.W.wings.some(function(x){return x.retail})){var ri='w'+uid(),rw={id:ri,type:'stockb',name:'Cement Retail Store',status:'open',cash:0,retail:1,rname:'Cement Retail Store'};S.W.wings.push(rw);S.W.wd[ri]=newWingData('stockb');syncRetail();logEvent('settings','Added Cement Retail Store')}persistW()}}catch(e){}
   try{if(S.user&&S.W&&S.canWrite&&isAdmin()&&S.W.wings&&S.W.wd&&!S.W.agroDone){S.W.agroDone=1;if(!S.W.wings.some(function(x){return /fr\s*agro/i.test(x.name)})){var ai='agro'+uid();S.W.wings.push({id:ai,type:'rice',name:'FR AGRO',status:'open',cash:0,agro:1,tl:'Agro business'});S.W.wd[ai]=agroData();logEvent('settings','Added firm FR AGRO')}persistW()}}catch(e){}
   try{if(S.user&&S.W&&S.canWrite&&S.loaded&&!isRep()&&!isCeo())syncMirrors()}catch(e){}
   if(S.user&&S.wing&&!wingOK(S.wing))S.wing=null;
