@@ -313,7 +313,7 @@ nav.rail .nrest{display:none}
 .sec h2 .pill{vertical-align:middle;margin-left:6px}
 .act.mv{grid-column:1/-1;border-color:var(--accent);background:var(--accent-soft)}
 .act.mv b{color:var(--accent)}
-</style>
+.nbadge{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#d9381e;color:#fff;font-size:11px;font-weight:800;line-height:1}nav button,.nav button{position:relative}.nmore .nbadge,.bnav .nbadge{position:absolute;top:2px;right:8px;margin:0}</style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
 :root{--r:16px;--ring:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);--shadow2:0 2px 4px rgba(19,32,47,.05),0 12px 32px rgba(19,32,47,.09)}
@@ -4468,7 +4468,7 @@ function hqSearch(){
 function vHQS(){
   var mv=allMoves(),cashOK=perm('ho_cash');
   return top('HQ Settlement','Entries for the wings, invoice search, inventories, party balances and the position of every wing with Head Office','')
-   +propApprovalBox()+hoActions()+hqSearch()
+   +hoActions()+hqSearch()
    +'<div class="sec"><h2>Wings and Head Office</h2><span class="hint">Positive means the wing owes Head Office</span></div><div class="tw"><table><thead><tr><th>Wing</th><th>Business cash</th><th>Position with Head Office</th></tr></thead><tbody>'+repWings().map(function(w){var h=hoNet(w.id,mv);return '<tr><td>'+esc(w.name)+'</td><td class="num">'+(cashOK?money(wingCash(w.id,mv)):'\u2013')+'</td><td class="num">'+(!cashOK?'\u2013':h?money(Math.abs(h))+' <span class="hint">'+(h>0?'wing owes HO':'HO owes wing')+'</span>':'Settled')+'</td></tr>'}).join('')+'</tbody></table></div>'
    +hoInvHTML();
 }
@@ -6821,12 +6821,18 @@ function lpgTabs(){
   return t;
 }
 function tabsFor(){return S.wing?wingTabs():[]}
+function aprvCount(){
+  var n=Date.now();if(S._ac&&n-S._ac.t<1500)return S._ac.n;
+  var c=0;try{if(S.user&&S.W&&S.wing==='ho'&&hoTabOK('aprv')){c=sysAlerts(null).length;if(hoCan('propOk'))c+=props().filter(function(p){return p.status==='pending'}).length+terms().filter(function(t){return t.status==='pending'}).length}}catch(e){}
+  S._ac={t:n,n:c};return c;
+}
+function nbd(n){return n>0?'<i class="nbadge" aria-label="'+n+' waiting">'+(n>99?'99+':n)+'</i>':''}
 function renderNav(){
   $('#nav').innerHTML='<div class="brandbox"><b>'+esc(brandName())+'</b><span>'+esc(S.cfg.address)+'</span>'+(S.wing?'<span class="wlab">'+esc(wname(S.wing))+'</span>':'')+'</div>'+
-    (function(){var tb=tabsFor(),big=tb.length>5,btn=function(t,c){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(c||'')+(t[0]==='gotoho'?' hobold':'')+(S.tab===t[0]?' on':'')+'">'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'};
+    (function(){var tb=tabsFor(),big=tb.length>5,btn=function(t,c){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(c||'')+(t[0]==='gotoho'?' hobold':'')+(S.tab===t[0]?' on':'')+'">'+ICON[t[0]]+'<span>'+t[1]+'</span>'+(t[0]==='aprv'?nbd(aprvCount()):'')+'</button>'};
       if(!big)return tb.map(function(t){return btn(t)}).join('');
       var rest=tb.slice(4),inRest=rest.some(function(t){return t[0]===S.tab});
-      return tb.slice(0,4).map(function(t){return btn(t)}).join('')+rest.map(function(t){return btn(t,'nrest')}).join('')+'<button data-act="navmore" class="nmore'+(inRest?' on':'')+'" aria-label="More">'+ICON.more+'<span>More</span></button>'})()+
+      return tb.slice(0,4).map(function(t){return btn(t)}).join('')+rest.map(function(t){return btn(t,'nrest')}).join('')+'<button data-act="navmore" class="nmore'+(inRest?' on':'')+'" aria-label="More">'+ICON.more+'<span>More</span>'+(rest.some(function(t){return t[0]==='aprv'})?nbd(aprvCount()):'')+'</button>'})()+
     (isAdmin()&&S.wing!=='ho'?'<button type="button" class="cenrail" data-act="censet"><span>⚙ Central Settings</span></button>':'')+
     (creditOn()?'<div class="navcredit">Software created by<br><b>'+esc(creditName())+'</b></div>':'');
 }
