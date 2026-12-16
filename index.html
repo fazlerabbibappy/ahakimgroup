@@ -1129,6 +1129,7 @@ function cfgMerge(base,local,server){
   Object.keys(server.wd||{}).forEach(function(w){arrs((base.wd||{})[w],(out.wd||{})[w],server.wd[w])});
   arrs(base.ho,out.ho,server.ho);
   Object.keys(server).forEach(function(k){if(/Done$/.test(k)&&server[k]&&!out[k])out[k]=server[k]});
+  if(server.ho&&server.ho.ack){out.ho=out.ho||{};out.ho.ack=Object.assign({},server.ho.ack,out.ho.ack||{})}
   return out;
 }
 var cfgHT=0;
@@ -2736,9 +2737,17 @@ function coldTotalsHtml(w){
    +'<div class="sec"><h2>Withdrawals by date</h2></div><div class="tw"><table><thead><tr><th>Date</th><th>Bags taken out</th><th>SRs</th></tr></thead><tbody>'+(ds.length?ds.map(function(d){return '<tr><td>'+nice(d)+'</td><td class="num">'+nfmt(g[d].q)+'</td><td>'+esc(Object.keys(g[d].lots).join(', '))+'</td></tr>'}).join(''):'<tr><td colspan="3" class="hint">No store-outs yet.</td></tr>')+'</tbody></table></div>';
 }
 /* ================= ALERTS ================= */
+function ackFromLog(w,sec,msg){
+  var a=S.audit;if(!a||!a.length)return false;
+  if(S._aaN!==a.length||!S._aaM){S._aaN=a.length;var m={};a.forEach(function(e){if(e&&e.action==='settings'&&typeof e.detail==='string'&&e.detail.indexOf('Alert acknowledged: ')===0)m[(e.w||'')+'|'+e.detail]=1});S._aaM=m}
+  var full=(w||'')+'|Alert acknowledged: '+sec+' \u00b7 '+msg;
+  if(S._aaM[full])return true;
+  var ks=Object.keys(S._aaM);for(var i=0;i<ks.length;i++){var k=ks[i];if(k.length>=150&&full.indexOf(k)===0&&k.indexOf((w||'')+'|')===0)return true}
+  return false;
+}
 function sysAlerts(wf){
   var A=[],mv=allMoves(),td=today();
-  var ack=(S.W.ho.ack||(S.W.ho.ack={}));function add(sev,w,sec,msg,tab){if(w!=='ho'&&!wingOK(w))return;if(w==='ho'&&!isAdmin())return;if(wf&&w!==wf)return;var key=w+'|'+sec+'|'+msg;if(ack[key]){A.nAck=(A.nAck||0)+1;return}A.push({sev:sev,w:w,sec:sec,msg:msg,tab:tab||'home',key:key})}
+  var ack=(S.W.ho.ack||(S.W.ho.ack={}));function add(sev,w,sec,msg,tab){if(w!=='ho'&&!wingOK(w))return;if(w==='ho'&&!isAdmin())return;if(wf&&w!==wf)return;var key=w+'|'+sec+'|'+msg;if(!ack[key]&&ackFromLog(w,sec,msg)){ack[key]={by:'activity log',ts:Date.now()};S._ackDirty=1}if(ack[key]){A.nAck=(A.nAck||0)+1;return}A.push({sev:sev,w:w,sec:sec,msg:msg,tab:tab||'home',key:key})}
   if(isAdmin()&&!wf&&!S.mem){var bd=bkAgeDays();if(bd===null)add('warn','ho','Backup','No full backup has been downloaded yet. Settings \u2192 Data \u2192 Download full backup (JSON).');else if(bd>=7)add('warn','ho','Backup','Last full backup was '+bd+' days ago. Settings \u2192 Data \u2192 Download full backup (JSON).')}
   accts().forEach(function(a){var b=acctBal(a.id,mv);if(b<-0.005)add('bad','ho','Head Office fund \u00b7 '+a.n,'Fund balance is negative: '+money(b),'funds')});
   S.W.wings.forEach(function(wi){if(!wShown(wi))return;var w=wi.id,ty=wi.type,c=wingCash(w,mv);
@@ -6824,7 +6833,7 @@ function tabsFor(){return S.wing?wingTabs():[]}
 function aprvCount(){
   var n=Date.now();if(S._ac&&n-S._ac.t<1500)return S._ac.n;
   var c=0;try{if(S.user&&S.W&&S.wing==='ho'&&hoTabOK('aprv')){c=sysAlerts(null).length;if(hoCan('propOk'))c+=props().filter(function(p){return p.status==='pending'}).length+terms().filter(function(t){return t.status==='pending'}).length}}catch(e){}
-  S._ac={t:n,n:c};return c;
+  S._ac={t:n,n:c};if(S._ackDirty&&isAdmin()&&S.canWrite&&S.wLoaded){S._ackDirty=0;setTimeout(persistW,0)}return c;
 }
 function nbd(n){return n>0?'<i class="nbadge" aria-label="'+n+' waiting">'+(n>99?'99+':n)+'</i>':''}
 function renderNav(){
