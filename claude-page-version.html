@@ -1228,7 +1228,7 @@ ICON.sups='<svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/></s
 ICON.stock='<svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>';
 ICON.rep='<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>';
 ICON.wset='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>';
-ICON.dps=ICON.funds;ICON.investors=ICON.pay||ICON.funds;ICON.agtx=ICON.rep;
+ICON.dps=ICON.funds;ICON.investors=ICON.pay||ICON.funds;ICON.hparty=ICON.parties||ICON.hrm||ICON.funds;ICON.agtx=ICON.rep;
 function vStockGroup(){
   var sl=repWings().filter(function(x){return x.type==='stockb'&&!x.retail&&wingOK(x.id)});
   var cards=sl.map(function(w){return lTile({name:w.name,sub:'Stock business',col:WCOL.stockb,icon:WICON.stockb,act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id]),max:5})}).join('');
