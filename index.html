@@ -786,8 +786,8 @@ function whStock(upto){
   });
   return m;
 }
-function whGuard(t,id){
-  if(t.kind!=='sale'&&t.kind!=='wxfer')return '';
+function whGuard(t,id,strict){
+  if(t.kind!=='wxfer'&&!(strict&&t.kind==='sale'))return '';
   var need={},w=t.kind==='sale'?lwhOf(t):t.from;
   (t.lines||[]).forEach(function(l){
     if(t.kind==='sale'){var k='f'+l.s+'|'+l.b;need[k]=(need[k]||0)+q(l.q)}
@@ -851,7 +851,7 @@ function rvPut(t){var i=S.ent.findIndex(function(x){return x.id===t.id});if(i>=0
 function rvUnalloc(saleId){S.ent.filter(function(p){return p.kind==='purchase'&&p.rv&&(p.rv.recv||[]).some(function(r){return r.saleId===saleId})}).forEach(function(p){var n=clone(p);n.rv.recv=n.rv.recv.filter(function(r){return r.saleId!==saleId});rvPut(n)})}
 function rvAvail(w,it,saleId){var a=0;S.ent.forEach(function(p){if(p.w!==w||p.kind!=='purchase'||!p.rv||p.rv.closed)return;(p.lines||[]).forEach(function(l,i){if(l.it!==it)return;var own=0;(p.rv.recv||[]).forEach(function(r){if(r.saleId===saleId)own+=q((r.q||[])[i])});a+=Math.max(0,q(l.q)-rvGot(p,i)+own)})});return a}
 function rvOTWok(t,id){var w=t.w,need={};(t.lines||[]).forEach(function(l){need[l.it]=(need[l.it]||0)+q(l.q)});var ks=Object.keys(need);return ks.length>0&&ks.every(function(i){return need[i]<=rvAvail(w,i,id||'')+1e-9})}
-function rvAutoWay(t,id){if(t.kind!=='sale'||t.fromWay==='1'||wtype(t.w)!=='cement'||!rvWing(t.w))return false;if(stockGuardE(t,id||'')&&rvOTWok(t,id)){t.fromWay='1';(t.lines||[]).forEach(function(l){l.loc='otw'});return true}return false}
+function rvAutoWay(t,id){if(t.kind!=='sale'||t.fromWay==='1'||wtype(t.w)!=='cement'||!rvWing(t.w))return false;if(stockGuardE0(t,id||'')&&rvOTWok(t,id)){t.fromWay='1';(t.lines||[]).forEach(function(l){l.loc='otw'});return true}return false}
 function rvAlloc(sale){
   rvUnalloc(sale.id);if(sale.fromWay!=='1')return;
   var w=sale.w,need={};(sale.lines||[]).forEach(function(l){need[l.it]=(need[l.it]||0)+q(l.q)});
@@ -1569,7 +1569,9 @@ function cashGuard(nm,id,src){
     if(before+ch<-0.005)msg='Not enough money in '+(m.acct?acctName(m.acct):wname(m.w)+' business cash')+': balance '+money(before)+', this needs '+money(-ch)+'. Move funds in first (Head Office \u2192 Transfer funds) or choose another account.'});
   return msg;
 }
-function stockGuardE(t,id){
+/* sales may take stock below zero; stockGuardE0 still reports the shortage (used for the warning and the on-the-way auto switch) */
+function stockGuardE(t,id){return t.kind==='sale'?'':stockGuardE0(t,id)}
+function stockGuardE0(t,id){
   var k=t.kind,need={},ln={};
   function add(l){need[l.it]=(need[l.it]||0)+q(l.q);if(l.loc){var kk=l.it+'|'+l.loc;ln[kk]=(ln[kk]||0)+q(l.q)}}
   if(k==='sale'||k==='cout'||k==='xfer')(t.lines||[]).forEach(add);else if(k==='prod')(t.use||[]).forEach(add);else return '';
@@ -1579,7 +1581,8 @@ function stockGuardE(t,id){
   Object.keys(ln).forEach(function(kk){if(msg)return;var p=kk.split('|'),a=Math.min((s1[p[0]]&&s1[p[0]].loc[p[1]])||0,(s2[p[0]]&&s2[p[0]].loc[p[1]])||0),l=d.locs.filter(function(x){return x.id===p[1]})[0];if(ln[kk]>a+1e-9)msg='Not enough stock of '+eiName(t.w,p[0])+' in '+(l?l.n:'that warehouse')+': '+(Math.round(a*100)/100)+' there, '+ln[kk]+' needed.'});
   return msg;
 }
-function stockGuardL(t,id){
+function stockGuardL(t,id){return ''}
+function stockGuardL0(t,id){
   if(t.kind!=='sale')return '';var need={};(t.lines||[]).forEach(function(l){var k=l.b+'|'+l.s;need[k]=(need[k]||0)+q(l.q)});
   var keep=S.txns,s1,s2;S.txns=keep.filter(function(x){return x.id!==id});try{s1=stockMap();s2=stockMap(t.date)}finally{S.txns=keep}
   var msg='';Object.keys(need).forEach(function(k){if(msg)return;var p=k.split('|'),a=Math.min((s1[p[0]]&&s1[p[0]]['f'+p[1]])||0,(s2[p[0]]&&s2[p[0]]['f'+p[1]])||0);if(need[k]>a)msg='Not enough filled '+p[1]+' kg '+p[0]+' cylinders: '+a+' in stock, '+need[k]+' needed.'});
@@ -4157,7 +4160,8 @@ function saveE(){
   if(E._newParty||E._newSup||E._newTruck||E._locChanged)persistW();
   if(ty==='cold'&&k==='cout'&&!E.id&&q(t.loanPay)>0){var rc={kind:'receipt',w:w,date:t.date,time:t.time,party:t.party,amount:q(t.loanPay),fund:E.fund||'',proj:'',co:'',loanFor:t.lot,note:'Loan repayment \u2014 SR '+t.lot+' (at store-out)',id:uid(),ts:now-1,by:{id:S.user.id,name:S.user.name}};rc.inv=nextInvCode(w,'receipt');putEnt(rc);t.loanRcpt=rc.id}else if(ty==='cold'&&k==='cout'&&E.id){var ob=S.ent.filter(function(x){return x.id===E.id})[0];if(ob&&ob.loanRcpt)t.loanRcpt=ob.loanRcpt}
   if(k==='sale'&&rvWing(w))rvUnalloc(t.id||'');
-  putEnt(t);if(k==='sale'&&rvWing(w))rvAlloc(t);if(E.autoWay)setTimeout(function(){toast('Not enough in the warehouse, so it was sold from the on-the-way stock and received automatically')},50);if(t.kind==='cin'&&t.no&&wtype(w)==='cold'&&srDupes(w).indexOf(t.no)>=0)setTimeout(function(){toast('WARNING: SR number '+t.no+' is already used by another SR!')},300);if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
+  var negMsg=(k==='sale'&&t.fromWay!=='1')?stockGuardE0(t,E.id):'';
+  putEnt(t);if(negMsg&&!E.autoWay)setTimeout(function(){toast('Saved. Stock is now below zero \u2014 '+negMsg)},60);if(k==='sale'&&rvWing(w))rvAlloc(t);if(E.autoWay)setTimeout(function(){toast('Not enough in the warehouse, so it was sold from the on-the-way stock and received automatically')},50);if(t.kind==='cin'&&t.no&&wtype(w)==='cold'&&srDupes(w).indexOf(t.no)>=0)setTimeout(function(){toast('WARNING: SR number '+t.no+' is already used by another SR!')},300);if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
   closeSheet();E=null;toast(isNew?(t.kind==='cin'&&t.no&&wtype(t.w)==='cold'?'Saved. SR number '+t.no+' \u00b7 '+nice(t.date):saveMsg(t,true)):saveMsg(t,false));render();if(isNew&&autoPrintOn(t.w)&&(t.kind==='sale'||t.kind==='trip'||(t.kind==='cout'&&t.rentAmt!=null)))showDocA('Invoice '+(t.no||''),eInvDoc(t),'invoice-'+(t.no||t.id).toString().replace(/[^A-Za-z0-9-]/g,'_')+'.html',isAdmin()?{act:'eedit',v:t.id}:null);if(isNew&&autoPrintOn(t.w)&&t.kind==='cin'&&t.no&&wtype(t.w)==='cold')showDocA('SR creation '+t.no,eInvDoc(t),'sr-creation-'+t.no+'.html',isAdmin()&&t.id?{act:'eedit',v:t.id}:null);
 }
 function openEMenu(){
@@ -7780,13 +7784,13 @@ function saveForm(){
   if(k==='purchase'){if(F.id){var ob0=S.txns.filter(function(x){return x.id===F.id})[0];if(ob0&&ob0.rv)t.rv=ob0.rv}else if(F.later==='1')t.rv={recv:[]}}
   if(['sale','purchase','empties','adjust'].indexOf(k)>=0)t.wh=lwhs().some(function(w){return w.id===F.wh})?F.wh:lwhDef();
   if(['sale','purchase','empties','receipt','payment','expense','commrec'].indexOf(k)>=0){t.fund=F.fund||'';t.proj=F.proj||''}
-  var g2=stockGuardL(t,F.id)||whGuard(t,F.id)||cashGuard(lpgMoves(t),F.id,'txns');if(g2)return err(g2);
+  var g2=stockGuardL(t,F.id)||whGuard(t,F.id)||cashGuard(lpgMoves(t),F.id,'txns');if(g2)return err(g2);var negL=stockGuardL0(t,F.id)||whGuard(t,F.id,1);
   var wasNew=!F.id;
   if(!wasNew){var ob=S.txns.filter(function(x){return x.id===F.id})[0];if(ob){var sn=clone(ob);delete sn.history;sn.savedAt=Date.now();sn.superseded=1;t.history=(ob.history||[]).concat([sn])}logEvent('edit','Edited '+KINDS[k].toLowerCase()+' · '+txnTitle(t),ob)}
   F=null;$('#sheetroot').innerHTML='';
   putTxn(t);
   if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
-  toast(saveMsg(t,wasNew));
+  toast(saveMsg(t,wasNew));if(negL)setTimeout(function(){toast('Saved. Stock is now below zero \u2014 '+negL)},60);
   render();
   if(wasNew&&autoPrintOn('lpg')&&['wxfer','receipt','purchase'].indexOf(t.kind)>=0)showDocA((DOCT[t.kind]||['Entry'])[0],docTxn(t),'entry-'+t.kind+'-'+(t.date||today())+'.html');
   if(wasNew&&autoPrintOn('lpg')&&t.kind==='sale')showDocA('Invoice '+invNo(t),docInvoice(t),'invoice-'+invNo(t)+'.html',isAdmin()?{act:'edit',v:t.id}:null);
