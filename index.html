@@ -171,7 +171,7 @@ html[data-theme="dark"] .warnb{color:#ff8a86;background:rgba(255,138,134,.15)}
 .navbtns{display:inline-flex;gap:4px;margin-right:8px}.navbtns .btn{min-width:34px;font-size:18px;line-height:1;padding:4px 10px;font-weight:800}.navbtns .btn:disabled{opacity:.35;cursor:default}
 .repb{font-weight:800;border-color:currentColor}
 .rail .hobold,.rail .hobold span{font-weight:800}.rail .hobold{border-left:3px solid #0b6b3a}
-.sugg{display:flex;flex-direction:column;gap:6px;margin-top:10px}.sg-i{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}.sg-i:hover{border-color:#0b6b3a}
+.sugg{display:flex;flex-direction:column;gap:6px;margin-top:10px}.sg-i{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}.sg-i:hover{border-color:#0b6b3a}.hpres{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%}.hpbal{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}.hpbal b{font-size:15px}.hpbal small{font-size:11px;color:var(--muted)}.hpbal.neg b{color:#b42318}.hpbal.pay b{color:#b54708}.hpbal.ok b{color:#0b6b3a}.hpbal.zero{font-size:12px;color:var(--muted)}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
 .tile{flex:1 1 150px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
 .tile i{display:block;font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
@@ -1887,13 +1887,29 @@ function hpIndex(qs){
   var out=[];qs=String(qs||'').trim().toLowerCase();if(!qs)return out;
   function hit(){for(var i=0;i<arguments.length;i++)if(String(arguments[i]||'').toLowerCase().indexOf(qs)>=0)return true;return false}
   S.W.wings.forEach(function(wi){var w=wi.id;if(!wingOK(w))return;
-    if(w==='lpg'){S.cfg.parties.forEach(function(p){if(hit(p.n,p.phone,p.addr))out.push({w:w,wn:wi.name,k:'P',v:p.id,n:p.n,ph:p.phone||''})});
+    if(w==='lpg'){S.cfg.parties.forEach(function(p){if(hit(p.n,p.phone,p.addr))out.push({w:w,wn:wi.name,k:'P',v:p.id,n:p.n,ph:p.phone||'',ad:p.addr||''})});
       var ss=supplierStats();Object.keys(ss).forEach(function(n){if(hit(n))out.push({w:w,wn:wi.name,k:'S',v:n,n:n,ph:''})})}
-    else{wdat(w).parties.forEach(function(p){if(hit(p.n,p.phone,p.addr))out.push({w:w,wn:wi.name,k:'P',v:p.id,n:p.n,ph:p.phone||''})});
+    else{wdat(w).parties.forEach(function(p){if(hit(p.n,p.phone,p.addr))out.push({w:w,wn:wi.name,k:'P',v:p.id,n:p.n,ph:p.phone||'',ad:p.addr||''})});
       var sp=engSups(w);Object.keys(sp).forEach(function(n){if(hit(n))out.push({w:w,wn:wi.name,k:'S',v:n,n:n,ph:''})})}});
   return out;
 }
-function hpRows(w,isP,key){
+/* one search result: name, wing, small address/phone and the current balance; tapping opens every interaction */
+function hpBalOf(x,c){
+  var w=x.w,lp=w==='lpg',b=null;
+  try{
+    if(x.k==='P'){if(lp){var ps=c.lp||(c.lp=partyStats());b=ps[x.v]?ps[x.v].bal:null}else{var ep=c['p'+w]||(c['p'+w]=engParties(w));var y=ep.filter(function(z){return z.p.id===x.v})[0];b=y?y.total:null}}
+    else{if(lp){var ss=c.ls||(c.ls=supplierStats());b=ss[x.v]?ss[x.v].due:null}else{var es=c['s'+w]||(c['s'+w]=engSups(w));b=es[x.v]?es[x.v].due:null}}
+  }catch(e){b=null}
+  return b==null?null:Math.round(b*100)/100;
+}
+function hpResRows(L){
+  var c={};
+  return L.slice(0,20).map(function(x){
+    var b=hpBalOf(x,c),sup=x.k!=='P',small=[x.ad,x.ph].filter(Boolean).join(' \u00b7 ');
+    var bt=b==null?'':(Math.abs(b)<0.005?'<span class="hpbal zero">Settled</span>':'<span class="hpbal '+(b>0?(sup?'pay':'neg'):'ok')+'"><b>'+money(Math.abs(b))+'</b><small>'+(sup?(b>0?'we owe':'they owe us'):(b>0?'owes us':'we owe'))+'</small></span>');
+    return '<button class="sg-i hpres" data-act="hpsel" data-w="'+esc(x.w)+'" data-k="'+x.k+'" data-v="'+esc(x.v)+'"><span style="min-width:0"><b>'+esc(x.n)+'</b><span class="hint"> \u00b7 '+esc(x.wn)+' \u00b7 '+(x.k==='P'?'Customer':'Supplier')+'</span>'+(small?' <span class="pdet">'+esc(small)+'</span>':'')+'</span>'+bt+'</button>'}).join('');
+}
+function fpRows(w,isP,key){
   var lp=w==='lpg',pool=(lp?S.txns:S.ent.filter(function(t){return t.w===w})).slice().sort(function(a,b){return skey(a)>skey(b)?1:-1}),rows=[],bal=0,KN=lp?KINDS:EK;
   pool.forEach(function(t){
     var mine=false,tot=0,pd=0;
@@ -1912,7 +1928,7 @@ function hpRows(w,isP,key){
 function hpData(){
   var h=S.hps;if(!h)return null;var w=h.w,isP=h.k==='P',nm,ph='',ad='';
   if(isP){var p=w==='lpg'?party(h.v):eparty(w,h.v);if(!p)return null;nm=p.n;ph=p.phone||'';ad=p.addr||''}else nm=h.v;
-  var R=hpRows(w,isP,h.v),f=S.hpf||'',t=S.hpt||'';
+  var R=fpRows(w,isP,h.v),f=S.hpf||'',t=S.hpt||'';
   var rows=R.rows.filter(function(r){return (!f||r.date>=f)&&(!t||r.date<=t)});
   return {w:w,wn:wname(w),isP:isP,nm:nm,ph:ph,ad:ad,R:R,rows:rows,f:f,t:t,billed:sum(rows,function(r){return r.tot}),paid:sum(rows,function(r){return r.pd})};
 }
@@ -1936,7 +1952,7 @@ function hoPartyCard(){
   if(!isAdmin())return '';
   var qs=(S.hpq||'').trim(),h='<div class="card" style="margin-top:14px"><h3>Find a party</h3><div class="hint" style="margin-bottom:8px">Type a customer or supplier name, phone or address. Pick one to see all sales, credit, payments and invoices in one place.</div><input type="search" id="hpq" placeholder="Party or supplier name" value="'+esc(S.hpq||'')+'" autocomplete="off">';
   if(qs&&!S.hps){var L=hpIndex(qs);
-    h+=L.length?'<div class="sugg">'+L.slice(0,20).map(function(x){return '<button class="sg-i" data-act="hpsel" data-w="'+esc(x.w)+'" data-k="'+x.k+'" data-v="'+esc(x.v)+'"><b>'+esc(x.n)+'</b><span class="hint"> · '+esc(x.wn)+' · '+(x.k==='P'?'Customer':'Supplier')+(x.ph?' · '+esc(x.ph):'')+'</span></button>'}).join('')+(L.length>20?'<div class="hint">Showing 20 of '+L.length+'. Type more.</div>':'')+'</div>':'<div class="hint" style="margin-top:10px">No party matches.</div>';
+    h+=L.length?'<div class="sugg">'+hpResRows(L)+(L.length>20?'<div class="hint">Showing 20 of '+L.length+'. Type more.</div>':'')+'</div>':'<div class="hint" style="margin-top:10px">No party matches.</div>';
   }
   return h+(S.hps?hpPanel():'')+'</div>';
 }
@@ -1988,7 +2004,7 @@ function rbCreditList(w){
 function rbParty(){
   var h=S.hps;if(!h)return null;var w=h.w,isP=h.k==='P',nm,ph='',ad='';
   if(isP){var p=w==='lpg'?party(h.v):eparty(w,h.v);if(!p)return null;nm=p.n;ph=p.phone||'';ad=p.addr||''}else nm=h.v;
-  var rg=rbRange(),R=hpRows(w,isP,h.v),all=(S.hp==='all'),rows=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});
+  var rg=rbRange(),R=fpRows(w,isP,h.v),all=(S.hp==='all'),rows=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});
   var body=[];if(all&&Math.abs(R.open)>0.004)body.push(['Opening balance and other entries','','','','','',R.open,'']);
   rows.forEach(function(r){body.push([dts(r.t),r.inv,r.type,r.prod+(r.ref?' · '+r.ref:''),r.tot||'',r.pd||'',Math.round((r.bal+R.open)*100)/100,r.note])});
   return {title:(rbMode()==='cparty'?'Credit party history':(isP?'Customer':'Supplier')+' statement')+' · '+nm,sub:xttl(S.hp||'month')+' · '+wname(w)+(ph?' · '+ph:'')+(ad?' · '+ad:''),head:['Date','Invoice','Type','Products','Billed','Paid / received','Balance','Note'],num:[4,5,6],rows:body,foot:['Total','','','',sum(rows,function(r){return r.tot}),sum(rows,function(r){return r.pd}),R.now,'']};
@@ -2354,7 +2370,7 @@ function rbBal(){
     var any=false,tb=0,tp=0;
     ws.forEach(function(w){listOf(w).forEach(function(x){
       var hay=(x.n+' '+x.ph+' '+x.ad+' '+x.nt).toLowerCase();if(!qt.every(function(t){return hay.indexOf(t)>=0}))return;
-      var R=hpRows(w,isP,x.v),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});any=true;
+      var R=fpRows(w,isP,x.v),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});any=true;
       rows.push(['§§'+x.n,wname(w),x.ph?'Phone: '+x.ph:'',x.ad?'Address: '+x.ad:'',x.nt?'Notes: '+x.nt:'','',R.now,'Balance now']);
       if(S.hp==='all'&&Math.abs(R.open)>0.004)rows.push(['Opening balance and other entries','','','','','',R.open,'']);
       rr.forEach(function(r){rows.push([dts(r.t),r.inv||'',r.type,r.prod+(r.ref?' · '+r.ref:''),r.tot||'',r.pd||'',Math.round((r.bal+R.open)*100)/100,r.note||''])});
@@ -2363,7 +2379,7 @@ function rbBal(){
     return {title:(isP?'Customer / credit party':'Supplier')+' details',sub:rbSub()+' · search: “'+S.rbq+'” · every transaction of the matching parties',head:['Date / name','Invoice / wing','Type / phone','Products / address','Billed','Paid / received','Balance','Note'],num:[4,5,6],rows:rows,foot:any?['Total of all shown','','','',tb,tp,'','']:null,nofilter:true};
   }
   ws.forEach(function(w){
-    listOf(w).forEach(function(x){var R=hpRows(w,isP,x.v),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});
+    listOf(w).forEach(function(x){var R=fpRows(w,isP,x.v),rr=R.rows.filter(function(r){return r.date>=rg.from&&r.date<=rg.to});
       if(onlyB&&Math.abs(R.now)<0.005)return;
       rows.push([wname(w),x.n,info(x),rr.length,sum(rr,function(r){return q(r.tot)}),sum(rr,function(r){return q(r.pd)}),R.now,rr.length?rr[rr.length-1].date:''])});
   });
@@ -2530,7 +2546,7 @@ function rbCard(lockW){
     var qs=(S.hpq||'').trim();
     if(S.hps){var pn=S.hps.k==='P'?(S.hps.w==='lpg'?(party(S.hps.v)||{}).n:(eparty(S.hps.w,S.hps.v)||{}).n):S.hps.v;h+='<div class="chips"><span class="pill ok">'+esc(pn||'')+' · '+esc(wname(S.hps.w))+'</span><button class="btn sm" data-act="hpclr">Change party</button></div>'}
     else{h+='<label class="fld"><span>Party or supplier</span><input type="search" id="hpq" placeholder="Type a name, phone or address" value="'+esc(S.hpq||'')+'" autocomplete="off"></label>';
-      if(qs){var L=hpIndex(qs).filter(function(x){return !S.rw||S.rw==='*'||x.w===S.rw});h+=L.length?'<div class="sugg">'+L.slice(0,20).map(function(x){return '<button class="sg-i" data-act="hpsel" data-w="'+esc(x.w)+'" data-k="'+x.k+'" data-v="'+esc(x.v)+'"><b>'+esc(x.n)+'</b><span class="hint"> · '+esc(x.wn)+' · '+(x.k==='P'?'Customer':'Supplier')+(x.ph?' · '+esc(x.ph):'')+'</span></button>'}).join('')+'</div>':'<div class="hint" style="margin-top:8px">No party matches.</div>'}}
+      if(qs){var L=hpIndex(qs).filter(function(x){return !S.rw||S.rw==='*'||x.w===S.rw});h+=L.length?'<div class="sugg">'+hpResRows(L)+'</div>':'<div class="hint" style="margin-top:8px">No party matches.</div>'}}
   }else if(m==='product'||m==='prod'){
     var its=rbItems();
     h+='<div class="frow"><label class="fld"><span>Product</span><select id="rbp"><option value="">'+(m==='prod'?'All products':'Choose a product…')+'</option>'+its.map(function(n){return '<option value="'+esc(n)+'" '+(S.rbp===n?'selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>'
