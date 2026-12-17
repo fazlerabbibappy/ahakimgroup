@@ -1077,7 +1077,7 @@ function wShown(w){if(!w||w.type!=='stockb')return true;return w.hide!==1&&w.sta
 var WORD=['rice','brick','pump','lpg'];
 function repWings(){return S.W.wings.filter(wShown).map(function(w,i){return {w:w,i:i,o:(w.agro?200:(WORD.indexOf(w.type)<0?99:WORD.indexOf(w.type)))}}).sort(function(a,b){return a.o-b.o||a.i-b.i}).map(function(x){return x.w})}
 function wHasEntries(id){return id==='lpg'?S.txns.length>0:S.ent.some(function(t){return t.w===id||(t.kind==='shift'&&t.toW===id)})}
-function rptWings(){return repWings().filter(function(w){return wHasEntries(w.id)})}
+function rptWings(){return repWings()}
 function wing(id){return S.W.wings.filter(function(w){return w.id===id})[0]||null}
 function ownLbl(w){return (w&&w!=='ho'?wname(w):'This wing')+' (this wing)'}
 function wname(id){if(id==='ho')return 'Head Office';var w=wing(id);return w?w.name:id}
