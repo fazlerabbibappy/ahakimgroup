@@ -7786,7 +7786,7 @@ document.addEventListener('click',function(ev){
   else if(a==='prtexp'){var em0=S.month||monthOf(today());showDoc('Expense Report',expensesDoc(em0),'expenses-'+em0+'.html')}
   else if(a==='prtrep'){var rm0=S.month||monthOf(today());showDoc('Monthly Report',reportDoc(rm0),'monthly-report-'+rm0+'.html')}
   else if(a==='prtnow'){if(S.doc)printDoc(S.doc.title,docNow())}
-  else if(a==='dldoc'){if(S.doc)saveFile(S.doc.file,fullDoc(S.doc.title,docNow()))}
+  else if(a==='dldoc'){downloadDocPdf()}
   else if(/^(usernew|useredit|usersave|userdel|admnew|admedit|admtog|adminpop)$/.test(a)&&!isMain()){toast('Only the main admin can manage users and access.')}
   else if(a==='usernew'){openUserEdit('')}
   else if(a==='adminpop'){openAdminPop()}
@@ -8333,13 +8333,84 @@ function dailyDoc(d){
 }
 function wantFit(title){return /^(Invoice|Old invoice|Dolil(?! register)|SR creation(?! sheet))/i.test(title||'')}
 function fitDocs(){document.querySelectorAll('.fit1').forEach(function(d){d.classList.remove('t1','t2');d.style.zoom='';var ow=d.style.width;d.style.width='186mm';var h=d.scrollHeight,H=273*96/25.4-6;if(h>H){d.classList.add('t1');h=d.scrollHeight}if(h>H){d.classList.add('t2');h=d.scrollHeight}d.style.width=ow;if(h>H)d.style.zoom=Math.max(.25,H/h)})}
+/* ---------- real PDF download: every page is drawn by the browser (Bangla works) and wrapped into a PDF file on the device ---------- */
+function pdfBytes(pages,title,land){
+  var enc=new TextEncoder(),chunks=[],len=0,offs=[];
+  function put(x){var b=typeof x==='string'?enc.encode(x):x;chunks.push(b);len+=b.length}
+  function obj(n,body){offs[n]=len;put(n+' 0 obj\n');put(body);put('\nendobj\n')}
+  var PW=land?841.89:595.28,PH=land?595.28:841.89,n=pages.length,kids=[],i;
+  put('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  for(i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
+  obj(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>');
+  for(i=0;i<n;i++){
+    var pg=3+i*3,ct=pg+1,im=pg+2,pgd=pages[i];
+    obj(pg,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+ct+' 0 R >>');
+    var cs='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q';
+    obj(ct,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+    offs[im]=len;put(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+pgd.w+' /Height '+pgd.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+pgd.bytes.length+' >>\nstream\n');put(pgd.bytes);put('\nendstream\nendobj\n');
+  }
+  var infoN=3+n*3,tt=String(title||'').replace(/[^\x20-\x7e]/g,'').replace(/[()\\]/g,'');
+  obj(infoN,'<< /Title ('+tt+') /Producer (A. Hakim Group) /Creator (Software created by Fazle Rabbi Bappy) >>');
+  var xr=len,total=infoN+1,x='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(i=1;i<total;i++)x+=('0000000000'+offs[i]).slice(-10)+' 00000 n \n';
+  put(x+'trailer\n<< /Size '+total+' /Root 1 0 R /Info '+infoN+' 0 R >>\nstartxref\n'+xr+'\n%%EOF\n');
+  var out=new Uint8Array(len),o=0;chunks.forEach(function(c){out.set(c,o);o+=c.length});return out;
+}
+async function docToPdf(title,inner){
+  var html=fullDoc(title,inner).replace(/<div class="bar">[\s\S]*?<\/div>/,'').replace(/<script>window\.addEventListener\("load",function\(\)\{setTimeout\(function\(\)\{window\.print\(\)\},700\)\}\)<\/script>/,'');
+  var land=/size:\s*A4\s*landscape/i.test(html);
+  html=html.replace('</head>','<style>body{background:#fff;margin:0}.doc{padding:0;width:auto;max-width:none;min-height:0;box-shadow:none;border-radius:0}</style></head>');
+  var PXW=land?1123:794,PXH=land?794:1123,M=45,CW=PXW-2*M,CH=PXH-2*M,SC=2;
+  var fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-20000px;top:0;width:'+CW+'px;height:600px;border:0;background:#fff';
+  document.body.appendChild(fr);
+  try{
+    await new Promise(function(res){fr.onload=res;fr.srcdoc=html;setTimeout(res,4000)});
+    var d=fr.contentDocument;try{if(d.fonts&&d.fonts.ready)await Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1500)})])}catch(e){}
+    await new Promise(function(r){setTimeout(r,250)});
+    var doc=d.querySelector('.doc');if(!doc)throw new Error('no doc');
+    var top0=doc.getBoundingClientRect().top+(d.defaultView.pageYOffset||0),H=Math.ceil(doc.scrollHeight||doc.getBoundingClientRect().height);
+    /* clean places to cut a page: the bottom of table rows, headings and blocks */
+    var cuts=[];Array.prototype.forEach.call(doc.querySelectorAll('tr,.dsub,h2,h3,.fi,.dgrid,.tiles,.stat,p'),function(el){var r=el.getBoundingClientRect(),b=Math.round(r.bottom+(d.defaultView.pageYOffset||0)-top0);if(b>0)cuts.push(b)});
+    cuts.sort(function(a,b){return a-b});
+    var starts=[0],y=0,guard=0;
+    while(y+CH<H&&guard++<400){var lim=y+CH,best=-1;for(var k=0;k<cuts.length;k++){if(cuts[k]<=lim&&cuts[k]>y+CH*0.45)best=cuts[k]}if(best<0)best=lim;y=best;starts.push(y)}
+    var styles='';Array.prototype.forEach.call(d.querySelectorAll('style'),function(st){styles+=st.textContent.replace(/@page\s*\{[^}]*\}/g,'').replace(/@media\s+print\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,'')});
+    var xs=new XMLSerializer(),docX=xs.serializeToString(doc),styX=xs.serializeToString((function(){var e=d.createElement('style');e.textContent=styles;return e})());
+    var pages=[];
+    for(var pi=0;pi<starts.length;pi++){
+      var y0=starts[pi],y1=pi+1<starts.length?starts[pi+1]:H,shown=Math.min(y1-y0,CH);
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+PXW+'" height="'+PXH+'"><foreignObject x="0" y="0" width="'+PXW+'" height="'+PXH+'"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:'+PXW+'px;height:'+PXH+'px;overflow:hidden;background:#fff">'
+        +styX+'<div style="position:absolute;left:'+M+'px;top:'+(M-y0)+'px;width:'+CW+'px;color:#111">'+docX+'</div>'
+        +'<div style="position:absolute;left:0;right:0;top:0;height:'+M+'px;background:#fff"></div>'
+        +'<div style="position:absolute;left:0;right:0;top:'+(M+shown)+'px;bottom:0;background:#fff"></div></div></foreignObject></svg>';
+      var img=await new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){rej(new Error('render'))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+      var cv=document.createElement('canvas');cv.width=PXW*SC;cv.height=PXH*SC;var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
+      var blob=await new Promise(function(res){cv.toBlob(res,'image/jpeg',0.9)});if(!blob)throw new Error('canvas');
+      pages.push({w:cv.width,h:cv.height,bytes:new Uint8Array(await blob.arrayBuffer())});
+      cv.width=cv.height=0;
+    }
+    return pdfBytes(pages,docFT(title,inner,S.doc&&S.doc.file),land);
+  }finally{fr.remove()}
+}
+async function downloadDocPdf(){
+  var dc=S.doc;if(!dc)return;
+  var name=String(dc.file||'report').replace(/\.html?$/i,'')+'.pdf';
+  toast('Making the PDF\u2026');
+  try{
+    var bytes=await docToPdf(dc.title,docNow());
+    await saveFile(name,new Blob([bytes],{type:'application/pdf'}));
+  }catch(e){
+    toast('Could not make a PDF here. Use Print now and choose Save as PDF.');
+  }
+}
 function printDirect(){return layOf(S.wing||'ho').printMode!=='download'}
 function docNow(){if(S.doc&&S.doc.ed){var d=document.querySelector('#sheetroot .doc');if(d)S.doc.inner=d.innerHTML}return S.doc.inner}
 function showDocA(){S._dauto=true;showDoc.apply(null,arguments)}
 function showDoc(title,inner,file,edit,editable,rec){
   if(wantFit(title))inner='<div class="fit1">'+inner+'</div>';
   S.doc={title:title,inner:inner,file:file,ed:!!editable,rec:rec};
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Print preview"><header><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body" style="background:#cdd5df"><div class="doc"'+(editable?' contenteditable="true" spellcheck="false" id="docedit"':'')+'>'+inner+'</div></div><footer><div class="hint">'+(editable?'You can click on any text on the page and change it before printing. ':'')+'Press Print now to open the print dialog straight away (choose Save as PDF there if you want a file). Download saves the page as a file instead.</div><div class="chips"><button class="btn" data-act="close">Close</button>'+(rec?'<button class="btn" data-act="hrdocsave">Save edited copy to log book</button>':'')+(edit?'<button class="btn" data-act="'+edit.act+'" data-v="'+esc(edit.v)+'">Edit this invoice</button>':'')+''+(printDirect()?'<button class="btn" data-act="dldoc">Download</button><button class="btn pri" data-act="prtnow">Print now</button>':'<button class="btn" data-act="prtnow">Print now</button><button class="btn pri" data-act="dldoc">Download</button>')+'</div></footer></div></div>';
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Print preview"><header><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body" style="background:#cdd5df"><div class="doc"'+(editable?' contenteditable="true" spellcheck="false" id="docedit"':'')+'>'+inner+'</div></div><footer><div class="hint">'+(editable?'You can click on any text on the page and change it before printing. ':'')+'Press Print now to open the print dialog straight away (choose Save as PDF there if you want a file). Download saves a PDF file to your device.</div><div class="chips"><button class="btn" data-act="close">Close</button>'+(rec?'<button class="btn" data-act="hrdocsave">Save edited copy to log book</button>':'')+(edit?'<button class="btn" data-act="'+edit.act+'" data-v="'+esc(edit.v)+'">Edit this invoice</button>':'')+''+(printDirect()?'<button class="btn" data-act="dldoc">Download PDF</button><button class="btn pri" data-act="prtnow">Print now</button>':'<button class="btn" data-act="prtnow">Print now</button><button class="btn pri" data-act="dldoc">Download PDF</button>')+'</div></footer></div></div>';
   fitDocs();
   if(S._dauto){S._dauto=false;if(printDirect()){var d0=S.doc;setTimeout(function(){if(S.doc===d0)printDoc(title,d0.inner)},350)}}
 }
