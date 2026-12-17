@@ -882,8 +882,8 @@ var ICON={
 /* ================= WINGS: core data, funds, soft delete ================= */
 var WT={logistics:'Logistics / trucks',lpg:'LPG',cement:'Cement',fert:'Fertiliser',rice:'Rice mill',stockb:'Stock business',pump:'Filling station',cold:'Cold storage',brick:'Brick field',agb:'Agent bank',ho:'Head Office'};
 var WCOL={logistics:'#c2410c',lpg:'#1457d2',cement:'#475569',fert:'#15803d',ho:'#3730a3',rice:'#a16207',stockb:'#be123c',pump:'#7c3aed',cold:'#0e7490',brick:'#b91c1c',agb:'#047857'};
-var EK={hpin:'Received from party',hpout:'Paid to party',ivin:'Investor money received',ivpay:'Investor payback',sale:'Sale',purchase:'Purchase',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',commrec:'Commission received',commadj:'Commission adjustment',adjust:'Stock adjustment',prod:'Production',xfer:'Stock transfer',shift:'Fuel shifted out',shin:'Fuel received',cin:'SR created',loan:'Loan given',cout:'Store out',rent:'Rent billed',fundx:'Fund transfer',agact:'Agent bank activity',income:'Other income',badj:'Balance adjustment',trip:'Trip / freight',lnin:'Loan received',lnpay:'Loan repayment'};
-var EPILL={hpin:'ok',hpout:'warn',ivin:'ok',ivpay:'warn',trip:'ok',badj:'mute',sale:'',purchase:'warn',receipt:'ok',payment:'warn',expense:'bad',commrec:'ok',commadj:'warn',adjust:'mute',prod:'ok',xfer:'mute',shift:'warn',shin:'ok',cin:'ok',loan:'warn',cout:'warn',rent:'',fundx:'warn',agact:'warn',income:'ok',lnin:'ok',lnpay:'warn'};
+var EK={bkadj:'Balance adjustment',hpin:'Received from party',hpout:'Paid to party',ivin:'Investor money received',ivpay:'Investor payback',sale:'Sale',purchase:'Purchase',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',commrec:'Commission received',commadj:'Commission adjustment',adjust:'Stock adjustment',prod:'Production',xfer:'Stock transfer',shift:'Fuel shifted out',shin:'Fuel received',cin:'SR created',loan:'Loan given',cout:'Store out',rent:'Rent billed',fundx:'Fund transfer',agact:'Agent bank activity',income:'Other income',badj:'Balance adjustment',trip:'Trip / freight',lnin:'Loan received',lnpay:'Loan repayment'};
+var EPILL={bkadj:'mute',hpin:'ok',hpout:'warn',ivin:'ok',ivpay:'warn',trip:'ok',badj:'mute',sale:'',purchase:'warn',receipt:'ok',payment:'warn',expense:'bad',commrec:'ok',commadj:'warn',adjust:'mute',prod:'ok',xfer:'mute',shift:'warn',shin:'ok',cin:'ok',loan:'warn',cout:'warn',rent:'',fundx:'warn',agact:'warn',income:'ok',lnin:'ok',lnpay:'warn'};
 var WK={agb:[],logistics:['trip','expense','receipt','income','badj'],cement:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],fert:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj'],pump:['sale','purchase','receipt','payment','expense','commrec','commadj','adjust','badj','income','shift'],stockb:['sale','purchase','receipt','payment','expense','xfer','adjust','badj','income'],rice:['sale','purchase','prod','xfer','receipt','payment','expense','adjust','badj'],cold:['cin','cout','receipt','expense','income','badj'],brick:['prod','sale','receipt','expense','income','adjust','badj'],ho:['fundx','expense','income']};
 var EKP={shift:'f_shift',shin:'__admin',sale:'sale',rent:'f_rent',cin:'cs_sr',cout:'cs_out',prod:'f_prod',xfer:'f_prod',income:'f_inc',loan:'cs_loan',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',commrec:'commission',commadj:'commission',adjust:'adjust',badj:'adjust',trip:'f_trip',fundx:'__admin',agact:'__admin',lnin:'__admin',lnpay:'__admin'};
 var DEFCATS={logistics:['Fuel (diesel)','Driver & helper pay','Toll & road tax','Repair & maintenance','Tyres & parts','Permit, fitness & insurance','Police & fines','Loading / unloading','Parking & misc','Office','Other'],cement:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],fert:['Salaries','Transport & Delivery','Godown Rent','Labour','Office','Utilities','Other'],stockb:['Salaries','Labour','Warehouse Rent','Transport','Packaging','Other'],pump:['Salaries','Electricity','Generator fuel','Maintenance','Licence & Fees','Transport','Other'],rice:['Salaries','Labour','Electricity','Fuel','Maintenance','Transport','Packaging','Other'],cold:['Salaries','Electricity','Fuel / Generator','Maintenance','Labour','Insurance','Other'],brick:['Salaries','Labour','Coal / Fuel','Clay / Soil','Transport','Maintenance','Other'],ho:['Salaries','Office','Legal & Fees','Travel','Bank Charges',"Owner's drawing",'Other']};
@@ -1119,7 +1119,7 @@ function entMoves(t){
   var a=t.fund||'',o=[],w=t.w;
   function m(v){if(v)o.push({w:w,acct:a,amt:v})}
   var k=t.kind;
-  if(k==='lnin')m(q(t.amount));else if(k==='lnpay')m(-(q(t.amount)+q(t.interest)));else if(k==='ivin')m(q(t.amount));else if(k==='ivpay')m(-(q(t.amount)+q(t.profit)));else if(k==='hpin')m(q(t.amount));else if(k==='hpout')m(-q(t.amount));
+  if(k==='lnin')m(q(t.amount));else if(k==='lnpay')m(-(q(t.amount)+q(t.interest)));else if(k==='ivin')m(q(t.amount));else if(k==='ivpay')m(-(q(t.amount)+q(t.profit)));else if(k==='bkadj')m(q(t.amount));else if(k==='hpin')m(q(t.amount));else if(k==='hpout')m(-q(t.amount));
   else if(k==='loan'){m(-q(t.amount));m(q(t.paid))}
   else if(k==='sale'||k==='rent'||k==='trip'||k==='cout')m(q(t.paid));else if(k==='receipt'||k==='income')m(q(t.amount));
   else if(k==='purchase')m(-q(t.paid));else if(k==='payment'||k==='expense')m(-q(t.amount));
@@ -1299,7 +1299,7 @@ function saveMsg(t,isNew){
   return m}
 function eAmt(t){
   var k=t.kind;
-  if(k==='hpin'||k==='hpout')return q(t.amount);if(k==='lnin')return q(t.amount);if(k==='lnpay')return q(t.amount)+q(t.interest);if(k==='ivin')return q(t.amount);if(k==='ivpay')return q(t.amount)+q(t.profit);
+  if(k==='hpin'||k==='hpout'||k==='bkadj')return q(t.amount);if(k==='lnin')return q(t.amount);if(k==='lnpay')return q(t.amount)+q(t.interest);if(k==='ivin')return q(t.amount);if(k==='ivpay')return q(t.amount)+q(t.profit);
   if(k==='sale'||k==='purchase')return eTotal(t);
   if(k==='cout')return t.rentAmt!=null?q(t.amount):null;
   if(k==='rent'||k==='trip'||k==='loan'||k==='receipt'||k==='payment'||k==='expense'||k==='commrec'||k==='commadj'||k==='income'||k==='fundx'||k==='agact'||k==='badj')return q(t.amount);
@@ -1311,6 +1311,7 @@ function eTitle(t){
   if(t.kind==='agact')return (AGA[t.act]||'Agent bank activity')+(t.note?' \u00b7 '+t.note:'');
   if(t.kind==='expense'&&t.pay)return payTitle(t);
   var k=t.kind;
+  if(k==='bkadj')return acctName(t.fund)+(t.note?' \u00b7 '+t.note:'');
   if(k==='hpin'||k==='hpout'){var hp0=hpOf(t.hp);return hp0?hp0.n:'Party'}
   if(k==='ivin'||k==='ivpay'){var iv0=invOf(t.inv);return (iv0?iv0.n:'Investor')+(k==='ivpay'&&q(t.profit)>0?' \u00b7 incl. payback profit '+money(t.profit):'')}
   if(k==='lnin'||k==='lnpay'){var ln=loanOf(t.loan);return (ln?ln.n:'Loan')+(k==='lnpay'&&q(t.interest)>0?' \u00b7 incl. service charge '+money(t.interest):'')+(k==='lnpay'&&q(t.discount)>0?' \u00b7 discount '+money(t.discount):'')}
@@ -4333,6 +4334,7 @@ function vFunds(){
    +'<div class="list" style="margin-top:14px">'+ac.map(function(a){var b=acctBal(a.id,mv);return '<button class="item" data-act="acct" data-v="'+a.id+'"><div><div class="nm">'+esc(a.n)+' <span class="pill mute">'+esc(a.type==='bank'?'Bank':a.type==='vault'?'Vault':a.type==='cash'?'Cash':'Other')+'</span></div><div class="sb">'+esc(a.type==='bank'?[a.bank,a.branch,a.acno?'A/C '+a.acno:''].filter(Boolean).join(' · '):'Held by Head Office')+'</div></div><div class="bal '+(b<0?'neg':'')+'">'+money(b)+'</div></button>'}).join('')+'</div>'
    +(fx.length?'<div class="sec"><h2>Fixed accounts</h2><button class="btn sm" data-act="showfixed">'+(S.showFixed?'Hide':'Show')+'</button></div>'+(S.showFixed?'<div class="hint" style="margin-bottom:8px">Kept aside. Not counted in funds held and not offered for payments. Total: <b>'+money(fxt)+'</b></div><div class="list">'+fx.map(function(a){var b=acctBal(a.id,mv);return '<div class="item" style="cursor:default"><div><div class="nm">'+esc(a.n)+' <span class="pill warn">Fixed</span>'+(a.cf?' <span class="pill mute">In cashflow</span>':'')+'</div><div class="sb">'+esc([a.bank,a.branch,a.acno?'A/C '+a.acno:''].filter(Boolean).join(' · '))+'</div></div><div class="chips"><b class="num">'+money(b)+'</b><button class="btn sm" data-act="acct" data-v="'+a.id+'">Statement</button>'+(isAdmin()?'<button class="btn sm pri" data-act="redeem" data-v="'+a.id+'">Redeem</button>':'')+'</div></div>'}).join('')+'</div>':'<div class="hint">'+fx.length+' fixed account'+(fx.length===1?'':'s')+' hidden.</div>'):'')
    +loanSection()
+   +bkSection()
    +'<div class="sec"><h2>Wings and Head Office</h2><span class="hint">Positive means the wing owes Head Office</span></div><div class="tw"><table><thead><tr><th>Wing</th><th>Business cash</th><th>Position with Head Office</th></tr></thead><tbody>'+repWings().map(function(w){var h=hoNet(w.id,mv);return '<tr><td>'+esc(w.name)+'</td><td class="num">'+money(wingCash(w.id,mv))+'</td><td class="num">'+(h?money(Math.abs(h))+' <span class="hint">'+(h>0?'wing owes HO':'HO owes wing')+'</span>':'<span class="zero">Settled</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'
    +'<div class="hint" style="margin-top:8px">When a purchase or expense is paid from a Head Office account, that amount is counted as funding from Head Office. When a wing sends cash to Head Office, record it with <b>Transfer</b>.</div>';
 }
@@ -4340,7 +4342,7 @@ function vAcctLedger(id){
   var a=acct(id);if(!a){S.sub=null;return vFunds()}
   var mv=allMoves().filter(function(m){return m.acct===id}).sort(function(x,y){return skey(x.t)>skey(y.t)?1:-1}),run=q(a.open),rows=mv.map(function(m){run+=m.amt;return {m:m,run:run}});
   PR.acl=function(){return {title:'Account statement',file:'account-'+a.n.replace(/[^A-Za-z0-9]+/g,'-')+'.html',html:hdrW('Fund Account Statement',esc(acctName(id))+(a.acno?' · A/C '+esc(a.acno):''),'ho')+dtbl(['Date','Wing','Entry','Details','In','Out','Balance'],[['','','Opening balance','','','',money(a.open)]].concat(rows.map(function(r){var t=r.m.t,s=r.m.src;return [dts(t),esc(wname(r.m.w)),anyKind(t,s==='ent'?'ent':'txns'),esc(anyTitle(t,s==='ent'?'ent':'txns')+(t.note?' · '+t.note:'')),r.m.amt>0?money(r.m.amt):'',r.m.amt<0?money(-r.m.amt):'',money(r.run)]})),'llllrrr',['Closing balance','','','','','',money(run)])+ftr()}};
-  return top(a.n,esc(a.type==='bank'?[a.bank,a.branch,a.acno?'A/C '+a.acno:''].filter(Boolean).join(' · '):'Vault / cash'),'<button class="btn" data-act="acct" data-v="">‹ All accounts</button>'+prtBtn('acl','Print statement')+(hoCan('ho_e_acct')?'<button class="btn" data-act="acctedit" data-v="'+id+'">Edit</button>':''))
+  return top(a.n,esc(a.type==='bank'?[a.bank,a.branch,a.acno?'A/C '+a.acno:''].filter(Boolean).join(' · '):'Vault / cash'),'<button class="btn" data-act="acct" data-v="">‹ All accounts</button>'+prtBtn('acl','Print statement')+(hoCan('ho_e_acct')?'<button class="btn" data-act="acctedit" data-v="'+id+'">Edit</button>':'')+(isAdmin()&&S.canWrite?'<button class="btn" data-act="bkadj" data-v="'+id+'">Adjust balance</button>':''))
    +'<div class="grid g3"><div class="stat"><div class="l">Balance</div><div class="v">'+money(run)+'</div></div><div class="stat"><div class="l">Opening</div><div class="v">'+money(a.open)+'</div></div><div class="stat"><div class="l">Movements</div><div class="v">'+rows.length+'</div></div></div>'
    +'<div class="sec"><h2>Statement</h2></div>'+(rows.length?'<div class="card feed">'+rows.slice().reverse().map(function(r){var t=r.m.t,s=r.m.src==='ent'?'ent':'txns';return '<div class="fi"><div style="min-width:0"><span class="pill '+(r.m.amt>0?'ok':'warn')+'">'+anyKind(t,s)+'</span> <b>'+esc(anyTitle(t,s))+'</b><div class="hint">'+dts(t)+' · '+esc(wname(r.m.w))+(t.proj&&proj(t.proj)?' · '+esc(proj(t.proj).name):'')+(t.deleted?'':'')+'</div></div><div style="text-align:right"><b class="num '+(r.m.amt<0?'neg':'')+'">'+(r.m.amt>0?'+':'')+money(r.m.amt)+'</b><div class="hint">Bal '+money(r.run)+'</div></div></div>'}).join('')+'</div>':'<div class="empty"><b>No movements yet</b></div>');
 }
@@ -4839,6 +4841,52 @@ function hpTxSave(kind,entryId){
   var g=cashGuard(entMoves(t),t.id,'ent');if(g)return er(g);
   if(!old)logEvent('post',EK[kind]+' \u00b7 '+v.n+' \u00b7 '+money(amt),null,null,'ho');
   putEnt(t);closeSheet();render();toast('Saved');
+}
+
+/* ---- Bank / vault balance adjustment (admin only, with history) ---- */
+function bkEnts(){return S.ent.filter(function(t){return t.w==='ho'&&t.kind==='bkadj'}).sort(function(a,b){return skey(a)<skey(b)?1:-1})}
+function bkSheet(entryId,aid){
+  if(!isAdmin()||!S.canWrite){toast('Only the admin can adjust balances');return}
+  var t=entryId?findEntry('ent',entryId):null,ac=accts(),cur=t?t.fund:(aid||(ac[0]?ac[0].id:''));
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Balance adjustment"><header><h2>'+(t?'Edit balance adjustment':'Adjust bank / vault balance')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="hint" style="margin-bottom:8px">Use this only to correct an error. Every adjustment is kept with the reason, who made it and the balance before and after, and can be printed.</div>'
+   +'<div class="frow"><label class="fld"><span>Account</span><select id="bk-a" data-act="bkcalc">'+sOpts(ac.map(function(a){return [a.id,acctName(a.id)+(a.fixed?' (fixed)':'')]}),cur)+'</select></label></div>'
+   +'<div class="hint" id="bk-cur" style="margin-bottom:8px"></div>'
+   +'<div class="frow"><label class="fld"><span>Date</span><input id="bk-d" type="date" value="'+esc(t?t.date:today())+'"></label><label class="fld"><span>Time</span><input id="bk-tm" type="time" value="'+esc(t?(t.time||hm()):hm())+'"></label></div>'
+   +'<div class="frow"><label class="fld"><span>What to do</span><select id="bk-m" data-act="bkcalc">'+sOpts([['add','Add to the balance'],['sub','Reduce the balance'],['set','Set the balance to the correct amount']],t?(t.bkm||(q(t.amount)<0?'sub':'add')):'add')+'</select></label><label class="fld"><span id="bk-al">Amount \u09f3</span><input id="bk-v" type="number" inputmode="decimal" step="any" min="0" value="'+(t?(t.bkm==='set'?q(t.after):Math.abs(q(t.amount))):'')+'" data-act="bkcalc"></label></div>'
+   +'<div class="hint" id="bk-pv" style="margin:4px 0 8px"></div>'
+   +'<label class="fld"><span>Reason (required)</span><input id="bk-n" value="'+esc(t&&t.note||'')+'" autocomplete="off" placeholder="e.g. wrong opening balance, bank charge not recorded"></label>'
+   +'<div class="err" id="bk-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="bkok" data-e="'+esc(entryId||'')+'">Save adjustment</button></div></footer></div></div>';
+  bkCalc();
+}
+function bkCalc(){
+  var a=$('#bk-a');if(!a)return;var id=a.value,eid=($('.sheet [data-act=bkok]')||{dataset:{}}).dataset.e||'',old=eid?findEntry('ent',eid):null;
+  var bal=acctBal(id)-(old&&old.fund===id?q(old.amount):0),m=$('#bk-m').value,v=q($('#bk-v').value),d=m==='add'?v:m==='sub'?-v:v-bal;
+  $('#bk-cur').textContent='Balance now: '+money(bal)+(old?' (without this adjustment)':'');
+  $('#bk-al').textContent=m==='set'?'Correct balance \u09f3':'Amount \u09f3';
+  $('#bk-pv').innerHTML=$('#bk-v').value===''?'':'Change: <b>'+(d>=0?'+':'\u2212')+money(Math.abs(d))+'</b> \u00b7 New balance: <b>'+money(bal+d)+'</b>';
+}
+function bkSave(entryId){
+  var er=function(m){$('#bk-e').textContent=m};if(!isAdmin()||!S.canWrite)return;
+  var id=$('#bk-a').value,a=acct(id),old=entryId?findEntry('ent',entryId):null,m=$('#bk-m').value,v=q($('#bk-v').value),note=($('#bk-n').value||'').trim();
+  if(!a)return er('Choose the account.');if($('#bk-v').value==='')return er('Enter the amount.');if(v<0)return er('Enter a positive amount.');
+  if(!note)return er('Write the reason for the adjustment.');
+  var bal=acctBal(id)-(old&&old.fund===id?q(old.amount):0),d=m==='add'?v:m==='sub'?-v:v-bal;d=Math.round(d*100)/100;
+  if(Math.abs(d)<0.005)return er('This does not change the balance.');
+  var now=Date.now(),t={kind:'bkadj',w:'ho',date:$('#bk-d').value||today(),time:$('#bk-tm').value||hm(),amount:d,fund:id,bkm:m,before:Math.round(bal*100)/100,after:Math.round((bal+d)*100)/100,proj:'',note:note,id:old?old.id:uid(),ts:old?old.ts:now,by:old?old.by:{id:S.user.id,name:S.user.name}};
+  if(old){var h=(old.history||[]).slice(),sn=clone(old);delete sn.history;sn.savedAt=now;h.push(sn);t.history=h;t.editedBy=S.user.name;t.editedAt=now;logEvent('edit','Edited balance adjustment \u00b7 '+acctName(id),sn,null,'ho')}
+  else logEvent('post','Balance adjustment \u00b7 '+acctName(id)+' \u00b7 '+(d>=0?'+':'\u2212')+money(Math.abs(d))+' \u00b7 '+note,null,null,'ho');
+  putEnt(t);closeSheet();render();toast('Saved');
+}
+function bkHistRows(){return bkEnts().map(function(t){return [nice(t.date)+' '+esc(t.time||''),esc(acctName(t.fund)),esc(t.note||''),(q(t.amount)>=0?'+':'\u2212')+money(Math.abs(q(t.amount))),t.before!=null?money(t.before):'',t.after!=null?money(t.after):'',esc((t.by&&t.by.name)||'')+((t.history&&t.history.length)?' (edited '+t.history.length+'\u00d7)':'')]})}
+function bkSection(){
+  if(!isAdmin())return '';
+  var l=bkEnts();
+  PR.bkhist=function(){var rows=bkHistRows();return {title:'Balance adjustments',file:'balance-adjustments-'+today()+'.html',html:'<style>@page{size:A4 landscape}</style>'+hdrW('Bank & Vault Balance Adjustments','All adjustments as of '+nice(today()),'ho')+dtbl(['Date','Account','Reason','Change','Before','After','By'],rows,'lllrrrl')+'<div class="dsub">Edit history</div>'+dtbl(['Date','Account','Was','Edited by','Edited at'],l.filter(function(t){return t.history&&t.history.length}).reduce(function(a,t){t.history.forEach(function(h){a.push([nice(h.date),esc(acctName(h.fund)),(q(h.amount)>=0?'+':'\u2212')+money(Math.abs(q(h.amount)))+' \u00b7 '+esc(h.note||''),esc(t.editedBy||''),h.savedAt?new Date(h.savedAt).toLocaleString('en-GB'):''])});return a},[]),'lllll')+ftr()}};
+  return '<div class="sec"><h2>Balance adjustments</h2><div class="chips">'+prtBtn('bkhist','Print history')+(S.canWrite?'<button class="btn sm pri" data-act="bkadj" data-v="">Adjust balance</button>':'')+'</div></div>'
+   +'<div class="hint" style="margin-bottom:8px">Admin only. Corrections to a bank or vault balance, with the reason and the balance before and after.</div>'
+   +'<div class="tw"><table><thead><tr><th>Date</th><th>Account</th><th>Reason</th><th class="r">Change</th><th class="r">Before</th><th class="r">After</th><th>By</th><th></th></tr></thead><tbody>'
+   +(l.length?l.map(function(t){return '<tr><td>'+nice(t.date)+'<div class="hint">'+esc(t.time||'')+'</div></td><td>'+esc(acctName(t.fund))+'</td><td>'+esc(t.note||'')+'</td><td class="num">'+(q(t.amount)>=0?'+':'\u2212')+money(Math.abs(q(t.amount)))+'</td><td class="num">'+(t.before!=null?money(t.before):'')+'</td><td class="num">'+(t.after!=null?money(t.after):'')+'</td><td>'+esc((t.by&&t.by.name)||'')+((t.history&&t.history.length)?'<div class="hint">edited '+t.history.length+'\u00d7</div>':'')+'</td><td>'+(S.canWrite?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>'+delUI(t,'ent'):'')+'</td></tr>'}).join(''):'<tr><td colspan="8" style="text-align:center">No adjustments yet</td></tr>')+'</tbody></table></div>';
 }
 
 /* ---- Receipts & payments report (cash book of the default account) ---- */
@@ -5870,7 +5918,7 @@ function tdNat(m){
   if(k==='sale')s='Sale · '+ti;else if(k==='cout')s='Store-out · '+ti;else if(k==='rent')s='Rent · '+ti;else if(k==='trip')s='Trip · '+ti;
   else if(k==='receipt')s='Received · '+ti;else if(k==='income')s='Income · '+ti;else if(k==='commrec')s='Commission · '+ti;
   else if(k==='purchase')s='Purchase · '+ti;else if(k==='payment')s='Paid · '+ti;
-  else if(k==='expense')s=(t.pay?'Salary':'Expense')+' · '+ti;else if(k==='lnin')s='Loan received \u00b7 '+ti;else if(k==='lnpay')s='Loan repaid \u00b7 '+ti;else if(k==='hpin')s='Received from party \u00b7 '+ti;else if(k==='hpout')s='Paid to party \u00b7 '+ti;else if(k==='ivin')s='Investor deposit \u00b7 '+ti;else if(k==='ivpay')s='Investor payback \u00b7 '+ti;else if(k==='loan')s=(m.amt>0?'Loan repaid':'Loan given')+' · '+ti;
+  else if(k==='expense')s=(t.pay?'Salary':'Expense')+' · '+ti;else if(k==='lnin')s='Loan received \u00b7 '+ti;else if(k==='lnpay')s='Loan repaid \u00b7 '+ti;else if(k==='bkadj')s='Balance adjustment \u00b7 '+ti;else if(k==='hpin')s='Received from party \u00b7 '+ti;else if(k==='hpout')s='Paid to party \u00b7 '+ti;else if(k==='ivin')s='Investor deposit \u00b7 '+ti;else if(k==='ivpay')s='Investor payback \u00b7 '+ti;else if(k==='loan')s=(m.amt>0?'Loan repaid':'Loan given')+' · '+ti;
   else if(k==='empties')s='Empties · '+ti;else s=anyKind(t,m.src)+' · '+ti;
   return wname(m.w)+' — '+s;
 }
@@ -6517,7 +6565,7 @@ function wingClick(a,v,el,ev){
   case 'trucksave':truckSave(v);return true;
   case 'truckdel':truckDel(v);return true;
   case 'emenu':openEMenu();return true;
-  case 'eedit':{var t=findEntry('ent',v);if(t&&(t.kind==='hpin'||t.kind==='hpout')){if(!canEditEnt(t)||!hoCan('ho_e_hp')){toast('You cannot edit this entry');return true}hpTxSheet(t.kind,t.hp,t.id);return true}if(t&&(t.kind==='ivin'||t.kind==='ivpay')){if(!canEditEnt(t)||!hoCan('ho_e_inv')){toast('You cannot edit this entry');return true}invTxSheet(t.kind,t.inv,t.id);return true}if(t&&(t.kind==='lnin'||t.kind==='lnpay')){if(!canEditEnt(t)||!hoCan('ho_e_loan')){toast('You cannot edit this entry');return true}loanTxSheet(t.kind,t.loan,t.id);return true}if(t&&!canEditEnt(t)){toast('You cannot edit this entry');return true}if(t){E=formFromEnt(t);E.err='';drawE()}return true}
+  case 'eedit':{var t=findEntry('ent',v);if(t&&t.kind==='bkadj'){bkSheet(t.id,'');return true}if(t&&(t.kind==='hpin'||t.kind==='hpout')){if(!canEditEnt(t)||!hoCan('ho_e_hp')){toast('You cannot edit this entry');return true}hpTxSheet(t.kind,t.hp,t.id);return true}if(t&&(t.kind==='ivin'||t.kind==='ivpay')){if(!canEditEnt(t)||!hoCan('ho_e_inv')){toast('You cannot edit this entry');return true}invTxSheet(t.kind,t.inv,t.id);return true}if(t&&(t.kind==='lnin'||t.kind==='lnpay')){if(!canEditEnt(t)||!hoCan('ho_e_loan')){toast('You cannot edit this entry');return true}loanTxSheet(t.kind,t.loan,t.id);return true}if(t&&!canEditEnt(t)){toast('You cannot edit this entry');return true}if(t){E=formFromEnt(t);E.err='';drawE()}return true}
   case 'esave':saveE();return true;
   case 'lotfindgo':{readE();var fr2=findLotCode(E.w,E.lotfind,true);if(fr2.code){E.lot=fr2.code;E.lotMsg='';applyLot(E)}else E.lotMsg=fr2.err;drawE();return true}
   case 'echg':{readE();E.charges.push({n:v,a:''});drawE();return true}
@@ -6627,6 +6675,9 @@ function wingClick(a,v,el,ev){
   case 'invin':invTxSheet('ivin',v,'');return true;
   case 'invpay':invTxSheet('ivpay',v,'');return true;
   case 'invtxok':invTxSave(A.k,v,A.e||'');return true;
+  case 'bkadj':bkSheet('',v);return true;
+  case 'bkok':bkSave(A.e||'');return true;
+  case 'bkcalc':bkCalc();return true;
   case 'hp':S.sub=v?'hp:'+v:null;S.tab='hparty';render();window.scrollTo(0,0);return true;
   case 'hpedit':hpSheet(v);return true;
   case 'hpsave':hpSave(v);return true;
@@ -7743,6 +7794,7 @@ document.addEventListener('click',function(ev){
   else if(a==='ppdel'){var id=el.dataset.v;S.cfg.parties=S.cfg.parties.filter(function(p){return p.id!==id});S.cfgDirty=true;persistCfg();S.sub=null;closeSheet();render()}
 });
 document.addEventListener('input',function(ev){
+  if(ev.target&&ev.target.id==='bk-v'){bkCalc();return}
   var el=ev.target;
   if(el.id==='psearch'){S.psearch=el.value;render();return}
   if(el.id==='isq'){S.isq=el.value;render();return}
@@ -7812,6 +7864,7 @@ document.addEventListener('change',function(ev){
   if(wingChange(el))return;
   if(el.dataset&&el.dataset.cfg){cfgChange(el,true);return}
   if(el.id==='restorefile'&&el.files&&el.files[0]){var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);if(!j||(!Array.isArray(j.txns)&&!Array.isArray(j.ent)&&!j.wings))throw 0;S.restore=j;render()}catch(e){toast('That file is not a valid backup')}};rd.readAsText(el.files[0]);return}
+  if(el.id==='bk-a'||el.id==='bk-m'||el.id==='bk-v'){bkCalc();return}
   if(el.id==='fm-m'){var hw=$('#fm-hw');if(hw)hw.hidden=el.value!=='exp';return}
   if(el.id==='hc-w'||el.id==='hc-k'){var hk=hoCashRead();hoCashSheet(hk.w,hk);return}
   if(el.id==='us-pre'){var pr=PRESETS.filter(function(x){return x[0]===el.value})[0];if(pr){$$('#sheetroot [data-perm]').forEach(function(c){var k=c.dataset.perm;if(k.indexOf('wg:')===0||k.indexOf('hof:')===0||k==='onlyOwn')return;c.checked=pr[2].indexOf(FB[k]&&k.indexOf('cs_v')!==0?FB[k]:(FB[k]||k))>=0});if(pr[5]==='ho')$$('#sheetroot [data-perm]').forEach(function(c){var k=c.dataset.perm;if(k.indexOf('wg:')===0||k.indexOf('hof:')===0||k==='onlyOwn')c.checked=false})}var pd=$('#us-pdesc');if(pd)pd.innerHTML=(pr&&pr[3])?'<b>'+esc(pr[1])+'</b><br>'+esc(pr[3])+'<br><span class="hint">Cannot: '+esc(pr[4])+'</span>':'';return}
@@ -8317,7 +8370,7 @@ function presetKeys(u){var pm=u.perm||{},ks=[];PERMS.forEach(function(p){if(pEff
 function presetMatch(u){if(isAdm(u)||u.role==='ceo'||u.role==='rep')return null;var ks=presetKeys(u).sort().join(',');
   return PRESETS.filter(function(x){return x[5]&&x[2].slice().sort().join(',')===ks})[0]||null}
 var HOT=[['home','ho_dash'],['update','ho_upd'],['funds','ho_cash'],['investors','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrm','ho_pay'],['hrep','ho_rep']];
-var HOE=['ho_e_hp','ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan','ho_e_inv'],HOK={hpin:'ho_e_hp',hpout:'ho_e_hp',income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx',agact:'ho_e_fx',ivin:'ho_e_inv',ivpay:'ho_e_inv'};
+var HOE=['ho_e_hp','ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan','ho_e_inv'],HOK={bkadj:'__admin',hpin:'ho_e_hp',hpout:'ho_e_hp',income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx',agact:'ho_e_fx',ivin:'ho_e_inv',ivpay:'ho_e_inv'};
 /* ===== Sales representatives: proposals (sales order / payment) approved in Head Office ===== */
 function ucoOf(u){return (u&&(u.co||(u.perm&&u.perm.co)))||''}
 function uwOf(u){return (u&&(u.w||(u.perm&&u.perm.w)))||''}
