@@ -3904,7 +3904,7 @@ function rowKgb(r){var it=r&&r.it?eitem(S.wing,r.it):null;return r&&r.kgb!=null&
 function rnd2(v,d){var m=Math.pow(10,d||2);return Math.round(v*m)/m}
 function kgRow(r){if(q(r.kg)>0)return String(q(r.kg));var kb=rowKgb(r);return kb>0&&q(r.q)>0?String(rnd2(q(r.q)*kb,2)):''}
 function kgRateRow(r){if(r.rate!=null&&r.rate!=='')return String(r.rate);var kg=q(r.kg)>0?q(r.kg):(rowKgb(r)>0?q(r.q)*rowKgb(r):0);return kg>0&&q(r.p)>0&&q(r.q)>0?String(rnd2(q(r.p)*q(r.q)/kg,4)):''}
-function riceAvgLbl(r){var kb=rowKgb(r);return kb>0?'average '+rnd2(kb,2)+' kg per bag':'type the bags to learn the average'}
+function riceAvgLbl(r){var kb=rowKgb(r);return kb>0?'worked out from '+rnd2(kb,2)+' kg per bag on the item':'type the bags, or set kg per bag on the item'}
 function kgFields(i,r){return {kg:'<label class="fld"><span>Quantity (kg)</span><input type="number" min="0" inputmode="decimal" data-lk="'+i+'" value="'+kgRow(r)+'"></label>',rate:'<label class="fld"><span>Rate \u09f3 per kg</span><input type="number" min="0" inputmode="decimal" data-lr="'+i+'" value="'+kgRateRow(r)+'"></label>'}}
 function eRowHTML(n,r,i){
   var w=E.w,d=wdat(w),ty=wtype(w),k=E.kind,hasLoc=d.locs.length>0;
@@ -4153,13 +4153,10 @@ function saveE(){
     var ex=d.items.filter(function(i){return i.n.toLowerCase()===nn.toLowerCase()&&(!dist||i.co===co2)})[0];
     if(!ex){ex={id:'i'+uid(),n:nn,u:(l.nu||'').trim()||(ty==='rice'?'bag':'unit'),kgb:q(l.nk)>0?q(l.nk):'',open:0,kind:(ty==='rice'&&(k==='purchase'||g[0]==='use'))?'raw':'fin'};if(dist)ex.co=co2;d.items.push(ex);newIt=true}
     l.it=ex.id})});
-  if(ty==='rice'&&k==='purchase'){var avgIt={};E.lines.forEach(function(l){if(l.it&&l.it!=='__new'&&q(l.kg)>0&&q(l.q)>0){var z=avgIt[l.it]||(avgIt[l.it]={kg:0,q:0});z.kg+=q(l.kg);z.q+=q(l.q)}});
-    Object.keys(avgIt).forEach(function(id){var z=avgIt[id];S.ent.forEach(function(x){if(x.w!==w||x.kind!=='purchase'||x.id===E.id)return;(x.lines||[]).forEach(function(l){if(l.it===id&&q(l.kg)>0&&q(l.q)>0){z.kg+=q(l.kg);z.q+=q(l.q)}})});
-      var xi=d.items.filter(function(i){return i.id===id})[0];if(xi&&z.q>0){var av=Math.round(z.kg/z.q*100)/100;if(q(xi.kgb)!==av){xi.kgb=av;newIt=true}}})}
   if(ty==='rice')[E.lines,E.use].forEach(function(g){g.forEach(function(l){if(l.it&&l.it!=='__new'&&l.kgb!=null&&l.kgb!==''&&q(l.kgb)>0){var xi=d.items.filter(function(i){return i.id===l.it})[0];if(xi&&q(xi.kgb)!==q(l.kgb)){xi.kgb=q(l.kgb);newIt=true}}})});
   if(newIt)persistW();
   var lines=E.lines.filter(function(l){return q(l.q)!==0&&l.it&&l.it!=='__new'}).map(function(l){var o={it:l.it,q:q(l.q)};if(k==='sale'||k==='purchase')o.p=q(l.p);if(ty==='rice'&&k==='purchase'&&q(l.kg)>0&&q(l.q)>0)o.kg=q(l.kg);if(k==='purchase'&&hasComm(ty)&&q(l.cr)>0)o.cr=q(l.cr);if(l.loc)o.loc=l.loc;if(l.loc2)o.loc2=l.loc2;return o});
-  if(k==='sale'||k==='purchase'||k==='cin'||k==='cout'||k==='adjust'||k==='prod'||k==='xfer'||k==='shift'){if(!lines.length)err='Add at least one item with a quantity.';t.lines=lines;if(ty==='rice'&&k==='purchase'){var nb=E.lines.filter(function(l){return l.it&&l.it!=='__new'&&q(l.kg)>0&&!(q(l.q)>0)})[0];if(nb)err=err||'Type the number of bags for '+eiName(w,nb.it)+' (the app learns the average kg per bag from it).'}}
+  if(k==='sale'||k==='purchase'||k==='cin'||k==='cout'||k==='adjust'||k==='prod'||k==='xfer'||k==='shift'){if(!lines.length)err='Add at least one item with a quantity.';t.lines=lines;if(ty==='rice'&&k==='purchase'){var nb=E.lines.filter(function(l){return l.it&&l.it!=='__new'&&q(l.kg)>0&&!(q(l.q)>0)})[0];if(nb)err=err||'Type the number of bags for '+eiName(w,nb.it)+' (or set kg per bag on the item).'}}
   if(k==='sale'||k==='purchase'||k==='cin'||k==='cout'||k==='adjust'||k==='prod'||k==='shift'){if(k!=='adjust'&&lines.some(function(l){return l.q<0}))err=err||'Quantities cannot be negative.'}
   if(k==='xfer'&&lines.some(function(l){return !l.loc||!l.loc2||l.loc===l.loc2}))err=err||'Choose two different locations.';
   if(k==='prod'&&ty==='rice'){t.use=E.use.filter(function(l){return q(l.q)>0&&l.it&&l.it!=='__new'}).map(function(l){var o={it:l.it,q:q(l.q)};if(l.loc)o.loc=l.loc;return o});if(!t.use.length)err=err||'Enter the raw material used.'}
@@ -6836,7 +6833,7 @@ function wingInput(el){
     readE();
     var ri=el.dataset?(el.dataset.lk!=null?+el.dataset.lk:el.dataset.lr!=null?+el.dataset.lr:(el.dataset.er==='lines'&&el.dataset.k==='q'?+el.dataset.i:null)):null;
     if(ri!=null&&E.lines[ri]&&$('#sheetroot [data-lk="'+ri+'"]')){var lw=E.lines[ri],kb=rowKgb(lw),v=q(el.value),setIn=function(sel,val){var x=$(sel);if(x&&document.activeElement!==x)x.value=val};
-      if(el.dataset.lk!=null){lw.kg=el.value;}
+      if(el.dataset.lk!=null){lw.kg=el.value;if(el.value!==''&&kb>0){lw.q=String(rnd2(v/kb,2));setIn('#sheetroot [data-er="lines"][data-k="q"][data-i="'+ri+'"]',lw.q)}}
       else if(el.dataset.lr!=null){lw.rate=el.value}
       if(q(lw.rate)>0&&q(lw.kg)>0&&q(lw.q)>0){lw.p=String(rnd2(q(lw.rate)*q(lw.kg)/q(lw.q),6));setIn('#sheetroot [data-er="lines"][data-k="p"][data-i="'+ri+'"]',lw.p)}
     }
