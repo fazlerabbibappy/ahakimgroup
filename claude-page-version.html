@@ -5300,7 +5300,7 @@ function vHRM(){
   var secs=[['emps','Employees'],['pay','Salary sheet'],['adv','Advance salary'],['adj','Bonus & deductions'],['bonus','Bonus sheet'],['ot','Overtime'],['leave','Leave'],['duty','Special duty'],['trans','Posting & transfer'],['disc','Warnings & complaints'],['docs','Letters & forms'],['log','Log book'],['rep','Reports']];
   if(isAdmin())secs.push(['set','Settings']);
   var cm=monthOf(today()),netAll=sum(act.filter(function(e){return empActiveIn(e,cm)}),function(e){return empNet(e,cm)}),paidAll=sum(act,function(e){return empPaid(e.id,cm)}),earlyAll=sum(act,function(e){return empEarly(e.id,cm)});
-  var h=top('HRM','People, salary, advances, bonus, leave and letters for every wing',(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button><button class="btn" data-act="diredit">+ Add director</button>':''))
+  var h=top('HRM','People, salary, advances, bonus, leave and letters for every wing',(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button><button class="btn" data-act="diredit">+ Add director</button>':'')+'<button class="btn" data-act="empform">Print employee form</button>')
    +'<div class="grid g4">'+stat('Active employees',act.length,all.length-act.length?(all.length-act.length)+' left':'')+stat('Net payroll '+mLabel(cm),money(netAll),'')+stat('Paid so far',money(paidAll),earlyAll?'incl. early '+money(earlyAll):'')+stat('Still due',money(Math.max(0,sum(act,function(e){return empDue(e,cm)}))),'')+'</div>'
    +'<div class="chips" style="margin:14px 0">'+secs.map(function(x){return '<button class="chip '+(sec===x[0]?'on':'')+'" data-act="hrmsec" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   if(sec==='pay')return h+vPay(true);
@@ -5752,6 +5752,53 @@ function docVars(e,x,lg){
   return {name:e?e.n:'',desig:e?(e.desig||''):'',wing:e?gname(grpOf(e)):'',company:companyOf(e?grpOf(e):'ho'),salary:e&&q(e.salary)?inr(e.salary):'',join:e&&e.join?N(e.join):'',nid:e?(e.nid||''):'',phone:e?(e.phone||''):'',father:e?(e.fa||''):'',period:e&&e.join?(bn?(N(e.join)+' হতে '+(e.on===false&&e.leave?N(e.leave):'বর্তমান')+' পর্যন্ত'):('from '+N(e.join)+' to '+(e.on===false&&e.leave?N(e.leave):'date'))):'',tenure:e&&e.join?(function(t){return bn?t.replace(/years?/,'বছর').replace(/months?/,'মাস').replace(/days?/,'দিন').replace(/ and /,' ').replace(/,/g,''):t})(expTxt(e.join,e.on===false&&e.leave?e.leave:today())):'',address:e?(e.addr||''):'',date:N(today()),paymode:pm,
     advbal:e?money(advOut(e,monthOf(today()))):'',lastday:N(x.lastday),reason:x.reason||'',subject:x.subject||'',details:x.details||'',leavetype:(bn?LVB[x.leavetype]:x.leavetype)||(bn?'':'leave'),days:days,from:N(x.from),to:N(x.to),
     fromwing:x.fromw||'',towing:x.tow||'',tdate:N(x.tdate),newpos:x.newpos?(bn?' '+x.newpos+' পদে':' as '+x.newpos):'',gender:e?(e.gn||''):'',amount:am?inr(am):'',repay:repay,place:x.place||'',hours:x.hours||''};
+}
+
+/* ---------- Blank employee information form (print, then fill by hand) ---------- */
+function empFormDoc(){
+  var F=function(en,bn,fl){return '<div class="f" style="flex:'+(fl||1)+'"><span>'+en+(bn?' / '+bn:'')+'</span><i></i></div>'};
+  var R=function(){return '<div class="r">'+[].slice.call(arguments).join('')+'</div>'};
+  var H=function(t){return '<div class="sh">'+t+'</div>'};
+  var chk=function(t,b){return '<div class="ck"><b>\u2610</b> '+t+(b?' <small>'+b+'</small>':'')+'</div>'};
+  var css='<style>.ef{font-size:11.5px;color:#111}.ef .r{display:flex;gap:14px;margin:7px 0;align-items:flex-end}.ef .f{display:flex;align-items:flex-end;gap:6px;min-width:0}.ef .f span{white-space:nowrap;font-size:11px;color:#333}.ef .f i{flex:1;border-bottom:1px dotted #222;min-height:15px}.ef .sh{background:#eee;border:1px solid #bbb;padding:3px 8px;font-weight:700;font-size:11.5px;margin:12px 0 4px;break-after:avoid}.ef table{width:100%;border-collapse:collapse;margin:4px 0}.ef th,.ef td{border:1px solid #444;padding:4px 6px;font-size:10.5px;height:21px}.ef th{background:#f3f3f3;text-align:left}.ef .ph{width:35mm;height:45mm;border:1.5px dashed #444;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:#444;padding:4px}.ef .top{display:flex;gap:16px;align-items:flex-start}.ef .top .main{flex:1}.ef .att{border:1.5px solid #111;padding:6px 10px;margin:10px 0;break-inside:avoid}.ef .att h4{margin:0 0 4px;font-size:12px}.ef .ck{margin:3px 0;font-size:11.5px}.ef .ck b{font-size:14px}.ef .ck small{color:#444}.ef .off{border:2px solid #111;padding:6px 10px 10px;margin-top:12px;break-inside:avoid;background:#fafafa}.ef .off h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.4px}.ef .sg{display:flex;gap:18px;margin-top:30px}.ef .sg div{flex:1;border-top:1px solid #111;text-align:center;padding-top:3px;font-size:10.5px}</style>';
+  var h=hdrW('Employee Information Form / কর্মচারী তথ্য ফরম','','ho')+css+'<div class="ef">'
+   +'<div class="top"><div class="main">'
+   +H('1. Personal information / ব্যক্তিগত তথ্য')
+   +R(F('Full name','পূর্ণ নাম (English)'))+R(F('Name in Bangla','বাংলায় নাম'))
+   +R(F('Father\'s name','পিতার নাম'))+R(F('Mother\'s name','মাতার নাম'))
+   +R(F('Spouse\'s name','স্বামী/স্ত্রীর নাম'))
+   +'</div><div class="ph">Paste 1 passport-size photo here<br>১ কপি পাসপোর্ট সাইজ ছবি এখানে লাগান<br>(35 \u00d7 45 mm)</div></div>'
+   +R(F('Date of birth','জন্ম তারিখ'),F('Gender','লিঙ্গ'),F('Blood group','রক্তের গ্রুপ'))
+   +R(F('Religion','ধর্ম'),F('Marital status','বৈবাহিক অবস্থা'),F('Nationality','জাতীয়তা'))
+   +R(F('National ID no.','জাতীয় পরিচয়পত্র নং'),F('Birth reg. / Passport no.','জন্মনিবন্ধন / পাসপোর্ট নং'))
+   +H('2. Contact / যোগাযোগ')
+   +R(F('Mobile','মোবাইল'),F('Alternative mobile','বিকল্প মোবাইল'),F('Email','ইমেইল'))
+   +R(F('Present address','বর্তমান ঠিকানা'))
+   +R(F('Permanent address (village, post, upazila, district)','স্থায়ী ঠিকানা (গ্রাম, ডাকঘর, উপজেলা, জেলা)'))
+   +H('3. Emergency contact / জরুরি যোগাযোগ')
+   +R(F('Name','নাম'),F('Relation','সম্পর্ক'),F('Mobile','মোবাইল'))
+   +H('4. Education / শিক্ষাগত যোগ্যতা')
+   +'<table><tr><th>Exam / পরীক্ষা</th><th>Institute / প্রতিষ্ঠান</th><th style="width:60px">Year / সাল</th><th style="width:90px">Result / ফলাফল</th></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></table>'
+   +H('5. Previous work experience / পূর্ব অভিজ্ঞতা')
+   +'<table><tr><th>Employer / প্রতিষ্ঠান</th><th>Position / পদ</th><th style="width:100px">Period / সময়কাল</th><th>Reason for leaving / ছাড়ার কারণ</th></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></table>'
+   +H('6. Salary payment account / বেতন পাওয়ার মাধ্যম')
+   +R(F('bKash / Nagad no.','বিকাশ / নগদ নং'),F('Bank & account no.','ব্যাংক ও হিসাব নং'))
+   +H('7. References / পরিচিতজন')
+   +R(F('Name','নাম'),F('Relation','সম্পর্ক'),F('Mobile','মোবাইল'))+R(F('Name','নাম'),F('Relation','সম্পর্ক'),F('Mobile','মোবাইল'))
+   +'<div class="att"><h4>\u26A0 Please attach with this form / এই ফরমের সাথে অবশ্যই জমা দিন</h4>'
+   +chk('<b>1 copy passport-size photo</b> (35 \u00d7 45 mm, recent)','\u2014 ১ কপি পাসপোর্ট সাইজ ছবি')
+   +chk('<b>Photocopy of National ID card</b> (front and back)','\u2014 জাতীয় পরিচয়পত্রের ফটোকপি (সামনে ও পিছনে)')
+   +'</div>'
+   +'<p style="font-size:10.5px;margin:8px 0 0">I declare that the information given above is true and correct. I will follow the rules of the organisation. / আমি ঘোষণা করছি যে উপরের সকল তথ্য সত্য ও সঠিক। আমি প্রতিষ্ঠানের নিয়ম মেনে চলব।</p>'
+   +'<div class="sg"><div>Applicant\'s signature / আবেদনকারীর স্বাক্ষর</div><div>Date / তারিখ</div></div>'
+   +'<div class="off"><h4>For office use only / কার্যালয়ের ব্যবহারের জন্য</h4>'
+   +R(F('Employee ID','কর্মচারী আইডি'),F('Date of joining','যোগদানের তারিখ'))
+   +R(F('Designation','পদবি'),F('Wing / Business','উইং / ব্যবসা'))
+   +R(F('Salary (\u09f3 per month)','বেতন (টাকা, মাসিক)'),F('Pay method','বেতন প্রদানের মাধ্যম'))
+   +R(F('Remarks','মন্তব্য'))
+   +'<div class="sg"><div>Prepared by (HR / Office officer) / প্রস্তুতকারী</div><div>Checked by / যাচাইকারী</div><div>Approved by / অনুমোদনকারী</div></div></div>'
+   +'</div>';
+  showDoc('Employee form',h,'employee-form.html');
 }
 function hrDocOpen(kind,e,x,lg,recId){
   lg=lg==='bn'?'bn':'en';x=x||{};var T=tpl(kind,lg),v=docVars(e,x,lg),hs=hrset(),isForm=kind==='leave'||kind==='advance',rec=null;
@@ -6845,6 +6892,7 @@ function wingClick(a,v,el,ev){
   case 'termok':termApprove(v);closeSheet();return true;
   case 'termno':termReject(v);closeSheet();return true;
   case 'empedit':if(!hrCan())return true;empSheet(v);return true;
+  case 'empform':empFormDoc();return true;
   case 'empview':empView(v);return true;
   case 'hrmsec':S.hrmSec=v;render();return true;
   case 'hrmw':S.hrmW=v;render();return true;
