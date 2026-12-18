@@ -4975,20 +4975,21 @@ function cbSheet(){
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Receipts and payments"><header><h2>Receipts &amp; payments report</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
    +'<div class="hint" style="margin-bottom:8px">Left side: every receipt from all wings. Right side: every payment and expense. The opening and closing balance are the total of all fund accounts (or the one you pick), with a breakdown by account below.</div>'
    +'<div class="frow"><label class="fld"><span>From</span><input id="cb-f" type="date" value="'+esc(f)+'"></label><label class="fld"><span>To</span><input id="cb-t" type="date" value="'+esc(t)+'"></label></div>'
-   +'<div class="frow"><label class="fld"><span>Account</span><select id="cb-a">'+sOpts([['*','All fund accounts together']].concat(ac.map(function(x){return [x.id,x.n+(x.id===dv?' (default)':'')]})),a)+'</select></label></div>'
+   +'<div class="frow"><label class="fld"><span>Layout</span><select id="cb-m"><option value="wing"'+((c.m||'wing')==='wing'?' selected':'')+'>Wing-wise totals: receipts per wing (left), payments &amp; expenses per wing (right)</option><option value="detail"'+(c.m==='detail'?' selected':'')+'>Detailed: every entry</option></select></label></div><div class="frow"><label class="fld"><span>Account</span><select id="cb-a">'+sOpts([['*','All fund accounts together']].concat(ac.map(function(x){return [x.id,x.n+(x.id===dv?' (default)':'')]})),a)+'</select></label></div>'
    +'<div class="err" id="cb-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="cbprint">Print report</button></div></footer></div></div>';
 }
 function cbPrint(){
   var f=$('#cb-f').value||today(),t=$('#cb-t').value||today(),a=$('#cb-a').value||'*';
   if(f>t){$('#cb-e').textContent='The From date is after the To date.';return}
-  S.cb={f:f,t:t,a:a};
+  var cm=($('#cb-m')||{}).value||'wing';S.cb={f:f,t:t,a:a,m:cm};
   var all=allMoves(),mv=all.filter(function(m){return a==='*'?!!m.acct:m.acct===a}),ids=a==='*'?accts().map(function(x){return x.id}):[a];if(a==='*'){var seen={};ids.forEach(function(i){seen[i]=1});all.forEach(function(m){if(m.acct&&!seen[m.acct]){seen[m.acct]=1;ids.push(m.acct)}})}
   var open=sum(ids,function(id){return q((acct(id)||{}).open)}),inR=[],outR=[];
   mv.forEach(function(m){var d=m.t.date;if(d<f)open+=m.amt;else if(d<=t)(m.amt>0?inR:outR).push(m)});
   function group(list){
     var g={},ord=[];list.sort(function(x,y){return skey(x.t)>skey(y.t)?1:-1}).forEach(function(m){var h=cbHead(m);if(!g[h]){g[h]=[];ord.push(h)}g[h].push(m)});
     var rows=[];ord.sort().forEach(function(h){var l=g[h],tot=sum(l,function(m){return Math.abs(m.amt)});rows.push(['','<b>'+esc(h)+'</b>','<b>'+money(tot)+'</b>']);l.forEach(function(m){rows.push([m.t.date.slice(8)+'/'+m.t.date.slice(5,7)+'/'+m.t.date.slice(2,4),esc(tdLabel(m,false))+' <small style="color:#666;font-size:.8em">[Fund: '+esc(acctNameN(m.acct))+']</small>',money(Math.abs(m.amt))])})});return rows}
-  var L=group(inR),R=group(outR),tin=sum(inR,function(m){return m.amt}),tout=sum(outR,function(m){return -m.amt}),close=open+tin-tout,n=Math.max(L.length,R.length),rows=[];
+  function wgroup(list){var g={},ord=[];list.forEach(function(m){var k=m.w||'ho';if(!g[k]){g[k]={n:0,t:0};ord.push(k)}g[k].n++;g[k].t+=Math.abs(m.amt)});ord.sort(function(x,y){return String(wname(x)).localeCompare(String(wname(y)))});return ord.map(function(k){return ['',esc(wname(k))+' <small style="color:#666;font-size:.8em">('+g[k].n+(g[k].n===1?' entry':' entries')+')</small>',money(g[k].t)]})}
+  var L=cm==='wing'?wgroup(inR):group(inR),R=cm==='wing'?wgroup(outR):group(outR),tin=sum(inR,function(m){return m.amt}),tout=sum(outR,function(m){return -m.amt}),close=open+tin-tout,n=Math.max(L.length,R.length),rows=[];
   var an=a==='*'?'All fund accounts together':((acct(a)||{}).n||'');
   rows.push(['','<b>Opening balance · '+esc(an)+'</b>','<b>'+money(open)+'</b>','','','']);
   for(var i=0;i<n;i++){var l=L[i]||['','',''],r=R[i]||['','',''];rows.push([l[0],l[1],l[2],r[0],r[1],r[2]])}
@@ -4999,7 +5000,7 @@ function cbPrint(){
   var bt=['<b>Total</b>','<b>'+money(open)+'</b>','<b>'+money(tin)+'</b>','<b>'+money(tout)+'</b>','<b>'+money(close)+'</b>'];
   var brk='<div style="page-break-before:always;break-before:page"></div><h3 style="margin:0 0 6px">Where the funds are \u2014 breakdown by account</h3>'+dtbl(['Fund account','Opening','Total received','Total paid','Closing'],bd,'lrrrr',bt);
   var html='<style>@page{size:A4 landscape;margin:8mm}.cbk{font-size:8.5px}.cbk table{width:100%}.cbk th,.cbk td{padding:1.5px 4px!important;line-height:1.2}.cbk h3{font-size:12px}.cbm table{table-layout:fixed}.cbm th:nth-child(1),.cbm td:nth-child(1),.cbm th:nth-child(4),.cbm td:nth-child(4){width:16mm}.cbm th:nth-child(3),.cbm td:nth-child(3){width:40mm}.cbm th:nth-child(3),.cbm td:nth-child(3),.cbm th:nth-child(6),.cbm td:nth-child(6){width:40mm}.cbm td{white-space:nowrap}.cbm td:nth-child(2),.cbm td:nth-child(5){white-space:normal;word-break:break-word}</style><div class="cbk">'+hdrW('Receipts & Payments Report',esc(an)+' · '+(f===t?nice(f):nice(f)+' to '+nice(t)),'ho')
-   +'<div class="cbm">'+dtbl(['Date','Receipts (all wings)','Taka','Date','Payments and expenses (all wings)','Taka'],rows,'llrllr',['','Grand total','<b>'+money(open+tin)+'</b>','','Grand total','<b>'+money(tout+close)+'</b>'])+'</div>'+brk+ftr()+'</div>';
+   +'<div class="cbm">'+dtbl(['Date','Receipts'+(cm==='wing'?' \u00b7 total by wing':' (all wings)'),'Taka','Date','Payments and expenses'+(cm==='wing'?' \u00b7 total by wing':' (all wings)'),'Taka'],rows,'llrllr',['','Grand total','<b>'+money(open+tin)+'</b>','','Grand total','<b>'+money(tout+close)+'</b>'])+'</div>'+brk+ftr()+'</div>';
   closeSheet();showDoc('Receipts & payments report',html,'receipts-payments-'+f+'-to-'+t+'.html',null,false);
 }
 
