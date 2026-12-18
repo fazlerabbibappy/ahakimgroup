@@ -6725,7 +6725,7 @@ function expRows(){
   return r;
 }
 function hxData(){
-  var p=S.hp||'month',rg=xrange(p),f=S.hxf||'',t=(S.hxq||'').toLowerCase().split(/\s+/).filter(Boolean),hh=S.hxh||'';
+  var p=S.hp||'month',rg=xrange(p),f=S.hxf==null?'ho':S.hxf,t=(S.hxq||'').toLowerCase().split(/\s+/).filter(Boolean),hh=S.hxh||'';
   var allHeads=[];expRows().forEach(function(x){if(allHeads.indexOf(x.head)<0)allHeads.push(x.head)});allHeads.sort();if(hh&&allHeads.indexOf(hh)<0)hh='';
   var rows=expRows().filter(function(x){
     if(x.date<rg.from||x.date>rg.to)return false;if(f&&x.w!==f)return false;if(hh&&x.head!==hh)return false;
