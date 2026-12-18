@@ -3432,7 +3432,7 @@ function vESetup(w){
     var cl=wcats(w);
     b='<div class="card"><h3>Expense categories</h3><div class="chips">'+cl.map(function(x,i){return '<span class="chip">'+esc(x)+' <button class="x" style="min-width:24px;min-height:0;font-size:16px" data-act="ecatdel" data-v="'+i+'" aria-label="Remove">×</button></span>'}).join('')+'</div><div class="frow" style="margin-top:12px"><label class="fld"><span>New category</span><input id="ec-n" autocomplete="off"></label><div style="display:flex;align-items:flex-end"><button class="btn pri" data-act="ecatadd">Add</button></div></div></div>';
   }else{
-    b=(wi.retail?'<div class="card"><h3>'+(rk(wi)==='fert'?'Fertiliser':'Cement')+' retail store</h3><div class="hint" style="margin-bottom:8px">Retail sales are kept here. This store buys from your '+(rk(wi)==='fert'?'fertiliser':'cement')+' distribution, so the distribution is added here as a supplier, and this store is listed automatically as a party in the distribution under the name below.</div><div class="frow"><label class="fld"><span>Party name in the distribution</span><input id="rt-n" value="'+esc(wi.rname||wi.name)+'"'+AD+'></label><label class="fld"><span>Distribution (our supplier)</span><select id="rt-d"'+AD+'>'+S.W.wings.filter(function(x){return x.type===rk(wi)}).map(function(x){return '<option value="'+x.id+'"'+((cementDist(wi)||{}).id===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label></div>'+(isAdmin()?'<button class="btn pri" data-act="rtsave" data-v="'+w+'">Save</button>':'')+'</div>':'')+'<div class="card"><h3>General</h3><div class="frow"><label class="fld"><span>Name of this wing / firm</span><input data-ecfg="wname" value="'+esc(wi.name)+'"></label><label class="fld"><span>Opening business cash ৳</span><input type="number" inputmode="decimal" data-ecfg="wcash" value="'+q(wi.cash)+'"'+AD+'></label><div class="fld"><span>Default fund account</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+(wi.defFund==='own'?esc(ownLbl(w)):(wi.defFund&&acct(wi.defFund)?esc(acct(wi.defFund).n):'Head Office default ('+esc(acctNameN(hqFund()))+')'))+'</b>'+(isAdmin()?'<button class="btn sm" data-act="wdfpick" data-v="'+w+'">Change</button>':'')+'</div><div class="hint">Used automatically in every entry of this wing.</div></div></div>'+(ty==='cold'?'<div class="frow" style="margin-top:10px"><label class="fld"><span>Rent ৳ per bag (fixed, admin only)</span><input type="number" inputmode="decimal" data-ecfg="rent" value="'+q(d.rent)+'"></label><label class="fld"><span>Rent on invoice</span><select data-ecfg="rentShow">'+sOpts([['1','Show on invoice'],['0','Silent (hide on invoice)']],cdat(w).rentShow===false||cdat(w).rentShow===0||cdat(w).rentShow==='0'?'0':'1')+'</select></label><label class="fld"><span>Loan service charge % (default)</span><input type="number" inputmode="decimal" data-ecfg="loanSvc" value="'+(q(cdat(w).loanSvc)||'')+'"></label><label class="fld"><span>Current season (e.g. 26-27)</span><input data-ecfg="season" value="'+esc(seasonNow(w))+'"></label><label class="fld"><span>SR number digits</span><input type="number" inputmode="numeric" data-ecfg="lotP" value="'+lotPad(w)+'"></label><label class="fld"><span>Office contact number</span><input data-ecfg="ophone" value="'+esc(cdat(w).officePhone||'')+'" placeholder="'+esc(S.cfg.phone||'')+'"></label><label class="fld wide"><span>Office location / address</span><input data-ecfg="oaddr" value="'+esc(cdat(w).officeAddr||'')+'" placeholder="'+esc(S.cfg.address||'')+'"></label><label class="fld"><span>Total capacity (bags)</span><input type="number" inputmode="numeric" data-ecfg="capT" value="'+q(cdat(w).capTotal)+'"></label></div>':'')+'</div>'+discCfgCard(w);
+    b=(wi.retail?'<div class="card"><h3>'+(rk(wi)==='fert'?'Fertiliser':'Cement')+' retail store</h3><div class="hint" style="margin-bottom:8px">Retail sales are kept here. This store buys from your '+(rk(wi)==='fert'?'fertiliser':'cement')+' distribution, so the distribution is added here as a supplier, and this store is listed automatically as a party in the distribution under the name below.</div><div class="frow"><label class="fld"><span>Party name in the distribution</span><input id="rt-n" value="'+esc(wi.rname||wi.name)+'"'+AD+'></label><label class="fld"><span>Distribution (our supplier)</span><select id="rt-d"'+AD+'>'+S.W.wings.filter(function(x){return x.type===rk(wi)}).map(function(x){return '<option value="'+x.id+'"'+((cementDist(wi)||{}).id===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label></div>'+(isAdmin()?'<button class="btn pri" data-act="rtsave" data-v="'+w+'">Save</button>':'')+'</div>':'')+'<div class="card"><h3>General</h3><div class="frow"><label class="fld"><span>Name of this wing / firm</span><input data-ecfg="wname" value="'+esc(wi.name)+'"></label><label class="fld"><span>Opening business cash ৳</span><input type="number" inputmode="decimal" data-ecfg="wcash" value="'+q(wi.cash)+'"'+AD+'></label><div class="fld"><span>Default fund account</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+(wi.defFund==='own'?esc(ownLbl(w)):(wi.defFund&&acct(wi.defFund)?esc(acct(wi.defFund).n):'Head Office default ('+esc(acctNameN(hqFund()))+')'))+'</b>'+(isAdmin()?'<button class="btn sm" data-act="wdfpick" data-v="'+w+'">Change</button>':'')+'</div><div class="hint">Used automatically in every entry of this wing.</div></div></div>'+(ty==='cold'?'<div class="frow" style="margin-top:10px"><label class="fld"><span>Rent ৳ per bag (fixed, admin only)</span><input type="number" inputmode="decimal" data-ecfg="rent" value="'+q(d.rent)+'"></label><label class="fld"><span>Rent on invoice</span><select data-ecfg="rentShow">'+sOpts([['1','Show on invoice'],['0','Silent (hide on invoice)']],cdat(w).rentShow===false||cdat(w).rentShow===0||cdat(w).rentShow==='0'?'0':'1')+'</select></label><label class="fld"><span>Loan service charge % (default)</span><input type="number" inputmode="decimal" data-ecfg="loanSvc" value="'+(q(cdat(w).loanSvc)||'')+'"></label><label class="fld"><span>Current season (e.g. 26-27)</span><input data-ecfg="season" value="'+esc(seasonNow(w))+'"></label><label class="fld"><span>SR number digits</span><input type="number" inputmode="numeric" data-ecfg="lotP" value="'+lotPad(w)+'"></label><label class="fld"><span>Office contact number</span><input data-ecfg="ophone" value="'+esc(cdat(w).officePhone||'')+'" placeholder="'+esc(S.cfg.phone||'')+'"></label><label class="fld wide"><span>Office location / address</span><input data-ecfg="oaddr" value="'+esc(cdat(w).officeAddr||'')+'" placeholder="'+esc(S.cfg.address||'')+'"></label><label class="fld"><span>Total capacity (bags)</span><input type="number" inputmode="numeric" data-ecfg="capT" value="'+q(cdat(w).capTotal)+'"></label></div>':'')+'</div>'+wcashCard(w,false)+discCfgCard(w);
   }
   return eTop('Setup',wBadge(w),'')+'<div class="chips" style="margin-bottom:14px">'+secs.map(function(s){return '<button class="chip '+(sec===s[0]?'on':'')+'" data-act="wsec" data-v="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div>'+b;
 }
@@ -6631,6 +6631,27 @@ function openLocF(id,attr,d,ty,cur,isRow,kind){
   if(ty==='cold'||ty==='logistics'||ty==='brick'||ty==='pump'||!d.locs||!d.locs.length)return '';
   return '<label class="fld"><span>Opening stock in warehouse'+(isOwnerAdm()?'':' (admin only)')+'</span><select'+(id?' id="'+id+'"':'')+' '+(attr||'')+(isOwnerAdm()?'':' disabled')+'>'+sOpts(d.locs.filter(function(l){return !(ty==='rice'&&kind&&l.kind&&l.kind!==kind&&l.id!==cur)}).map(function(l){return [l.id,l.n+(ty==='rice'&&!kind?locKindLbl(l):'')]}),cur||'','\u2014 not assigned')+'</select></label>';
 }
+function wcashCard(w,withOpen){
+  var wi=wing(w);if(!wi)return '';var own=isOwnerAdm(),log=(wi.cashLog||[]).slice().reverse();
+  return '<div class="card"><h3>Wing cash (business cash)</h3><div class="hint" style="margin-bottom:8px">The cash this wing keeps in hand. Only the main admin can set the opening cash or add / remove money. Every change is kept below with who, when and why.</div>'
+   +'<div class="grid g3"><div class="stat"><div class="l">Cash now</div><div class="v">'+money(wingCash(w))+'</div></div><div class="stat"><div class="l">Opening / base cash</div><div class="v">'+money(q(wi.cash))+'</div></div></div>'
+   +(withOpen?'<div class="frow" style="margin-top:10px"><label class="fld"><span>Opening business cash \u09f3'+(own?'':' (admin only)')+'</span><input type="number" inputmode="decimal" data-ecfg="wcash" value="'+q(wi.cash)+'"'+(own?'':' disabled')+'></label></div>':'')
+   +(own?'<div class="chips" style="margin-top:10px"><button class="btn pri" data-act="wcadj" data-v="'+w+'" data-s="1">+ Add money</button><button class="btn" data-act="wcadj" data-v="'+w+'" data-s="-1">\u2212 Remove money</button></div>':'')
+   +'<h3 style="margin-top:14px">History</h3>'+(log.length?'<div class="tw"><table><thead><tr><th>Date</th><th>By</th><th>Change</th><th>Reason</th><th>Before</th><th>After</th></tr></thead><tbody>'+log.slice(0,100).map(function(x){return '<tr><td>'+esc(nice(x.date))+' '+esc(x.time||'')+'</td><td>'+esc(x.by||'')+'</td><td class="num"><b>'+(x.amt>0?'+ ':'\u2212 ')+money(Math.abs(x.amt))+'</b></td><td>'+esc(x.note||'')+'</td><td class="num">'+money(x.before)+'</td><td class="num">'+money(x.after)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="hint">No cash changes yet.</div>')+'</div>';
+}
+function wcSheet(w,sg){
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Wing cash"><header><h2>'+(sg>0?'Add money to ':'Remove money from ')+esc(wname(w))+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="hint" style="margin-bottom:8px">Cash now: <b>'+money(wingCash(w))+'</b></div><div class="frow"><label class="fld"><span>Amount \u09f3</span><input id="wc-a" type="number" inputmode="decimal" min="0" autocomplete="off"></label><label class="fld"><span>Date</span><input id="wc-d" type="date" value="'+today()+'"></label></div><label class="fld"><span>Reason (required)</span><input id="wc-r" autocomplete="off" placeholder="Why is this money added / removed?"></label><div class="err" id="wc-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="wcok" data-v="'+w+'" data-s="'+sg+'">Save</button></div></footer></div></div>';
+}
+function wcSave(w,sg){
+  if(!isOwnerAdm()){toast('Only the admin can add or remove wing cash');return}
+  var a=q($('#wc-a').value),r=($('#wc-r').value||'').trim(),d=$('#wc-d').value||today(),wi=wing(w);
+  if(!(a>0)){$('#wc-e').textContent='Enter an amount above zero.';return}
+  if(!r){$('#wc-e').textContent='Type the reason.';return}
+  var cur=wingCash(w),before=q(wi.cash);wi.cash=Math.round((before+sg*a)*100)/100;
+  (wi.cashLog=wi.cashLog||[]).push({id:uid(),ts:Date.now(),date:d,time:hm(),by:S.user?S.user.name:'',amt:sg*a,note:r,before:cur,after:Math.round((cur+sg*a)*100)/100});
+  persistW();logEvent('wing cash',(sg>0?'Added ':'Removed ')+money(a)+' \u00b7 '+r,null,null,w);
+  closeSheet();toast((sg>0?'Added ':'Removed ')+money(a));render();
+}
 function ecfgChange(el){
   var w=S.wing,d=wdat(w),c=el.dataset.ecfg,i=+el.dataset.i,k=el.dataset.k,v=el.value,o;
   if((c==='item'||c==='co'||c==='sup')&&k==='open'&&!isOwnerAdm()){toast('Only the admin can post an opening amount');render();return}
@@ -6643,7 +6664,7 @@ function ecfgChange(el){
   else if(c==='loc'){o=d.locs[i];if(o){if(k==='kind'){if(v)o.kind=v;else delete o.kind;persistW();render();return}o.n=v.trim()||o.n}}
   else if(c==='sup'){o=d.sups[i];if(!o)return;if(k==='open')o.open=q(v);else o.n=v.trim()||o.n}
   else if(c==='wname'){var wi=wing(w);wi.name=v.trim()||wi.name}
-  else if(c==='wcash'){wing(w).cash=q(v)}
+  else if(c==='wcash'){var wo=wing(w),bf=wingCash(w),nv=q(v);if(nv===q(wo.cash))return;wo.cash=nv;var af=wingCash(w);(wo.cashLog=wo.cashLog||[]).push({id:uid(),ts:Date.now(),date:today(),time:hm(),by:S.user?S.user.name:'',amt:af-bf,note:'Opening cash changed',before:bf,after:af});logEvent('wing cash','Opening cash set to '+money(nv),null,null,w)}
   else if(c==='rent'){d.rent=q(v);d.rentInit=1}
   else if(c==='bagFee'){d.bagFee=q(v)}
   else if(c==='discBag'){d.discBag=q(v)}
@@ -6714,7 +6735,7 @@ function wingClick(a,v,el,ev){
   case 'enter':
     S.sbg=0;S.wdv=null;
     if(!wingOK(v)){toast('You do not have access to this wing');return true}
-    S.wing=v;S.tab=v==='ho'?hoFirstTab():'home';S.sub=null;S.confirm=null;S.day=null;S.filter='all';S.wsec='items';S.pco='all';closeSheet();render();window.scrollTo(0,0);return true;
+    S.myent=false;S.wing=v;S.tab=v==='ho'?hoFirstTab():'home';S.sub=null;S.confirm=null;S.day=null;S.filter='all';S.wsec='items';S.pco='all';closeSheet();render();window.scrollTo(0,0);return true;
   case 'tab':
     if(v==='gotoho'){S.wing='ho';S.tab=hoFirstTab();S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return true}
     if(v==='gostock'){S.wing=null;S.sbg=1;S.tab='home';S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return true}
@@ -6915,6 +6936,8 @@ function wingClick(a,v,el,ev){
   case 'invgo':S.wing=v;S.tab=(wtype(v)==='lpg'?'home':'stock');S.sub=null;render();window.scrollTo(0,0);return true;
   case 'wingaddok':wingAddOk();return true;
   case 'wingren':renSheet(v);return true;
+  case 'wcadj':if(!isOwnerAdm()){toast('Only the admin can add or remove wing cash');return true}wcSheet(v,+el.dataset.s);return true;
+  case 'wcok':wcSave(v,+el.dataset.s);return true;
   case 'renok':{var nm=($('#rn-n').value||'').trim();if(!nm){$('#rn-e').textContent='Enter a name.';return true}var wi=wing(v);if(wi){wi.name=nm;persistW()}closeSheet();render();return true}
   case 'winghide':{var w9=wing(v);if(!w9||w9.type!=='stockb')return true;if(w9.hide===1)delete w9.hide;else w9.hide=1;logEvent('settings',(w9.hide===1?'Hid ':'Showed ')+w9.name+' on dashboards and reports');persistW();render();return true}
   case 'wingtog':{var w8=wing(v);if(!w8)return true;if(w8.status==='closed'){w8.status='open';delete w8.closedAt;logEvent('settings','Reopened '+w8.name)}else{w8.status='closed';w8.closedAt=today();logEvent('settings','Closed '+w8.name)}persistW();render();return true}
@@ -7086,7 +7109,7 @@ function top(title,sub,right){
   return '<div class="top"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="chips">'+(right||'')+'</div></div>';
 }
 function banner(){
-  var nh=S.nh||[],ni=S.nhi==null?-1:S.nhi,h='<div class="who"><span class="navbtns"><button type="button" class="btn sm" data-act="navback" aria-label="Back" title="Back"'+(ni>0?'':' disabled')+'>\u2039</button><button type="button" class="btn sm" data-act="navfwd" aria-label="Forward" title="Forward"'+(ni<nh.length-1?'':' disabled')+'>\u203a</button></span><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='rep'?'Sales representative':S.user.role==='ceo'?'Owner (view only)':S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs"><button type="button" class="btn sm repb" data-act="toprep">Reports</button>'+(isAdmin()?'<button type="button" class="btn sm cenb" data-act="censet">⚙ Central Settings</button><button type="button" class="btn sm" data-act="json" title="Download a full backup of the whole database">Backup</button>':'')+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
+  var nh=S.nh||[],ni=S.nhi==null?-1:S.nhi,h='<div class="who"><span class="navbtns"><button type="button" class="btn sm" data-act="navback" aria-label="Back" title="Back"'+(ni>0?'':' disabled')+'>\u2039</button><button type="button" class="btn sm" data-act="navfwd" aria-label="Forward" title="Forward"'+(ni<nh.length-1?'':' disabled')+'>\u203a</button></span><span>Signed in as <b>'+esc(S.user.name)+'</b> · '+(isMain()?'<button type="button" class="btn sm admb" data-act="adminpop" title="Admin control">Admin ⚙</button>':(S.user.role==='rep'?'Sales representative':S.user.role==='ceo'?'Owner (view only)':S.user.role==='moderator'?'Moderator':(isAdmin()?'Admin':'Staff')))+'</span><span class="prefs"><button type="button" class="btn sm" data-act="myent">My entries</button><button type="button" class="btn sm repb" data-act="toprep">Reports</button>'+(isAdmin()?'<button type="button" class="btn sm cenb" data-act="censet">⚙ Central Settings</button><button type="button" class="btn sm" data-act="json" title="Download a full backup of the whole database">Backup</button>':'')+prefBtns()+'<button class="btn sm" data-act="logout">Sign out</button></span></div>';
   if(S.mem)h+='<div class="notice">Storage is not connected in this view, so entries stay in this tab only and are lost on reload. Open the published link to save data.</div>';
   else if(S.lag&&!S.loaded)h+='<div class="notice">Still trying to reach saved data. Figures may be out of date.</div>';
   if(!S.canWrite)h+='<div class="notice">You have view-only access. Ask the owner for Contributor access to add entries.</div>';
@@ -7102,6 +7125,24 @@ function navRec(){
 function navGo(d){
   var nh=S.nh||[],i=(S.nhi==null?-1:S.nhi)+d;if(i<0||i>=nh.length)return;
   var e=nh[i];S.nhi=i;S.wing=e.w;S.tab=e.t;S.sub=e.s;S.sbg=e.g;S.confirm=null;closeSheet();render();window.scrollTo(0,0);
+}
+function myEntList(){
+  var me=S.user,out=[];if(!me)return out;
+  function mine(t){return t.by&&(t.by.id===me.id||(!t.by.id&&t.by.name===me.name))}
+  S.ent.forEach(function(t){if(mine(t)&&visible(t)&&wShownId(t.w))out.push({t:t,l:0})});
+  S.txns.forEach(function(t){if(mine(t)&&visible(t))out.push({t:t,l:1})});
+  var td=today(),r=S.mer||'week',from=r==='today'?td:r==='week'?addDays(td,-6):r==='month'?td.slice(0,8)+'01':'0000-00-00',wf=S.mew||'';
+  return out.filter(function(x){return (x.t.date||'')>=from&&(!wf||(x.l?'lpg':x.t.w)===wf)}).sort(function(a,b){return ((b.t.date||'')+(b.t.time||'')+String(b.t.ts||'')).localeCompare((a.t.date||'')+(a.t.time||'')+String(a.t.ts||''))});
+}
+function vMyEntries(){
+  var all0=(function(){var k=S.mer;S.mer='all';var w=S.mew;S.mew='';var l=myEntList();S.mer=k;S.mew=w;return l})(),l=myEntList(),wset={};
+  all0.forEach(function(x){wset[x.l?'lpg':x.t.w]=1});
+  var rs=[['today','Today'],['week','Last 7 days'],['month','This month'],['all','All']],r=S.mer||'week',shown=l.slice(0,200);
+  return top('My entries','Everything entered by '+esc(S.user.name)+'. Open an entry to edit, print or delete it, if your account is allowed to.','<button class="btn" data-act="myentx">Close</button>')
+   +'<div class="chips" style="margin:10px 0">'+rs.map(function(x){return '<button class="chip '+(r===x[0]?'on':'')+'" data-act="mer" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
+   +'<div class="chips" style="margin:0 0 10px"><button class="chip '+(!S.mew?'on':'')+'" data-act="mew" data-v="">All wings</button>'+Object.keys(wset).sort(function(a,b){return String(wname(a)).localeCompare(String(wname(b)))}).map(function(k){return '<button class="chip '+(S.mew===k?'on':'')+'" data-act="mew" data-v="'+k+'">'+esc(wname(k))+'</button>'}).join('')+'</div>'
+   +'<div class="hint" style="margin-bottom:8px">'+l.length+(l.length===1?' entry':' entries')+(l.length>200?' (showing the latest 200)':'')+'</div>'
+   +(shown.length?shown.map(function(x){return '<div class="hint" style="margin:10px 0 2px"><b>'+esc(wname(x.l?'lpg':x.t.w))+'</b></div>'+(x.l?entryCard(x.t):eCard(x.t))}).join(''):'<div class="card"><div class="hint">No entries by you in this period.</div></div>');
 }
 function topReports(){
   if(hoAny()&&(isAdmin()||hoTabOK('hrep'))){S.wing='ho';S.tab='hrep';S.sub=null;S.sbg=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return}
@@ -7138,6 +7179,7 @@ function render(){
   var t=S.tab,html='';
   function build(){html='';
   if(isRep()){S.wing=null;html=vRep()}
+  else if(S.myent&&S.user&&S.myentKey===(S.wing||'')+'|'+S.tab)html=vMyEntries();
   else if(!S.wing)html=S.sbg?vStockGroup():vLauncher();else if(S.wing==='ho')html=vHO();else if(S.wing!=='lpg')html=(wtype(S.wing)==='cold'?srDupBanner(S.wing):'')+vE();
   else if(t==='activity')html=isAdmin()&&actOK()?vActivity('lpg'):'';
   else if(t==='home')html=vHome();else if(t==='log')html=vLog();else if(t==='parties')html=S.sub?vParty():vParties();
@@ -7483,7 +7525,7 @@ function vSettings(){
     +c.salesmen.map(function(s,i){return '<div class="row"><label class="fld wide"><span>Name</span><input data-cfg="sm" data-i="'+i+'" data-k="n" value="'+esc(s.n)+'"></label><label class="fld"><span>Commission ৳ / cylinder</span><input type="number" min="0" inputmode="numeric" data-cfg="sm" data-i="'+i+'" data-k="rate" value="'+q(s.rate)+'"></label><button class="x" data-act="rmsm" data-v="'+i+'" aria-label="Remove salesman">×</button></div>'}).join('')+'</div>';
   else if(sec==='cats')body='<div class="card"><h3>Expense categories</h3><div class="hint" style="margin-bottom:8px">These appear when you add an expense.</div><div class="chips">'+cats().map(function(x,i){return '<span class="chip">'+esc(x)+' <button class="x" style="min-width:24px;min-height:0;font-size:16px" data-act="catdel" data-v="'+i+'" aria-label="Remove '+esc(x)+'">×</button></span>'}).join('')+'</div><div class="frow" style="margin-top:12px"><label class="fld"><span>New category</span><input id="cat-n" autocomplete="off"></label><div style="display:flex;align-items:flex-end"><button class="btn pri" data-act="catadd">Add</button></div></div></div>';
   else if(sec==='cfghist')body=cfgSec();
-  else if(sec==='fund')body='<div class="card"><h3>Default fund account</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+(wing('lpg').defFund==='own'?esc(ownLbl('lpg')):(wing('lpg').defFund&&acct(wing('lpg').defFund)?esc(acct(wing('lpg').defFund).n):'Head Office default ('+esc(acctNameN(hqFund()))+')'))+'</b>'+(isAdmin()?'<button class="btn sm" data-act="wdfpick" data-v="lpg">Change</button>':'')+'</div><div class="hint">Used automatically in every entry of this wing.</div></div>';
+  else if(sec==='fund')body='<div class="card"><h3>Default fund account</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+(wing('lpg').defFund==='own'?esc(ownLbl('lpg')):(wing('lpg').defFund&&acct(wing('lpg').defFund)?esc(acct(wing('lpg').defFund).n):'Head Office default ('+esc(acctNameN(hqFund()))+')'))+'</b>'+(isAdmin()?'<button class="btn sm" data-act="wdfpick" data-v="lpg">Change</button>':'')+'</div><div class="hint">Used automatically in every entry of this wing.</div></div>'+wcashCard('lpg',true);
   else if(sec==='layout')body=layCards(lpgS?'lpg':'ho');
   else if(sec==='accpol'){var mvp=allMoves(),yn=function(v){return v?'Yes':'No'},dis=isAdmin()?'':' disabled';
     body='<div class="card"><h3>Head Office accounts policy</h3><div class="hint" style="margin-bottom:10px"><b>Fixed</b>: kept aside, hidden from normal lists and totals; use Funds → Redeem to move money to the vault or another account. <b>In cashflow</b>: counted on the Head Office dashboard cash position across all wings. <b>Wings can use</b>: wings may pay and receive through this account; only accounts marked Yes appear in wing fund lists.</div>'
@@ -7901,7 +7943,7 @@ document.addEventListener('click',function(ev){
   if(a==='clearall'){S.clearAsk=true;render();return}
   if(a==='clearno'){S.clearAsk=false;render();return}
   if(a==='clearok'){if(($('#clr-t').value||'').trim()!=='DELETE'){toast('Type DELETE to confirm');return}doClearAll();return}
-  if(a==='tab'){S.tab=v;S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0)}
+  if(a==='tab'){S.myent=false;S.tab=v;S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0)}
   else if(a==='settings'){S.tab='settings';render();window.scrollTo(0,0)}
   else if(a==='navmore'){navMore()}
   else if(a==='qnext'){qShow(qIx+1,true)}
@@ -7991,6 +8033,10 @@ document.addEventListener('click',function(ev){
   else if(a==='navback'){navGo(-1)}
   else if(a==='navfwd'){navGo(1)}
   else if(a==='toprep'){topReports()}
+  else if(a==='myent'){S.myent=true;S.myentKey=(S.wing||'')+'|'+S.tab;closeSheet();render();window.scrollTo(0,0)}
+  else if(a==='myentx'){S.myent=false;render()}
+  else if(a==='mer'){S.mer=v;render()}
+  else if(a==='mew'){S.mew=v;render()}
   else if(a==='rbm'){S.rbm=v;S.rbp='';S.rbg='';S.rbq='';S.rbgs=0;S.rbcc='';render()}
   else if(a==='rbd'){S.rbd=v;render()}
   else if(a==='rbg'){S.rbg=v;S.rbgs=1;render()}
