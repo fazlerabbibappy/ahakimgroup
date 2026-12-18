@@ -4424,14 +4424,14 @@ function updCash(D,sel,doc){
   ro.sort();var R2=[],tout=0;
   ro.forEach(function(c){var x=rg[c];tout+=x.t;R2.push(['<b>'+esc(c.slice(1))+'</b>','<b>'+money(x.t)+'</b>']);x.wo.sort(function(a,b){return order.indexOf(a)-order.indexOf(b)}).forEach(function(k){if(c.charAt(0)!=='5')R2.push(['&nbsp;&nbsp;<span style="color:#666">'+esc(nm[k]||wname(k))+'</span>',money(x.w[k])])})});
   var close=open+tin-tout;R2.push(['<b>Closing balance \u00b7 '+esc(an)+'</b>','<b>'+money(close)+'</b>']);
-  var chips=doc?'':'<div class="chips" style="margin:6px 0 10px">'+[['*','All fund accounts']].concat(accts().filter(function(a){return !a.dpsOf}).map(function(a){return [a.id,a.n+(a.id===hqFund()?' (default)':'')]})).map(function(x){return '<button class="chip '+(sel===x[0]?'on':'')+'" data-act="udacct" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'}).join('')+'</div>';
+  var chips=doc?'':'<div class="chips" style="margin:6px 0 10px">'+[['*','All fund accounts']].concat([[hqFund(),acctName(hqFund())+' (default)']]).map(function(x){return '<button class="chip '+(sel===x[0]?'on':'')+'" data-act="udacct" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'}).join('')+'</div>';
   var h='<div class="sec"><h2>Cash book \u2014 '+esc(an)+'</h2></div>'+chips;
   if(doc){var n=Math.max(L.length,R2.length),rows=[];for(var z=0;z<n;z++){var a=L[z]||['',''],b=R2[z]||['',''];rows.push([a[0],a[1],b[0],b[1]])}
     h+=T(['Money in: opening \u00b7 every wing \u00b7 bank redeemed \u00b7 income','Taka','Money out: purchases \u00b7 expenses \u00b7 payments \u00b7 closing balance','Taka'],rows,'lrlr',['<b>Total</b>','<b>'+money(open+tin)+'</b>','<b>Total</b>','<b>'+money(tout+close)+'</b>'])}
   else h+='<div class="cols2"><div>'+T(['Money in \u00b7 opening balance, every wing, bank redeemed, income','Taka'],L,'lr',['<b>Total</b>','<b>'+money(open+tin)+'</b>'])+'</div><div>'+T(['Money out \u00b7 purchases, expenses, payments, closing balance','Taka'],R2,'lr',['<b>Total</b>','<b>'+money(tout+close)+'</b>'])+'</div></div>';
   return {h:h,open:open,tin:tin,tout:tout,close:close}}
 function updSummary(D,doc,R){
-  var sel=S.uda==null?hqFund():S.uda,T=doc?dtbl:uTbl,h=updCash(D,sel,doc).h;
+  var sel=(S.uda==='*'?'*':hqFund()),T=doc?dtbl:uTbl,h=updCash(D,sel,doc).h;
   return h}
 function updWhere(D,doc,R){
   var T=doc?dtbl:uTbl,h='';
@@ -4459,7 +4459,7 @@ function updBlocks(D,doc){
 function vUpdate(){
   var D=S.ud||today(),isT=D===today(),R=tdAll(D,'*'),ok=tdOK(R),u=updBlocks(D,false);
   PR.upd=function(){var p=updBlocks(D,true);return {title:'Daily update',file:'daily-update-'+D+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+hdrW('Daily Update',nice(D)+' \u00b7 wing by wing','ho')+dtbl(['Total received','Total paid and expenses','Net cash','Credit sales'],[[money(p.ti),money(p.to),money(p.ti-p.to),money(p.tc)]],'rrrr')+updSummary(D,true,R)+p.h+updInv(true)+updWhere(D,true,R)+ftr()}};
-  PR.updcb=function(){var sel=S.uda==null?hqFund():S.uda;return {title:'Cash book',file:'cash-book-'+D+'.html',html:'<style>@page{size:A4 portrait;margin:8mm}body{font-size:11px}table{font-size:10.5px}td,th{padding:2px 5px!important}</style>'+hdrW('Cash book \u2014 '+acctNameN(sel),nice(D),'ho')+updCash(D,sel,true).h+ftr()}};
+  PR.updcb=function(){var sel=(S.uda==='*'?'*':hqFund());return {title:'Cash book',file:'cash-book-'+D+'.html',html:'<style>@page{size:A4 portrait;margin:8mm}body{font-size:11px}table{font-size:10.5px}td,th{padding:2px 5px!important}</style>'+hdrW('Cash book \u2014 '+acctNameN(sel),nice(D),'ho')+updCash(D,sel,true).h+ftr()}};
   return '<div class="upd">'+top('Daily update','Wing by wing: what came in on the left, what went out on the right. Stock business wings are last. View only.',prtBtn('updcb','Print cash book (1 page)')+prtBtn('upd','Print everything'))
    +'<div class="card"><div class="chips" style="align-items:center"><button class="btn" data-act="udnav" data-v="-1" aria-label="Previous day">\u2039 Previous day</button><input type="date" id="ud-d" data-act="udin" value="'+D+'" aria-label="Date" style="width:auto;max-width:170px"><button class="btn" data-act="udnav" data-v="1" aria-label="Next day">Next day \u203a</button>'+(isT?'':'<button class="btn" data-act="udnav" data-v="t">Today</button>')+'<span class="hint" style="margin-left:8px"><b>'+esc(tdDay(D))+'</b> \u00b7 '+esc(nice(D))+(ok?' \u00b7 books balanced':' \u00b7 check the books')+'</span></div></div>'
    +'<div class="grid g4" style="margin-top:12px">'+stat('Total received',money(u.ti),'All wings')+stat('Total paid and expenses',money(u.to),'All wings')+stat('Net cash',money(u.ti-u.to),'Received minus paid')+stat('Credit sales',money(u.tc),'Not yet received')+'</div>'
