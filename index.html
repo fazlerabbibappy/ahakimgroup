@@ -1406,6 +1406,7 @@ ICON.aprv='<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM
 ICON.dump='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 11h18M8 6V4h8v2M12 14v2"/></svg>';
 ICON.hqs='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/></svg>';
 ICON.wact='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6M12 8v2"/></svg>';
+ICON.hlog='<svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 12l4-3 4 3M9 12v5M12 12v5M15 12v5M8 17h8"/></svg>';
 ICON.update='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h4"/></svg>';
 ICON.hrep='<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 ICON.trace='<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>';
@@ -6657,13 +6658,35 @@ function rcXls(id){
   xlsxSave(o.file.replace(/\.csv$/,'.xlsx'),[{name:String(t),rows:o.rows}]);
 }
 var DBX=['wings','daybook','sales','purchases','receipts','payments','expenses','income','expmat','expcat','salary','itembal','hocash','cashflow','acctstmt','fundpos','wingho','fixed','partybal','supbal','deleted','edited','activity'];
+function dbOpenRows(){
+  var R=[['Opening balances \u2014 every wing'],['Money is in \u09f3 (a minus means the party or wing is owed). Stock is in the item\u2019s own unit. These are the opening figures entered in each wing\u2019s settings.'],[],['Wing','Kind','Name','For (company / location / size)','Opening','Unit / note']];
+  function nm(list,id){var x=(list||[]).filter(function(c){return c&&(c.id===id||c.n===id)})[0];return x?(x.n||id):id}
+  function put(w,kind,name,det,v,u){R.push([w,kind,name,det,v,u||''])}
+  function flat(w,kind,name,d,o,unit,listKey){
+    if(o==null||o==='')return;
+    if(typeof o==='object'){var ks=Object.keys(o);ks.forEach(function(k){if(q(o[k])!==0)put(w,kind,name,nm(d&&d[listKey],k),q(o[k]),unit)});if(!ks.some(function(k){return q(o[k])!==0}))put(w,kind,name,'',0,unit)}
+    else put(w,kind,name,'',q(o),unit)}
+  (S.W.wings||[]).forEach(function(wi){
+    var w=wi.name,d=(S.W.wd||{})[wi.id]||{};
+    put(w,'Cash in hand (wing opening cash)',w,'',q(wi.cash),'\u09f3'+(wi.status==='closed'?' \u00b7 wing closed':''));
+    (d.parties||[]).forEach(function(p){flat(w,'Party \u00b7 customer',p.n,d,p.open,'\u09f3 (positive = owes us)','cos')});
+    (d.sups||[]).forEach(function(p){flat(w,'Supplier',p.n,d,p.open,'\u09f3 (positive = we owe)','cos')});
+    (d.items||[]).forEach(function(i){flat(w,'Stock item',i.n+(i.co?' ('+i.co+')':''),d,i.open,i.u||'','locs')});
+  });
+  var ho=S.W.ho||{};
+  (ho.accounts||[]).forEach(function(a){put('Head Office','Fund account \u00b7 '+(a.type||''),acctNameN(a.id),'',q(a.open),'\u09f3');if(q(a.agbCash))put('Head Office','Fund account \u00b7 agent bank cash',acctNameN(a.id),'',q(a.agbCash),'\u09f3')});
+  (S.cfg.brands||[]).forEach(function(b){var o=b.open||{},L={f12:'Filled 12 kg',f20:'Filled 20 kg',e12:'Empty 12 kg',e20:'Empty 20 kg'};Object.keys(L).forEach(function(k){if(q(o[k])!==0)put('LPG','Cylinders \u00b7 '+b.n,b.n,L[k],q(o[k]),'cylinders')});if(q(b.owe))put('LPG','Brand owing',b.n,'',q(b.owe),'\u09f3')});
+  (S.cfg.parties||[]).forEach(function(p){if(q(p.opening))put('LPG','Party \u00b7 customer',p.n,'',q(p.opening),'\u09f3 (positive = owes us)')});
+  if(R.length===4)R.push(['(none yet)']);
+  return R}
 function dbSheets(){
   var sp=S.hp,sw=S.rw,sh=[],now=new Date();
   S.hp='all';S.rw='*';
   try{
     DBX.forEach(function(id){if(!rcFind(id)||!rcOK(id))return;var d=rcDef(id);sh.push({name:d.title,rows:rcRows(d)})});
   }finally{S.hp=sp;S.rw=sw}
-  var rm=[['A. Hakim Group — database export'],['Exported',now.toLocaleString('en-GB')],['By',S.user?S.user.name:''],['Covers','All wings, all dates up to today'],[],['Sheet','What it holds']].concat(sh.map(function(x){var r=rcFind(DBX.filter(function(id){return rcFind(id)&&rcFind(id)[1]===x.name})[0]);return [x.name,r?r[2]:'']}));
+  try{sh.push({name:'Opening balances',rows:dbOpenRows()})}catch(e){}
+  var rm=[['A. Hakim Group — database export'],['Exported',now.toLocaleString('en-GB')],['By',S.user?S.user.name:''],['Covers','All wings, all dates up to today'],[],['Sheet','What it holds']].concat(sh.map(function(x){var r=rcFind(DBX.filter(function(id){return rcFind(id)&&rcFind(id)[1]===x.name})[0]);return [x.name,x.name==='Opening balances'?'Opening cash, party, supplier, stock and fund balances of every wing':(r?r[2]:'')]}));
   if(creditOn(true))rm.push([],['Software created by '+creditName()]);
   var raw=[];if(isAdmin()){try{raw=dbRawSheets()}catch(e){raw=[]}}
   if(raw.length){rm.push([],['--- Raw data (every record, for a complete backup) ---'])}
@@ -9289,7 +9312,7 @@ function hoForWings(){return S.W.wings.filter(function(x){return x.id!=='ho'&&wi
 function kOK(kind,w,via){if(isRep()){var rw=repWingOf(S.user);return (kind==='sale'||kind==='receipt')&&!!rw&&rw.id===w}if(via)return hoForOK(kind,w);return w==='ho'?(HOK[kind]?hoCan(HOK[kind]):false):perm(EKP[kind])}
 function hoAny(){return isAdmin()||isCeo()||perm('propOk')||HOT.some(function(x){return perm(x[1])})||hoEntryAny()}
 function hoTabOK(t){if(t==='dump')return dumpOK();if(t==='activity'&&!actOK())return false;if(isAdmin())return true;if(isCeo())return t!=='settings'&&t!=='wset';if(t==='wact')return hoWAny()&&hoForWings().length>0;if(t==='hqs')return hoAny();if(t==='aprv')return hoCan('propOk');if(t==='hexp')return hxOK();var r=HOT.filter(function(x){return x[0]===t})[0],ex={hparty:'ho_e_hp',investors:'ho_e_inv',home:'*',income:'ho_e_inc',pay:'ho_e_pay',hrm:'ho_e_pay',projects:'ho_e_proj'}[t];return !!(r&&perm(r[1]))||(ex==='*'?hoEntryAny():!!(ex&&perm(ex)))}
-function hoFirstTab(){if(S.user&&!isAdmin()&&!isCeo()&&!perm('ho_dash')&&!perm('ho_upd')&&perm('ho_cash'))return 'funds';var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
+function hoFirstTab(){if(S.user&&(isAdmin()||perm('propOk'))&&!isCeo()&&HOT.concat([['hqs']]).length&&(S.user.role==='admin'||hoTabOK('hqs')||perm('propOk')))return 'hqs';if(S.user&&!isAdmin()&&!isCeo()&&!perm('ho_dash')&&!perm('ho_upd')&&perm('ho_cash'))return 'funds';var r=HOT.filter(function(x){return hoTabOK(x[0])})[0];return r?r[0]:(perm('propOk')?'hqs':'home')}
 function modOff(k){var u=S.user;return !!u&&u.role==='moderator'&&!!u.perm&&u.perm[k]===0}
 function canDelAny(){var u=S.user;if(!u)return false;if(u.role==='admin')return true;if(u.role==='moderator')return !modOff('modDel');return !!S.canWrite&&u.role!=='ceo'&&!!(u.perm&&u.perm.delAny)}
 function canEditEnt(t){if(t&&(t.mirOf||t.dumpFd))return false;if(modOff('modEdit'))return false;if(isAdmin())return true;if(!t||!S.user||!S.canWrite)return false;if(perm('edAny'))return true;return perm('edOwn')&&!!(t.by&&t.by.id===S.user.id)&&t.date===today()}
