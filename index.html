@@ -6522,7 +6522,65 @@ function dbSheets(){
   }finally{S.hp=sp;S.rw=sw}
   var rm=[['A. Hakim Group — database export'],['Exported',now.toLocaleString('en-GB')],['By',S.user?S.user.name:''],['Covers','All wings, all dates up to today'],[],['Sheet','What it holds']].concat(sh.map(function(x){var r=rcFind(DBX.filter(function(id){return rcFind(id)&&rcFind(id)[1]===x.name})[0]);return [x.name,r?r[2]:'']}));
   if(creditOn(true))rm.push([],['Software created by '+creditName()]);
-  return [{name:'Read me',rows:rm}].concat(sh);
+  var raw=[];if(isAdmin()){try{raw=dbRawSheets()}catch(e){raw=[]}}
+  if(raw.length){rm.push([],['--- Raw data (every record, for a complete backup) ---'])}
+  raw.forEach(function(x){rm.push([x.name,'All records from this part of the app'])});
+  return [{name:'Read me',rows:rm}].concat(sh,raw);
+}
+
+/* ---- raw data sheets: every record of every wing, nothing left out ---- */
+var RAWH={date:'Date',time:'Time',kind:'Type',w:'Wing',party:'Party ID',item:'Item',qty:'Qty',rate:'Rate',amount:'Amount',fund:'Fund account ID',note:'Note',cat:'Category',id:'Record ID',ts:'Saved at (ms)',paid:'Paid',discount:'Discount',loc:'Location',inv:'Invoice no.',n:'Name',phone:'Phone',addr:'Address'};
+function rawJson(v){try{var t=JSON.stringify(v);return t&&t.length>32000?t.slice(0,32000)+'\u2026(cut)':t}catch(e){return ''}}
+function rawTable(title,arr,lead,xtra){
+  arr=(arr||[]).filter(function(x){return x&&typeof x==='object'});
+  var cnt={},ord=[];
+  arr.forEach(function(o){Object.keys(o).forEach(function(k){var v=o[k];if(v==null||typeof v==='object'||k==='history'||k==='src')return;if(!(k in cnt)){cnt[k]=0;ord.push(k)}cnt[k]++})});
+  var ks=(lead||[]).filter(function(k){return k in cnt}).concat(ord.filter(function(k){return (lead||[]).indexOf(k)<0}).sort(function(a,b){return cnt[b]-cnt[a]}));
+  var keep=ks.slice(0,40),rows=[[title],[arr.length+' record'+(arr.length===1?'':'s')+' \u00b7 every field is kept; nested details are in the last column'],[]];
+  var head=(xtra?xtra.map(function(x){return x[0]}):[]).concat(keep.map(function(k){return RAWH[k]||k}),['More details (JSON)']);rows.push(head);
+  arr.forEach(function(o){
+    var rest={};Object.keys(o).forEach(function(k){if(keep.indexOf(k)<0)rest[k]=o[k]});
+    var more=Object.keys(rest).length?rawJson(rest):'';
+    var cells=(xtra?xtra.map(function(x){try{return x[1](o)||''}catch(e){return ''}}):[]).concat(keep.map(function(k){var v=o[k];return v==null?'':(typeof v==='boolean'?(v?'yes':'no'):v)}),[more]);
+    rows.push(cells);
+  });
+  if(!arr.length)rows.push(['(none yet)']);
+  return rows;
+}
+function dbRawSheets(){
+  var out=[],add=function(name,title,arr,lead,xtra){out.push({name:name,rows:rawTable(title,arr,lead,xtra)})};
+  var L=['date','time','kind','w','party','item','qty','rate','amount','fund'];
+  var fundX=['Account name',function(t){return t.fund?(acctNameN(t.fund)):''}];
+  // entries, one sheet per wing
+  var byW={};S.ent.forEach(function(t){(byW[t.w]=byW[t.w]||[]).push(t)});
+  Object.keys(byW).sort().forEach(function(w){
+    var arr=byW[w].slice().sort(function(a,b){return (a.date+(a.time||''))>(b.date+(b.time||''))?1:-1});
+    add('Entries \u00b7 '+wname(w),'All entries \u00b7 '+wname(w),arr,L,[['Party name',function(t){var p=t.party?eparty(w,t.party):null;return p?p.n:''}],fundX]);
+  });
+  if(S.txns&&S.txns.length)add('Entries \u00b7 LPG','All entries \u00b7 LPG (cylinders)',S.txns.slice().sort(function(a,b){return (a.date+(a.ts||0))>(b.date+(b.ts||0))?1:-1}),['date','time','kind','party','amount','paid','wh'],[['Party name',function(t){var p=t.party?party(t.party):null;return p?p.n:''}]]);
+  add('Deleted (raw)','Deleted entries (kept for history)',S.trash,['date','time','kind','w','src','amount']);
+  // lists inside every wing, joined into one sheet per kind with a Wing column
+  var skip={lay:1,ack:1},grp={},NM={parties:'Parties (all wings)',sups:'Suppliers (all wings)',items:'Items (all wings)',cos:'Companies (all wings)',locs:'Locations (all wings)'},oth=[];
+  Object.keys(S.W.wd||{}).forEach(function(w){
+    var d=S.W.wd[w]||{};
+    Object.keys(d).forEach(function(k){var v=d[k];
+      if(Array.isArray(v)){if(skip[k])return;var arr=v.map(function(r){return (r&&typeof r==='object')?Object.assign({wing:wname(w)},r):{wing:wname(w),value:r}});(grp[k]=grp[k]||[]).push.apply(grp[k],arr)}
+      else oth.push([wname(w),k,typeof v==='object'?rawJson(v):v])});
+    if(d.lay)oth.push([wname(w),'lay',rawJson(d.lay)]);
+  });
+  Object.keys(grp).sort().forEach(function(k){add(NM[k]||(k+' (all wings)'),(NM[k]||k)+' \u00b7 every wing',grp[k],['wing','id','n','name','phone','addr'])});
+  out.push({name:'Wing settings',rows:[['Wing settings and layouts'],[],['Wing','Setting','Value']].concat(oth)});
+  var ho=S.W.ho||{};
+  Object.keys(ho).forEach(function(k){var v=ho[k];if(Array.isArray(v)&&v.length&&typeof v[0]==='object')add('Head Office \u00b7 '+k,'Head Office \u00b7 '+k,v,['id','n','name'])});
+  out.push({name:'Wings list',rows:rawTable('Wings (businesses)',S.W.wings,['id','name','type','status'])});
+  // LPG settings
+  ['brands','salesmen','parties','lwh'].forEach(function(k){var v=S.cfg[k];if(Array.isArray(v)&&v.length)add('LPG \u00b7 '+k,'LPG \u00b7 '+k,v,['id','n','name','phone','addr'])});
+  out.push({name:'Company settings',rows:[['Company settings'],[],['Setting','Value']].concat(Object.keys(S.cfg).filter(function(k){return !Array.isArray(S.cfg[k])}).map(function(k){var v=S.cfg[k];return [k,v&&typeof v==='object'?rawJson(v):(v==null?'':v)]}))});
+  if(S.vault){['fds','dps'].forEach(function(k){if(Array.isArray(S.vault[k])&&S.vault[k].length)add('Vault \u00b7 '+k,'Vault \u00b7 '+k,S.vault[k],['id','n','bank','acno'])})}
+  add('Sales proposals','Sales proposals',S.props||[],['date','id']);
+  add('Users','Users (passwords are never exported)',bkUsers().map(function(u){return {id:u.id,name:u.name,role:u.role,active:u.on,permissions:u.perm}}),['id','name','role','active']);
+  add('Activity log (raw)','Activity log (history lines)',(S.audit||[]).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)}),['ts','at','kind','w','msg']);
+  return out;
 }
 function dbExport(){
   var sh=dbSheets();if(sh.length<2){toast('Nothing to export');return}
@@ -7498,7 +7556,7 @@ function vSettings(){
   else if(sec==='history')body=sHistory();
   else if(sec==='look')body=lookHTML()+quotesCard()+prevBalCard()+creditCard();
   else if(sec==='reset')body=resetHTML();
-  else if(sec==='data')body='<div class="card"><h3>Invoice numbers</h3><div class="hint">New entries get an invoice number automatically. Press this once to number the old ones.</div><div class="chips" style="margin-top:8px"><button class="btn" data-act="invfill">Add invoice numbers to old entries</button></div></div><div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
+  else if(sec==='data')body='<div class="card"><h3>Invoice numbers</h3><div class="hint">New entries get an invoice number automatically. Press this once to number the old ones.</div><div class="chips" style="margin-top:8px"><button class="btn" data-act="invfill">Add invoice numbers to old entries</button></div></div><div class="card"><h3>Back up</h3><div class="chips"><button class="btn pri" data-act="dbxlsx">Download whole database (Excel)</button><button class="btn" data-act="csv">Download LPG entries (CSV)</button><button class="btn" data-act="json">Download full backup (JSON)</button></div></div>'
     +restoreCard()
     +'<div class="card" style="margin-top:14px"><h3>Deleting and editing</h3><div class="hint">Only the main admin can edit or delete entries. Every edit keeps the earlier version. Every deletion is kept in <b>Head Office → Deleted entries</b> with who, when and why, and can be restored.</div></div></div>';
   return top(lpgS?'LPG Settings':'Central Settings',lpgS?'Brands, salesmen and expense categories for the LPG wing':'Business details, users and wing access, activity history and backup for the whole group','')+'<div class="chips" style="margin-bottom:14px">'+secs.map(function(s){return '<button class="chip '+(sec===s[0]?'on':'')+'" data-act="setsec" data-v="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div>'+body;
@@ -7867,7 +7925,7 @@ document.addEventListener('click',function(ev){
   if(a==='bg'){if(ev.target!==el)return;closeSheet();return}
   if(el.tagName==='INPUT')return;
   if(ADMIN_ACTS.indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return}
-  if(['csv','xls','rcjson','json','dbxlsx'].indexOf(a)>=0&&!canExport()){toast('Downloads are turned off for your account');return}
+  if(['csv','xls','rcjson','json','dbxlsx','dlxls'].indexOf(a)>=0&&!canExport()){toast('Downloads are turned off for your account');return}
   if(wingClick(a,v,el,ev))return;
   if(['addbrand','rmbrand','addsm','smadd','rmsm','ppdel','usernew','useredit','usersave','userdel','userkey','repuser','repbulk','repseed','repusersave','repbulksave','quickadd','catadd','catdel','restoreok','clearall','clearok','auditclear','histuser','histmore'].indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return}
   if(a==='keep')return;
@@ -7959,6 +8017,7 @@ document.addEventListener('click',function(ev){
   else if(a==='prtrep'){var rm0=S.month||monthOf(today());showDoc('Monthly Report',reportDoc(rm0),'monthly-report-'+rm0+'.html')}
   else if(a==='prtnow'){if(S.doc)printDoc(S.doc.title,docNow())}
   else if(a==='dldoc'){downloadDocPdf()}
+  else if(a==='dlxls'){downloadDocXls()}
   else if(/^(usernew|useredit|usersave|userdel|admnew|admedit|admtog|adminpop)$/.test(a)&&!isMain()){toast('Only the main admin can manage users and access.')}
   else if(a==='usernew'){openUserEdit('')}
   else if(a==='adminpop'){openAdminPop()}
@@ -8581,13 +8640,51 @@ async function downloadDocPdf(){
     toast('Could not make a PDF here. Use Print now and choose Save as PDF.');
   }
 }
+
+/* ---------- Excel for every printable page: the tables and text on the page become sheet rows ---------- */
+function docToRows(inner){
+  var d=new DOMParser().parseFromString('<!doctype html><body>'+inner,'text/html'),rows=[];
+  var cl=function(t){return String(t||'').replace(/\s+/g,' ').trim()};
+  var num=function(t){
+    var x=t.replace(/[\u09f3\u00a0 ]/g,'').replace(/\u2212/g,'-');
+    if(!/^[+\-]?[\d,]*\.?\d+$/.test(x))return t;
+    var hasSep=/[,.]/.test(x)||/\u09f3/.test(t),y=x.replace(/,/g,'').replace(/^\+/,'');
+    if(!hasSep&&(/^[+\-]?0\d/.test(y)||y.replace(/\D/g,'').length>9))return t;
+    var n=parseFloat(y);return isFinite(n)?n:t;
+  };
+  function walk(n){
+    if(n.nodeType!==1)return;var tg=n.tagName;
+    if(tg==='STYLE'||tg==='SCRIPT'||n.classList.contains('bar')||n.classList.contains('noprint'))return;
+    if(tg==='TABLE'){
+      n.querySelectorAll('tr').forEach(function(tr){var r=[];tr.querySelectorAll('th,td').forEach(function(c){var t=cl(c.textContent),sp=+c.getAttribute('colspan')||1;r.push(num(t));for(var i=1;i<sp;i++)r.push('')});if(r.some(function(c){return c!==''}))rows.push(r)});
+      rows.push([]);return;
+    }
+    if(!n.querySelector('table')){
+      var kids=[].filter.call(n.children,function(c){return c.tagName!=='STYLE'&&c.tagName!=='SCRIPT'});
+      var tt=cl(n.textContent);if(!tt)return;
+      if(kids.length>=2&&kids.every(function(c){return cl(c.textContent).length<90}))rows.push(kids.map(function(c){return num(cl(c.textContent))}).filter(function(c){return c!==''}));
+      else rows.push([tt]);
+      return;
+    }
+    [].forEach.call(n.childNodes,function(c){if(c.nodeType===3){var t=cl(c.textContent);if(t)rows.push([t])}else walk(c)});
+  }
+  walk(d.body);
+  while(rows.length&&!rows[rows.length-1].length)rows.pop();
+  return rows;
+}
+function downloadDocXls(){
+  var dc=S.doc;if(!dc)return;
+  var rows=docToRows(docNow());if(!rows.length){toast('Nothing to export on this page');return}
+  var ft=docFT(dc.title,dc.inner,dc.file);
+  xlsxSave(String(dc.file||'report').replace(/\.html?$/i,'')+'.xlsx',[{name:String(ft||dc.title||'Report').slice(0,31),rows:rows}]);
+}
 function printDirect(){return layOf(S.wing||'ho').printMode!=='download'}
 function docNow(){if(S.doc&&S.doc.ed){var d=document.querySelector('#sheetroot .doc');if(d)S.doc.inner=d.innerHTML}return S.doc.inner}
 function showDocA(){S._dauto=true;showDoc.apply(null,arguments)}
 function showDoc(title,inner,file,edit,editable,rec){
   if(wantFit(title))inner='<div class="fit1">'+inner+'</div>';
   S.doc={title:title,inner:inner,file:file,ed:!!editable,rec:rec};
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Print preview"><header><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body" style="background:#cdd5df"><div class="doc"'+(editable?' contenteditable="true" spellcheck="false" id="docedit"':'')+'>'+inner+'</div></div><footer><div class="hint">'+(editable?'You can click on any text on the page and change it before printing. ':'')+'Press Print now to open the print dialog straight away (choose Save as PDF there if you want a file). Download saves a PDF file to your device.</div><div class="chips"><button class="btn" data-act="close">Close</button>'+(rec?'<button class="btn" data-act="hrdocsave">Save edited copy to log book</button>':'')+(edit?'<button class="btn" data-act="'+edit.act+'" data-v="'+esc(edit.v)+'">Edit this invoice</button>':'')+''+(printDirect()?'<button class="btn" data-act="dldoc">Download PDF</button><button class="btn pri" data-act="prtnow">Print now</button>':'<button class="btn" data-act="prtnow">Print now</button><button class="btn pri" data-act="dldoc">Download PDF</button>')+'</div></footer></div></div>';
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Print preview"><header><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body" style="background:#cdd5df"><div class="doc"'+(editable?' contenteditable="true" spellcheck="false" id="docedit"':'')+'>'+inner+'</div></div><footer><div class="hint">'+(editable?'You can click on any text on the page and change it before printing. ':'')+'Press Print now to open the print dialog straight away (choose Save as PDF there if you want a file). Download PDF saves a PDF file; Excel saves the tables on this page as a spreadsheet.</div><div class="chips"><button class="btn" data-act="close">Close</button>'+(rec?'<button class="btn" data-act="hrdocsave">Save edited copy to log book</button>':'')+(edit?'<button class="btn" data-act="'+edit.act+'" data-v="'+esc(edit.v)+'">Edit this invoice</button>':'')+'<button class="btn" data-act="dlxls">Excel</button>'+(printDirect()?'<button class="btn" data-act="dldoc">Download PDF</button><button class="btn pri" data-act="prtnow">Print now</button>':'<button class="btn" data-act="prtnow">Print now</button><button class="btn pri" data-act="dldoc">Download PDF</button>')+'</div></footer></div></div>';
   fitDocs();
   if(S._dauto){S._dauto=false;if(printDirect()){var d0=S.doc;setTimeout(function(){if(S.doc===d0)printDoc(title,d0.inner)},350)}}
 }
