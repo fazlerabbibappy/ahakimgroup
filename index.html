@@ -1453,7 +1453,7 @@ function vLauncher(){
       cards.push(lTile({name:'Stock Business',sub:sl.length+' businesses',col:WCOL.stockb,icon:WICON.stockb,act:'opengrp',inv:invCompact(sl.map(function(x){return x.id}))}));return}
     cards.push(lTile({name:w.name,sub:wtLabel(w)||'',col:w.retail?(WCOL[rk(w)]||WCOL.cement):WCOL[w.type],icon:lLogo(w.id,WICON[w.type]),act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id])}));
   });
-  var ho=hoAny()?'<button class="lt ho" data-act="enter" data-v="ho"><span class="lti">'+lLogo('ho',WICON.ho)+'</span><span class="ltt"><span class="ltn">Head Office</span><span class="lts">CEO dashboard · funds, wings, inventories · '+S.W.wings.length+' wings</span></span><span class="lgo">Open ›</span></button>':'';
+  var ho=hoAny()?'<button class="lt ho" data-act="enter" data-v="ho"><span class="lti">'+lLogo('ho',WICON.ho)+'</span><span class="ltt"><span class="ltn">Head Office</span><span class="lts">CEO dashboard · funds, wings, inventories · '+S.W.wings.length+' wings</span></span><span class="lgo">Open ›</span></button>'+(hoTabOK('update')?'<button class="lt ho" data-act="updgo"><span class="lti">'+lLogo('ho',WICON.ho)+'</span><span class="ltt"><span class="ltn">Update page</span><span class="lts">Daily update \u00b7 cash book, wings, inventory, where the cash is</span></span><span class="lgo">Open \u203a</span></button>':''):'';
   h='<div class="hero">'+(creditOn()?'<div class="hl">Software created by '+esc(creditName())+'</div>':'')+'<h1>'+esc(brandName())+'</h1><div class="hs">'+nice(today())+'</div></div>'
    +quoteCard()+(isAdmin()?alertsBanner():'')+ho+'<div class="lsec"><span>Businesses · inventory in hand</span></div><div class="lgrid">'+cards.join('')+'</div>';
   return h;
@@ -6942,6 +6942,7 @@ function wingClick(a,v,el,ev){
   case 'censet':if(!isAdmin())return true;S.wing='ho';S.tab='settings';S.setSec=S.setSec&&S.setSec!=='guide'?S.setSec:'biz';S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return true;
   case 'opengrp':S.sbg=1;S.wing=null;render();window.scrollTo(0,0);return true;
   case 'sbadd':wingAddSheet();var ta=$('#wa-t');if(ta)ta.value='stockb';return true;
+  case 'updgo':S.sbg=0;S.wdv=null;S.myent=false;S.wing='ho';S.tab='update';S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return true;
   case 'enter':
     S.sbg=0;S.wdv=null;
     if(!wingOK(v)){toast('You do not have access to this wing');return true}
