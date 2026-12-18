@@ -3230,12 +3230,25 @@ function riceYield(w){
   Object.keys(m).forEach(function(k){var o=m[k];if(o.bad){o.raw=o.rawB;o.fin=o.finB;o.main=o.mainB}});
   return m;
 }
+/* same product listed twice (only the warehouse or pack differs): show it as one row */
+function stockMerge(rows){
+  var order=[],m={};
+  rows.forEach(function(r){var k=String(r.i.n||'').replace(/\s+/g,' ').trim().toLowerCase()+'|'+String(r.i.u||'').toLowerCase()+'|'+String(r.i.co||'').toLowerCase()+'|'+(r.i.kind||'');
+    var o=r.o||{tot:0,loc:{}},g=m[k];
+    if(!g){g=m[k]={i:r.i,tot:0,kg:0,loc:{},n:0,kgb:q(r.i.kgb)>0?q(r.i.kgb):0};order.push(k)}
+    g.n++;g.tot+=q(o.tot);if(q(r.i.kgb)>0)g.kg+=q(o.tot)*q(r.i.kgb);if(!g.kgb&&q(r.i.kgb)>0)g.kgb=q(r.i.kgb);
+    Object.keys(o.loc||{}).forEach(function(l){g.loc[l]=(g.loc[l]||0)+q(o.loc[l])})});
+  return order.map(function(k){var g=m[k];if(g.n===1){var r0=rows.filter(function(r){return r.i===g.i})[0];return r0}
+    var kgb=g.tot?Math.round(g.kg/g.tot*10000)/10000:g.kgb;
+    return {i:Object.assign({},g.i,{kgb:kgb||''}),o:{tot:g.tot,loc:g.loc}}});
+}
 function riceStockHtml(w,st){
   var d=wdat(w),h='',anyKg=d.items.some(function(i){return q(i.kgb)>0}),hl=d.locs.length>0;
   [['raw',aL(w,'Raw material','Feed & medicine')],['fin',aL(w,'Finished goods and by-products','Livestock & produce')]].forEach(function(g){
-    var its=d.items.filter(function(i){return (i.kind||'fin')===g[0]});
-    var gl=locsG(d,g[0],its,st),tot=sum(its,function(i){return (st[i.id]||{tot:0}).tot}),kgT=sum(its,function(i){return q(i.kgb)>0?((st[i.id]||{tot:0}).tot)*q(i.kgb):0});
-    h+='<div class="sec"><h2>'+g[1]+' <span class="hint">total '+nfmt(tot)+' bags'+(anyKg&&kgT?' \u00b7 '+nfmt(Math.round(kgT*100)/100)+' kg':'')+'</span></h2></div><div class="tw"><table><thead><tr><th>Item</th><th>Unit</th>'+(hl?gl.map(function(l){return '<th>'+esc(l.n)+'</th>'}).join('')+'<th>Unassigned</th>':'')+'<th>In stock</th>'+(anyKg?'<th>Kg per bag</th><th>\u2248 Kg</th>':'')+'</tr></thead><tbody>'+(its.length?its.map(function(i){var o=st[i.id]||{tot:0,loc:{}},t=o.tot;return '<tr><td>'+esc(i.n)+'</td><td>'+esc(i.u)+'</td>'+(hl?gl.map(function(l){return '<td class="num">'+(o.loc[l.id]||0)+'</td>'}).join('')+'<td class="num">'+(o.loc['']||0)+'</td>':'')+'<td class="num"><b class="'+(t<0?'neg':'')+'">'+t+'</b></td>'+(anyKg?'<td class="num">'+(q(i.kgb)>0?q(i.kgb):'')+'</td><td class="num">'+(q(i.kgb)>0?nfmt(Math.round(t*q(i.kgb)*100)/100):'')+'</td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(3+(hl?gl.length+1:0)+(anyKg?2:0))+'" class="hint">None yet</td></tr>')+'</tbody></table></div>'});
+    var its0=d.items.filter(function(i){return (i.kind||'fin')===g[0]});
+    var mrg=stockMerge(its0.map(function(i){return {i:i,o:st[i.id]||{tot:0,loc:{}}}})),its=mrg.map(function(r){return r.i}),st2={};mrg.forEach(function(r){st2[r.i.id]=r.o});
+    var gl=locsG(d,g[0],its0,st),tot=sum(its,function(i){return (st2[i.id]||{tot:0}).tot}),kgT=sum(its,function(i){return q(i.kgb)>0?((st2[i.id]||{tot:0}).tot)*q(i.kgb):0});
+    h+='<div class="sec"><h2>'+g[1]+' <span class="hint">total '+nfmt(tot)+' bags'+(anyKg&&kgT?' \u00b7 '+nfmt(Math.round(kgT*100)/100)+' kg':'')+'</span></h2></div><div class="tw"><table><thead><tr><th>Item</th><th>Unit</th>'+(hl?gl.map(function(l){return '<th>'+esc(l.n)+'</th>'}).join('')+'<th>Unassigned</th>':'')+'<th>In stock</th>'+(anyKg?'<th>Kg per bag</th><th>\u2248 Kg</th>':'')+'</tr></thead><tbody>'+(its.length?its.map(function(i){var o=st2[i.id]||{tot:0,loc:{}},t=o.tot;return '<tr><td>'+esc(i.n)+'</td><td>'+esc(i.u)+'</td>'+(hl?gl.map(function(l){return '<td class="num">'+(o.loc[l.id]||0)+'</td>'}).join('')+'<td class="num">'+(o.loc['']||0)+'</td>':'')+'<td class="num"><b class="'+(t<0?'neg':'')+'">'+t+'</b></td>'+(anyKg?'<td class="num">'+(q(i.kgb)>0?q(i.kgb):'')+'</td><td class="num">'+(q(i.kgb)>0?nfmt(Math.round(t*q(i.kgb)*100)/100):'')+'</td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(3+(hl?gl.length+1:0)+(anyKg?2:0))+'" class="hint">None yet</td></tr>')+'</tbody></table></div>'});
   var y=riceYield(w),ks=Object.keys(y).sort().reverse().slice(0,6);
   h+='<div class="sec"><h2>'+aL(w,'Milling yield','Production yield')+'</h2></div><div class="tw"><table><thead><tr><th>Month</th><th>Raw used</th><th>Finished output</th><th>Rice</th><th>Rice yield</th></tr></thead><tbody>'+(ks.length?ks.map(function(k){var o=y[k],u=o.bad?' bags':' kg';return '<tr><td>'+k+'</td><td class="num">'+nfmt(o.raw)+u+'</td><td class="num">'+nfmt(o.fin)+u+'</td><td class="num">'+nfmt(o.main)+u+'</td><td class="num">'+(o.raw?Math.round(o.main/o.raw*1000)/10+'%':'\u2014')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="hint">Record a Production entry to see yield.</td></tr>')+'</tbody></table></div>'+(ks.some(function(k){return y[k].bad})?'<div class="hint">Set \u201cKg per bag\u201d on every product (Setup \u2192 Products) to see the yield by weight.</div>':'');
   return h;
@@ -3247,7 +3260,7 @@ function holdNotice(w){
 }
 function vEStock(w){
   var ty=wtype(w),st=engStock(w),d=wdat(w),hasLoc=d.locs.length>0&&ty!=='brick'&&ty!=='pump'&&!(ty==='cold'&&d.locs.every(function(l){return l.pk})),items=d.items,hasKg=items.some(function(i){return q(i.kgb)>0});
-  var rows=items.map(function(i){var o=st[i.id]||{tot:0,loc:{}};return {i:i,o:o}});
+  var rows=stockMerge(items.map(function(i){var o=st[i.id]||{tot:0,loc:{}};return {i:i,o:o}}));
   PR.estock=function(){if(ty==='cold')return {title:'Stock by location',file:w+'-locations-'+today()+'.html',html:coldPrint(w,st)};return {title:'Stock report',file:w+'-stock-'+today()+'.html',html:hdrW(ty==='cold'?'Stored Goods Report':'Stock Report','As of '+nice(today()),w)+(ty==='rice'?[['raw',aL(w,'Raw material','Feed & medicine')],['fin',aL(w,'Finished goods and by-products','Livestock & produce')]].map(function(g){var gr=rows.filter(function(r){return (r.i.kind||'fin')===g[0]}),gl=hasLoc?locsG(d,g[0],gr.map(function(r){return r.i}),st):[];return '<div class="dsub">'+g[1]+'</div>'+dtbl(['Item','Unit'].concat(hasLoc?gl.map(function(l){return l.n}).concat(['Unassigned']):[],['Total'].concat(hasKg?['Total kg']:[])),gr.map(function(r){return [esc(r.i.n+(r.i.co?' \u00b7 '+r.i.co:'')),esc(r.i.u)].concat(hasLoc?gl.map(function(l){return String(r.o.loc[l.id]||0)}).concat([String(r.o.loc['']||0)]):[],[String(r.o.tot)].concat(hasKg?[q(r.i.kgb)>0?nfmt(Math.round(r.o.tot*q(r.i.kgb)*100)/100):'']:[]))}),'ll'+new Array((hasLoc?gl.length+1:0)+2+(hasKg?1:0)).join('r'))}).join(''):dtbl(['Item','Unit'].concat(hasLoc?d.locs.map(function(l){return l.n}).concat(['Unassigned']):[],['Total'].concat(hasKg?['Total kg']:[])),rows.map(function(r){return [esc(r.i.n+(r.i.co?' · '+r.i.co:'')),esc(r.i.u)].concat(hasLoc?d.locs.map(function(l){return String(r.o.loc[l.id]||0)}).concat([String(r.o.loc['']||0)]):[],[String(r.o.tot)].concat(hasKg?[q(r.i.kgb)>0?nfmt(Math.round(r.o.tot*q(r.i.kgb)*100)/100):'']:[]))}),'ll'+new Array((hasLoc?d.locs.length+1:0)+2+(hasKg?1:0)).join('r')))+ftr()}};
   var sbp=ty==='cold'?storeByParty(w):null;
   return eTop(ty==='cold'?'Stored goods':'Inventory',ty==='cold'?'Total products currently in store':'Stock on hand'+(hasLoc?' by location':''),prtBtn('estock','Print stock')+(S.canWrite?'<button class="btn" data-act="qaopen" data-v="item">+ Add product</button>'+(ty==='brick'||ty==='pump'?'':'<button class="btn" data-act="qaopen" data-v="loc">+ Add warehouse</button>'):'')+(perm('adjust')&&ty!=='cold'?'<button class="btn" data-act="enew" data-v="adjust">Adjust stock</button>':''))
