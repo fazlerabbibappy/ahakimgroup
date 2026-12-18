@@ -3103,7 +3103,12 @@ function riceCards(w,st){
   if(wtype(w)!=='rice')return '';
   var d=wdat(w),raw=0,fin=0,rk=0,fk=0,rb=0,fb=0;d.items.forEach(function(i){var t=(st[i.id]||{tot:0}).tot,k=q(i.kgb)>0?t*q(i.kgb):0;if(i.kind==='raw'){raw+=t;rk+=k;if(!(q(i.kgb)>0)&&t)rb+=t}else{fin+=t;fk+=k;if(!(q(i.kgb)>0)&&t)fb+=t}});
   function v(b,k,nb){return nfmt(b)+' bags'+(k?' \u00b7 '+nfmt(Math.round(k))+' kg':'')}
-  return stat(aL(w,'Raw material in stock','Feed & medicine in stock'),v(raw,rk),aL(w,'Paddy and other inputs','Feed, medicine')+(rb?' \u00b7 set Kg per bag for the rest':''))+stat(aL(w,'Finished goods in stock','Livestock & milk in stock'),v(fin,fk),aL(w,'Rice, bran, husk\u2026','Livestock, milk, manure')+(fb?' \u00b7 set Kg per bag for the rest':''));
+  return stat(aL(w,'Raw material in stock','Feed & medicine in stock'),v(raw,rk),aL(w,'Paddy and other inputs','Feed, medicine')+(rb?' \u00b7 set Kg per bag for the rest':''))+stat(aL(w,'Finished goods in stock','Livestock & milk in stock'),v(fin,fk),aL(w,'Rice, bran, husk\u2026','Livestock, milk, manure')+(fb?' \u00b7 set Kg per bag for the rest':''))+rawBoughtCard(w,d);
+}
+function rawBoughtCard(w,d){
+  var td=today(),bg=0,kg=0,amt=0,n=0;
+  entsOf(w).forEach(function(e){if(e.kind!=='purchase'||e.date!==td||e.deleted)return;n++;(e.lines||[]).forEach(function(l){var it=d.items.filter(function(i){return i.id===l.it})[0];if(!it||it.kind!=='raw')return;bg+=q(l.q);amt+=q(l.q)*q(l.p);kg+=q(l.kg)>0?q(l.kg):(q(it.kgb)>0?q(l.q)*q(it.kgb):0)})});
+  return stat(aL(w,'Raw material bought today','Feed & medicine bought today'),money(amt),(kg?nfmt(Math.round(kg))+' kg \u00b7 ':'')+nfmt(bg)+' bags \u00b7 '+n+(n===1?' purchase':' purchases'));
 }
 function coldLocRows(w){
   var L=lotsOf(w).list.filter(function(o){return o.rem>0}),g={};
