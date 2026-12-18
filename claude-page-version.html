@@ -223,6 +223,9 @@ details.brand .in{padding:0 14px 14px}
 .gk{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .cols2>.card{margin-top:0!important}
 .cols2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.upd table{min-width:0;font-size:13px}.upd th,.upd td{padding:6px 9px;white-space:normal;overflow-wrap:anywhere}.upd th{font-size:10.5px}.upd td.num,.upd th.num{white-space:nowrap}.upd .sec h2{font-size:16px}.upd .stat .v{font-size:19px}.upd .hint{font-size:12px}
+.upf{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}.uf{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.uf.tot{background:var(--soft,#f1f5f3)}.uf>b{font-size:13px}.ug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:4px}.ug span{display:flex;flex-direction:column;font-size:9.5px;color:var(--mute,#667)}.ug span b{font-size:11.5px;color:var(--ink,#111);font-weight:600;overflow-wrap:anywhere}@media(min-width:800px){.ug{grid-template-columns:repeat(4,minmax(0,1fr))}.upf{grid-template-columns:repeat(2,minmax(0,1fr))}.ug span{font-size:11px}.ug span b{font-size:13px}}
+@media(max-width:700px){.upd table{font-size:11px}.upd th,.upd td{padding:5px 4px}.upd th{font-size:9.5px;letter-spacing:.02em}.upd .sec h2{font-size:14px}.upd .stat .v{font-size:15px}.upd .stat .l,.upd .stat .s{font-size:10px}.upd .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.upd .cols2{gap:8px}.upd .cols2 .tw{margin-top:0}}
 @media(min-width:800px){.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}.cols2>div>h3+.hint{min-height:4.8em}.cols2>div>h3{min-height:1.6em}}
 .cols2 input[type=search],.cols2 .fld input{width:100%;box-sizing:border-box}
 .card h3{font-size:15px;margin-bottom:12px}
@@ -4239,7 +4242,7 @@ function updData(D){
   updWings().forEach(function(w){
     var L={},R={},lo=[],ro=[],ti=0,to=0,cr=[],tc=0;
     mv.filter(function(m){return (m.w||'ho')===w.id}).sort(function(x,y){return skey(x.t)>skey(y.t)?1:-1}).forEach(function(m){
-      var side=m.amt>0?L:R,ord=m.amt>0?lo:ro,h=updHead(m);if(!side[h]){side[h]={t:0,l:[]};ord.push(h)}var a=Math.abs(m.amt);side[h].t+=a;side[h].l.push({d:tdLabel(m,false),a:a,f:m.acct?acctNameN(m.acct):''});if(m.amt>0)ti+=a;else to+=a});
+      var side=m.amt>0?L:R,ord=m.amt>0?lo:ro,h=updHead(m);if(!side[h]){side[h]={t:0,l:[]};ord.push(h)}var a=Math.abs(m.amt);side[h].t+=a;var lb=tdLabel(m,false),pf=w.name+' \u2014 ';if(lb.indexOf(pf)===0)lb=lb.slice(pf.length);side[h].l.push({d:lb,a:a,f:m.acct?acctNameN(m.acct):''});if(m.amt>0)ti+=a;else to+=a});
     var src=w.id==='lpg'?S.txns:S.ent;src.forEach(function(t){if(t.date!==D||t.kind!=='sale'||(w.id!=='lpg'&&t.w!==w.id))return;var due=w.id==='lpg'?saleTotal(t)-q(t.paid):eTotal(t)-q(t.paid);if(due>0.004){tc+=due;cr.push({d:anyTitle(t,w.id==='lpg'?'txns':'ent'),a:due,f:''})}});
     if(cr.length){R['Credit sales (not cash \u2014 still to be received)']={t:tc,l:cr,memo:1};ro.push('Credit sales (not cash \u2014 still to be received)')}
     if(ro.length||lo.length)out.push({w:w,L:L,R:R,lo:lo,ro:ro,ti:ti,to:to,tc:tc})});
@@ -4251,9 +4254,9 @@ function updSummary(D,doc,R){
   var l=[],r=[],ti=0,te=0,to=0;
   ord.forEach(function(k){var x=g[k];if(x.i>0.004){l.push(['<b>'+esc(x.n)+'</b>'+(x.st?' <small style="color:#666">(stock business)</small>':''),money(x.i)]);ti+=x.i}if(x.e>0.004){r.push(['<b>'+esc(x.n)+'</b>'+(x.st?' <small style="color:#666">(stock business)</small>':''),money(x.e)]);te+=x.e}to+=x.o});
   var n=Math.max(l.length,r.length),rows=[];for(var i=0;i<n;i++){var a=l[i]||['',''],b=r[i]||['',''];rows.push([a[0],a[1],b[0],b[1]])}
-  var h='<div class="sec"><h2>All wings \u2014 total cash received and total expenses</h2></div>'+T(['Cash received by each wing','Taka','Expenses of each wing','Taka'],rows,'lrlr',['<b>Total cash received</b>','<b>'+money(ti)+'</b>','<b>Total expenses</b>','<b>'+money(te)+'</b>']);
+  var h='<div class="sec"><h2>All wings \u2014 total cash received and total expenses</h2></div>'+(doc?T(['Cash received by each wing','Taka','Expenses of each wing','Taka'],rows,'lrlr',['<b>Total cash received</b>','<b>'+money(ti)+'</b>','<b>Total expenses</b>','<b>'+money(te)+'</b>']):'<div class="cols2"><div>'+T(['Cash received by each wing','Taka'],l,'lr',['<b>Total cash received</b>','<b>'+money(ti)+'</b>'])+'</div><div>'+T(['Expenses of each wing','Taka'],r,'lr',['<b>Total expenses</b>','<b>'+money(te)+'</b>'])+'</div></div>');
   var pr=R.c.pots.filter(function(p){return Math.abs(p.open)+p.i+p.x+Math.abs(p.close)>0.004});
-  h+='<div class="sec"><h2>Where the cash is \u2014 Head Office funds and wing cash</h2></div>'+T(['Account','Opening','Received','Paid','Closing'],pr.map(function(p){return [esc(p.n)+(p.tag?' (fixed)':''),m2(p.open),m2(p.i),m2(p.x),m2(p.close)]}),'lrrrr',['All cash',m2(R.c.G.open),m2(R.c.G.in),m2(R.c.G.out),m2(R.c.G.books)])
+  h+='<div class="sec"><h2>Where the cash is \u2014 Head Office funds and wing cash</h2></div>'+(doc?T(['Account','Opening','Received','Paid','Closing'],pr.map(function(p){return [esc(p.n)+(p.tag?' (fixed)':''),m2(p.open),m2(p.i),m2(p.x),m2(p.close)]}),'lrrrr',['All cash',m2(R.c.G.open),m2(R.c.G.in),m2(R.c.G.out),m2(R.c.G.books)]):'<div class="upf">'+pr.map(function(p){return '<div class="uf"><b>'+esc(p.n)+(p.tag?' (fixed)':'')+'</b><div class="ug"><span>Opening<b>'+money(p.open)+'</b></span><span>Received<b>'+money(p.i)+'</b></span><span>Paid<b>'+money(p.x)+'</b></span><span>Closing<b>'+money(p.close)+'</b></span></div></div>'}).join('')+'<div class="uf tot"><b>All cash</b><div class="ug"><span>Opening<b>'+money(R.c.G.open)+'</b></span><span>Received<b>'+money(R.c.G.in)+'</b></span><span>Paid<b>'+money(R.c.G.out)+'</b></span><span>Closing<b>'+money(R.c.G.books)+'</b></span></div></div></div>')
    +'<div class="hint" style="margin:4px 0 12px">Cash a wing receives goes into its default fund account (usually Head Office\u2019s Main Vault), so Head Office\u2019s own block below shows only Head Office\u2019s own income and costs. The wing blocks show each wing\u2019s receipts and payments.</div>';
   return h}
 function updBlocks(D,doc){
@@ -4263,7 +4266,7 @@ function updBlocks(D,doc){
     var l=col(x.L,x.lo),r=col(x.R,x.ro),n=Math.max(l.length,r.length),rows=[];
     for(var i=0;i<n;i++){var a=l[i]||['',''],b=r[i]||['',''];rows.push([a[0],a[1],b[0],b[1]])}
     h+='<div class="sec"><h2>'+esc(x.w.name)+(x.w.type==='stockb'?' <span class="hint">\u00b7 stock business</span>':'')+'</h2></div>'
-     +T(['Received \u00b7 cash sales \u00b7 deposits to the wing','Taka','Expenses \u00b7 payments \u00b7 credit sales \u00b7 withdrawals','Taka'],rows,'lrlr',['<b>Final received</b>','<b>'+money(x.ti)+'</b>','<b>Total paid and expenses</b>','<b>'+money(x.to)+'</b>'])
+     +(doc?T(['Received \u00b7 cash sales \u00b7 deposits to the wing','Taka','Expenses \u00b7 payments \u00b7 credit sales \u00b7 withdrawals','Taka'],rows,'lrlr',['<b>Final received</b>','<b>'+money(x.ti)+'</b>','<b>Total paid and expenses</b>','<b>'+money(x.to)+'</b>']):'<div class="cols2"><div>'+T(['Received \u00b7 cash sales \u00b7 deposits to the wing','Taka'],l,'lr',['<b>Final received</b>','<b>'+money(x.ti)+'</b>'])+'</div><div>'+T(['Expenses \u00b7 payments \u00b7 credit sales \u00b7 withdrawals','Taka'],r,'lr',['<b>Total paid and expenses</b>','<b>'+money(x.to)+'</b>'])+'</div></div>')
      +'<div class="hint" style="margin:4px 0 12px">Net cash of this wing: <b>'+money(x.ti-x.to)+'</b>'+(x.tc?' \u00b7 credit sales not yet received: <b>'+money(x.tc)+'</b>':'')+'</div>'});
   if(!d.length)h+='<div class="card"><div class="hint">No money movement or credit sale was recorded on this day.</div></div>';
   var ti=sum(d,function(x){return x.ti}),to=sum(d,function(x){return x.to}),tc=sum(d,function(x){return x.tc});
@@ -4271,10 +4274,10 @@ function updBlocks(D,doc){
 function vUpdate(){
   var D=S.ud||today(),isT=D===today(),R=tdAll(D,'*'),ok=tdOK(R),u=updBlocks(D,false);
   PR.upd=function(){var p=updBlocks(D,true);return {title:'Daily update',file:'daily-update-'+D+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+hdrW('Daily Update',nice(D)+' \u00b7 wing by wing','ho')+dtbl(['Total received','Total paid and expenses','Net cash','Credit sales'],[[money(p.ti),money(p.to),money(p.ti-p.to),money(p.tc)]],'rrrr')+updSummary(D,true,R)+p.h+ftr()}};
-  return top('Daily update','Wing by wing: what came in on the left, what went out on the right. Stock business wings are last. View only.',prtBtn('upd','Print / PDF'))
+  return '<div class="upd">'+top('Daily update','Wing by wing: what came in on the left, what went out on the right. Stock business wings are last. View only.',prtBtn('upd','Print / PDF'))
    +'<div class="card"><div class="chips" style="align-items:center"><button class="btn" data-act="udnav" data-v="-1" aria-label="Previous day">\u2039 Previous day</button><input type="date" id="ud-d" data-act="udin" value="'+D+'" aria-label="Date" style="width:auto;max-width:170px"><button class="btn" data-act="udnav" data-v="1" aria-label="Next day">Next day \u203a</button>'+(isT?'':'<button class="btn" data-act="udnav" data-v="t">Today</button>')+'<span class="hint" style="margin-left:8px"><b>'+esc(tdDay(D))+'</b> \u00b7 '+esc(nice(D))+(ok?' \u00b7 books balanced':' \u00b7 check the books')+'</span></div></div>'
    +'<div class="grid g4" style="margin-top:12px">'+stat('Total received',money(u.ti),'All wings')+stat('Total paid and expenses',money(u.to),'All wings')+stat('Net cash',money(u.ti-u.to),'Received minus paid')+stat('Credit sales',money(u.tc),'Not yet received')+'</div>'
-   +updSummary(D,false,R)+u.h;
+   +updSummary(D,false,R)+u.h+'</div>';
 }
 function vHO(){
   var t=S.tab;
