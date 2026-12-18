@@ -3904,7 +3904,7 @@ function rowKgb(r){var it=r&&r.it?eitem(S.wing,r.it):null;return r&&r.kgb!=null&
 function rnd2(v,d){var m=Math.pow(10,d||2);return Math.round(v*m)/m}
 function kgRow(r){if(q(r.kg)>0)return String(q(r.kg));var kb=rowKgb(r);return kb>0&&q(r.q)>0?String(rnd2(q(r.q)*kb,2)):''}
 function kgRateRow(r){if(r.rate!=null&&r.rate!=='')return String(r.rate);var kg=q(r.kg)>0?q(r.kg):(rowKgb(r)>0?q(r.q)*rowKgb(r):0);return kg>0&&q(r.p)>0&&q(r.q)>0?String(rnd2(q(r.p)*q(r.q)/kg,4)):''}
-function riceAvgLbl(r){var kb=rowKgb(r);return kb>0?'average '+rnd2(kb,2)+' kg per bag':'type the bags once to learn the average'}
+function riceAvgLbl(r){var kb=rowKgb(r);return kb>0?'average '+rnd2(kb,2)+' kg per bag':'type the bags to learn the average'}
 function kgFields(i,r){return {kg:'<label class="fld"><span>Quantity (kg)</span><input type="number" min="0" inputmode="decimal" data-lk="'+i+'" value="'+kgRow(r)+'"></label>',rate:'<label class="fld"><span>Rate \u09f3 per kg</span><input type="number" min="0" inputmode="decimal" data-lr="'+i+'" value="'+kgRateRow(r)+'"></label>'}}
 function eRowHTML(n,r,i){
   var w=E.w,d=wdat(w),ty=wtype(w),k=E.kind,hasLoc=d.locs.length>0;
@@ -3918,7 +3918,7 @@ function eRowHTML(n,r,i){
   if(!RICEL)h+=locH;
   if(k==='xfer'&&ty!=='brick')h+='<label class="fld"><span>To warehouse</span><select data-er="'+n+'" data-i="'+i+'" data-k="loc2" data-redraw="1">'+sOpts(locsK(w,ik,r.loc2).map(function(l){return [l.id,l.n]}),r.loc2,'—')+'<option value="__new" '+(r.loc2==='__new'?'selected':'')+'>＋ New warehouse…</option></select></label>'+(r.loc2==='__new'?'<label class="fld"><span>New warehouse name</span><input data-er="'+n+'" data-i="'+i+'" data-k="ln2" value="'+esc(r.ln2||'')+'" autocomplete="off"></label>':'');
   if(RICEL){var KG=kgFields(i,r);
-    return h+KG.kg+KG.rate+'<label class="fld"><span>Total \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):(q(r.kg)>0&&q(r.rate)>0?String(Math.round(q(r.kg)*q(r.rate)*100)/100):''))+'"></label><label class="fld"><span>Bags <span class="hint">(auto \u00b7 '+riceAvgLbl(r)+')</span></span><input type="number" inputmode="decimal" min="0" data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><input type="hidden" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'">'+locH+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">\u00d7</button></div>'}
+    return h+KG.kg+KG.rate+'<label class="fld"><span>Total \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):(q(r.kg)>0&&q(r.rate)>0?String(Math.round(q(r.kg)*q(r.rate)*100)/100):''))+'"></label><label class="fld"><span>Bags <span class="hint">('+riceAvgLbl(r)+')</span></span><input type="number" inputmode="decimal" min="0" data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><input type="hidden" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'">'+locH+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">\u00d7</button></div>'}
   h+='<label class="fld"><span>'+(adj?'Qty ± ':'Qty')+(ty==='rice'&&!isAgro(w)?' (bags)':'')+'</span><input type="number" inputmode="decimal" '+(adj?'':'min="0"')+' data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label>';
   if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+(ty==='rice'?'per bag':'each'):'Cost ৳ '+(ty==='rice'?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>'+((n==='lines'&&(k==='sale'||k==='purchase'))?'<label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>':'')+((n==='lines'&&k==='purchase'&&hasComm(ty))?'<label class="fld"><span>Commission \u09f3 each</span><input type="number" min="0" inputmode="decimal" data-er="lines" data-i="'+i+'" data-k="cr" value="'+esc(r.cr||'')+'"></label>':'');
   return h+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">×</button></div>';
@@ -6836,7 +6836,7 @@ function wingInput(el){
     readE();
     var ri=el.dataset?(el.dataset.lk!=null?+el.dataset.lk:el.dataset.lr!=null?+el.dataset.lr:(el.dataset.er==='lines'&&el.dataset.k==='q'?+el.dataset.i:null)):null;
     if(ri!=null&&E.lines[ri]&&$('#sheetroot [data-lk="'+ri+'"]')){var lw=E.lines[ri],kb=rowKgb(lw),v=q(el.value),setIn=function(sel,val){var x=$(sel);if(x&&document.activeElement!==x)x.value=val};
-      if(el.dataset.lk!=null){lw.kg=el.value;if(el.value!==''&&kb>0){lw.q=String(rnd2(v/kb,2));setIn('#sheetroot [data-er="lines"][data-k="q"][data-i="'+ri+'"]',lw.q)}}
+      if(el.dataset.lk!=null){lw.kg=el.value;}
       else if(el.dataset.lr!=null){lw.rate=el.value}
       if(q(lw.rate)>0&&q(lw.kg)>0&&q(lw.q)>0){lw.p=String(rnd2(q(lw.rate)*q(lw.kg)/q(lw.q),6));setIn('#sheetroot [data-er="lines"][data-k="p"][data-i="'+ri+'"]',lw.p)}
     }
