@@ -5158,8 +5158,17 @@ function cbPrint(){
   var bd=ids.map(function(id){var o=q((acct(id)||{}).open),ri=0,ro=0;all.filter(function(m){return m.acct===id}).forEach(function(m){var d=m.t.date;if(d<f)o+=m.amt;else if(d<=t){if(m.amt>0)ri+=m.amt;else ro-=m.amt}});return [esc(acctName(id))+acnH(id),money(o),money(ri),money(ro),money(o+ri-ro)]});
   var bt=['<b>Total</b>','<b>'+money(open)+'</b>','<b>'+money(tin)+'</b>','<b>'+money(tout)+'</b>','<b>'+money(close)+'</b>'];
   var brk='<div style="page-break-before:always;break-before:page"></div><h3 style="margin:0 0 6px">Where the funds are \u2014 breakdown by account</h3>'+dtbl(['Fund account','Opening','Total received','Total paid','Closing'],bd,'lrrrr',bt);
+  var wx='';
+  if(cm==='wing'){
+    var wk={},wo=[];inR.concat(outR).forEach(function(m){var k=m.w||'ho';if(!wk[k]){wk[k]={i:0,o:0,l:[]};wo.push(k)}if(m.amt>0)wk[k].i+=m.amt;else{wk[k].o-=m.amt;wk[k].l.push(m)}});
+    wo.sort(function(x,y){return String(wname(x)).localeCompare(String(wname(y)))});
+    var sr=wo.map(function(k){var x=wk[k];return [esc(wname(k)),money(x.i),money(x.o),'<b>'+money(x.i-x.o)+'</b>']});
+    wx='<div style="page-break-before:always;break-before:page"></div><h3 style="margin:0 0 6px">Wing-wise result \u2014 received, less that wing\'s payments and expenses</h3>'+dtbl(['Wing','Total received','Payments and expenses','Net received (after expenses)'],sr,'lrrr',['<b>Total</b>','<b>'+money(tin)+'</b>','<b>'+money(tout)+'</b>','<b>'+money(tin-tout)+'</b>']);
+    var dr=[];wo.forEach(function(k){var x=wk[k];if(!x.l.length)return;dr.push(['<b>'+esc(wname(k))+'</b>','','<b>'+money(x.o)+'</b>']);x.l.sort(function(a,b){return skey(a.t)>skey(b.t)?1:-1}).forEach(function(m){dr.push([m.t.date.slice(8)+'/'+m.t.date.slice(5,7)+'/'+m.t.date.slice(2,4),esc(cbHead(m))+' \u00b7 '+esc(tdLabel(m,false))+' <small style="color:#666;font-size:.8em">[Fund: '+esc(acctNameN(m.acct))+']</small>',money(Math.abs(m.amt))])})});
+    wx+='<div style="page-break-before:always;break-before:page"></div><h3 style="margin:0 0 6px">Payments and expenses in detail \u2014 by wing</h3>'+dtbl(['Date','Particulars','Taka'],dr,'llr',['','Total payments and expenses','<b>'+money(tout)+'</b>']);
+  }
   var html='<style>@page{size:A4 landscape;margin:8mm}.cbk{font-size:8.5px}.cbk table{width:100%}.cbk th,.cbk td{padding:1.5px 4px!important;line-height:1.2}.cbk h3{font-size:12px}.cbm table{table-layout:fixed}.cbm th:nth-child(1),.cbm td:nth-child(1),.cbm th:nth-child(4),.cbm td:nth-child(4){width:16mm}.cbm th:nth-child(3),.cbm td:nth-child(3){width:40mm}.cbm th:nth-child(3),.cbm td:nth-child(3),.cbm th:nth-child(6),.cbm td:nth-child(6){width:40mm}.cbm td{white-space:nowrap}.cbm td:nth-child(2),.cbm td:nth-child(5){white-space:normal;word-break:break-word}</style><div class="cbk">'+hdrW('Receipts & Payments Report',esc(an)+' · '+(f===t?nice(f):nice(f)+' to '+nice(t)),'ho')
-   +'<div class="cbm">'+dtbl(['Date','Receipts'+(cm==='wing'?' \u00b7 total by wing':' (all wings)'),'Taka','Date','Payments and expenses'+(cm==='wing'?' \u00b7 total by wing':' (all wings)'),'Taka'],rows,'llrllr',['','Grand total','<b>'+money(open+tin)+'</b>','','Grand total','<b>'+money(tout+close)+'</b>'])+'</div>'+brk+ftr()+'</div>';
+   +'<div class="cbm">'+dtbl(['Date','Receipts'+(cm==='wing'?' \u00b7 total by wing':' (all wings)'),'Taka','Date','Payments and expenses'+(cm==='wing'?' \u00b7 total by wing':' (all wings)'),'Taka'],rows,'llrllr',['','Grand total','<b>'+money(open+tin)+'</b>','','Grand total','<b>'+money(tout+close)+'</b>'])+'</div>'+wx+brk+ftr()+'</div>';
   closeSheet();showDoc('Receipts & payments report',html,'receipts-payments-'+f+'-to-'+t+'.html',null,false);
 }
 
