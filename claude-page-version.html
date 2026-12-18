@@ -4247,14 +4247,32 @@ function updData(D){
     if(cr.length){R['Credit sales (not cash \u2014 still to be received)']={t:tc,l:cr,memo:1};ro.push('Credit sales (not cash \u2014 still to be received)')}
     if(ro.length||lo.length)out.push({w:w,L:L,R:R,lo:lo,ro:ro,ti:ti,to:to,tc:tc})});
   return out}
+function updAcctIds(sel){var ids=sel==='*'?accts().map(function(x){return x.id}):[sel];if(sel==='*'){var seen={};ids.forEach(function(i){seen[i]=1});allMoves().forEach(function(m){if(m.acct&&!seen[m.acct]){seen[m.acct]=1;ids.push(m.acct)}})}return ids}
+function updCash(D,sel,doc){
+  var T=doc?dtbl:uTbl,ids=updAcctIds(sel),inIds=function(m){return m.acct&&ids.indexOf(m.acct)>=0},all=allMoves().filter(inIds),open=sum(ids,function(id){return q((acct(id)||{}).open)}),inM=[],outM=[];
+  all.forEach(function(m){var d=m.t.date;if(d<D)open+=m.amt;else if(d===D)(m.amt>0?inM:outM).push(m)});
+  var an=sel==='*'?'All fund accounts':acctName(sel);
+  // LEFT: opening, wings (every kind), bank redeems / transfers in
+  var wg={},wo=[],tr=[];inM.forEach(function(m){if(m.t.kind==='fundx'){tr.push(m);return}var k=m.w||'ho';if(!wg[k]){wg[k]={t:0,h:{},ho:[]};wo.push(k)}var h=updHead(m);if(!wg[k].h[h]){wg[k].h[h]=0;wg[k].ho.push(h)}wg[k].t+=m.amt;wg[k].h[h]+=m.amt});
+  var order=updWings().map(function(w){return w.id}),nm={};updWings().forEach(function(w){nm[w.id]=w.name});
+  wo.sort(function(a,b){return order.indexOf(a)-order.indexOf(b)});
+  var L=[['<b>Opening balance \u00b7 '+esc(an)+'</b>','<b>'+money(open)+'</b>']],tin=0;
+  wo.forEach(function(k){var x=wg[k];tin+=x.t;L.push(['<b>'+esc(nm[k]||wname(k))+'</b> <small style="color:#666">received</small>','<b>'+money(x.t)+'</b>']);x.ho.sort().forEach(function(h){L.push(['&nbsp;&nbsp;<span style="color:#666">'+esc(h)+'</span>',money(x.h[h])])})});
+  if(tr.length){var tt=sum(tr,function(m){return m.amt});tin+=tt;L.push(['<b>Redeemed from bank / transfers in</b>','<b>'+money(tt)+'</b>']);tr.forEach(function(m){var lb=tdLabel(m,false);L.push(['&nbsp;&nbsp;<span style="color:#666">'+esc(lb)+'</span>',money(m.amt)])})}
+  // RIGHT: purchases, expenses, payments, withdrawals, other \u2014 each by wing; then closing
+  function cls(m){var k=m.t.kind;return k==='purchase'?'1Purchases':k==='expense'?'2Expenses':k==='payment'?'3Payments to suppliers':k==='fundx'?'5Deposited to bank / transfers out':'4'+updHead(m)}
+  var rg={},ro=[];outM.forEach(function(m){var c=cls(m);if(!rg[c]){rg[c]={t:0,w:{},wo:[]};ro.push(c)}var k=m.t.kind==='fundx'?'ho':(m.w||'ho');if(rg[c].w[k]==null){rg[c].w[k]=0;rg[c].wo.push(k)}rg[c].t-=m.amt;rg[c].w[k]-=m.amt});
+  ro.sort();var R2=[],tout=0;
+  ro.forEach(function(c){var x=rg[c];tout+=x.t;R2.push(['<b>'+esc(c.slice(1))+'</b>','<b>'+money(x.t)+'</b>']);x.wo.sort(function(a,b){return order.indexOf(a)-order.indexOf(b)}).forEach(function(k){if(c.charAt(0)!=='5')R2.push(['&nbsp;&nbsp;<span style="color:#666">'+esc(nm[k]||wname(k))+'</span>',money(x.w[k])])})});
+  var close=open+tin-tout;R2.push(['<b>Closing balance \u00b7 '+esc(an)+'</b>','<b>'+money(close)+'</b>']);
+  var chips=doc?'':'<div class="chips" style="margin:6px 0 10px">'+[['*','All fund accounts']].concat(accts().filter(function(a){return !a.dpsOf}).map(function(a){return [a.id,a.n+(a.id===hqFund()?' (default)':'')]})).map(function(x){return '<button class="chip '+(sel===x[0]?'on':'')+'" data-act="udacct" data-v="'+esc(x[0])+'">'+esc(x[1])+'</button>'}).join('')+'</div>';
+  var h='<div class="sec"><h2>Cash book \u2014 '+esc(an)+'</h2></div>'+chips;
+  if(doc){var n=Math.max(L.length,R2.length),rows=[];for(var z=0;z<n;z++){var a=L[z]||['',''],b=R2[z]||['',''];rows.push([a[0],a[1],b[0],b[1]])}
+    h+=T(['Money in: opening \u00b7 every wing \u00b7 bank redeemed \u00b7 income','Taka','Money out: purchases \u00b7 expenses \u00b7 payments \u00b7 closing balance','Taka'],rows,'lrlr',['<b>Total</b>','<b>'+money(open+tin)+'</b>','<b>Total</b>','<b>'+money(tout+close)+'</b>'])}
+  else h+='<div class="cols2"><div>'+T(['Money in \u00b7 opening balance, every wing, bank redeemed, income','Taka'],L,'lr',['<b>Total</b>','<b>'+money(open+tin)+'</b>'])+'</div><div>'+T(['Money out \u00b7 purchases, expenses, payments, closing balance','Taka'],R2,'lr',['<b>Total</b>','<b>'+money(tout+close)+'</b>'])+'</div></div>';
+  return {h:h,open:open,tin:tin,tout:tout,close:close}}
 function updSummary(D,doc,R){
-  var T=doc?dtbl:uTbl,mv=allMoves().filter(function(m){return m.t&&m.t.date===D}),g={},ord=[];
-  updWings().forEach(function(w){g[w.id]={n:w.name,st:w.type==='stockb',i:0,e:0,o:0};ord.push(w.id)});
-  mv.forEach(function(m){var k=m.w||'ho';if(!g[k])return;if(m.amt>0)g[k].i+=m.amt;else{g[k].o-=m.amt;if(m.t.kind==='expense')g[k].e-=m.amt}});
-  var l=[],r=[],ti=0,te=0,to=0;
-  ord.forEach(function(k){var x=g[k];if(x.i>0.004){l.push(['<b>'+esc(x.n)+'</b>'+(x.st?' <small style="color:#666">(stock business)</small>':''),money(x.i)]);ti+=x.i}if(x.e>0.004){r.push(['<b>'+esc(x.n)+'</b>'+(x.st?' <small style="color:#666">(stock business)</small>':''),money(x.e)]);te+=x.e}to+=x.o});
-  var n=Math.max(l.length,r.length),rows=[];for(var i=0;i<n;i++){var a=l[i]||['',''],b=r[i]||['',''];rows.push([a[0],a[1],b[0],b[1]])}
-  var h='<div class="sec"><h2>All wings \u2014 total cash received and total expenses</h2></div>'+(doc?T(['Cash received by each wing','Taka','Expenses of each wing','Taka'],rows,'lrlr',['<b>Total cash received</b>','<b>'+money(ti)+'</b>','<b>Total expenses</b>','<b>'+money(te)+'</b>']):'<div class="cols2"><div>'+T(['Cash received by each wing','Taka'],l,'lr',['<b>Total cash received</b>','<b>'+money(ti)+'</b>'])+'</div><div>'+T(['Expenses of each wing','Taka'],r,'lr',['<b>Total expenses</b>','<b>'+money(te)+'</b>'])+'</div></div>');
+  var sel=S.uda==null?hqFund():S.uda,T=doc?dtbl:uTbl,h=updCash(D,sel,doc).h;
   var pr=R.c.pots.filter(function(p){return Math.abs(p.open)+p.i+p.x+Math.abs(p.close)>0.004});
   h+='<div class="sec"><h2>Where the cash is \u2014 Head Office funds and wing cash</h2></div>'+(doc?T(['Account','Opening','Received','Paid','Closing'],pr.map(function(p){return [esc(p.n)+(p.tag?' (fixed)':''),m2(p.open),m2(p.i),m2(p.x),m2(p.close)]}),'lrrrr',['All cash',m2(R.c.G.open),m2(R.c.G.in),m2(R.c.G.out),m2(R.c.G.books)]):'<div class="upf">'+pr.map(function(p){return '<div class="uf"><b>'+esc(p.n)+(p.tag?' (fixed)':'')+'</b><div class="ug"><span>Opening<b>'+money(p.open)+'</b></span><span>Received<b>'+money(p.i)+'</b></span><span>Paid<b>'+money(p.x)+'</b></span><span>Closing<b>'+money(p.close)+'</b></span></div></div>'}).join('')+'<div class="uf tot"><b>All cash</b><div class="ug"><span>Opening<b>'+money(R.c.G.open)+'</b></span><span>Received<b>'+money(R.c.G.in)+'</b></span><span>Paid<b>'+money(R.c.G.out)+'</b></span><span>Closing<b>'+money(R.c.G.books)+'</b></span></div></div></div>')
    +'<div class="hint" style="margin:4px 0 12px">Cash a wing receives goes into its default fund account (usually Head Office\u2019s Main Vault), so Head Office\u2019s own block below shows only Head Office\u2019s own income and costs. The wing blocks show each wing\u2019s receipts and payments.</div>';
@@ -6943,6 +6961,7 @@ function wingClick(a,v,el,ev){
   case 'hocash':if(!hoCan('ho_e_cash')){toast('You do not have access to this');return true}hoCashSheet();return true;
   case 'hocashok':if(!hoCan('ho_e_cash')){toast('You do not have access to this');return true}hoCashSave();return true;
   case 'rcw':S.rw=v;render();return true;
+  case 'udacct':S.uda=v;render();return true;
   case 'udnav':S.ud=v==='t'?today():addDays(S.ud||today(),+v);render();return true;
   case 'tdnav':S.td=v==='t'?today():addDays(S.td||today(),+v);render();return true;
   case 'tdw':S.tw=v;render();return true;
