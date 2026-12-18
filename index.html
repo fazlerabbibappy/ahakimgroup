@@ -4432,9 +4432,17 @@ function updCash(D,sel,doc){
   return {h:h,open:open,tin:tin,tout:tout,close:close}}
 function updSummary(D,doc,R){
   var sel=S.uda==null?hqFund():S.uda,T=doc?dtbl:uTbl,h=updCash(D,sel,doc).h;
+  return h}
+function updWhere(D,doc,R){
+  var T=doc?dtbl:uTbl,h='';
   var pr=R.c.pots.filter(function(p){return Math.abs(p.open)+p.i+p.x+Math.abs(p.close)>0.004});
   h+='<div class="sec"><h2>Where the cash is \u2014 Head Office funds and wing cash</h2></div>'+(doc?T(['Account','Opening','Received','Paid','Closing'],pr.map(function(p){return [esc(p.n)+(p.tag?' (fixed)':''),m2(p.open),m2(p.i),m2(p.x),m2(p.close)]}),'lrrrr',['All cash',m2(R.c.G.open),m2(R.c.G.in),m2(R.c.G.out),m2(R.c.G.books)]):'<div class="upf">'+pr.map(function(p){return '<div class="uf"><b>'+esc(p.n)+(p.tag?' (fixed)':'')+'</b><div class="ug"><span>Opening<b>'+money(p.open)+'</b></span><span>Received<b>'+money(p.i)+'</b></span><span>Paid<b>'+money(p.x)+'</b></span><span>Closing<b>'+money(p.close)+'</b></span></div></div>'}).join('')+'<div class="uf tot"><b>All cash</b><div class="ug"><span>Opening<b>'+money(R.c.G.open)+'</b></span><span>Received<b>'+money(R.c.G.in)+'</b></span><span>Paid<b>'+money(R.c.G.out)+'</b></span><span>Closing<b>'+money(R.c.G.books)+'</b></span></div></div></div>')
    +'<div class="hint" style="margin:4px 0 12px">Cash a wing receives goes into its default fund account (usually Head Office\u2019s Main Vault), so Head Office\u2019s own block below shows only Head Office\u2019s own income and costs. The wing blocks show each wing\u2019s receipts and payments.</div>';
+  return h}
+function updInv(doc){
+  var T=doc?dtbl:uTbl,h='<div class="sec"><h2>Inventory \u2014 all wings</h2></div>',a=hoInvData();
+  if(doc){a.forEach(function(x){h+='<div class="dsub">'+esc(x.n)+'</div>'+dtbl(['Item','In stock'],x.rows.length?x.rows.map(function(r){return [esc(r[0]),esc(r[1])]}):[['No stock','']],'lr')});return h}
+  h+='<div class="hint" style="margin-bottom:8px">Stock on hand now, every wing.</div><div class="grid g3 invg">'+a.map(function(x){return '<div class="card"><h3>'+esc(x.n)+(x.st==='closed'?' <span class="pill bad">Closed</span>':'')+'</h3>'+(x.rows.length?x.rows.map(function(r){return '<div class="fi"><div><b>'+esc(r[0])+'</b></div><div class="amt">'+esc(r[1])+'</div></div>'}).join(''):'<div class="hint">No stock recorded</div>')+'<div class="hint" style="margin-top:6px">'+esc(x.tot)+'</div></div>'}).join('')+'</div>';
   return h}
 function updBlocks(D,doc){
   var T=doc?dtbl:uTbl,d=updData(D),h='';
@@ -4450,11 +4458,12 @@ function updBlocks(D,doc){
   return {h:h,ti:ti,to:to,tc:tc,n:d.length}}
 function vUpdate(){
   var D=S.ud||today(),isT=D===today(),R=tdAll(D,'*'),ok=tdOK(R),u=updBlocks(D,false);
-  PR.upd=function(){var p=updBlocks(D,true);return {title:'Daily update',file:'daily-update-'+D+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+hdrW('Daily Update',nice(D)+' \u00b7 wing by wing','ho')+dtbl(['Total received','Total paid and expenses','Net cash','Credit sales'],[[money(p.ti),money(p.to),money(p.ti-p.to),money(p.tc)]],'rrrr')+updSummary(D,true,R)+p.h+ftr()}};
-  return '<div class="upd">'+top('Daily update','Wing by wing: what came in on the left, what went out on the right. Stock business wings are last. View only.',prtBtn('upd','Print / PDF'))
+  PR.upd=function(){var p=updBlocks(D,true);return {title:'Daily update',file:'daily-update-'+D+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+hdrW('Daily Update',nice(D)+' \u00b7 wing by wing','ho')+dtbl(['Total received','Total paid and expenses','Net cash','Credit sales'],[[money(p.ti),money(p.to),money(p.ti-p.to),money(p.tc)]],'rrrr')+updSummary(D,true,R)+p.h+updInv(true)+updWhere(D,true,R)+ftr()}};
+  PR.updcb=function(){var sel=S.uda==null?hqFund():S.uda;return {title:'Cash book',file:'cash-book-'+D+'.html',html:'<style>@page{size:A4 portrait;margin:8mm}body{font-size:11px}table{font-size:10.5px}td,th{padding:2px 5px!important}</style>'+hdrW('Cash book \u2014 '+acctNameN(sel),nice(D),'ho')+updCash(D,sel,true).h+ftr()}};
+  return '<div class="upd">'+top('Daily update','Wing by wing: what came in on the left, what went out on the right. Stock business wings are last. View only.',prtBtn('updcb','Print cash book (1 page)')+prtBtn('upd','Print everything'))
    +'<div class="card"><div class="chips" style="align-items:center"><button class="btn" data-act="udnav" data-v="-1" aria-label="Previous day">\u2039 Previous day</button><input type="date" id="ud-d" data-act="udin" value="'+D+'" aria-label="Date" style="width:auto;max-width:170px"><button class="btn" data-act="udnav" data-v="1" aria-label="Next day">Next day \u203a</button>'+(isT?'':'<button class="btn" data-act="udnav" data-v="t">Today</button>')+'<span class="hint" style="margin-left:8px"><b>'+esc(tdDay(D))+'</b> \u00b7 '+esc(nice(D))+(ok?' \u00b7 books balanced':' \u00b7 check the books')+'</span></div></div>'
    +'<div class="grid g4" style="margin-top:12px">'+stat('Total received',money(u.ti),'All wings')+stat('Total paid and expenses',money(u.to),'All wings')+stat('Net cash',money(u.ti-u.to),'Received minus paid')+stat('Credit sales',money(u.tc),'Not yet received')+'</div>'
-   +updSummary(D,false,R)+u.h+'</div>';
+   +updSummary(D,false,R)+u.h+updInv(false)+updWhere(D,false,R)+'</div>';
 }
 function vHO(){
   var t=S.tab;
