@@ -10473,9 +10473,9 @@ function trHTML(html){var d=document.createElement('div');d.innerHTML=html;trNod
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 var EN_FONTS={classic:['Premium · Inter with Playfair headings','Inter','Playfair Display'],poppins:['Poppins','Poppins','Poppins'],source:['Source Sans 3','Source Sans 3','Source Sans 3'],nunito:['Nunito Sans','Nunito Sans','Nunito Sans'],lora:['Lora (serif)','Lora','Lora'],space:['Inter with Space Grotesk headings','Inter','Space Grotesk'],system:['System default','system-ui','system-ui']};
-var BN_FONTS={sutonny:['SutonnyOMJ (if installed on this device)','Sutonny BN'],hind:['Hind Siliguri','Hind Siliguri'],notosans:['Noto Sans Bengali','Noto Sans Bengali'],notoserif:['Noto Serif Bengali','Noto Serif Bengali'],anek:['Anek Bangla','Anek Bangla'],baloo:['Baloo Da 2','Baloo Da 2'],mukta:['Mukta','Mukta']};
+var BN_FONTS={sutonny:['SutonnyOMJ (if installed on this device)','Sutonny BN'],hind:['Hind Siliguri','Hind Siliguri'],notosans:['Noto Sans Bengali','Noto Sans Bengali'],notoserif:['Noto Serif Bengali','Noto Serif Bengali'],anek:['Anek Bangla (default)','Anek Bangla'],baloo:['Baloo Da 2','Baloo Da 2'],mukta:['Mukta','Mukta']};
 function applyFonts(){
-  var r=document.documentElement,e=EN_FONTS[S.fen]||EN_FONTS.classic,b=BN_FONTS[S.fbn]||BN_FONTS.sutonny,bs="'"+b[1]+"','Hind Siliguri','Noto Sans Bengali'";
+  var r=document.documentElement,e=EN_FONTS[S.fen]||EN_FONTS.classic,b=BN_FONTS[S.fbn]||BN_FONTS.anek,bs="'"+b[1]+"','Hind Siliguri','Noto Sans Bengali'";
   r.style.setProperty('--f-body',"'"+e[1]+"',"+bs+",system-ui,sans-serif");
   r.style.setProperty('--f-head',"'"+e[2]+"',"+bs+",system-ui,serif");
 }
@@ -10507,7 +10507,7 @@ S.lang=['bn','both'].indexOf(lsGet('cl_lang'))>=0?lsGet('cl_lang'):'en';
 S.theme=['light','dark'].indexOf(lsGet('cl_theme'))>=0?lsGet('cl_theme'):'auto';
 S.art=lsGet('cl_art')!=='off';S.dst=lsGet('cl_dst')==='green'?'green':'apple';
 S.accent=/^#[0-9a-f]{6}$/i.test(lsGet('cl_acc')||'')?lsGet('cl_acc'):'';
-S.fen=EN_FONTS[lsGet('cl_fen')]?lsGet('cl_fen'):'classic';S.fbn=BN_FONTS[lsGet('cl_fbn')]?lsGet('cl_fbn'):'sutonny';
+S.fen=EN_FONTS[lsGet('cl_fen')]?lsGet('cl_fen'):'classic';S.fbn=BN_FONTS[lsGet('cl_fbn')]?lsGet('cl_fbn'):'anek';
 applyTheme();
 (function(){
   try{
