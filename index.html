@@ -7831,7 +7831,7 @@ function openMenu(){
 function csvEsc(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 async function saveFile(name,data){
   try{var d=window.claude&&await window.claude.use('downloads');
-    if(!d){var bl=new Blob([data],{type:/\.csv$/i.test(name)?'text/csv;charset=utf-8':/\.json$/i.test(name)?'application/json':'text/html;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast('Saved');return}
+    if(!d){var mt=/\.pdf$/i.test(name)?'application/pdf':/\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.csv$/i.test(name)?'text/csv;charset=utf-8':/\.json$/i.test(name)?'application/json':'text/html;charset=utf-8',bl=(data instanceof Blob)?new Blob([data],{type:mt}):new Blob([data],{type:mt}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast('Saved');return}
     await d.save({filename:name,data:data});toast('Saved')}
   catch(e){if(e&&e.code==='declined')return;toast('Could not save the file')}
 }
