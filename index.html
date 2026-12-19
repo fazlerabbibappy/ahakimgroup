@@ -1797,8 +1797,10 @@ function coBalHtml(w,ps){
   return cos.map(function(c){var v=sum(ps,function(x){return Math.max(0,x.by[c]||0)}),n=ps.filter(function(x){return (x.by[c]||0)>0.005}).length;return {c:c,v:v,n:n}}).sort(function(a,b){return b.v-a.v}).map(function(r){return '<button class="item2" data-act="plc" data-v="'+esc(r.c)+'" data-w="'+esc(w)+'"><span>'+esc(r.c)+' <span class="hint">'+r.n+' '+(r.n===1?'party':'parties')+'</span></span><b class="num '+(r.v>0?'neg':'')+'">'+money(r.v)+'</b></button>'}).join('')
    +(un>0.005?'<div class="item2"><span>Other / unallocated</span><b class="num neg">'+money(un)+'</b></div>':'');
 }
+function asLpg(id,fn){if(id!=='lpgp')return fn(id);var was=S.swapped;if(was)lpgOut();else lpgIn();if(!was&&!S.swapped)return fn('lpgp');try{return fn('lpg')}finally{if(was)lpgIn();else lpgOut()}}
+function hoPgCard(){if(S.swapped||!(S.W.wings||[]).some(function(x){return x.id==='lpgp'}))return '';var h=asLpg('lpgp',function(){return hoLpgCard()});return h.replace(/data-v="lpg"/g,'data-v="lpgp"').replace(/data-w="lpg"/g,'data-w="lpgp"')}
 function hoLpgCard(){
-  var wg=S.W.wings.filter(function(x){return wtype(x.id)==='lpg'})[0];if(!wg)return '';
+  var wg=S.W.wings.filter(function(x){return x.id==='lpg'})[0];if(!wg)return '';
   var td=today(),m=monthOf(td),all=S.txns,st=stockMap(),B=S.cfg.brands,
     tS=all.filter(function(t){return t.kind==='sale'&&t.date===td}),mS=all.filter(function(t){return t.kind==='sale'&&monthOf(t.date)===m}),
     r=summarize(all.filter(function(t){return t.date===td}));
@@ -4632,6 +4634,15 @@ function vUpdate(){
    +'<div class="grid g4" style="margin-top:12px">'+stat('Total received',money(u.ti),'All wings')+stat('Total paid and expenses',money(u.to),'All wings')+stat('Net cash',money(u.ti-u.to),'Received minus paid')+stat('Credit sales',money(u.tc),'Not yet received')+'</div>'
    +updSummary(D,false,R)+u.h+updInv(false)+updWhere(D,false,R)+'</div>';
 }
+/* LPG PATGRAM wrappers */
+var _pg_wingStats=wingStats;wingStats=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_wingStats.apply(null,a)})}return _pg_wingStats.apply(null,arguments)};
+var _pg_wingSum=wingSum;wingSum=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_wingSum.apply(null,a)})}return _pg_wingSum.apply(null,arguments)};
+var _pg_wingBal=wingBal;wingBal=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_wingBal.apply(null,a)})}return _pg_wingBal.apply(null,arguments)};
+var _pg_wdTotals=wdTotals;wdTotals=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_wdTotals.apply(null,a)})}return _pg_wdTotals.apply(null,arguments)};
+var _pg_vWingCEO=vWingCEO;vWingCEO=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_vWingCEO.apply(null,a)})}return _pg_vWingCEO.apply(null,arguments)};
+var _pg_stockValue=stockValue;stockValue=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_stockValue.apply(null,a)})}return _pg_stockValue.apply(null,arguments)};
+var _pg_wHasEntries=wHasEntries;wHasEntries=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_wHasEntries.apply(null,a)})}return _pg_wHasEntries.apply(null,arguments)};
+var _pg_resetCount=resetCount;resetCount=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_resetCount.apply(null,a)})}return _pg_resetCount.apply(null,arguments)};
 function vHO(){
   var t=S.tab;
   if(!isAdmin()&&!hoTabOK(t)){var ft=hoFirstTab();if(hoTabOK(ft)){S.tab=t=ft}else return '<div class="empty"><b>No access</b><div class="hint">Ask the admin to give you Head Office access.</div></div>'}
@@ -4754,7 +4765,7 @@ function vHOHome(){
   PR.hoc=function(){return {title:'Consolidated report',file:'consolidated-'+p+'.html',html:consolDoc(p)}};
   var pos=funds+c.tot.cash+c.tot.recv-c.tot.pay-loanOutAll();
   return top('Head Office',esc(grp())+' · all wings together','<div style="display:flex;flex-direction:column;gap:8px;align-items:stretch"><button class="btn" data-act="prt" data-v="hoc">Print consolidated</button><button class="btn" data-act="cbsheet">Print receipts &amp; payments</button></div>')
-   +'<div class="cgrid">'+hoCementCard()+hoLpgCard()+hoRiceCard()+hoPumpCard()+hoBrickCard()+hoStockCard()+hoOtherCard()+hoRiceCard(true)+hoStockCard(1)+'</div>'
+   +'<div class="cgrid">'+hoCementCard()+hoLpgCard()+hoPgCard()+hoRiceCard()+hoPumpCard()+hoBrickCard()+hoStockCard()+hoOtherCard()+hoRiceCard(true)+hoStockCard(1)+'</div>'
    +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
    +'<div class="grid g4">'+stat('Funds held by Head Office',cashOK?money(funds):'\u2013',cashOK?shownAccts().length+(shownAccts().length===1?' account':' accounts'):'No cashflow access')+stat('Net result · '+ttl,money(c.tot.net),'All wings, after Head Office costs')+stat('Customers owe the group',money(c.tot.recv),'')+stat('Group owes suppliers',money(c.tot.pay),'')+'</div>'
    +'<div class="sec"><h2>Wing by wing · '+ttl+'</h2></div><div class="tw"><table><thead><tr><th>Wing</th><th>Sales</th><th>Expenses</th><th>Net</th><th>Cash</th><th>Owed to us</th><th>HO balance</th></tr></thead><tbody>'
@@ -7253,7 +7264,7 @@ function wingClick(a,v,el,ev){
   case 'delno':S.confirm=null;render();return true;
   case 'delok':{if(!canDelAny()){toast('You do not have permission to delete entries');return true}var rs=(($('#del-r')||{}).value||'').trim();if(!rs){toast('Type a reason for deleting');return true}if((($('#del-w')||{}).value||'').trim().toLowerCase()!=='delete'){toast('Type the word delete to confirm');return true}S.confirm=null;softDelete(A.src||'txns',v,rs);toast('Deleted. A record is kept in the trace.');return true}
   case 'restore':restoreEntry(v);toast('Entry restored');return true;
-  case 'enew':{var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to,bm:A.bm||''});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hfk(v)){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
+  case 'enew':{var tw=A.w||S.wing;if(tw==='lpgp'&&!S.swapped){toast('Open the LPG PATGRAM wing to enter this');return true}var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to,bm:A.bm||''});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hfk(v)){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
   case 'etruck':S.sub=v||null;S.tab='trucks';render();window.scrollTo(0,0);return true;
   case 'truckedit':truckSheet(v);return true;
   case 'trucksave':truckSave(v);return true;
