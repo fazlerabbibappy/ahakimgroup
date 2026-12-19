@@ -1080,12 +1080,12 @@ function lpgIn(){
   if(S.swapped||!S.W||!S.W.wings)return;var pe=S.W.wings.filter(function(x){return x.id==='lpgp'})[0],me=S.W.wings.filter(function(x){return x.id==='lpg'})[0];if(!pe||!me)return;
   var m={};LK.forEach(function(k){m[k]=S.cfg[k]});var pg=S.cfg.pg||{};
   LK.forEach(function(k){S.cfg[k]=pg[k]!==undefined?pg[k]:pgDef(k,m)});
-  S._m={cfg:m,txns:S.txns};S.txns=S.txnsP||[];me.id='lpgp';pe.id='lpg';S.swapped=true;
+  S._m={cfg:m};var mt0=S.txns;S.txns=S.txnsP||[];S.txnsP=mt0;me.id='lpgp';pe.id='lpg';S.swapped=true;
 }
 function lpgOut(){
   if(!S.swapped)return;var pe=S.W.wings.filter(function(x){return x.id==='lpg'})[0],me=S.W.wings.filter(function(x){return x.id==='lpgp'})[0];
   var pg={};LK.forEach(function(k){pg[k]=S.cfg[k];S.cfg[k]=S._m.cfg[k]});S.cfg.pg=pg;
-  S.txnsP=S.txns;S.txns=S._m.txns;if(pe)pe.id='lpgp';if(me)me.id='lpg';S.swapped=false;S._m=null;
+  var pt0=S.txns;S.txns=S.txnsP||[];S.txnsP=pt0;if(pe)pe.id='lpgp';if(me)me.id='lpg';S.swapped=false;S._m=null;
 }
 function lpgFresh(fn){var was=S.swapped;if(was)lpgOut();try{fn()}finally{if(was)lpgIn()}}
 function lpgSync(){
@@ -1545,7 +1545,7 @@ function invCompact(ids){
   var out={},cyl=null,cyl2=null;
   ids.forEach(function(id){
     if(wtype(id)==='logistics'){cyl2=(cyl2||0)+(wdat(id).trucks||[]).length;return}
-    if(id==='lpg'){var st=stockMap(),f=0,e=0;S.cfg.brands.filter(function(b){return b.own}).forEach(function(b){var r=st[b.n]||{};f+=(r.f12||0)+(r.f20||0);e+=(r.e12||0)+(r.e20||0)});cyl=[f,e];return}
+    if(id==='lpg'||id==='lpgp'){var cf=function(){var st=stockMap(),f=0,e=0;S.cfg.brands.filter(function(b){return b.own}).forEach(function(b){var r=st[b.n]||{};f+=(r.f12||0)+(r.f20||0);e+=(r.e12||0)+(r.e20||0)});cyl=[f,e]};if(id==='lpgp')asLpg('lpgp',cf);else cf();return}
     var st2=engStock(id);wdat(id).items.forEach(function(i){var o=st2[i.id];if(!o||Math.abs(o.tot)<1e-4)return;var k=i.n+'|'+(i.u||'');out[k]=out[k]||{n:i.n,u:i.u||'',v:0};out[k].v+=o.tot});
   });
   var l=Object.keys(out).map(function(k){return out[k]}).sort(function(a,b){return b.v-a.v});
@@ -4643,6 +4643,44 @@ var _pg_vWingCEO=vWingCEO;vWingCEO=function(id){if(id==='lpgp'){var a=arguments;
 var _pg_stockValue=stockValue;stockValue=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_stockValue.apply(null,a)})}return _pg_stockValue.apply(null,arguments)};
 var _pg_wHasEntries=wHasEntries;wHasEntries=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_wHasEntries.apply(null,a)})}return _pg_wHasEntries.apply(null,arguments)};
 var _pg_resetCount=resetCount;resetCount=function(id){if(id==='lpgp'){var a=arguments;return asLpg(id,function(i){a=[].slice.call(a);a[0]=i;return _pg_resetCount.apply(null,a)})}return _pg_resetCount.apply(null,arguments)};
+/* LPG xw */
+/* ===== move cylinders between LPG and LPG PATGRAM ===== */
+var XW=null;
+function xwOther(){var o=(S.W.wings||[]).filter(function(x){return x.id==='lpgp'})[0];return o||null}
+function xwCan(){return !!(S.canWrite&&xwOther()&&(isAdmin()||(perm('wmove')&&wingOK('lpgp')&&wingOK('lpg'))))}
+function xwBtn(cls){return xwCan()?'<button class="'+(cls||'btn sm')+'" data-act="xwopen"><b>\u21c4 Move to '+esc(xwOther().name)+'</b>'+(cls==='act mv'?'<span>Between the two LPG wings</span>':'')+'</button>':''}
+function xwRead(){if(!XW)return;XW.lines.forEach(function(l,i){['b','s','f','e'].forEach(function(k){var e=$('#xw-'+k+i);if(e)l[k]=e.value})});['d','t','n','wh'].forEach(function(k){var e=$('#xw-'+k);if(e)XW[k]=e.value})}
+function xwOpen(){if(!xwCan()){toast('You do not have access to move stock between the two LPG wings');return}XW={lines:[{b:brandNames()[0]||'',s:'12',f:'',e:''}],d:today(),t:hm(),n:'',wh:lwhDef()};xwDraw()}
+function xwDraw(){
+  var o=xwOther(),me=(S.W.wings.filter(function(x){return x.id==='lpg'})[0]||{}).name||'LPG',st=stockMap();
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Move stock"><header><h2>Move stock \u00b7 '+esc(me)+' \u2192 '+esc(o.name)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="notice" style="margin:0 0 10px">The cylinders leave <b>'+esc(me)+'</b> and arrive in <b>'+esc(o.name)+'</b> on the same date. Both wings keep a record. No money moves.</div>'
+   +XW.lines.map(function(l,i){var r=st[l.b]||{f12:0,f20:0,e12:0,e20:0};return '<div class="blk"><div class="frow"><label class="fld wide"><span>Brand</span><select id="xw-b'+i+'" data-act="xwchg">'+allBrandOpts(l.b,false)+'</select></label><label class="fld"><span>Size</span><select id="xw-s'+i+'" data-act="xwchg"><option value="12"'+(l.s==='12'?' selected':'')+'>12 kg</option><option value="20"'+(l.s==='20'?' selected':'')+'>20 kg</option></select></label></div>'
+     +'<div class="frow"><label class="fld"><span>Filled to move</span><input id="xw-f'+i+'" type="number" min="0" step="1" inputmode="numeric" value="'+esc(String(l.f))+'"></label><label class="fld"><span>Empty to move</span><input id="xw-e'+i+'" type="number" min="0" step="1" inputmode="numeric" value="'+esc(String(l.e))+'"></label>'+(XW.lines.length>1?'<button class="btn sm" type="button" data-act="xwrm" data-i="'+i+'" aria-label="Remove">\u00d7</button>':'')+'</div><div class="hint">Here now: '+(r['f'+l.s]||0)+' filled \u00b7 '+(r['e'+l.s]||0)+' empty ('+esc(l.s)+' kg)</div></div>'}).join('')
+   +'<button class="btn sm" type="button" data-act="xwadd">+ Add another brand or size</button>'
+   +(lwhsU().length>1?'<label class="fld" style="margin-top:8px"><span>Take from warehouse</span><select id="xw-wh">'+lwhOpts(XW.wh)+'</select></label>':'')
+   +'<div class="frow" style="margin-top:10px"><label class="fld"><span>Date</span><input id="xw-d" type="date" value="'+esc(XW.d)+'"></label><label class="fld"><span>Time</span><input id="xw-t" type="time" value="'+esc(XW.t)+'"></label></div>'
+   +'<label class="fld"><span>Note (optional)</span><input id="xw-n" value="'+esc(XW.n)+'" autocomplete="off"></label><div class="err" id="xw-e" role="alert"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="xwsave">Move stock</button></div></footer></div></div>';
+}
+function xwSave(){
+  xwRead();var o=xwOther(),er=$('#xw-e');function bad(m){if(er)er.textContent=m}
+  if(!XW||!o||!xwCan())return;var st=stockMap(),need={},lines=[];
+  XW.lines.forEach(function(l){var f=q(l.f),e=q(l.e);if(f<0||e<0)return bad('Quantities cannot be negative.');if(f>0||e>0){lines.push({b:l.b,s:l.s,f:f,e:e});var k=l.b+'|'+l.s;var x=need[k]||(need[k]={f:0,e:0});x.f+=f;x.e+=e}});
+  if(!lines.length)return bad('Enter how many cylinders to move.');
+  var msg='';Object.keys(need).forEach(function(k){var a=k.split('|'),r=st[a[0]]||{};if(need[k].f>0&&need[k].f>(r['f'+a[1]]||0)+1e-9)msg=msg||'Not enough filled '+a[1]+' kg '+a[0]+' here ('+(r['f'+a[1]]||0)+' available).';if(need[k].e>0&&need[k].e>(r['e'+a[1]]||0)+1e-9)msg=msg||'Not enough empty '+a[1]+' kg '+a[0]+' here ('+(r['e'+a[1]]||0)+' available).'});
+  if(msg)return bad(msg);
+  if(!XW.d)return bad('Choose the date.');
+  var me=(S.W.wings.filter(function(x){return x.id==='lpg'})[0]||{}).name||'LPG',ts=Date.now(),a=uid(),b=uid(),note=(XW.n||'').trim();
+  var destWh=S.swapped?((S._m.cfg.lwh||[])[0]||{id:'lw1'}).id:(((S.cfg.pg||{}).lwh||[])[0]||{id:'lw1'}).id;
+  var out={id:a,kind:'adjust',date:XW.d,time:XW.t||hm(),wh:XW.wh||lwhDef(),lines:lines.map(function(l){return {b:l.b,s:l.s,f:-l.f,e:-l.e}}),note:'Moved to '+o.name+(note?' \u00b7 '+note:''),ts:ts,by:{id:S.user.id,name:S.user.name},xw:{to:o.name,pair:b}};
+  var inn={id:b,kind:'adjust',date:XW.d,time:XW.t||hm(),wh:destWh,lines:lines.map(function(l){return {b:l.b,s:l.s,f:l.f,e:l.e}}),note:'Moved from '+me+(note?' \u00b7 '+note:''),ts:ts,by:{id:S.user.id,name:S.user.name},xw:{from:me,pair:a}};
+  if(S.swapped)delete inn.inst;else inn.inst='p';
+  /* the other wing's books are always in S.txnsP */
+  (S.txnsP||(S.txnsP=[])).push(inn);
+  if(db)db.collection('txns').doc(inn.id).set(clone(inn)).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
+  logEvent('edit','Moved cylinders '+me+' \u2192 '+o.name+' ('+lines.map(function(l){return l.b+' '+l.s+'kg F'+l.f+' E'+l.e}).join(', ')+')',null,null,'lpg');
+  XW=null;closeSheet();putTxn(out);toast('Stock moved to '+o.name);
+}
 function vHO(){
   var t=S.tab;
   if(!isAdmin()&&!hoTabOK(t)){var ft=hoFirstTab();if(hoTabOK(ft)){S.tab=t=ft}else return '<div class="empty"><b>No access</b><div class="hint">Ask the admin to give you Head Office access.</div></div>'}
@@ -4677,7 +4715,7 @@ function consolDoc(p){
 function hoInvData(){
   var out=[];
   repWings().forEach(function(w){
-    if(w.type==='lpg'){var st=stockMap(),rows=S.cfg.brands.filter(function(b){return b.own}).map(function(b){var r=st[b.n]||{f12:0,f20:0,e12:0,e20:0};return {n:b.n,t:'Filled '+(r.f12+r.f20)+' · Empty '+(r.e12+r.e20),f12:r.f12,f20:r.f20,e12:r.e12,e20:r.e20}});
+    if(w.type==='lpg'){var st,BB;if(w.id==='lpgp'){asLpg('lpgp',function(){st=stockMap();BB=S.cfg.brands.slice()})}else{st=stockMap();BB=S.cfg.brands}var rows=BB.filter(function(b){return b.own}).map(function(b){var r=st[b.n]||{f12:0,f20:0,e12:0,e20:0};return {n:b.n,t:'Filled '+(r.f12+r.f20)+' · Empty '+(r.e12+r.e20),f12:r.f12,f20:r.f20,e12:r.e12,e20:r.e20}});
       out.push({id:w.id,n:w.name,ty:'lpg',rows:rows.map(function(r){return [r.n,'12 kg: '+r.f12+' full / '+r.e12+' empty · 20 kg: '+r.f20+' full / '+r.e20+' empty']}),tot:'Filled '+sum(rows,function(r){return r.f12+r.f20})+' · Empty '+sum(rows,function(r){return r.e12+r.e20})+' cylinders',st:w.status});return}
     if(w.type==='logistics'){var tl=wdat(w.id).trucks||[];out.push({id:w.id,n:w.name,ty:w.type,rows:tl.map(function(x){return [x.n,x.driver||'Truck']}),tot:tl.length+' trucks',st:w.status});return}
     var d=wdat(w.id),st=engStock(w.id);
@@ -7296,6 +7334,10 @@ function wingClick(a,v,el,ev){
   case 'rvtab':{S.wing=el.dataset.w;S.tab='incoming';S.sub=null;render();window.scrollTo(0,0);return true}
   case 'rvopen':{rvSheet(el.dataset.w,el.dataset.v);return true}
   case 'esopen':{esSheet(v);return true}
+  case 'xwopen':{xwOpen();return true}
+  case 'xwadd':{xwRead();XW.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''});xwDraw();return true}
+  case 'xwrm':{xwRead();XW.lines.splice(+el.dataset.i,1);xwDraw();return true}
+  case 'xwsave':{xwSave();return true}
   case 'rvadd':{rvLRead();RV.rows[el.dataset.i].push({b:'',q:''});rvSheetL(RV.id,true);return true}
   case 'rvrm':{rvLRead();RV.rows[el.dataset.i].splice(+el.dataset.k,1);rvSheetL(RV.id,true);return true}
   case 'esadd':{esRead();var z=el.dataset.z;ES.rows[z].push({b:'',q:''});esSheet(ES.id,true);return true}
@@ -7742,6 +7784,7 @@ function vHome(){
     +'<button class="act" data-act="new" data-v="empties"><b>Empties In</b><span>Any brand, any party</span></button>'
     +'<button class="act" data-act="new" data-v="receipt"><b>Receive Payment</b><span>Credit party pays</span></button>'
     +((isAdmin()||perm('commission'))?'<button class="act" data-act="new" data-v="commadj"><b>Adjust Commission</b><span>Previous and running commission</span></button><button class="act" data-act="new" data-v="commrec"><b>Commission Received</b><span>From a company</span></button>':'')
+    +xwBtn('act mv')
     +(perm('wmove')?'<button class="act mv" data-act="new" data-v="wxfer"><b>⇄ Move Stock</b><span>Between warehouses</span></button>':'');
   return top('Dashboard',nice(td)+' · Welcome, '+esc(S.user.name),'<button class="btn" data-act="rptday">End-of-day report</button>')
   +alertsCard('lpg')+holdNotice('lpg')+(isCeo()?'':'<div class="actions">'+acts+'</div>')+invSearchCard('lpg')
@@ -7756,7 +7799,7 @@ function vHome(){
   +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>Sales, last 14 days</h3>'+chart14()+'</div><div class="card"><h3>This month by brand</h3>'+hbars(brandBars)+'</div></div>'
   +'<div class="cols2" style="margin-top:14px"><div class="card"><h3>Expenses this month · '+money(pl.r.exp)+'</h3>'+hbars(catBars)+'</div>'
   +'<div class="card"><h3>Parties with the highest balance</h3>'+(debtors.length?debtors.map(function(p){return '<button class="item2" data-act="party" data-v="'+p.id+'"><span>'+esc(p.n)+'</span><b class="num neg">'+money(ps[p.id].bal)+'</b></button>'}).join(''):'<div class="hint">No open credit balances.</div>')+'</div></div>'
-  +'<div class="sec"><h2>Stock now</h2><div class="chips"><button class="btn sm" data-act="prtstock">Print stock</button>'+(perm('adjust')?'<button class="btn sm" data-act="new" data-v="adjust">Adjust stock</button>':'')+(perm('wmove')?'<button class="btn sm" data-act="new" data-v="wxfer">⇄ Move stock</button>':'')+'</div></div>'
+  +'<div class="sec"><h2>Stock now</h2><div class="chips"><button class="btn sm" data-act="prtstock">Print stock</button>'+(perm('adjust')?'<button class="btn sm" data-act="new" data-v="adjust">Adjust stock</button>':'')+(perm('wmove')?'<button class="btn sm" data-act="new" data-v="wxfer">⇄ Move stock</button>':'')+xwBtn('btn sm')+'</div></div>'
   +whHome()+'<div class="sec"><h2>Total inventory · all warehouses</h2></div>'
   +'<div class="tw"><table><thead><tr><th>Own brand</th><th>Filled 12 kg</th><th>Filled 20 kg</th><th>Empty 12 kg</th><th>Empty 20 kg</th></tr></thead><tbody>'
   +own.map(srow).join('')+'<tr class="tot"><td>All brands</td><td class="num">'+tot.f12+'</td><td class="num">'+tot.f20+'</td><td class="num">'+tot.e12+'</td><td class="num">'+tot.e20+'</td></tr></tbody></table></div>'
@@ -8647,6 +8690,7 @@ document.addEventListener('change',function(ev){
   if(el.id==='restorefile'&&el.files&&el.files[0]){var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);if(!j||(!Array.isArray(j.txns)&&!Array.isArray(j.ent)&&!j.wings))throw 0;S.restore=j;render()}catch(e){toast('That file is not a valid backup')}};rd.readAsText(el.files[0]);return}
   if(el.id==='bk-a'||el.id==='bk-m'||el.id==='bk-v'){bkCalc();return}
   if(el.id==='fm-m'){var hw=$('#fm-hw');if(hw)hw.hidden=el.value!=='exp';return}
+  if(el.dataset&&el.dataset.act==='xwchg'){xwRead();xwDraw();return}
   if(el.id==='cl-w'){clRead();CL.party='';CL.co='';clDraw();return}
   if(el.id==='cl-p'){clRead();clDraw();return}
   if(el.id==='hc-w'||el.id==='hc-k'){var hk=hoCashRead();hoCashSheet(hk.w,hk);return}
