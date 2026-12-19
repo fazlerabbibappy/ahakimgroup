@@ -176,6 +176,7 @@ html[data-theme="dark"] .warnb{color:#ff8a86;background:rgba(255,138,134,.15)}
 .pnote{margin-top:8px;padding:8px 10px;border-left:4px solid #b45309;background:rgba(217,119,6,.10);border-radius:8px}.pnote span{display:block;font-size:.72em;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pnote b{font-size:1.02em;word-break:break-word}
 .act.tpo{background:linear-gradient(135deg,#dc2626,#991b1b);border:1px solid #7f1d1d;color:#fff;box-shadow:0 2px 8px rgba(185,28,28,.25)}.act.tpo b{font-size:.95em}.act.tpo span{color:rgba(255,255,255,.88);font-size:.78em}.tpobox{border:2px solid #dc2626;background:rgba(220,38,38,.07);border-radius:12px;padding:10px 12px;margin-bottom:10px;color:#991b1b}.tpobox b{display:block}
 .btn.tpob{background:#b91c1c;border-color:#7f1d1d;color:#fff}
+.act.cc{--h:#64748b;background:color-mix(in srgb,var(--h) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--h) 40%,transparent);border-left:6px solid var(--h);color:inherit;box-shadow:none}.act.cc b{color:color-mix(in srgb,var(--h) 70%,var(--ink,#111))}.act.cc span{color:inherit;opacity:.82}.act.cc:hover{background:color-mix(in srgb,var(--h) 22%,var(--surface))}.act.cc.c-grn{--h:#15803d}.act.cc.c-teal{--h:#0f766e}.act.cc.c-blue{--h:#1d4ed8}.act.cc.c-lime{--h:#4d7c0f}.act.cc.c-red{--h:#b91c1c}.act.cc.c-rose{--h:#be185d}.act.cc.c-ind{--h:#4338ca}.act.cc.c-pur{--h:#7e22ce}.act.cc.c-amb{--h:#b45309}
 .sugg{display:flex;flex-direction:column;gap:6px;margin-top:10px}.sg-i{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}.sg-i:hover{border-color:#0b6b3a}.hpres{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%}.hpbal{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}.hpbal b{font-size:15px}.hpbal small{font-size:11px;color:var(--muted)}.hpbal.neg b{color:#b42318}.hpbal.pay b{color:#b54708}.hpbal.ok b{color:#0b6b3a}.hpbal.zero{font-size:12px;color:var(--muted)}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
 .tile{flex:1 1 150px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
@@ -4570,15 +4571,15 @@ function hoInvHTML(){
 function hoActions(){
   var b=[];
   if(hoCan('ho_e_fx'))b.push('<div class="depbox" style="grid-column:1/-1;border:2px solid #b45309;border-radius:14px;padding:14px;background:linear-gradient(135deg,rgba(180,83,9,.12),rgba(217,119,6,.06))"><div style="font-weight:800;font-size:1.05em;margin-bottom:2px">Bank deposit &amp; withdrawal</div><div class="hint" style="margin-bottom:10px">Move money between your cash accounts and bank accounts.</div><div class="chips"><button class="btn depbtn" data-act="enew" data-v="fundx" data-w="ho" data-bm="dep"><b>Deposit to bank</b></button><button class="btn depbtn" data-act="enew" data-v="fundx" data-w="ho" data-bm="wd"><b>Withdraw from bank</b></button><button class="btn" data-act="enew" data-v="fundx" data-w="ho" data-bm="">Move between accounts</button></div></div>');
-  if(hoCan('ho_e_fx'))b.push('<button class="act main" data-act="wdsheet"><b>Deposit wing money to Head Office</b><span>Pick a wing and see its balance</span></button>');
-  if(hoCan('ho_e_cash'))b.push('<button class="act main" data-act="hocash"><b>Cash received for a wing</b><span>Money that came to Head Office directly</span></button>');
-  if(hoCan('ho_e_fx'))b.push('<button class="act" data-act="enew" data-v="fundx" data-w="ho"><b>Transfer funds</b><span>Between accounts and wings</span></button>');
-  if(hoCan('ho_e_inc'))b.push('<button class="act" data-act="enew" data-v="income" data-w="ho"><b>Head Office income</b><span>Type and amount, into a fund account</span></button>');
-  if(hoCan('ho_e_exp'))b.push('<button class="act" data-act="enew" data-v="expense" data-w="ho"><b>Head Office expense</b><span>Paid from a fund account</span></button>');
-  if(hoForWings().some(function(x){return x.type!=='agb'&&hoForOK('expense',x.id)}))b.push('<button class="act main" data-act="hxo"><b>Expense for another wing</b><span>Enter a wing\'s expense from Head Office, pick the wing in the form</span></button>');
-  if(hoWAny()&&hoForWings().length)b.push('<button class="act main" data-act="htab" data-v="wact"><b>Buy, receive &amp; pay for a wing</b><span>Posted straight into that wing\'s books</span></button>');
-  if(hoTabOK('pay'))b.push('<button class="act" data-act="htab" data-v="pay"><b>Pay salaries</b><span>Sheets per wing</span></button>');
-  if(hoTabOK('projects'))b.push('<button class="act" data-act="htab" data-v="projects"><b>Projects</b><span>Open, track and close</span></button>');
+  if(hoCan('ho_e_fx'))b.push('<button class="act cc c-grn" data-act="wdsheet"><b>Deposit wing money to Head Office</b><span>Pick a wing and see its balance</span></button>');
+  if(hoCan('ho_e_cash'))b.push('<button class="act cc c-teal" data-act="hocash"><b>Cash received for a wing</b><span>Money that came to Head Office directly</span></button>');
+  if(hoCan('ho_e_fx'))b.push('<button class="act cc c-blue" data-act="enew" data-v="fundx" data-w="ho"><b>Transfer funds</b><span>Between accounts and wings</span></button>');
+  if(hoCan('ho_e_inc'))b.push('<button class="act cc c-lime" data-act="enew" data-v="income" data-w="ho"><b>Head Office income</b><span>Type and amount, into a fund account</span></button>');
+  if(hoCan('ho_e_exp'))b.push('<button class="act cc c-red" data-act="enew" data-v="expense" data-w="ho"><b>Head Office expense</b><span>Paid from a fund account</span></button>');
+  if(hoForWings().some(function(x){return x.type!=='agb'&&hoForOK('expense',x.id)}))b.push('<button class="act cc c-rose" data-act="hxo"><b>Expense for another wing</b><span>Enter a wing\'s expense from Head Office, pick the wing in the form</span></button>');
+  if(hoWAny()&&hoForWings().length)b.push('<button class="act cc c-ind" data-act="htab" data-v="wact"><b>Buy, receive &amp; pay for a wing</b><span>Posted straight into that wing\'s books</span></button>');
+  if(hoTabOK('pay'))b.push('<button class="act cc c-pur" data-act="htab" data-v="pay"><b>Pay salaries</b><span>Sheets per wing</span></button>');
+  if(hoTabOK('projects'))b.push('<button class="act cc c-amb" data-act="htab" data-v="projects"><b>Projects</b><span>Open, track and close</span></button>');
   return b.length?'<div class="actions">'+b.join('')+'</div>':'';
 }
 function wdTotals(id,rg){
