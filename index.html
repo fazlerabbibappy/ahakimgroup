@@ -5303,18 +5303,20 @@ function offInit(w){
   w.defFund=cid;
 }
 function offAccts(wid){var w=wing(wid);if(!w)return [];var l=[acct('ocash_'+wid)];if(w.banking)l.push(acct('obank_'+wid));return l.filter(Boolean)}
-function offTargets(){return S.W.wings.filter(function(x){return x.id!=='ho'&&x.id!=='lpg'&&x.type!=='agb'&&x.type!=='office'&&wingOpen(x.id)})}
+function offTargets(){return S.W.wings.filter(function(x){return x.id!=='ho'&&x.type!=='agb'&&x.type!=='office'&&wingOpen(x.id)})}
 function offDefTarget(){var l=offTargets(),f=l.filter(function(x){return x.type==='fert'&&!x.retail})[0]||l.filter(function(x){return x.type==='fert'})[0];return f?f.id:(l[0]?l[0].id:'')}
 function offOK(kind,w){var o=S.wing;return isOff(o)&&w!==o&&!!HWK[kind]&&(isAdmin()||perm(EKP[kind]))}
 function offList(o,rg){
-  return S.ent.filter(function(t){return (t.w===o||t.viaOff===o)&&t.date>=rg.from&&t.date<=rg.to}).sort(function(a,b){return skey(a)<skey(b)?1:-1});
+  var inr=function(t){return t.date>=rg.from&&t.date<=rg.to};
+  return S.ent.filter(function(t){return (t.w===o||t.viaOff===o)&&inr(t)}).map(function(t){return {t:t,s:'ent',w:t.w}}).concat(S.txns.filter(function(t){return t.viaOff===o&&inr(t)}).map(function(t){return {t:t,s:'txns',w:'lpg'}})).sort(function(a,b){return skey(a.t)<skey(b.t)?1:-1});
 }
+function hfk(k){return isOff(S.wing)?offOK(k,'lpg'):hoForOK(k,'lpg')}
 function vOffice(w){
   var wi=wing(w);if(!wi)return '';offInit(wi);
   var tg=offTargets(),sel=tg.some(function(x){return x.id===S.oa})?S.oa:offDefTarget();S.oa=sel;
   var ac=offAccts(w),mv=allMoves(),p=S.hp||'month',rg=xrange(p),ttl=xttl(p),all=offList(w,rg);
   var ks=['receipt','purchase','payment'].filter(function(k){return sel&&kOK(k,sel,true)});
-  var rec=all.filter(function(t){return t.kind==='receipt'}),pu=all.filter(function(t){return t.kind==='purchase'}),ex=all.filter(function(t){return t.kind==='expense'&&t.w===w});
+  var rec=all.filter(function(x){return x.t.kind==='receipt'}),pu=all.filter(function(x){return x.t.kind==='purchase'}),ex=all.filter(function(x){return x.t.kind==='expense'&&x.w===w});
   var isA=isOwnerAdm();
   return top(wi.name,'Receive payments, buy and spend for the wings from here',isA?'<button class="btn '+(wi.banking?'pri':'')+'" data-act="offbank">Banking: '+(wi.banking?'ON':'OFF')+'</button>':'')
    +'<div class="grid g3" style="margin-top:10px">'+ac.map(function(a){return stat(a.type==='bank'?'Bank balance':'Cash in hand',money(acctBal(a.id,mv)),esc(a.n))}).join('')+'</div>'
@@ -5324,9 +5326,9 @@ function vOffice(w){
    +(kOK('expense',w,false)?'<button class="act" data-act="enew" data-v="expense" data-w="'+w+'"><b>Office expense</b><span>A cost of '+esc(wi.name)+' itself</span></button>':'')
    +(wi.banking&&isA&&ac[1]?'<button class="act" data-act="enew" data-v="fundx" data-w="'+w+'" data-from="a:'+ac[0].id+'" data-to="a:'+ac[1].id+'"><b>Cash \u2194 Bank</b><span>Move money between cash and bank</span></button>':'')+'</div>'
    +'<div class="chips" style="margin:14px 0">'+xpChips(p,'hp')+'</div>'
-   +'<div class="grid g3">'+stat('Received \u00b7 '+ttl,money(sum(rec,function(t){return q(t.amount)})),rec.length+' entries')+stat('Purchases \u00b7 '+ttl,money(sum(pu,function(t){return eAmt(t)||0})),pu.length+' entries')+stat('Office expenses \u00b7 '+ttl,money(sum(ex,function(t){return q(t.amount)})),ex.length+' entries')+'</div>'
+   +'<div class="grid g3">'+stat('Received \u00b7 '+ttl,money(sum(rec,function(x){return anyAmt(x.t,x.s)||0})),rec.length+' entries')+stat('Purchases \u00b7 '+ttl,money(sum(pu,function(x){return anyAmt(x.t,x.s)||0})),pu.length+' entries')+stat('Office expenses \u00b7 '+ttl,money(sum(ex,function(x){return anyAmt(x.t,x.s)||0})),ex.length+' entries')+'</div>'
    +'<div class="sec"><h2>Office log</h2></div>'
-   +(all.length?dtbl(['Date','Wing','Entry','By','Amount'],all.map(function(t){return [esc(nice(t.date))+' '+esc(t.time||''),esc(wname(t.w)),'<b>'+esc(EK[t.kind]||t.kind)+'</b> '+esc(eTitle(t)),esc(t.by?t.by.name:''),money(eAmt(t)||0)]}),'llllr'):'<div class="empty"><b>Nothing yet</b><div class="hint">Entries made from this office in '+esc(ttl)+' show here.</div></div>');
+   +(all.length?dtbl(['Date','Wing','Entry','By','Amount'],all.map(function(x){var t=x.t;return [esc(nice(t.date))+' '+esc(t.time||''),esc(wname(x.w)),'<b>'+esc(anyKind(t,x.s))+'</b> '+esc(anyTitle(t,x.s)),esc(t.by?t.by.name:''),money(anyAmt(t,x.s)||0)]}),'llllr'):'<div class="empty"><b>Nothing yet</b><div class="hint">Entries made from this office in '+esc(ttl)+' show here.</div></div>');
 }
 /* ---- Agent bank wing ---- */
 function agbLink(w){
@@ -7101,7 +7103,7 @@ function wingClick(a,v,el,ev){
   case 'delno':S.confirm=null;render();return true;
   case 'delok':{if(!canDelAny()){toast('You do not have permission to delete entries');return true}var rs=(($('#del-r')||{}).value||'').trim();if(!rs){toast('Type a reason for deleting');return true}if((($('#del-w')||{}).value||'').trim().toLowerCase()!=='delete'){toast('Type the word delete to confirm');return true}S.confirm=null;softDelete(A.src||'txns',v,rs);toast('Deleted. A record is kept in the trace.');return true}
   case 'restore':restoreEntry(v);toast('Entry restored');return true;
-  case 'enew':{var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hoForOK(v,'lpg')){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
+  case 'enew':{var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hfk(v)){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
   case 'etruck':S.sub=v||null;S.tab='trucks';render();window.scrollTo(0,0);return true;
   case 'truckedit':truckSheet(v);return true;
   case 'trucksave':truckSave(v);return true;
@@ -7463,7 +7465,7 @@ function hlogList(){
   var out=[];
   function inH(t){return t.w==='ho'||(t.viaHO&&!t.viaOff)}
   S.ent.forEach(function(t){if(inH(t)&&visible(t))out.push({t:t,l:0,w:t.w||'ho'})});
-  S.txns.forEach(function(t){if(t.viaHO&&visible(t))out.push({t:t,l:1,w:'lpg'})});
+  S.txns.forEach(function(t){if(t.viaHO&&!t.viaOff&&visible(t))out.push({t:t,l:1,w:'lpg'})});
   var td=today(),r=S.hlr||'week',from=r==='today'?td:r==='week'?addDays(td,-6):r==='month'?td.slice(0,8)+'01':'0000-00-00';
   return out.filter(function(x){return (x.t.date||'')>=from}).sort(function(a,b){return ((b.t.date||'')+(b.t.time||'')+String(b.t.ts||'')).localeCompare((a.t.date||'')+(a.t.time||'')+String(a.t.ts||''))});
 }
@@ -7970,7 +7972,7 @@ function prefill(l,f){
   l.p=p||'';
 }
 function openForm(kind,pre){if(isCeo()){toast('Owner accounts are view only');return}
-  F=blankForm(kind,pre);F.err='';F.viaHO=!!(pre&&pre.viaHO);if(F.viaHO){F.hoPre='Entry from Head Office by '+(S.user?S.user.name:'');F.note=''}drawForm()}
+  F=blankForm(kind,pre);F.err='';F.viaHO=!!(pre&&pre.viaHO);if(F.viaHO){var lo=isOff(S.wing);if(lo)F.viaOff=S.wing;F.hoPre='Entry from '+(lo?wname(S.wing):'Head Office')+' by '+(S.user?S.user.name:'');F.note=''}drawForm()}
 function formFromTxn(t){
   var f=blankForm(t.kind,{});f.fund=t.fund||'';f.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','inv','party','partyName','salesman','supplier','discount','trans','other','otherLbl','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','commOff','fund','proj','from','to'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
@@ -8112,10 +8114,10 @@ function updTotals(){
 }
 function saveForm(){
   if(F&&F.id&&!canEditEnt(S.txns.filter(function(x){return x.id===F.id})[0])){toast('You cannot edit this entry');return}
-  if(F&&!F.id&&F.viaHO&&!hoForOK(F.kind,'lpg')){toast('You do not have access to record this');return}
+  if(F&&!F.id&&F.viaHO&&!hfk(F.kind)){toast('You do not have access to record this');return}
   readForm();
   var k=F.kind,t={id:F.id||uid(),ts:F.ts||Date.now(),kind:k,date:F.date||today(),time:F.time||hm(),note:F.hoPre?hoJoin(F.hoPre,F.note):(F.note||'').trim(),by:F.by||{id:S.user.id,name:S.user.name}};
-  if(F.id){t.editedBy=S.user.name;t.editedAt=Date.now();t.editedUid=S.user.id;t.editedRole=S.user.role||'';var vo=S.txns.filter(function(x){return x.id===F.id})[0];if(vo&&vo.viaHO)t.viaHO=1}else if(F.viaHO)t.viaHO=1;
+  if(F.id){t.editedBy=S.user.name;t.editedAt=Date.now();t.editedUid=S.user.id;t.editedRole=S.user.role||'';var vo=S.txns.filter(function(x){return x.id===F.id})[0];if(vo&&vo.viaHO)t.viaHO=1;if(vo&&vo.viaOff)t.viaOff=vo.viaOff}else if(F.viaHO){t.viaHO=1;if(F.viaOff)t.viaOff=F.viaOff}
   if(INVK[k]){var vo2=F.id?S.txns.filter(function(x){return x.id===F.id})[0]:null;t.inv=(vo2&&vo2.inv)||nextInvCode('lpg',k)}
   function err(m){F.err=m;var e=$('#ferr');if(e)e.textContent=m;return false}
   function needParty(){
@@ -8134,7 +8136,7 @@ function saveForm(){
   }
   if(!S.canWrite)return err('You have view-only access.');
   if(F.id&&!canEditEnt(S.txns.filter(function(x){return x.id===F.id})[0]))return err('You cannot edit this posted entry. Ask the admin.');
-  if(F.viaHO&&!F.id?!hoForOK(k,'lpg'):!perm(KP[k]))return err('You do not have access to this entry type.');
+  if(F.viaHO&&!F.id?!hfk(k):!perm(KP[k]))return err('You do not have access to this entry type.');
   if(!F.date)return err('Pick a date.');
   if(k==='sale'){
     for(var bi=0;bi<F.lines.length;bi++){var bl=F.lines[bi];if(bl.b==='__new'&&q(bl.q)>0){var bnm=(bl.bn||'').trim();if(!bnm)return err('Type the name of the new brand.');bl.b=ensureBrand(bnm,true);var bb=brand(bl.b);if(bb&&!bb.own){bb.own=true;persistCfg()}}}
