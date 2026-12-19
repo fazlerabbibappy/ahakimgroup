@@ -1340,7 +1340,9 @@ function defFund(){if(isOff(S.wing)){var oc=acct('ocash_'+S.wing);if(oc)return o
 function hqFund(){var a=wingAccts(),d=S.W&&S.W.ho&&S.W.ho.defAcct;if(d&&a.some(function(x){return x.id===d}))return d;var v=a.filter(function(x){return x.type==='vault'&&!x.agb&&!x.dpsOf})[0];return v?v.id:(a[0]?a[0].id:'')}
 function canPickFund(){return isAdmin()||perm('fundpick')}
 function fundOpts(cur){
-  if(isOff(S.wing)){var oa=offAccts(S.wing);return oa.map(function(a,i){return '<option value="'+a.id+'" '+((cur?cur===a.id:i===0)?'selected':'')+'>'+esc(a.n)+'</option>'}).join('')}
+  if(isOff(S.wing)){var oa=offAccts(S.wing),ho=canPickFund()?wingAccts():[],cu=cur||(oa[0]?oa[0].id:'');
+    if(cur&&!oa.some(function(x){return x.id===cur})&&!ho.some(function(x){return x.id===cur})&&acct(cur))ho=ho.concat([acct(cur)]);
+    return oa.map(function(a,i){return '<option value="'+a.id+'" '+(cu===a.id?'selected':'')+'>'+esc(a.n)+(i===0?' \u2605 default':'')+'</option>'}).join('')+ho.map(function(a){return '<option value="'+a.id+'" '+(cu===a.id?'selected':'')+'>Head Office \u00b7 '+esc(a.n)+(a.type==='bank'?(a.bank?' ('+esc(a.bank)+')':' (bank)'):' (cash)')+'</option>'}).join('')}
   if(!canPickFund()){
     var dv=defFund(),da=dv?acct(dv):null,o='';
     if(da)o+='<option value="'+da.id+'" '+((!cur||cur===da.id)&&cur!==''?'selected':'')+'>Head Office \u00b7 '+esc(da.n)+' (fixed)</option>';
