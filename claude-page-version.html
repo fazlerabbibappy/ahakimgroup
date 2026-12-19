@@ -913,14 +913,37 @@ function lastPrice(b,s,t,kind,sup){
 function creditName(){var c=S.cfg&&S.cfg.credit;return (c&&c.name&&String(c.name).trim())||'Fazle Rabbi Bappy'}
 function creditOn(pr){var m=(S.cfg&&S.cfg.credit&&S.cfg.credit.mode)||'show';return m==='show'||(m==='noprint'&&!pr)}
 function creditLine(pr,pre){return creditOn(pr)?(pre||'Software created by')+' <b>'+esc(creditName())+'</b>':''}
+/* ===== LPG PATGRAM: a second LPG set of books, swapped in while its wing is open ===== */
+var LK=['brands','parties','salesmen','lwh','lwhDef'];
+S.swapped=false;S.txnsP=[];S.inst='';
+function swpW(w){return w==='lpg'?'lpgp':w==='lpgp'?'lpg':w}
+function pgDef(k,main){if(k==='brands')return (main.brands||[]).map(function(b){var c=clone(b);c.open={f12:0,f20:0,e12:0,e20:0};return c});if(k==='lwh')return [{id:'lw1',n:'Patgram'}];if(k==='lwhDef')return 'lw1';return []}
+function lpgIn(){
+  if(S.swapped||!S.W||!S.W.wings)return;var pe=S.W.wings.filter(function(x){return x.id==='lpgp'})[0],me=S.W.wings.filter(function(x){return x.id==='lpg'})[0];if(!pe||!me)return;
+  var m={};LK.forEach(function(k){m[k]=S.cfg[k]});var pg=S.cfg.pg||{};
+  LK.forEach(function(k){S.cfg[k]=pg[k]!==undefined?pg[k]:pgDef(k,m)});
+  S._m={cfg:m,txns:S.txns};S.txns=S.txnsP||[];me.id='lpgp';pe.id='lpg';S.swapped=true;
+}
+function lpgOut(){
+  if(!S.swapped)return;var pe=S.W.wings.filter(function(x){return x.id==='lpg'})[0],me=S.W.wings.filter(function(x){return x.id==='lpgp'})[0];
+  var pg={};LK.forEach(function(k){pg[k]=S.cfg[k];S.cfg[k]=S._m.cfg[k]});S.cfg.pg=pg;
+  S.txnsP=S.txns;S.txns=S._m.txns;if(pe)pe.id='lpgp';if(me)me.id='lpg';S.swapped=false;S._m=null;
+}
+function lpgFresh(fn){var was=S.swapped;if(was)lpgOut();try{fn()}finally{if(was)lpgIn()}}
+function lpgSync(){
+  if(S.wing==='lpgp'){if(S.swapped){S.inst='';S.wing='lpg'}else{S.inst='p';S.wing='lpg'}}
+  else if(S.wing!=='lpg')S.inst='';
+  var want=S.wing==='lpg'&&S.inst==='p'&&!!(S.W&&S.W.wings&&S.W.wings.some(function(x){return x.id==='lpgp'||(S.swapped&&x.id==='lpg')}));
+  if(want&&!S.swapped)lpgIn();else if(!want&&S.swapped)lpgOut();
+}
 function persistCfg(){
   if(!db||isCeo())return;
-  var snap=clone(S.cfg);
+  var wasS=S.swapped;if(wasS)lpgOut();var snap=clone(S.cfg);if(wasS)lpgIn();
   cfgChain=cfgChain.then(function(){return db.doc('config/main').set(snap)}).catch(function(e){toast('Could not save settings: '+((e&&e.message)||'try again'))});
 }
 function putTxn(t){
   if(isCeo()){toast('Owner accounts are view only');return}
-  t=clone(t);
+  t=clone(t);if(S.swapped)t.inst='p';else delete t.inst;
   var i=S.txns.findIndex(function(x){return x.id===t.id});
   if(i>=0)S.txns[i]=t;else S.txns.push(t);
   render();
@@ -949,17 +972,17 @@ async function boot(){
   }
   db.doc('config/main').onSnapshot(function(s){
     gotC=true;
-    if(s.exists){var d=s.data(),df=defaults();S.cfg=Object.assign({},df,d);S.cfg.company=d.company||df.company;if(/^\s*F\.?\s?R\.?\s+Enterprise\s*$/i.test(S.cfg.company))S.cfg.company='A. Hakim Group';if(/^\s*F\.?\s?R\.?\s+Enterprise\s*$/i.test(S.cfg.group||''))S.cfg.group='A. Hakim Group';S.cfg.phone=d.phone||'';S.cfg.brands=d.brands||[];S.cfg.salesmen=d.salesmen||[];S.cfg.parties=d.parties||[]}
-    else if(!S.cfgDirty){S.cfg=defaults()}
+    lpgFresh(function(){if(s.exists){var d=s.data(),df=defaults();S.cfg=Object.assign({},df,d);S.cfg.company=d.company||df.company;if(/^\s*F\.?\s?R\.?\s+Enterprise\s*$/i.test(S.cfg.company))S.cfg.company='A. Hakim Group';if(/^\s*F\.?\s?R\.?\s+Enterprise\s*$/i.test(S.cfg.group||''))S.cfg.group='A. Hakim Group';S.cfg.phone=d.phone||'';S.cfg.brands=d.brands||[];S.cfg.salesmen=d.salesmen||[];S.cfg.parties=d.parties||[]}
+    else if(!S.cfgDirty){S.cfg=defaults()}});
     ready();S.authDrawn='';render();
   },function(){gotC=true;ready();render()});
   db.doc('auth/users').onSnapshot(function(s){
     gotU=true;S.users=s.exists?(s.data().users||[]):[];sync();ready();S.authDrawn='';render();
   },function(){gotU=true;if(S.users===null)S.users=[];ready();render()});
   db.collection('txns').onSnapshot(function(snap){
-    gotT=true;var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.txns=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='txns'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='txns';return x}));ready();render();
+    gotT=true;var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});lpgFresh(function(){var live=all.filter(function(x){return !x.deleted});S.txns=live.filter(function(x){return x.inst!=='p'});S.txnsP=live.filter(function(x){return x.inst==='p'})});S.trash=S.trash.filter(function(x){return x.src!=='txns'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='txns';return x}));ready();render();
   },function(){gotT=true;ready();render()});
-  db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists){S.wBase=clone(s.data());S.W=normW(s.data())}render()},function(){});
+  db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists){S.wBase=clone(s.data());lpgFresh(function(){S.W=normW(s.data())})}render()},function(){});
   db.collection('props').onSnapshot(function(snap){S.props=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});render()},function(){});
   db.collection('ent').onSnapshot(function(snap){var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.ent=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='ent'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='ent';return x}));render()},function(){});
 }
@@ -1042,14 +1065,14 @@ function proj(id){return projects().filter(function(p){return p.id===id})[0]||nu
 function persistW(){
   if(!db||isCeo())return;
   if(!S.wLoaded)return;
-  var snap=clone(S.W);
+  var wasS=S.swapped;if(wasS)lpgOut();var snap=clone(S.W);if(wasS)lpgIn();
   cfgChain=cfgChain.then(function(){
     var ref=db.doc('config/wings'),pre,base0=S.wBase;
     try{pre=(typeof ref.get==='function')?Promise.resolve(ref.get()).then(function(sv){return sv&&sv.exists?(typeof sv.data==='function'?sv.data():sv.data):null}).catch(function(){return null}):Promise.resolve(null)}catch(e){pre=Promise.resolve(null)}
     return pre.then(function(sv){
       var out=snap;
       if(sv&&base0){try{out=cfgMerge(base0,snap,sv);if(cfgKey(out)!==cfgKey(snap))toast('Merged changes made on another device')}catch(e){out=snap}}
-      S.W=normW(clone(out));setTimeout(render,0);
+      lpgFresh(function(){S.W=normW(clone(out))});setTimeout(render,0);
       S.wBase=clone(out);return ref.set(out)});
   }).then(function(){cfgHistLater()}).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))});
 }
@@ -1113,7 +1136,7 @@ function cfgRestoreMissing(h){
   g.arr.forEach(function(a){var cw=S.W.wd[a.w];if(!Array.isArray(cw[a.k]))cw[a.k]=[];a.miss.forEach(function(x){cw[a.k].push(clone(x))})});
   logEvent('settings','Restored '+cfgGoneN(g)+' missing item(s) from settings history');persistW();
 }
-function cfgRestoreAll(h){S.W=normW(clone(h.W));logEvent('settings','Restored the whole settings version from '+new Date(h.ts).toLocaleString('en-GB'));persistW()}
+function cfgRestoreAll(h){lpgFresh(function(){S.W=normW(clone(h.W))});logEvent('settings','Restored the whole settings version from '+new Date(h.ts).toLocaleString('en-GB'));persistW()}
 function cfgStamp(ts){return new Date(ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function cfgSec(){
   cfgSub();
@@ -1132,6 +1155,7 @@ function cfgSheet(id){
 }
 
 function wingOK(id){
+  if(S.swapped)id=swpW(id);
   if(!S.user)return false;if(isAdm(S.user)||S.user.role==='ceo')return true;
   var pm=S.user.perm||{};
   if(id==='ho')return hoAny();
@@ -1147,7 +1171,7 @@ function wingOpen(id){var w=wing(id);return !w||w.status!=='closed'}
 /* ---- entries ---- */
 function putEnt(t){
   if(isCeo()){toast('Owner accounts are view only');return}
-  t=clone(t);
+  t=clone(t);if(S.swapped){if(t.w)t.w=swpW(t.w);['from','to'].forEach(function(k){if(typeof t[k]==='string'&&/^w:(lpg|lpgp)$/.test(t[k]))t[k]='w:'+swpW(t[k].slice(2))})}
   var i=S.ent.findIndex(function(x){return x.id===t.id});
   if(i>=0)S.ent[i]=t;else S.ent.push(t);
   render();
@@ -1243,9 +1267,10 @@ function entMoves(t){
   return o;
 }
 function allMoves(){
-  var out=[];
+  var out=[],sw=S.swapped;
   S.txns.forEach(function(t){lpgMoves(t).forEach(function(x){x.date=t.date;x.id=t.id;x.src='txns';x.t=t;out.push(x)})});
-  S.ent.forEach(function(t){entMoves(t).forEach(function(x){x.date=t.date;x.id=t.id;x.src='ent';x.t=t;out.push(x)})});
+  (S.txnsP||[]).forEach(function(t){lpgMoves(t).forEach(function(x){x.w='lpgp';x.date=t.date;x.id=t.id;x.src='txns';x.t=t;out.push(x)})});
+  S.ent.forEach(function(t){entMoves(t).forEach(function(x){if(sw)x.w=swpW(x.w);x.date=t.date;x.id=t.id;x.src='ent';x.t=t;out.push(x)})});
   return out;
 }
 function acctBal(id,mv){var a=acct(id);return q(a&&a.open)+sum((mv||allMoves()).filter(function(m){return m.acct===id}),function(m){return m.amt})}
@@ -7016,6 +7041,7 @@ function wingClick(a,v,el,ev){
   case 'enter':
     S.sbg=0;S.wdv=null;
     if(!wingOK(v)){toast('You do not have access to this wing');return true}
+    if(v==='lpg'||v==='lpgp'){S.inst=(S.swapped?v==='lpg':v==='lpgp')?'p':'';v='lpg'}
     S.myent=false;S.wing=v;S.tab=v==='ho'?hoFirstTab():'home';S.sub=null;S.confirm=null;S.day=null;S.filter='all';S.wsec='items';S.pco='all';closeSheet();render();window.scrollTo(0,0);return true;
   case 'tab':
     if(v==='gotoho'){S.wing='ho';S.tab=hoFirstTab();S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return true}
@@ -7467,6 +7493,7 @@ function topReports(){
   if(r){S.tab=r[0];S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0)}else toast('No reports are available for your account')
 }
 function render(){
+  try{lpgSync()}catch(e){}
   S._prot=null;
   var app=$('.app'),v=$('#view');
   try{if(!dumpOK())S.vault=null;else if(db&&!S.vsub){S.vsub=1;db.doc('vault/dump').onSnapshot(function(sn){if(dumpOK()){S.vault=sn.exists?sn.data():{fds:[],log:[]};render()}},function(){})}}catch(e){}
@@ -8330,7 +8357,7 @@ document.addEventListener('click',function(ev){
   else if(a==='mkowner'){if(!isMain())return;createOwner()}
   else if(a==='admnew'){openUserEdit('');S.admBack=true}
   else if(a==='admedit'){openUserEdit(v);S.admBack=true}
-  else if(a==='admtog'){var tu=S.users.filter(function(x){return x.id===v})[0];if(tu&&tu.id!==S.user.id){var oldU=clone(S.users);tu.on=(tu.on===false);if(!S.users.some(function(x){return x.role==='admin'&&x.on!==false})){S.users=oldU;toast('Keep at least one active admin.');return}persistUsers().then(function(ok){if(!ok){S.users=oldU;toast('Could not save.')}else logEvent('user',(tu.on===false?'Turned off account ':'Turned on account ')+tu.name);openAdminPop()})}}
+  else if(a==='admtog'){var tu=S.users.filter(function(x){return x.id===v})[0];if(tu&&tu.id!==S.user.id){var oldU=clone(S.users);tu.on=(tu.on===false);if(!S.users.some(function(x){return x.role==='admin'&&x.on!==false})){S.users=oldU;toast('Keep at least one active admin.');return}var doneT=function(){logEvent('user',(tu.on===false?'Turned off account ':'Turned on account ')+tu.name);openAdminPop();render()};if(typeof SB!=='undefined'&&SB&&SB.saveRep){SB.saveRep({id:tu.id,name:tu.name,role:tu.role||'staff',on:tu.on!==false,perm:tu.perm||{},password:''}).then(function(){return SB.reload?SB.reload():0}).then(doneT,function(e){S.users=oldU;toast((SB.msg&&SB.msg(e))||'Could not save.')})}else persistUsers().then(function(ok){if(!ok){S.users=oldU;toast('Could not save.')}else doneT()})}}
   else if(a==='useredit'){openUserEdit(v)}
   else if(a==='usersave'){saveUser()}
   else if(a==='userdel'){delUser(v)}
@@ -9349,7 +9376,7 @@ function repSection(){
   var l=repUsers();
   return '<div class="sec"><h2>Sales representatives</h2><div class="chips"><button class="btn sm pri" data-act="repuser" data-v="">+ Add sales rep</button><button class="btn sm pri" data-act="repuser" data-v="" data-k="col">+ Add collector</button><button class="btn sm" data-act="repbulk">+ Add several at once</button><button class="btn sm" data-act="repseed">+ Create 10 SR now (SR-01 to SR-10)</button></div></div>'
    +'<div class="card"><div class="hint">A sales representative belongs to one cement company. Representatives can only send <b>sales order</b>, <b>payment received</b> and <b>transport paid by customer</b> proposals for that company. Head Office approves each one under <b>HQ Settlement</b>.</div></div>'
-   +(l.length?l.map(function(u){var n=props().filter(function(p){return p.rep&&p.rep.id===u.id&&p.status==='pending'}).length;return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>'+esc(u.name)+'</b> <span class="pill mute">'+(u.perm&&u.perm.col?'Collector':'Sales rep')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+(u.perm&&u.perm.col?esc(colWings(u).map(function(x){return x.name}).join(', ')||'No wing'):esc(ucoOf(u)||'No company')+' · '+esc((repWingOf(u)||{}).name||''))+' · '+n+' waiting for approval</div></div><button class="btn sm" data-act="repuser" data-v="'+u.id+'">Edit</button></div></div>'}).join(''):'<div class="hint" style="margin-top:8px">No sales representatives yet.</div>');
+   +(l.length?l.map(function(u){var n=props().filter(function(p){return p.rep&&p.rep.id===u.id&&p.status==='pending'}).length;return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>'+esc(u.name)+'</b> <span class="pill mute">'+(u.perm&&u.perm.col?'Collector':'Sales rep')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+(u.perm&&u.perm.col?esc(colWings(u).map(function(x){return x.name}).join(', ')||'No wing'):esc(ucoOf(u)||'No company')+' · '+esc((repWingOf(u)||{}).name||''))+' · '+n+' waiting for approval</div></div><div class="chips"><button class="btn sm" data-act="admtog" data-v="'+u.id+'">'+(u.on===false?'Turn on':'Turn off')+'</button><button class="btn sm" data-act="repuser" data-v="'+u.id+'">Edit</button></div></div></div>'}).join(''):'<div class="hint" style="margin-top:8px">No sales representatives yet.</div>');
 }
 function repCoOpts(wid,cur){var w=wing(wid)||repWingOf(null);return '<option value="">All companies (no restriction)</option>'+sOpts(((w?wdat(w.id).cos:[])||[]).map(function(c){return [c.n,c.n]}),cur)}
 function repUserSheet(id,kind){
@@ -9476,6 +9503,7 @@ function ensureBrand(n,own){
 }
 function logEvent(action,detail,snap,who,w){
   var e={ts:Date.now(),uid:S.user?S.user.id:'',name:who||(S.user?S.user.name:'(not signed in)'),action:action,detail:detail||'',w:w||((action==='login'||action==='logout'||action==='loginfail'||action==='user'||action==='password')?'':(S.wing||''))};
+  if(S.swapped)e.w=swpW(e.w);
   if(snap)e.snap=clone(snap);
   if(db){db.collection('audit').add(e).catch(function(){})}else{e.id=uid();S.audit.unshift(e)}
 }
@@ -9590,7 +9618,7 @@ async function doRestore(){
   S.restore=null;bkProg('Restoring…');render();
   var bad=0,done=0,df=defaults();
   if(r.config){S.cfg=Object.assign({},df,r.config);S.cfg.company=r.config.company||df.company;if(/^\s*F\.?\s?R\.?\s+Enterprise\s*$/i.test(S.cfg.company))S.cfg.company='A. Hakim Group';S.cfg.group=r.config.group!=null?r.config.group:'A. Hakim Group';S.cfg.brands=r.config.brands||[];S.cfg.salesmen=r.config.salesmen||[];S.cfg.parties=r.config.parties||[];S.cfg.cats=r.config.cats&&r.config.cats.length?r.config.cats:df.cats;S.cfgDirty=true;persistCfg()}
-  if(r.wings){S.W=normW(r.wings);persistW()}
+  if(r.wings){lpgFresh(function(){S.W=normW(r.wings)});persistW()}
   var jobs=[];
   (r.txns||[]).forEach(function(t){jobs.push(['txns',t])});
   (r.ent||[]).forEach(function(t){jobs.push(['ent',t])});
