@@ -8989,7 +8989,7 @@ function dailyDoc(d){
    +'<div class="dsub">Purchases and supplier payments</div>'+dtbl(['Supplier','Details','Paid','Commission / benefit'],purch.map(function(t){return [esc(t.supplier),t.kind==='purchase'?'Purchase · '+cylQty(t)+' filled in · '+money(purTotal(t)):'Payment',money(t.kind==='purchase'?t.paid:t.amount),money(t.commission||0)]}),'llrr')
    +'<div class="dsub">Closing stock · '+nice(d)+'</div>'+stockRowsDoc(stockMap(d))+ftr();
 }
-function wantFit(title){return /^(Invoice|Old invoice|Dolil(?! register)|SR creation(?! sheet))/i.test(title||'')}
+function wantFit(title){return /^(Invoice|Old invoice|Cash book|Dolil(?! register)|SR creation(?! sheet))/i.test(title||'')}
 function fitDocs(){document.querySelectorAll('.fit1').forEach(function(d){d.classList.remove('t1','t2');d.style.zoom='';var ow=d.style.width;d.style.width='186mm';var h=d.scrollHeight,H=273*96/25.4-6;if(h>H){d.classList.add('t1');h=d.scrollHeight}if(h>H){d.classList.add('t2');h=d.scrollHeight}d.style.width=ow;if(h>H)d.style.zoom=Math.max(.25,H/h)})}
 /* ---------- real PDF download: every page is drawn by the browser (Bangla works) and wrapped into a PDF file on the device ---------- */
 function pdfBytes(pages,title,land){
