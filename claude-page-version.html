@@ -5143,19 +5143,19 @@ function newWingData(ty){
 /* ---- Office wing (receives, buys and spends for other wings) ---- */
 function isOff(w){var x=w&&wing(w);return !!x&&x.type==='office'}
 function offInit(w){
+  w.banking=true;
   var cid='ocash_'+w.id;if(!acct(cid))S.W.ho.accounts.push({id:cid,n:w.name+' \u00b7 Cash in hand',type:'cash',cf:true,wingUse:true,open:0,off:w.id});
   var bid='obank_'+w.id;if(w.banking&&!acct(bid))S.W.ho.accounts.push({id:bid,n:w.name+' \u00b7 Bank',type:'bank',bank:'Bank',cf:true,wingUse:true,open:0,off:w.id});
   w.defFund=cid;
 }
 function vOffSet(w){var wi=wing(w);if(!wi)return '';offInit(wi);var ac=offAccts(w),log=(wi.cashLog||[]).slice().reverse();
-  return top(wi.name+' \u00b7 Settings','Banking and cash in hand for this office','')
-   +'<div class="card"><h3>Banking</h3><div class="hint" style="margin-bottom:8px">Turn the office bank account on or off. Cash and bank balances stay kept.</div><button class="btn '+(wi.banking?'pri':'')+'" data-act="offbank">Banking: '+(wi.banking?'ON':'OFF')+'</button></div>'
+  return top(wi.name+' \u00b7 Settings','Cash in hand and bank for this office','')
    +'<div class="card"><h3>Cash in hand'+(wi.banking?' &amp; bank':'')+'</h3><div class="hint" style="margin-bottom:8px">Only the main admin can add or remove money here. Every change is kept below with who, when and why.</div>'
    +'<div class="grid g3">'+ac.map(function(a){return '<div class="stat"><div class="l">'+esc(a.type==='bank'?'Bank balance':'Cash in hand')+'</div><div class="v">'+money(acctBal(a.id))+'</div><div class="hint">Opening '+money(q(a.open))+'</div></div>'}).join('')+'</div>'
    +'<div class="chips" style="margin-top:10px"><button class="btn pri" data-act="wcadj" data-v="'+w+'" data-s="1">+ Add cash</button><button class="btn" data-act="wcadj" data-v="'+w+'" data-s="-1">\u2212 Remove cash</button></div>'
    +'<h3 style="margin-top:14px">History</h3>'+(log.length?'<div class="tw"><table><thead><tr><th>Date</th><th>By</th><th>Account</th><th>Change</th><th>Reason</th><th>Before</th><th>After</th></tr></thead><tbody>'+log.slice(0,100).map(function(x){return '<tr><td>'+esc(nice(x.date))+' '+esc(x.time||'')+'</td><td>'+esc(x.by||'')+'</td><td>'+esc(x.acn||'')+'</td><td class="num"><b>'+(x.amt>0?'+ ':'\u2212 ')+money(Math.abs(x.amt))+'</b></td><td>'+esc(x.note||'')+'</td><td class="num">'+money(x.before)+'</td><td class="num">'+money(x.after)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="hint">No cash changes yet.</div>')+'</div>';
 }
-function offAccts(wid){var w=wing(wid);if(!w)return [];var l=[acct('ocash_'+wid)];if(w.banking)l.push(acct('obank_'+wid));return l.filter(Boolean)}
+function offAccts(wid){var w=wing(wid);if(!w)return [];var l=[acct('ocash_'+wid)];if(w.banking||w.type==='office')l.push(acct('obank_'+wid));return l.filter(Boolean)}
 function offTargets(){return S.W.wings.filter(function(x){return x.id!=='ho'&&x.type!=='agb'&&x.type!=='office'&&wingOpen(x.id)})}
 function offDefTarget(){var l=offTargets(),f=l.filter(function(x){return x.type==='fert'&&!x.retail})[0]||l.filter(function(x){return x.type==='fert'})[0];return f?f.id:(l[0]?l[0].id:'')}
 function offOK(kind,w){var o=S.wing;return isOff(o)&&w!==o&&!!HWK[kind]&&(isAdmin()||perm(EKP[kind]))}
