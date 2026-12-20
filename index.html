@@ -7879,7 +7879,7 @@ function vHome(){
     +'<button class="act" data-act="new" data-v="empties"><b>Empties In</b><span>Any brand, any party</span></button>'
     +'<button class="act" data-act="new" data-v="receipt"><b>Receive Payment</b><span>Credit party pays</span></button>'
     +((isAdmin()||perm('commission'))?'<button class="act" data-act="new" data-v="commadj"><b>Adjust Commission</b><span>Previous and running commission</span></button><button class="act" data-act="new" data-v="commrec"><b>Commission Received</b><span>From a company</span></button>':'')
-    +(perm('expense')?'<button class="act" data-act="new" data-v="expense"><b>Add Expense</b><span>Office, transport, other</span></button>':'')
+    +(perm('expense')?'<button class="act cc c-red" data-act="new" data-v="expense"><b>Add Expense</b><span>Office, transport, other</span></button>':'')
     +(perm('oincome')?'<button class="act" data-act="new" data-v="income"><b>Other Income</b><span>Scrap, rent, interest, other</span></button>':'')
     +xwBtn('act mv')
     +(perm('wmove')?'<button class="act mv" data-act="new" data-v="wxfer"><b>⇄ Move Stock</b><span>Between warehouses</span></button>':'');
