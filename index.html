@@ -786,6 +786,12 @@ var db=null,F=null,cfgChain=Promise.resolve();
 
 /* ---------- helpers ---------- */
 function $(s,r){return (r||document).querySelector(s)}
+/* keep the scroll position when an open sheet redraws itself (add row, change item...) */
+(function(){try{var sr=document.getElementById('sheetroot');if(!sr)return;var d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!d||!d.set)return;
+Object.defineProperty(sr,'innerHTML',{configurable:true,get:function(){return d.get.call(sr)},set:function(v){
+var q1=['.body','.sheet','.sheetbg'],old=q1.map(function(c){var e=sr.querySelector(c);return e?e.scrollTop:0}),dl=sr.querySelector('.sheet'),lab=dl?dl.getAttribute('aria-label'):null;
+d.set.call(sr,v);
+var dn=sr.querySelector('.sheet');if(lab&&dn&&dn.getAttribute('aria-label')===lab){q1.forEach(function(c,i){var e=sr.querySelector(c);if(e&&old[i])e.scrollTop=old[i]})}}})}catch(e){}})();
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n0(v){return Math.round(+v||0)}
