@@ -7875,10 +7875,11 @@ function vHome(){
   var debtors=S.cfg.parties.filter(function(p){return ps[p.id].bal>0}).sort(function(a,b){return ps[b.id].bal-ps[a.id].bal}).slice(0,5);
   var recent=S.txns.filter(visible).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).slice(0,8);
   var acts='<button class="act main" data-act="new" data-v="sale"><b>New Sale</b><span>Packages and refills</span></button>'
-    +(perm('purchase')?'<button class="act" data-act="new" data-v="purchase"><b>Buy from Supplier</b><span>Order filled cylinders</span></button>':'<button class="act" data-act="new" data-v="expense"><b>Add Expense</b><span>Office, transport, other</span></button>')
+    +(perm('purchase')?'<button class="act" data-act="new" data-v="purchase"><b>Buy from Supplier</b><span>Order filled cylinders</span></button>':'')
     +'<button class="act" data-act="new" data-v="empties"><b>Empties In</b><span>Any brand, any party</span></button>'
     +'<button class="act" data-act="new" data-v="receipt"><b>Receive Payment</b><span>Credit party pays</span></button>'
     +((isAdmin()||perm('commission'))?'<button class="act" data-act="new" data-v="commadj"><b>Adjust Commission</b><span>Previous and running commission</span></button><button class="act" data-act="new" data-v="commrec"><b>Commission Received</b><span>From a company</span></button>':'')
+    +(perm('expense')?'<button class="act" data-act="new" data-v="expense"><b>Add Expense</b><span>Office, transport, other</span></button>':'')
     +(perm('oincome')?'<button class="act" data-act="new" data-v="income"><b>Other Income</b><span>Scrap, rent, interest, other</span></button>':'')
     +xwBtn('act mv')
     +(perm('wmove')?'<button class="act mv" data-act="new" data-v="wxfer"><b>⇄ Move Stock</b><span>Between warehouses</span></button>':'');
