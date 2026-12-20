@@ -248,7 +248,7 @@ details.brand .in{padding:0 14px 14px}
 .who{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:-4px 0 10px}
 .credit{margin-top:36px;text-align:center;font-size:12.5px;color:var(--muted)}
 .navcredit{display:none}
-@media(min-width:900px){nav.rail{display:flex;flex-direction:column;gap:1px}nav.rail button{width:100%}.navcredit{display:block;margin-top:auto;padding:14px 10px;font-size:11.5px;color:var(--muted)}}
+@media(min-width:900px){nav.rail button{text-align:left}nav.rail button>span:not(.nbadge){flex:1;min-width:0;text-align:left}nav.rail button .nbadge{margin-left:auto;flex-shrink:0}nav.rail{display:flex;flex-direction:column;gap:1px}nav.rail button{width:100%}.navcredit{display:block;margin-top:auto;padding:14px 10px;font-size:11.5px;color:var(--muted)}}
 .gk{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .cols2>.card{margin-top:0!important}
 .cols2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
@@ -1399,7 +1399,7 @@ ICON.sups='<svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/></s
 ICON.stock='<svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>';
 ICON.rep='<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>';
 ICON.wset='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>';
-ICON.dps=ICON.funds;ICON.investors=ICON.pay||ICON.funds;ICON.hparty=ICON.parties||ICON.hrm||ICON.funds;ICON.agtx=ICON.rep;ICON.alog=ICON.rep;
+ICON.dps=ICON.funds;ICON.investors=ICON.pay||ICON.funds;ICON.hparty=ICON.parties||ICON.hrm||ICON.funds;ICON.agtx=ICON.rep;ICON.alog=ICON.rep;ICON.plink='<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>';
 function vStockGroup(){
   var sl=repWings().filter(function(x){return x.type==='stockb'&&!x.retail&&wingOK(x.id)});
   var cards=sl.map(function(w){return lTile({name:w.name,sub:'Stock business',col:WCOL.stockb,icon:WICON.stockb,act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id]),max:5})}).join('');
@@ -7564,7 +7564,7 @@ function aprvCount(){
 function nbd(n){return n>0?'<i class="nbadge" aria-label="'+n+' waiting">'+(n>99?'99+':n)+'</i>':''}
 function renderNav(){
   $('#nav').innerHTML='<div class="brandbox"><b>'+esc(brandName())+'</b><span>'+esc(S.cfg.address)+'</span>'+(S.wing?'<span class="wlab">'+esc(wname(S.wing))+'</span>':'')+'</div>'+
-    (function(){var tb=tabsFor(),big=tb.length>5,btn=function(t,c){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(c||'')+(t[0]==='gotoho'?' hobold':'')+(S.tab===t[0]?' on':'')+'">'+ICON[t[0]]+'<span>'+t[1]+'</span>'+(t[0]==='aprv'?nbd(aprvCount()):'')+'</button>'};
+    (function(){var tb=tabsFor(),big=tb.length>5,btn=function(t,c){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(c||'')+(t[0]==='gotoho'?' hobold':'')+(S.tab===t[0]?' on':'')+'">'+(ICON[t[0]]||ICON.rep||'')+'<span>'+t[1]+'</span>'+(t[0]==='aprv'?nbd(aprvCount()):'')+'</button>'};
       if(!big)return tb.map(function(t){return btn(t)}).join('');
       var rest=tb.slice(4),inRest=rest.some(function(t){return t[0]===S.tab});
       return tb.slice(0,4).map(function(t){return btn(t)}).join('')+rest.map(function(t){return btn(t,'nrest')}).join('')+'<button data-act="navmore" class="nmore'+(inRest?' on':'')+'" aria-label="More">'+ICON.more+'<span>More</span>'+(rest.some(function(t){return t[0]==='aprv'})?nbd(aprvCount()):'')+'</button>'})()+
