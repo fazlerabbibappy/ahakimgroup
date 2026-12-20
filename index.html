@@ -79,6 +79,7 @@ main{min-width:0;padding:16px max(16px,env(safe-area-inset-left,0px)) 110px max(
 .btn.depbtn{background:linear-gradient(135deg,#b45309,#d97706)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 4px 12px rgba(180,83,9,.3)}
 .act.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .act.main span{color:inherit;opacity:.85}
+.tw.agt table{min-width:0;table-layout:auto}.tw.agt th,.tw.agt td{padding:8px 10px}.tw.agt td:nth-child(2),.tw.agt td:nth-child(3){text-align:left;white-space:normal}.tw.agt th:nth-child(2),.tw.agt th:nth-child(3){text-align:left}.tw.agt td:nth-child(2){min-width:200px;line-height:1.35}.tw.agt td:nth-child(3){min-width:90px}.tw.agt th:first-child,.tw.agt td:first-child{position:static;box-shadow:none;white-space:nowrap}.tw.agt td.num{white-space:nowrap}.tw.agt td .hint{font-weight:400}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 table{border-collapse:collapse;width:100%;min-width:480px}
 th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -1511,7 +1512,7 @@ function wingTabs(){
   if(w==='lpg'){return t.concat(lpgTabs())}
   if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['aprv','Alerts & approvals'],['update','Update page'],['hlog','Head Office log'],['funds','Funds'],['investors','Investors'],['hparty',"Head Office's Party"],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);if(dumpOK())t.push(['dump','Dump vault']);t.push(['trace','Deleted trace']);if(actOK())t.push(['activity','Activity log']);if(isOwnerAdm())t.push(['plink','Link parties']);t.push(['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
   if(ty==='office'){t.push(['home','Overview'],['expenses','Expenses']);if(isAdmin()&&actOK())t.push(['activity','Activity']);if(isOwnerAdm())t.push(['osettings','Settings']);return t}
-  if(ty==='agb'){t.push(['home','Overview'],['dps','DPS'],['agtx','Transactions']);if(isAdmin())t.push(['wset','Setup']);return t}
+  if(ty==='agb'){t.push(['home','Overview'],['dps','DPS'],['agtx','Transactions']);if(isAdmin())t.push(['alog','Bank log'],['wset','Setup']);return t}
   t.push(['home','Overview'],['log','Daily Log']);
   var L=ty==='logistics'?[['parties','Customers'],['trucks','Trucks'],['expenses','Expenses'],['rep','Reports']]:ty==='stockb'?[['parties','Parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='pump'?[['parties','Credit parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='cold'?[['parties','Parties'],['agents','Agents'],['create','SR creation'],['storein','Store in'],['lots','SRs & Dolil'],['trace','Trace'],['empties','Empty bags'],['stock','Stored goods'],['expenses','Expenses'],['rep','Reports']]:ty==='brick'?[['parties','Parties'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='rice'?[['parties','Buyers'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:[['parties','Parties'],['sups',ty==='fert'?'Suppliers':'Companies'],['stock','Stock'],['expenses','Expenses'],['rep','Reports']];
   var PK={parties:'vParties',sups:'vSuppliers',expenses:'vExpenses',rep:'vReports',agents:'cs_vagent',lots:'cs_vlots',trace:'cs_vlots',storein:'cs_si',create:'cs_sr'};
@@ -1544,7 +1545,7 @@ ICON.sups='<svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/></s
 ICON.stock='<svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>';
 ICON.rep='<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>';
 ICON.wset='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>';
-ICON.dps=ICON.funds;ICON.investors=ICON.pay||ICON.funds;ICON.hparty=ICON.parties||ICON.hrm||ICON.funds;ICON.agtx=ICON.rep;
+ICON.dps=ICON.funds;ICON.investors=ICON.pay||ICON.funds;ICON.hparty=ICON.parties||ICON.hrm||ICON.funds;ICON.agtx=ICON.rep;ICON.alog=ICON.rep;
 function vStockGroup(){
   var sl=repWings().filter(function(x){return x.type==='stockb'&&!x.retail&&wingOK(x.id)});
   var cards=sl.map(function(w){return lTile({name:w.name,sub:'Stock business',col:WCOL.stockb,icon:WICON.stockb,act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id]),max:5})}).join('');
@@ -5673,8 +5674,22 @@ function vAgb(w){
   if(t==='dps')return vAgbDps(w,st);
   if(t==='wset')return vAgbSet(w,st);
   var hdrBtns=prtBtn('agb','Print report');
+  if(t==='alog'&&isAdmin()){
+    subAudit();
+    var evs=[],seen={};
+    st.rows.forEach(function(r){var x=r.t;if(!x||seen[x.id])return;seen[x.id]=1;evs.push({ts:x.ts||0,name:x.by?x.by.name:'\u2014',a:'post',what:r.what+(r.w&&r.w!=='Head Office'?' \u00b7 '+r.w:''),amt:r.i||r.x?(r.i?r.i:-r.x):0,d:r.d,tm:r.tm})});
+    var aid=agbAcct(w).id,cid2=agbCashAcct(w).id;
+    (S.audit||[]).forEach(function(e){if(e.action==='post')return;var sn=e.snap||{},hit=e.w===w||sn.agb===w||sn.from==='a:'+aid||sn.to==='a:'+aid||sn.from==='a:'+cid2||sn.to==='a:'+cid2||(e.detail||'').indexOf(nm)>=0;if(hit)evs.push({ts:e.ts,name:e.name,a:e.action,what:e.detail||'',amt:0})});
+    evs.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+    PR.agb=function(){return {title:nm+' log',file:'agent-bank-log-'+today()+'.html',html:hdrW(nm+' \u00b7 Bank log','Printed '+nice(today())+' \u00b7 '+evs.length+' events',w)+dtbl(['When','Who','Action','Detail','Amount'],evs.slice(0,500).map(function(e){var l=ALBL[e.a]||[e.a,'mute'];return [e.ts?esc(new Date(e.ts).toLocaleString('en-GB')):nice(e.d||''),esc(e.name),esc(l[0]),esc(e.what),e.amt?money(Math.abs(e.amt)):'']}),'lllll')+ftr()}};
+    return top(nm,'Bank log \u00b7 who did what and when',hdrBtns)
+     +'<div class="hint" style="margin-bottom:10px">Every deposit, withdrawal, payment and change on this bank account, with the person and the time. Edits and deletions are shown too. Only the main admin can see this.</div>'
+     +'<div class="tw agt"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th style="text-align:left">Detail</th><th class="r">Amount</th></tr></thead><tbody>'
+     +(evs.length?evs.slice(0,(S.histN||80)).map(function(e){var l=ALBL[e.a]||[e.a,'mute'];return '<tr><td>'+(e.ts?nice(ds(new Date(e.ts)))+'<div class="hint">'+esc(new Date(e.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))+'</div>':nice(e.d||''))+'</td><td><b>'+esc(e.name)+'</b></td><td><span class="pill '+l[1]+'">'+l[0]+'</span></td><td style="text-align:left;white-space:normal;min-width:200px">'+esc(e.what)+'</td><td class="num">'+(e.amt?money(Math.abs(e.amt)):'')+'</td></tr>'}).join(''):'<tr><td colspan="5" style="text-align:center;padding:20px">No log yet</td></tr>')
+     +'</tbody></table></div>';
+  }
   if(t==='agtx'){
-    return top(nm,'All transactions on this account',hdrBtns)+'<div class="tw"><table><thead><tr><th>Date</th><th>What</th><th>Wing</th><th class="r">Bank in</th><th class="r">Bank out</th><th class="r">Bank balance</th><th class="r">Cash in hand</th></tr></thead><tbody>'
+    return top(nm,'All transactions on this account',hdrBtns)+'<div class="tw agt"><table><thead><tr><th>Date</th><th>What</th><th>Wing</th><th class="r">Bank in</th><th class="r">Bank out</th><th class="r">Bank balance</th><th class="r">Cash in hand</th></tr></thead><tbody>'
      +(st.rows.length?st.rows.slice().reverse().map(function(r){return '<tr><td>'+nice(r.d)+(r.tm?'<div class="hint">'+esc(r.tm)+'</div>':'')+'</td><td>'+esc(r.what)+'</td><td>'+esc(r.w)+'</td><td class="num">'+(r.i?money(r.i):'')+'</td><td class="num">'+(r.x?money(r.x):'')+'</td><td class="num">'+money(r.b)+'</td><td class="num">'+money(r.cb)+'</td></tr>'}).join(''):'<tr><td colspan="7" style="text-align:center">No transactions yet</td></tr>')+'</tbody></table></div>';
   }
   function grp(m,none){var k=Object.keys(m).sort(function(a,b){return m[b]-m[a]});return k.length?k.map(function(x){return '<div class="lr" style="display:flex;justify-content:space-between;padding:4px 0"><span>'+esc(x)+'</span><b>'+money(m[x])+'</b></div>'}).join(''):'<div class="hint">'+none+'</div>'}
