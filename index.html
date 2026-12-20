@@ -1659,6 +1659,7 @@ function plmApply(){
   closeSheet();PLM=null;render();toast('Parties linked: '+n+' matched, '+(m1+m2)+' added')}
 
 function elocName(w,id){if(!id)return '';var l=wdat(w).locs.filter(function(x){return x.id===id})[0];return l?l.n:''}
+function kgRate(l){var k=q(l.kg),a=q(l.q)*q(l.p);return k>0&&a>0?a/k:0}
 function eTotal(t){return Math.round((sum(t.lines||[],function(l){return q(l.q)*q(l.p)})-q(t.discount)+(t.kind==='sale'?q(t.trans)+q(t.other):0))*100)/100}
 function eQty(t){return sum(t.lines||[],function(l){return q(l.q)})}
 function saveMsg(t,isNew){
@@ -2013,7 +2014,7 @@ function eMore(t){
   var w=t.w,h='';
   function tbl(head,rows){return '<div class="tw" style="margin-top:8px"><table><thead><tr>'+head.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
   var hasLoc=wdat(w).locs.length>0&&wtype(w)!=='brick'&&wtype(w)!=='pump';
-  function lr(l,full){return '<tr><td>'+esc(eiName(w,l.it))+'</td>'+(hasLoc?'<td>'+esc(elocName(w,l.loc)||'—')+(l.loc2?' → '+esc(elocName(w,l.loc2)):'')+'</td>':'')+'<td class="num">'+q(l.q)+' '+esc(eiUnit(w,l.it))+'</td>'+(full?'<td class="num">'+money(l.p)+'</td><td class="num">'+money(q(l.q)*q(l.p))+'</td>':'')+'</tr>'}
+  function lr(l,full){return '<tr><td>'+esc(eiName(w,l.it))+'</td>'+(hasLoc?'<td>'+esc(elocName(w,l.loc)||'—')+(l.loc2?' → '+esc(elocName(w,l.loc2)):'')+'</td>':'')+'<td class="num">'+q(l.q)+' '+esc(eiUnit(w,l.it))+(q(l.kg)>0?'<div class="hint">'+nfmt(q(l.kg))+' kg</div>':'')+'</td>'+(full?'<td class="num">'+(kgRate(l)>0&&wtype(w)==='rice'?money(kgRate(l))+' / kg<div class="hint">'+money(l.p)+' per '+esc(eiUnit(w,l.it))+'</div>':money(l.p))+'</td><td class="num">'+money(q(l.q)*q(l.p))+'</td>':'')+'</tr>'}
   if((t.use||[]).length)h+=tbl(['Used up'].concat(hasLoc?['From']:[],['Qty']),t.use.map(function(l){return lr(l,false)}));
   if((t.lines||[]).length){
     var priced=t.kind==='sale'||t.kind==='purchase';
@@ -4526,7 +4527,7 @@ function eVoucher(t){
   var out=hdrW((EK[k]||'Entry')+(t.inv||t.no?' '+(t.inv||t.no):''),'Date: '+nice(t.date)+(t.time||clock(t.ts)?' \u00b7 '+(t.time||clock(t.ts)):''),w)
    +dtbl(['Particulars','Details'],rows,'ll',null);
   if(ls.length){var showP=ls.some(function(l){return q(l.p)>0});
-    out+=dtbl(showP?['Item','Quantity','Rate','Amount']:['Item','Quantity'],ls.map(function(l){var r=[esc(eiName(w,l.it)),q(l.q)+' '+esc(eiUnit(w,l.it))];if(showP){r.push(money(l.p));r.push(money(q(l.q)*q(l.p)))}return r}),showP?'lrrr':'lr',null)}
+    out+=dtbl(showP?['Item','Quantity','Rate','Amount']:['Item','Quantity'],ls.map(function(l){var r=[esc(eiName(w,l.it)),q(l.q)+' '+esc(eiUnit(w,l.it))+(q(l.kg)>0?' ('+nfmt(q(l.kg))+' kg)':'')];if(showP){r.push(kgRate(l)>0&&wtype(w)==='rice'?money(kgRate(l))+' / kg ('+money(l.p)+' per '+esc(eiUnit(w,l.it))+')':money(l.p));r.push(money(q(l.q)*q(l.p)))}return r}),showP?'lrrr':'lr',null)}
   out+='<div style="display:flex;justify-content:space-between;margin-top:34px;font-size:12px"><div style="border-top:1px solid #444;padding-top:4px;min-width:30%">Received by</div><div style="border-top:1px solid #444;padding-top:4px;min-width:30%;text-align:right">Authorised signature</div></div>';
   return '<div class="fit1">'+out+ftr()+'</div>';
 }
