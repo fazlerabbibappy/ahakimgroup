@@ -1425,6 +1425,7 @@ function wingTabs(){
   if(wHasProd(w)){var li=-1;t.forEach(function(x,i){if(x[0]==='log')li=i});t.splice(li+1,0,['prodh','Production'])}
   if(rvWing(w)){var lj=-1;t.forEach(function(x,i){if(x[0]==='log')lj=i});t.splice(lj+1,0,['incoming','Incoming'+(rvPending(w).length?' ('+rvPending(w).length+')':'')])}
   if(isAdmin())t.push(['wset','Setup']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
+  if(wpFlag(w,'h_log'))t=t.filter(function(x){return x[0]!=='log'});
   return t;
 }
 ICON.gotoho='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V10M9.5 20V10M14.5 20V10M19 20V10M2.5 10L12 4l9.5 6z"/></svg>';
@@ -1781,6 +1782,8 @@ function vE(){
   if(isOutDash()&&wtype(w)==='rice'){return t==='prodh'?vEProd(w):vOutHome(w)}
   if(isBuyer()&&wtype(w)==='rice'){if(t==='sups')return vBuySups(w);if(['log','incoming','prodh'].indexOf(t)<0)return vBuyHome(w)}
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
+  if(t==='log'&&wpFlag(w,'h_log'))return vEHome(w);
+  if(t==='sups'&&wpFlag(w,'sup_bal'))return vBuySups(w);
   if(t==='home')return vEHome(w);
   if(t==='log')return vELog(w);
   if(t==='parties')return S.sub?vEParty(w):vEParties(w);
@@ -9583,7 +9586,7 @@ function wpPanel(w,pm,wingOn){
    +'<label style="display:flex;gap:10px;align-items:center;padding:4px 0"><input type="checkbox" style="width:auto;min-height:0" data-perm="wc:'+w+'" '+(on?'checked':'')+'> <b>Choose permissions for this wing separately</b></label>'
    +'<div class="hint" style="margin:0 0 6px">Off: this wing follows the general permissions below. On: only the ticked items are allowed here.</div>'
    +'<div class="wpin" style="'+(on?'':'opacity:.55')+'"><div class="hint"><b>What this person can do</b></div>'+acts.map(function(a){return box(a[0],a[1])}).join('')
-   +'<div class="hint" style="margin-top:6px"><b>What this person can see</b></div>'+WP_VIEWS.map(function(a){return box(a[0],a[1],a[2])}).join('')+(wtype(w)==='rice'?box('v_fin','See finished goods stock and milling yield (otherwise raw materials only)'):'')+'</div></div>';
+   +'<div class="hint" style="margin-top:6px"><b>What this person can see</b></div>'+WP_VIEWS.map(function(a){return box(a[0],a[1],a[2])}).join('')+(wtype(w)==='rice'?box('v_fin','See finished goods stock and milling yield (otherwise raw materials only)'):'')+box('h_log','Hide the Daily Log from this person')+box('sup_bal','Suppliers: only a search box and each supplier balance (no details or buttons)')+'</div></div>';
 }
 var KP={wxfer:'wmove',sale:'sale',purchase:'purchase',empties:'empties',receipt:'receipt',payment:'payment',expense:'expense',income:'oincome',adjust:'adjust',commrec:'commission',commadj:'commission'};
 var PGROUPS=[
@@ -10236,6 +10239,7 @@ var FB={cs_sr:'sale',cs_si:'sale',cs_out:'sale',cs_loan:'sale',cs_agent:'sale',c
 function pEff(pm,k){pm=pm||{};if(FB[k]&&!Object.prototype.hasOwnProperty.call(pm,k))return !!pm[FB[k]];return !!pm[k]}
 function perm(k){if(!S.user)return false;if(k==='wmove'&&!isAdm(S.user)&&S.user.role!=='ceo'&&!(S.user.perm&&S.user.perm.wmove))k='adjust';if(isAdm(S.user))return true;if(S.user.role==='ceo')return CEO_VIEW.indexOf(k)>=0||String(k).indexOf('wg:')===0;if(WP_VK[k]&&S.wing&&S.user.perm&&S.user.perm['wc:'+S.wing])return !!S.user.perm['wp:'+S.wing+':'+WP_VK[k]];if(FB[k])return pEff(S.user.perm,k);return !!(S.user.perm&&S.user.perm[k])}
 function visible(t){return !S.user||isAdm(S.user)||!(S.user.perm&&(S.user.perm.onlyOwn||S.user.perm.buyer))||(t.by&&t.by.id===S.user.id)||!!(t.pb&&t.pb.id===S.user.id)}
+function wpFlag(w,k){var u=S.user;return !!(u&&w&&!isAdm(u)&&u.role!=='ceo'&&u.role!=='rep'&&wpOn(u.perm,w)&&u.perm['wp:'+w+':'+k])}
 function isOutDash(){return !!(S.user&&S.user.role==='staff'&&S.user.perm&&S.user.perm.dashOut)}
 function isBuyer(){return !!(S.user&&S.user.role==='staff'&&S.user.perm&&S.user.perm.buyer)}
 function cats(){return S.cfg.cats&&S.cfg.cats.length?S.cfg.cats:CATS}
