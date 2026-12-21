@@ -2953,6 +2953,7 @@ function invFind(term,wf){
   return out.sort(function(a,b){return skey(b.t)>skey(a.t)?1:-1});
 }
 function invSearchCard(wf){
+  if(wf&&wpFlag(wf,'sup_bal'))return '';
   var term=S.isq||'',res=term.trim()?invFind(term,wf):[];
   var cold=!!wf&&wf!=='lpg'&&wtype(wf)==='cold',lab=cold?'SR number':(wf?'invoice number':'invoice or SR number');var h='<div class="card" style="margin-top:14px"><h3>Find '+(cold?'an SR number':(wf?'an invoice':'an invoice, SR number or sales rep order'))+'</h3><div class="hint" style="margin-bottom:8px">'+(cold?'Type an SR number or just the end of it. You will see the store-in and everything taken out against it. ':'Type an invoice number, for example INV-SALE/AIRB01'+(wf?'':', or an SR number')+' or just the end of it. ')+(wf?'Searches this wing only. ':'Head Office search: every wing. ')+((isAdmin()||perm('edAny')||perm('edOwn'))?'You can open and edit the entry from the result.':'You can view the entry here; editing needs permission from the admin.')+'</div><input type="search" id="isq" placeholder="'+(cold?'SR number':(wf?'Invoice number':'Invoice or SR number'))+'" value="'+esc(term)+'" autocomplete="off">';
   if(term.trim()){
