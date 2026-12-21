@@ -5470,7 +5470,7 @@ function cbPrint(){
 
 /* ---- wing default fund + deposit wing money to HQ ---- */
 function wdSheet(){
-  var l=S.W.wings.filter(function(x){return x.type!=='agb'}).map(function(x){var c=wingCash(x.id);return '<button class="item" data-act="wdep" data-v="'+x.id+'"><div><div class="nm">'+esc(x.name)+'</div><div class="sub">Money held in this wing</div></div><div class="amt">'+money(c)+'</div></button>'}).join('');
+  var l=S.W.wings.filter(function(x){return x.type!=='agb'}).map(function(x){var c=wingCash(x.id),oa=x.type==='office'?acct('ocash_'+x.id):null,ob=x.type==='office'?acct('obank_'+x.id):null,ch=oa?acctBal(oa.id):c;return '<button class="item" data-act="wdep" data-v="'+x.id+'"><div><div class="nm">'+esc(x.name)+'</div><div class="sub">'+(oa?'Cash in hand'+(ob?' \u00b7 Bank '+money(acctBal(ob.id)):'')+(Math.abs(c)>0.004?' \u00b7 Wing business cash '+money(c):''):'Cash in hand \u00b7 money held in this wing')+'</div></div><div class="amt">'+money(ch)+'</div></button>'}).join('');
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Deposit wing money"><header><h2>Deposit wing money to Head Office</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="hint" style="margin-bottom:8px">Pick the wing. Its existing balance is shown, and the amount is filled in for you.</div><div class="list">'+l+'</div></div></div></div>';
 }
 function wdfSheet(id){
