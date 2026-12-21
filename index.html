@@ -9950,12 +9950,16 @@ function bpDayCards(w,d){
 }
 
 function vOutHome(w){
-  var td=today(),all=entsOf(w),tl=all.filter(function(t){return t.date===td}),rt=engSummary(w,tl,td,td),ra=engSummary(w,all,'2000-01-01','2100-01-01'),sold=tl.filter(function(t){return t.kind==='sale'}).length;
+  var td=today(),tl=entsOf(w).filter(function(t){return t.date===td&&t.kind==='sale'}).sort(function(a,b){return (b.ts||0)-(a.ts||0)}),bags=0,oth={};
+  tl.forEach(function(t){(t.lines||[]).forEach(function(l){var u=String(eiUnit(w,l.it)||'').toLowerCase();if(u==='bag'||u==='bags')bags+=q(l.q);else{oth[u||'unit']=(oth[u||'unit']||0)+q(l.q)}})});
+  var othT=Object.keys(oth).filter(function(k){return oth[k]}).map(function(k){return nfmt(oth[k])+' '+k}).join(' \u00b7 ');
   var btn=canK('prod')?'<button class="btn pri" data-act="tab" data-v="prodh">Production output</button>':'';
   return eTop('Dashboard',nice(td),btn)
-   +'<div class="grid g3"><div class="stat"><div class="l">Today\u2019s sales</div><div class="v">'+money(rt.sales)+'</div><div class="s">'+sold+' sale'+(sold===1?'':'s')+' today</div></div>'
-   +'<div class="stat"><div class="l">Today\u2019s receipts</div><div class="v">'+money(rt.cashIn)+'</div><div class="s">Cash received today (with sales and party payments)</div></div>'
-   +'<div class="stat"><div class="l">Total sales</div><div class="v">'+money(ra.sales)+'</div><div class="s">All time</div></div></div>'
+   +'<div class="grid g3"><div class="stat"><div class="l">Sales today</div><div class="v">'+tl.length+'</div><div class="s">sale receipts</div></div>'
+   +'<div class="stat"><div class="l">Bags sold today</div><div class="v">'+nfmt(bags)+'</div><div class="s">'+(othT?'Also '+esc(othT):'Total number of bags')+'</div></div></div>'
+   +'<div class="sec"><h2>Today\u2019s sale receipts</h2><span class="hint">'+tl.length+' sale'+(tl.length===1?'':'s')+'</span></div>'
+   +(tl.length?'<div class="list">'+tl.map(function(t){var its=(t.lines||[]).map(function(l){return esc(eiName(w,l.it))+' \u00d7 '+nfmt(q(l.q))}).join(', ');var pn=(function(){var x=t.party?eparty(w,t.party):null;return x?x.n:(t.partyName||'Walk-in customer')})();
+     return '<div class="item"><div style="min-width:0"><div class="nm">'+esc(t.inv||t.no||'Sale')+' \u00b7 '+esc(pn)+'</div><div class="sb">'+esc(t.time||clock(t.ts))+' \u00b7 '+its+'</div></div><button class="btn sm" data-act="einv" data-v="'+t.id+'">View</button></div>'}).join('')+'</div>':'<div class="empty"><b>No sales today yet</b></div>')
    +'<div class="sec"><h2>Stock update</h2><span class="hint">Finished goods \u00b7 as of now</span></div>'+riceStockHtml(w,engStock(w),'fin');
 }
 function vBuyHome(w){
