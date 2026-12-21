@@ -1213,7 +1213,7 @@ async function boot(){
   db.collection('txns').onSnapshot(function(snap){
     gotT=true;var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});lpgFresh(function(){var live=all.filter(function(x){return !x.deleted});S.txns=live.filter(function(x){return x.inst!=='p'});S.txnsP=live.filter(function(x){return x.inst==='p'})});S.trash=S.trash.filter(function(x){return x.src!=='txns'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='txns';return x}));ready();render();
   },function(){gotT=true;ready();render()});
-  db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists){S.wBase=clone(s.data());lpgFresh(function(){S.W=normW(s.data())})}render()},function(){});
+  db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists){S.wBase=clone(s.data());lpgFresh(function(){S.W=normW(s.data())})}render();autoMergeItems()},function(){});
   db.collection('props').onSnapshot(function(snap){S.props=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});render()},function(){});
   db.collection('ent').onSnapshot(function(snap){var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.ent=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='ent'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='ent';return x}));render()},function(){});
 }
@@ -1796,10 +1796,63 @@ function engSups(w){
   Object.keys(m).forEach(function(k){m[k].cOut=m[k].cAcc-m[k].cRec});
   return m;
 }
+
+/* ===== Merge duplicate products (same item split by warehouse) ===== */
+function itemDupGroups(w){
+  var d=wdat(w),m={},order=[];
+  d.items.forEach(function(i){var k=[String(i.n||'').trim().toLowerCase().replace(/\s+/g,' '),i.kind||'',String(i.u||'').toLowerCase(),i.co||''].join('|');if(!m[k]){m[k]=[];order.push(k)}m[k].push(i)});
+  return order.map(function(k){return m[k]}).filter(function(g){return g.length>1});
+}
+function itemOpenTxt(w,i){var l=[];if(q(i.open))l.push({loc:i.openLoc||'',q:q(i.open)});(i.opens||[]).forEach(function(o){if(q(o.q))l.push({loc:o.loc||'',q:q(o.q)})});return l.map(function(o){return nfmt(o.q)+' '+(elocName(w,o.loc)||'no warehouse')}).join(' + ')||'no opening'}
+function itemOpsRows(w,d,i,ix){
+  var own=isOwnerAdm(),h='<div style="flex-basis:100%;width:100%;margin-top:4px"><div class="hint"><b>Opening stock by warehouse</b> \u00b7 total '+nfmt(q(i.open)+(i.opens||[]).reduce(function(a,o){return a+q(o.q)},0))+'</div>';
+  h+='<div class="hint">'+esc(elocName(w,i.openLoc)||'no warehouse')+': <b>'+nfmt(q(i.open))+'</b> (first row above)</div>';
+  (i.opens||[]).forEach(function(o,j){h+='<div class="frow" style="margin-top:4px"><label class="fld"><span>Also opening in warehouse</span><select data-ecfg="itemop" data-i="'+ix+'" data-j="'+j+'" data-k="loc"'+(own?'':' disabled')+'>'+sOpts(d.locs.filter(function(l){return !(wtype(w)==='rice'&&l.kind&&l.kind!==(i.kind==='raw'?'raw':'fin'))}).map(function(l){return [l.id,l.n]}),o.loc||'','\u2014 not assigned')+'</select></label><label class="fld"><span>Quantity</span><input type="number" inputmode="decimal" data-ecfg="itemop" data-i="'+ix+'" data-j="'+j+'" data-k="q" value="'+q(o.q)+'"'+(own?'':' disabled')+'></label>'+(own?'<button class="x" data-act="itemopdel" data-v="'+ix+':'+j+'" aria-label="Remove">\u00d7</button>':'')+'</div>'});
+  if(own)h+='<div style="margin-top:4px"><button class="btn sm" data-act="itemopadd" data-v="'+ix+'">+ Opening in another warehouse</button></div>';
+  return h+'</div>';
+}
+function dupCard(w){
+  var g=itemDupGroups(w);if(!g.length)return '';
+  return '<div class="card" style="border:2px solid #b45309;margin-bottom:12px"><h3>Same product listed more than once ('+g.length+')</h3><div class="hint" style="margin-bottom:8px">These products have the same name but were entered separately for each warehouse. Merging makes one product. The opening stock stays in each warehouse, and every old entry moves to the merged product with its earlier version kept.</div>'
+   +g.map(function(l){return '<div class="row" style="display:block;padding:6px 0"><b>'+esc(l[0].n)+'</b> <span class="hint">\u00d7'+l.length+'</span><div class="hint">'+l.map(function(i){return esc(itemOpenTxt(w,i))}).join(' | ')+'</div></div>'}).join('')
+   +(isOwnerAdm()?'<div style="margin-top:10px"><button class="btn pri" data-act="itemmerge" data-v="'+w+'">Merge all duplicate products</button></div>':'<div class="hint">Only the admin can merge products.</div>')+'</div>';
+}
+var _amBusy=false;
+function autoMergeItems(){
+  if(_amBusy||!S.user||S.user.role!=='admin'||!S.canWrite||isCeo()||!S.W||!S.ent)return;
+  var ws=Object.keys((S.W&&S.W.wd)||{}).filter(function(w){try{return itemDupGroups(w).length}catch(e){return false}});
+  if(!ws.length)return;_amBusy=true;
+  setTimeout(function(){try{ws.forEach(function(w){if(!S.swapped&&itemDupGroups(w).length)mergeDupItems(w)})}catch(e){}_amBusy=false},400);
+}
+function mergeDupItems(w){
+  var d=wdat(w),groups=itemDupGroups(w),map={},n=0,now=Date.now();
+  if(!groups.length){toast('No duplicate products');return}
+  groups.forEach(function(g){var k=g[0];k.opens=(k.opens||[]).slice();
+    g.slice(1).forEach(function(x){
+      if(q(x.open))k.opens.push({loc:x.openLoc||'',q:q(x.open)});(x.opens||[]).forEach(function(o){k.opens.push(o)});
+      if(!k.kgb&&x.kgb)k.kgb=x.kgb;map[x.id]=k.id;n++});
+    // combine same-warehouse openings
+    var all=[];if(q(k.open))all.push({loc:k.openLoc||'',q:q(k.open)});k.opens.forEach(function(o){all.push(o)});
+    var by={},ord=[];all.forEach(function(o){var l=o.loc||'';if(by[l]==null){by[l]=0;ord.push(l)}by[l]+=q(o.q)});
+    k.open=ord.length?by[ord[0]]:0;k.openLoc=ord.length?ord[0]:k.openLoc;k.opens=ord.slice(1).map(function(l){return {loc:l,q:by[l]}});if(!k.opens.length)delete k.opens});
+  d.items=d.items.filter(function(i){return !map[i.id]});
+  var touched=[];
+  S.ent.forEach(function(t){var hit=false;
+    if(t.w===w){['lines','use'].forEach(function(f){(t[f]||[]).forEach(function(l){if(map[l.it]){hit=true}})})}
+    if(t.kind==='shift'&&t.toW===w)(t.lines||[]).forEach(function(l){if(map[l.toIt])hit=true});
+    if(hit)touched.push(t)});
+  touched.forEach(function(t){var c=clone(t),snap=clone(t);delete snap.history;snap.savedAt=now;c.history=(t.history||[]).concat([snap]);
+    if(c.w===w)['lines','use'].forEach(function(f){(c[f]||[]).forEach(function(l){if(map[l.it])l.it=map[l.it]})});
+    if(c.kind==='shift'&&c.toW===w)(c.lines||[]).forEach(function(l){if(map[l.toIt])l.toIt=map[l.toIt]});
+    c.editedBy=S.user.name;c.editedAt=now;c.editedUid=S.user.id;c.editedRole=S.user.role||'';putEnt(c)});
+  persistW();
+  logEvent('settings','Merged '+n+' duplicate product'+(n===1?'':'s')+' ('+wname(w)+') \u00b7 '+touched.length+' entries updated',null,null,w);
+  render();toast('Merged '+n+' duplicate product'+(n===1?'':'s')+'. '+touched.length+' entries updated.');
+}
 function engStock(w,upto){
   var m={};
   function add(it,loc,v){var o=m[it]||(m[it]={tot:0,loc:{}});o.tot+=v;o.loc[loc||'']=(o.loc[loc||'']||0)+v}
-  wdat(w).items.forEach(function(i){if(q(i.open))add(i.id,i.openLoc||'',q(i.open))});
+  wdat(w).items.forEach(function(i){if(q(i.open))add(i.id,i.openLoc||'',q(i.open));(i.opens||[]).forEach(function(o){if(q(o.q))add(i.id,o.loc||'',q(o.q))})});
   entsOf(w).forEach(function(t){
     if(upto&&t.date>upto)return;var k=t.kind,ls=t.lines||[];
     if(k==='purchase'){if(t.rv)(t.rv.recv||[]).forEach(function(r){if(upto&&r.date>upto)return;ls.forEach(function(l,i){var v=q((r.q||[])[i]);if(v)add(l.it,(r.locs&&r.locs[i]!=null&&r.locs[i]!=='')?r.locs[i]:l.loc,v)})});else ls.forEach(function(l){add(l.it,l.loc,q(l.q))})}else if(k==='cin')ls.forEach(function(l){add(l.it,l.loc,q(l.q))});
@@ -3894,8 +3947,8 @@ function vESetup(w){
   if(secs.every(function(s){return s[0]!==sec}))sec=secs[0][0];
   var b='';
   if(sec==='items'){
-    b='<div class="card"><h3>Add a product</h3><div class="frow">'+(dist?'<label class="fld"><span>Company</span><select id="ni-co">'+d.cos.map(function(c){return '<option>'+esc(c.n)+'</option>'}).join('')+'</select></label>':'')+'<label class="fld"><span>Product name</span><input id="ni-n" autocomplete="off"></label><label class="fld"><span>Unit</span><input id="ni-u" value="'+(ty==='cement'?'bag':ty==='fert'?'bag':ty==='pump'?'litre':ty==='stockb'?'kg':ty==='rice'?'bag':ty==='brick'?'pcs':'bag')+'"></label>'+kgbF('ni-kb','')+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+(isOwnerAdm()?'':' (admin only)')+'</span><input id="ni-o" type="number" inputmode="decimal" placeholder="0"'+(isOwnerAdm()?'':' disabled')+'></label>'+openLocF('ni-ol','',d,ty,'')+(ty==='rice'?'<label class="fld"><span>Kind</span><select id="ni-k"><option value="raw">Raw material</option><option value="fin">Finished / by-product</option></select></label>':'')+'</div><div style="margin-top:10px"><button class="btn pri" data-act="eitemadd">Add product</button></div></div>'
-     +(ty==='rice'?[['raw','Raw materials'],['fin','Finished goods & by-products']].map(function(g){var li=d.items.map(function(i,ix){return {i:i,ix:ix}}).filter(function(o){return (o.i.kind==='raw'?'raw':'fin')===g[0]});return '<div class="sec"><h2>'+g[1]+' <span class="hint">'+li.length+'</span></h2></div>'+(li.length?li.map(function(o){var i=o.i,ix=o.ix;return '<div class="row">'+(dist?'<span class="pill mute">'+esc(i.co)+'</span>':'')+'<label class="fld wide"><span>Name</span><input data-ecfg="item" data-i="'+ix+'" data-k="n" value="'+esc(i.n)+'"></label><label class="fld"><span>Unit</span><input data-ecfg="item" data-i="'+ix+'" data-k="u" value="'+esc(i.u)+'"></label>'+kgbF('','data-ecfg="item" data-i="'+ix+'" data-k="kgb"',i.kgb)+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" data-ecfg="item" data-i="'+ix+'" data-k="open" value="'+q(i.open)+'"'+(isOwnerAdm()?'':' disabled')+'></label>'+openLocF('','data-ecfg="item" data-i="'+ix+'" data-k="openLoc"',d,ty,i.openLoc,1,ty==='rice'?(i.kind==='raw'?'raw':'fin'):'')+'<button class="x" data-act="eitemdel" data-v="'+ix+'" aria-label="Remove product">×</button></div>'}).join(''):'<div class="empty"><b>None yet</b></div>')}).join(''):'<div class="sec"><h2>Products</h2></div>'+(d.items.length?d.items.map(function(i,ix){return '<div class="row">'+(dist?'<span class="pill mute">'+esc(i.co)+'</span>':'')+'<label class="fld wide"><span>Name</span><input data-ecfg="item" data-i="'+ix+'" data-k="n" value="'+esc(i.n)+'"></label><label class="fld"><span>Unit</span><input data-ecfg="item" data-i="'+ix+'" data-k="u" value="'+esc(i.u)+'"></label>'+kgbF('','data-ecfg="item" data-i="'+ix+'" data-k="kgb"',i.kgb)+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" data-ecfg="item" data-i="'+ix+'" data-k="open" value="'+q(i.open)+'"'+(isOwnerAdm()?'':' disabled')+'></label>'+openLocF('','data-ecfg="item" data-i="'+ix+'" data-k="openLoc"',d,ty,i.openLoc,1,ty==='rice'?(i.kind==='raw'?'raw':'fin'):'')+'<button class="x" data-act="eitemdel" data-v="'+ix+'" aria-label="Remove product">×</button></div>'}).join(''):'<div class="empty"><b>No products yet</b></div>'));
+    b=dupCard(w)+'<div class="card"><h3>Add a product</h3><div class="frow">'+(dist?'<label class="fld"><span>Company</span><select id="ni-co">'+d.cos.map(function(c){return '<option>'+esc(c.n)+'</option>'}).join('')+'</select></label>':'')+'<label class="fld"><span>Product name</span><input id="ni-n" autocomplete="off"></label><label class="fld"><span>Unit</span><input id="ni-u" value="'+(ty==='cement'?'bag':ty==='fert'?'bag':ty==='pump'?'litre':ty==='stockb'?'kg':ty==='rice'?'bag':ty==='brick'?'pcs':'bag')+'"></label>'+kgbF('ni-kb','')+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+(isOwnerAdm()?'':' (admin only)')+'</span><input id="ni-o" type="number" inputmode="decimal" placeholder="0"'+(isOwnerAdm()?'':' disabled')+'></label>'+openLocF('ni-ol','',d,ty,'')+(ty==='rice'?'<label class="fld"><span>Kind</span><select id="ni-k"><option value="raw">Raw material</option><option value="fin">Finished / by-product</option></select></label>':'')+'</div><div style="margin-top:10px"><button class="btn pri" data-act="eitemadd">Add product</button></div></div>'
+     +(ty==='rice'?[['raw','Raw materials'],['fin','Finished goods & by-products']].map(function(g){var li=d.items.map(function(i,ix){return {i:i,ix:ix}}).filter(function(o){return (o.i.kind==='raw'?'raw':'fin')===g[0]});return '<div class="sec"><h2>'+g[1]+' <span class="hint">'+li.length+'</span></h2></div>'+(li.length?li.map(function(o){var i=o.i,ix=o.ix;return '<div class="row">'+(dist?'<span class="pill mute">'+esc(i.co)+'</span>':'')+'<label class="fld wide"><span>Name</span><input data-ecfg="item" data-i="'+ix+'" data-k="n" value="'+esc(i.n)+'"></label><label class="fld"><span>Unit</span><input data-ecfg="item" data-i="'+ix+'" data-k="u" value="'+esc(i.u)+'"></label>'+kgbF('','data-ecfg="item" data-i="'+ix+'" data-k="kgb"',i.kgb)+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" data-ecfg="item" data-i="'+ix+'" data-k="open" value="'+q(i.open)+'"'+(isOwnerAdm()?'':' disabled')+'></label>'+openLocF('','data-ecfg="item" data-i="'+ix+'" data-k="openLoc"',d,ty,i.openLoc,1,ty==='rice'?(i.kind==='raw'?'raw':'fin'):'')+'<button class="x" data-act="eitemdel" data-v="'+ix+'" aria-label="Remove product">×</button>'+itemOpsRows(w,d,i,ix)+'</div>'}).join(''):'<div class="empty"><b>None yet</b></div>')}).join(''):'<div class="sec"><h2>Products</h2></div>'+(d.items.length?d.items.map(function(i,ix){return '<div class="row">'+(dist?'<span class="pill mute">'+esc(i.co)+'</span>':'')+'<label class="fld wide"><span>Name</span><input data-ecfg="item" data-i="'+ix+'" data-k="n" value="'+esc(i.n)+'"></label><label class="fld"><span>Unit</span><input data-ecfg="item" data-i="'+ix+'" data-k="u" value="'+esc(i.u)+'"></label>'+kgbF('','data-ecfg="item" data-i="'+ix+'" data-k="kgb"',i.kgb)+'<label class="fld"><span>Opening stock'+(ty==='rice'?' (bags)':'')+'</span><input type="number" inputmode="decimal" data-ecfg="item" data-i="'+ix+'" data-k="open" value="'+q(i.open)+'"'+(isOwnerAdm()?'':' disabled')+'></label>'+openLocF('','data-ecfg="item" data-i="'+ix+'" data-k="openLoc"',d,ty,i.openLoc,1,ty==='rice'?(i.kind==='raw'?'raw':'fin'):'')+'<button class="x" data-act="eitemdel" data-v="'+ix+'" aria-label="Remove product">×</button></div>'}).join(''):'<div class="empty"><b>No products yet</b></div>'));
   }else if(sec==='cos'){
     b='<div class="card"><h3>Add a company</h3><div class="frow"><label class="fld"><span>Company name</span><input id="nc-n" autocomplete="off"></label><label class="fld"><span>Opening you owe \u09f3'+(isOwnerAdm()?'':' (admin only)')+'</span><input id="nc-o" type="number" inputmode="decimal" placeholder="0"'+(isOwnerAdm()?'':' disabled')+'></label></div><div style="margin-top:10px"><button class="btn pri" data-act="ecoadd">Add company</button></div></div><div class="sec"><h2>Companies</h2></div><div class="card">'+(d.cos.length?d.cos.map(function(c,ix){return '<div class="row"><label class="fld wide"><span>Name</span><input data-ecfg="co" data-i="'+ix+'" data-k="n" value="'+esc(c.n)+'"'+(isAdmin()?'':' disabled')+'></label><label class="fld"><span>Opening you owe ৳</span><input type="number" inputmode="decimal" data-ecfg="co" data-i="'+ix+'" data-k="open" value="'+q(c.open)+'"'+(isOwnerAdm()?'':' disabled')+'></label>'+(usedCo(w,c.n)?'<span class="hint">in use</span>':'<button class="x" data-act="ecodel" data-v="'+ix+'" aria-label="Remove">×</button>')+'</div>'}).join(''):'<div class="hint">No companies yet.</div>')+'</div>';
   }else if(sec==='locs'){
@@ -7420,6 +7473,7 @@ function ecfgChange(el){
   if((c==='item'||c==='co'||c==='sup')&&k==='open'&&!isOwnerAdm()){toast('Only the admin can post an opening amount');render();return}
   if(c==='wcash'&&!isOwnerAdm()){toast('Only the admin can post opening cash');render();return}
   if(c==='item'&&k==='openLoc'&&!isOwnerAdm()){toast('Only the admin can post an opening amount');render();return}
+  if(c==='itemop'){if(!isOwnerAdm()){render();return}var jj=+(el.dataset.j||0),io=d.items[i];if(io&&io.opens&&io.opens[jj]){var oo=io.opens[jj];if(k==='q')oo.q=q(v);else oo.loc=v}persistW();render();return}
   if(c==='item'){o=d.items[i];if(!o)return;if(k==='open')o.open=q(v);else if(k==='kgb')o.kgb=q(v)>0?q(v):'';else if(k==='openLoc')o.openLoc=v;else o[k]=v.trim()||o[k]}
   else if(c==='co'){o=d.cos[i];if(!o)return;if(k==='open')o.open=q(v);else{var nn=v.trim();if(!nn||nn===o.n)return;if(d.cos.some(function(x,j){return j!==i&&x.n.toLowerCase()===nn.toLowerCase()})){toast('That name already exists');render();return}
     if(!isAdmin()){toast('Only the admin can rename a company');render();return}
@@ -7487,7 +7541,7 @@ function wingInput(el){
 function wingClick(a,v,el,ev){
   var A=el.dataset,w=S.wing,ty=w?wtype(w):'',d=w&&w!=='ho'?wdat(w):null;
   function adm(){if(!isAdmin()){toast('Only the main admin can do this');return false}return true}
-  var ADM=['winghide','accflag','redeem','redeemok','eitemadd','eitemdel','ecoadd','ecodel','elocadd','elocdel','ecatadd','ecatdel','esupadd2','acctdel','wingadd','wingaddok','wingren','renok','wingtog','empedit','empsave','restore'];
+  var ADM=['winghide','accflag','redeem','redeemok','itemmerge','itemopadd','itemopdel','eitemadd','eitemdel','ecoadd','ecodel','elocadd','elocdel','ecatadd','ecatdel','esupadd2','acctdel','wingadd','wingaddok','wingren','renok','wingtog','empedit','empsave','restore'];
   if(ADM.indexOf(a)>=0&&!isAdmin()){toast('Only the main admin can do this');return true}
   switch(a){
   case 'qaopen':qaSheet(v);return true;
@@ -7658,7 +7712,10 @@ function wingClick(a,v,el,ev){
   case 'layreset':{cdat(w).lay=null;layOf(w);persistW();render();return true}
   case 'termreset':{cdat(w).terms=DOLIL_POINTS.slice();persistW();render();return true}
   case 'ratedel':{cdat(w).rates.splice(+v,1);logEvent('settings','Removed a rental rate',null,null,w);persistW();render();return true}
-  case 'eitemadd':{var n1=($('#ni-n').value||'').trim();if(!n1){toast('Type the product name');return true}var o1={id:'i'+uid(),n:n1,u:(($('#ni-u').value||'').trim()||'unit'),open:isOwnerAdm()?q(($('#ni-o')||{}).value):0,kind:'fin'};if(q(($('#ni-kb')||{}).value)>0)o1.kgb=q($('#ni-kb').value);if(isOwnerAdm()&&$('#ni-ol')&&$('#ni-ol').value)o1.openLoc=$('#ni-ol').value;if(isDist(ty)){o1.co=$('#ni-co')?$('#ni-co').value:'';if(!o1.co){toast('Add a company first');return true}}if(ty==='rice')o1.kind=$('#ni-k').value;if(ty==='rice'&&o1.openLoc){var lk=d.locs.filter(function(x){return x.id===o1.openLoc})[0];if(lk&&lk.kind&&lk.kind!==o1.kind){toast('That warehouse is for '+(lk.kind==='raw'?'raw materials':'finished goods')+'. Choose another warehouse or product kind.');return true}}d.items.push(o1);persistW();render();toast('Product added');return true}
+  case 'itemopadd':{if(!isOwnerAdm())return true;var it0=wdat(S.wing).items[+v];if(it0){it0.opens=(it0.opens||[]).concat([{loc:'',q:0}]);persistW();render()}return true}
+  case 'itemopdel':{if(!isOwnerAdm())return true;var pq=String(v).split(':'),it1=wdat(S.wing).items[+pq[0]];if(it1&&it1.opens){it1.opens.splice(+pq[1],1);if(!it1.opens.length)delete it1.opens;persistW();render()}return true}
+  case 'itemmerge':{if(!isOwnerAdm()){toast('Only the admin can merge products');return true}mergeDupItems(v);return true}
+  case 'eitemadd':{var n1=($('#ni-n').value||'').trim();if(!n1){toast('Type the product name');return true}var o1={id:'i'+uid(),n:n1,u:(($('#ni-u').value||'').trim()||'unit'),open:isOwnerAdm()?q(($('#ni-o')||{}).value):0,kind:'fin'};if(q(($('#ni-kb')||{}).value)>0)o1.kgb=q($('#ni-kb').value);if(isOwnerAdm()&&$('#ni-ol')&&$('#ni-ol').value)o1.openLoc=$('#ni-ol').value;if(isDist(ty)){o1.co=$('#ni-co')?$('#ni-co').value:'';if(!o1.co){toast('Add a company first');return true}}if(ty==='rice')o1.kind=$('#ni-k').value;if(ty==='rice'&&o1.openLoc){var lk=d.locs.filter(function(x){return x.id===o1.openLoc})[0];if(lk&&lk.kind&&lk.kind!==o1.kind){toast('That warehouse is for '+(lk.kind==='raw'?'raw materials':'finished goods')+'. Choose another warehouse or product kind.');return true}}var ex=d.items.filter(function(x){return String(x.n||'').trim().toLowerCase()===o1.n.toLowerCase()&&x.kind===o1.kind&&(x.co||'')===(o1.co||'')})[0];if(ex){if(q(o1.open)){if(!q(ex.open)&&!ex.openLoc){ex.open=q(o1.open);ex.openLoc=o1.openLoc||''}else{ex.opens=(ex.opens||[]).concat([{loc:o1.openLoc||'',q:q(o1.open)}])}}persistW();render();toast('That product already exists. Its opening stock was added under the same product.');return true}d.items.push(o1);persistW();render();toast('Product added');return true}
   case 'eitemdel':{var it2=d.items[+v];if(!it2)return true;if(S.ent.some(function(t){return t.w===w&&((t.lines||[]).some(function(l){return l.it===it2.id})||(t.use||[]).some(function(l){return l.it===it2.id}))})){toast('This product has entries, so it cannot be removed');return true}d.items.splice(+v,1);persistW();render();return true}
   case 'ecoadd':{var n2=($('#nc-n').value||'').trim();if(!n2)return true;if(d.cos.some(function(c){return c.n.toLowerCase()===n2.toLowerCase()})){toast('Already there');return true}d.cos.push({n:n2,open:isOwnerAdm()?q(($('#nc-o')||{}).value):0});persistW();render();toast('Company added. Add its products next.');S.wsec='items';render();return true}
   case 'ecodel':{var c3=d.cos[+v];if(!c3)return true;if(usedCo(w,c3.n)){toast('This company has entries, so it cannot be removed');return true}d.cos.splice(+v,1);d.items=d.items.filter(function(i){return i.co!==c3.n});persistW();render();return true}
