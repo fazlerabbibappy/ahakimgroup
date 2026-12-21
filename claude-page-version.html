@@ -4270,8 +4270,9 @@ function drawE(){
     function refOf(a){return ['a:'+a.id,'HO \u00b7 '+acctNameN(a.id)+(isBankAcct(a)?' (bank)':' (cash)')+(a.fixed?' (fixed)':'')]}
     var refs=fa.map(refOf).concat(S.W.wings.map(function(x){return ['w:'+x.id,x.name+' (business cash)']})),
       fromL=refs,toL=refs;
-    var plainBk=function(a){return isBankAcct(a)&&!a.dpsOf};if(bm==='dep'){fromL=fa.filter(function(a){return !isBankAcct(a)&&!a.dpsOf}).map(refOf);toL=fa.filter(plainBk).map(refOf)}
-    else if(bm==='wd'){fromL=fa.filter(plainBk).map(refOf);toL=fa.filter(function(a){return !isBankAcct(a)&&!a.dpsOf}).map(refOf)}
+    var plainBk=function(a){return isBankAcct(a)&&!a.dpsOf};var wgC=S.W.wings.filter(function(x){return x.type!=='agb'&&x.type!=='office'}).map(function(x){return ['w:'+x.id,x.name+' (business cash)']});
+    if(bm==='dep'){fromL=fa.filter(function(a){return !isBankAcct(a)&&!a.dpsOf}).map(refOf).concat(wgC);toL=fa.filter(plainBk).map(refOf)}
+    else if(bm==='wd'){fromL=fa.filter(plainBk).map(refOf);toL=fa.filter(function(a){return !isBankAcct(a)&&!a.dpsOf}).map(refOf).concat(wgC)}
     var agbM=/^(agbin|agbout|dps)$/.test(bm),agA=agbM&&E.agb?agbAcct(E.agb):null;
     if(agA){var agR=refOf(agA),notAg=function(x){return x[0]!=='a:'+agA.id},noDps=fa.filter(function(a){return !a.dpsOf}).map(refOf).concat(S.W.wings.filter(function(x){return x.type!=='agb'}).map(function(x){return ['w:'+x.id,x.name+' (business cash)']})).filter(notAg);
       if(bm==='agbin'){fromL=noDps;toL=[agR]}
