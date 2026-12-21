@@ -1784,6 +1784,7 @@ function vE(){
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
   if(t==='log'&&wpFlag(w,'h_log'))return vEHome(w);
   if(t==='sups'&&wpFlag(w,'sup_bal'))return vBuySups(w);
+  if(t==='home'&&wpFlag(w,'sup_bal')){var hh=vEHome(w),k=hh.indexOf('<div class="grid');return k>0?hh.slice(0,k)+supFindBox(w)+hh.slice(k):supFindBox(w)+hh}
   if(t==='home')return vEHome(w);
   if(t==='log')return vELog(w);
   if(t==='parties')return S.sub?vEParty(w):vEParties(w);
@@ -9806,6 +9807,11 @@ function vBuyHome(w){
   return eTop('Paddy purchase','Requests go to Head Office for approval',btns)
    +'<div class="grid g3"><div class="stat"><div class="l">Waiting for approval</div><div class="v">'+pend.length+'</div></div><div class="stat"><div class="l">Approved, to receive</div><div class="v">'+inc+'</div><div class="s"><button class="btn sm" data-act="rvtab" data-w="'+w+'">Open Incoming</button></div></div><div class="stat"><div class="l">Rejected</div><div class="v">'+rej.length+'</div></div></div>'
    +'<div class="sec"><h2>My purchase requests</h2><span class="hint">You can edit a request until it is approved</span></div>'+(all.length?bpCards(w,all.slice(0,40)):'<div class="empty"><b>No requests yet</b>Press \u201c+ New paddy purchase\u201d to send one for approval.</div>');
+}
+function supFindBox(w){
+  var q=String(S.ssearch||'').trim().toLowerCase(),sp=engSups(w),names=q?Object.keys(sp).filter(function(k){return k.toLowerCase().indexOf(q)>=0}).slice(0,12):[];
+  return '<div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">Find a supplier</h3><input type="search" id="ssearch" autocomplete="off" placeholder="Type a supplier name to see the balance" value="'+esc(S.ssearch||'')+'">'
+   +(q?(names.length?'<div class="list" style="margin-top:10px">'+names.map(function(k){var x=sp[k];return '<div class="item"><div class="nm">'+esc(k)+'</div><div class="bal '+(x.due>0?'neg':'zero')+'">'+money(x.due)+'</div></div>'}).join('')+'</div>':'<div class="sb" style="margin-top:10px">No supplier found</div>'):'')+'</div>';
 }
 function vBuySups(w){
   var sp=engSups(w),names=Object.keys(sp).filter(function(k){return !S.ssearch||k.toLowerCase().indexOf(String(S.ssearch).trim().toLowerCase())>=0});
