@@ -5699,14 +5699,14 @@ function vOffice(w){
   var wi=wing(w);if(!wi)return '';offInit(wi);
   var tg=offTargets();
   var ac=offAccts(w),mv=allMoves(),p=S.hp||'month',rg=xrange(p),ttl=xttl(p),all=offList(w,rg);
-  var ks=['receipt','purchase','payment'].filter(function(k){return tg.length&&S.canWrite&&(isAdmin()||perm(EKP[k]))});
+  var ks=['receipt','payment','purchase'].filter(function(k){return tg.length&&S.canWrite&&(isAdmin()||perm(EKP[k]))});
   var rec=all.filter(function(x){return x.t.kind==='receipt'}),pu=all.filter(function(x){return x.t.kind==='purchase'}),ex=all.filter(function(x){return x.t.kind==='expense'&&x.w===w});
   var isA=isOwnerAdm();
   return top(wi.name,'Receive payments, buy and spend for the wings from here','')
    +'<div class="grid g3" style="margin-top:10px">'+ac.map(function(a){return stat(a.type==='bank'?'Bank balance':'Cash in hand',money(acctBal(a.id,mv)),esc(a.n))}).join('')+'</div>'
    +'<div class="sec"><h2>What do you want to do?</h2></div><div class="hint">For a wing, you pick the wing after choosing. Entries are posted in that wing\u2019s own books and marked \u201cvia '+esc(wi.name)+'\u201d. Money goes to this office\u2019s cash'+(wi.banking?' or bank':'')+'.</div>'
-   +'<div class="actions" style="margin-top:10px">'+ks.map(function(k){var cl={receipt:'c-grn',purchase:'c-ind',payment:'c-amb'}[k];return '<button class="act cc '+cl+'" data-act="offgo" data-v="'+k+'"><b>'+HWL[k][0]+' \u2014 for a wing</b><span>'+HWL[k][1]+'</span></button>'}).join('')
-   +(kOK('expense',w,false)?'<button class="act cc c-red" data-act="enew" data-v="expense" data-w="'+w+'"><b>Office expense</b><span>A cost of '+esc(wi.name)+' itself</span></button>':'')
+   +'<div class="actions" style="margin-top:10px">'+ks.map(function(k){var cl={receipt:'c-grn',purchase:'c-ind',payment:'c-amb'}[k];return '<button class="act cc '+cl+'" data-act="offgo" data-v="'+k+'"><b>'+({receipt:'Received',payment:'Payment',purchase:'Purchase'})[k]+'</b><span>'+({receipt:'Money from a party, for a wing',payment:'Pay a supplier, for a wing',purchase:'Buy stock or materials, for a wing'})[k]+'</span></button>'}).join('')
+   +(kOK('expense',w,false)?'<button class="act cc c-red" data-act="enew" data-v="expense" data-w="'+w+'"><b>Expense</b><span>A cost of '+esc(wi.name)+' itself</span></button>':'')
 +'</div>'
    +(wi.banking&&(isA||hoCan('ho_e_fx'))&&ac[1]?'<div class="depbox" style="border:2px solid #b45309;border-radius:14px;padding:14px;margin-top:12px;background:linear-gradient(135deg,rgba(180,83,9,.12),rgba(217,119,6,.06))"><div style="font-weight:800;font-size:1.05em;margin-bottom:2px">Bank deposit &amp; withdrawal</div><div class="hint" style="margin-bottom:10px">Move money between this office\u2019s cash and bank, or between any accounts.</div><div class="chips"><button class="btn depbtn" data-act="enew" data-v="fundx" data-w="'+w+'" data-bm="dep" data-from="a:'+ac[0].id+'" data-to="a:'+ac[1].id+'"><b>Deposit to bank</b></button><button class="btn depbtn" data-act="enew" data-v="fundx" data-w="'+w+'" data-bm="wd" data-from="a:'+ac[1].id+'" data-to="a:'+ac[0].id+'"><b>Withdraw from bank</b></button><button class="btn" data-act="enew" data-v="fundx" data-w="'+w+'" data-bm="" data-from="a:'+ac[0].id+'">Move between accounts</button></div></div>':'')
    +offToday(w)
