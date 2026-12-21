@@ -1269,6 +1269,7 @@ function repWings(){return S.W.wings.filter(wShown).map(function(w,i){return {w:
 function wHasEntries(id){return id==='lpg'?S.txns.length>0:S.ent.some(function(t){return t.w===id||(t.kind==='shift'&&t.toW===id)})}
 function rptWings(){return repWings()}
 function wing(id){return S.W.wings.filter(function(w){return w.id===id})[0]||null}
+function ownOpt(w,sel){var x=w&&w!=='ho'?wing(w):null;if(x&&x.type==='agb')return '';return '<option value="" '+(sel?'selected':'')+'>'+esc(ownLbl(w))+'</option>'}
 function ownLbl(w){return (w&&w!=='ho'?wname(w):'This wing')+' (this wing)'}
 function wname(id){if(id==='ho')return 'Head Office';var w=wing(id);return w?w.name:id}
 function wtype(id){var w=wing(id);return w?w.type:(id==='ho'?'ho':'')}
@@ -1519,9 +1520,10 @@ function refOpts(l,cur){return l.map(function(x){var v=x[0],a=/^a:/.test(v)?acct
   var nm=String(x[1]).replace(/ \(business cash\)$/,'');return '<option value="'+esc(v)+'" '+(v===cur?'selected':'')+' data-n="'+esc(nm)+'" data-sub="Wing business cash" data-k="cash" data-g="wing">'+esc(x[1])+'</option>'}).join('')}
 function acOpt(a,sel,grp,def){
   var bk=a.type==='bank',sub=[];if(!bk)sub.push(a.type==='vault'?'Vault':'Cash in hand');else if(!a.acno&&!a.br)sub.push('Bank account');if(a.acno)sub.push('A/C '+a.acno);if(a.br)sub.push(a.br+' branch');
+  if(a.agbCash){a=Object.assign({},a,{n:(wname(a.agb)||'Agent bank')+' \u00b7 Cash in hand'});grp='wing'}
   var lab=(grp==='ho'?'Head Office \u00b7 ':'')+a.n+(bk?(a.bank?' ('+a.bank+')':' (bank)'):' (cash)')+acDet(a)+(def?' \u2605 default':'');
   return '<option value="'+esc(a.id)+'" '+(sel?'selected':'')+' data-n="'+esc(a.n+(bk&&a.bank&&a.bank!=='Bank'?' ('+a.bank+')':''))+'" data-sub="'+esc(sub.join(' \u00b7 '))+'" data-k="'+(bk?'bank':'cash')+'" data-g="'+grp+'"'+(def?' data-df="1"':'')+'>'+esc(lab)+'</option>'}
-function wingCashOpts(cur,skip){return S.W.wings.filter(function(x){return x.type!=='agb'&&x.type!=='office'&&x.id!==skip}).map(function(x){var v='w:'+x.id;return '<option value="'+esc(v)+'" '+(cur===v?'selected':'')+' data-n="'+esc(x.name)+'" data-sub="Wing business cash" data-k="cash" data-g="wing">'+esc(x.name)+' (business cash)</option>'}).join('')}
+function wingCashOpts(cur,skip){return S.W.wings.filter(function(x){return x.type!=='agb'&&x.type!=='office'&&x.status!=='closed'&&x.id!==skip}).map(function(x){var v='w:'+x.id;return '<option value="'+esc(v)+'" '+(cur===v?'selected':'')+' data-n="'+esc(x.name)+'" data-sub="Wing business cash" data-k="cash" data-g="wing">'+esc(x.name)+' (business cash)</option>'}).join('')}
 function fundOpts(cur){
   if(isOff(S.wing)){var oa=offAccts(S.wing),ho=canPickFund()?wingAccts():[],cu=cur||(oa[0]?oa[0].id:'');
     if(cur&&!oa.some(function(x){return x.id===cur})&&!ho.some(function(x){return x.id===cur})&&acct(cur))ho=ho.concat([acct(cur)]);
@@ -1530,13 +1532,14 @@ function fundOpts(cur){
     var dv=defFund(),da=dv?acct(dv):null,o='';
     if(da)o+=acOpt(da,(!cur||cur===da.id)&&cur!=='','ho',false).replace('>Head Office','>Head Office').replace(/<\/option>$/,' (fixed)</option>');
     if(cur&&da&&cur!==da.id&&acct(cur))o+=acOpt(acct(cur),true,'ho',false);
-    if(cur===''||!da)o+='<option value="" selected>'+esc(ownLbl(S.wing))+'</option>';
+    if((cur===''||!da)&&!(wing(S.wing)&&wing(S.wing).type==='agb'&&acct('cash_'+S.wing)))o+=ownOpt(S.wing,true);
+    else if(!da&&wing(S.wing)&&wing(S.wing).type==='agb'){agbAcct(S.wing);o+=acOpt(acct('cash_'+S.wing),true,'wing',false)}
     return o;
   }
-  var dfi=defFund(),offA=accts().filter(function(a){return !!a.off&&a.wingUse!==false&&!a.fixed&&a.cf!==false});return wingAccts().slice().sort(function(x,y){return (x.id===dfi?0:1)-(y.id===dfi?0:1)}).concat(accts().filter(function(a){return a.id===cur&&wingAccts().indexOf(a)<0&&offA.indexOf(a)<0})).map(function(a){return acOpt(a,cur===a.id,'ho',a.id===dfi)}).join('')+offA.map(function(a){return acOpt(a,cur===a.id,'own',false)}).join('')+wingCashOpts(cur,S.wing)+'<option value="" '+(!cur?'selected':'')+'>'+esc(ownLbl(S.wing))+'</option>'}
+  var dfi=defFund(),offA=accts().filter(function(a){return !!a.off&&a.wingUse!==false&&!a.fixed&&a.cf!==false});return wingAccts().slice().sort(function(x,y){return (x.id===dfi?0:1)-(y.id===dfi?0:1)}).concat(accts().filter(function(a){return a.id===cur&&wingAccts().indexOf(a)<0&&offA.indexOf(a)<0})).map(function(a){return acOpt(a,cur===a.id,'ho',a.id===dfi)}).join('')+offA.map(function(a){return acOpt(a,cur===a.id,'own',false)}).join('')+wingCashOpts(cur,S.wing)+ownOpt(S.wing,!cur)}
 function approvalFundOpts(w){
   var dfi=hqFund(),l=accts().filter(function(a){return !a.fixed&&!a.dpsOf}).sort(function(x,y){return (x.id===dfi?0:1)-(y.id===dfi?0:1)});
-  return l.map(function(a){return acOpt(a,false,a.off?'own':'ho',a.id===dfi)}).join('')+'<option value="">'+esc(ownLbl(w))+'</option>'+wingCashOpts('',w);
+  return l.map(function(a){return acOpt(a,false,a.off?'own':'ho',a.id===dfi)}).join('')+ownOpt(w,false)+wingCashOpts('',w);
 }
 function projOpts(cur,w){
   var l=projects().filter(function(p){return p.status!=='closed'||p.id===cur});
@@ -4446,7 +4449,7 @@ function drawE(){
     function refOf(a){return ['a:'+a.id,'HO \u00b7 '+acctNameN(a.id)+(isBankAcct(a)?' (bank)':' (cash)')+(a.fixed?' (fixed)':'')]}
     var refs=fa.map(refOf).concat(S.W.wings.map(function(x){return ['w:'+x.id,x.name+' (business cash)']})),
       fromL=refs,toL=refs;
-    var plainBk=function(a){return isBankAcct(a)&&!a.dpsOf};var wgC=S.W.wings.filter(function(x){return x.type!=='agb'&&x.type!=='office'}).map(function(x){return ['w:'+x.id,x.name+' (business cash)']});
+    var plainBk=function(a){return isBankAcct(a)&&!a.dpsOf};var wgC=S.W.wings.filter(function(x){return x.type!=='agb'&&x.type!=='office'&&x.status!=='closed'}).map(function(x){return ['w:'+x.id,x.name+' (business cash)']});
     if(bm==='dep'){fromL=fa.filter(function(a){return !isBankAcct(a)&&!a.dpsOf}).map(refOf).concat(wgC);toL=fa.filter(plainBk).map(refOf)}
     else if(bm==='wd'){fromL=fa.filter(plainBk).map(refOf);toL=fa.filter(function(a){return !isBankAcct(a)&&!a.dpsOf}).map(refOf).concat(wgC)}
     var agbM=/^(agbin|agbout|dps)$/.test(bm),agA=agbM&&E.agb?agbAcct(E.agb):null;
