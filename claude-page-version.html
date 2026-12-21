@@ -7749,6 +7749,7 @@ function vMyEntries(){
    +(shown.length?shown.map(function(x){return '<div class="hint" style="margin:10px 0 2px"><b>'+esc(wname(x.l?'lpg':x.t.w))+'</b></div>'+(x.l?entryCard(x.t):eCard(x.t))}).join(''):'<div class="card"><div class="hint">No entries by you in this period.</div></div>');
 }
 function topReports(){
+  if(isRep()&&!isCol()){var el=document.getElementById('rp-reports');if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return}}
   if(hoAny()&&(isAdmin()||hoTabOK('hrep'))){S.wing='ho';S.tab='hrep';S.sub=null;S.sbg=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0);return}
   var r=S.wing?tabsFor().filter(function(t){return t[0]==='rep'||t[0]==='more'})[0]:null;
   if(r){S.tab=r[0];S.sub=null;S.confirm=null;closeSheet();render();window.scrollTo(0,0)}else toast('No reports are available for your account')
@@ -9625,7 +9626,7 @@ function rpRepLabel(w,co){return (co?co:'All companies')}
 function rpPartyReports(w,co){
   var tab=S.rpt||'bal',from=S.rpf||(rpMon()+'-01'),to=S.rpto||today();
   var tabs='<div class="chips" style="margin:6px 0 10px">'+[['bal','Party balance'],['det','Party details'],['sal','Party sales']].map(function(x){return '<button class="chip '+(tab===x[0]?'on':'')+'" data-act="rprt" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
-  var h='<div class="sec"><h2>Party reports \u00b7 '+esc(rpRepLabel(w,co))+'</h2></div>'+tabs,u=S.user;
+  var h='<div class="sec" id="rp-reports"><h2>Party reports \u00b7 '+esc(rpRepLabel(w,co))+'</h2></div>'+tabs,u=S.user;
   if(tab==='bal'){
     var R=rpBalData(w,co),due=sum(R,function(r){return Math.max(0,r.bal)}),cr=sum(R,function(r){return Math.max(0,-r.bal)});
     PR.rpbal=function(){return {title:'Party balance',file:'party-balance-'+today()+'.html',html:hdrW('Party Balance Report',nice(today())+' \u00b7 '+rpRepLabel(w,co)+' \u00b7 '+u.name,w)
