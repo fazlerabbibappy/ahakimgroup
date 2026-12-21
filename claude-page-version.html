@@ -417,6 +417,7 @@ html:not([data-theme=light]) .pnote span{color:#fbbf24!important}
 html:not([data-theme=light]) .pkf-ac{color:#f8fafc!important;background:#0f172a!important;border-color:rgba(255,255,255,.35)!important}
 html:not([data-theme=light]) .paybox .fld>span{color:color-mix(in srgb,var(--accent) 55%,#fff)!important}
 }
+.pk-b{display:block;font-size:13px;font-weight:600;color:var(--muted)}.bnm{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:1px}
 </style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
@@ -1545,9 +1546,9 @@ function ctv(x){return x&&x.ctot!=null?x.ctot:(x?x.total:0)}
 function pEntsAll(w,p){var l=entsOf(w).filter(function(t){return t.party===p.id}),o=plPair(w);if(o&&p.lk)entsOf(o).forEach(function(t){if(t.party===p.lk)l.push(t)});return l}
 function plMirror(w,p){var o=plPair(w);if(!o||!p||p.lk||p.retail)return;var od=wdat(o),k=plKey(p.n),ex=od.parties.filter(function(x){return !x.lk&&!x.retail&&plKey(x.n)===k})[0];
   if(ex){ex.lk=p.id;p.lk=ex.id;return}
-  var m={id:uid(),n:p.n,phone:p.phone||'',addr:p.addr||'',open:{},lk:p.id};od.parties.push(m);p.lk=m.id}
+  var m={id:uid(),n:p.n,bn:p.bn||'',phone:p.phone||'',addr:p.addr||'',open:{},lk:p.id};od.parties.push(m);p.lk=m.id}
 function plSync(w,p){var o=plPair(w);if(!o||!p||!p.lk)return;var m=wdat(o).parties.filter(function(x){return x.id===p.lk})[0];if(!m)return;
-  var k=plKey(p.n);if(wdat(o).parties.some(function(x){return x.id!==m.id&&plKey(x.n)===k}))return;m.n=p.n;m.phone=p.phone||'';m.addr=p.addr||''}
+  var k=plKey(p.n);if(wdat(o).parties.some(function(x){return x.id!==m.id&&plKey(x.n)===k}))return;m.n=p.n;m.bn=p.bn||'';m.phone=p.phone||'';m.addr=p.addr||''}
 function plKey(n){return String(n||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')}
 function plDice(a,b){if(a===b)return 1;if(a.length<2||b.length<2)return 0;var g=function(x){var m={};for(var i=0;i<x.length-1;i++){var k=x.substr(i,2);m[k]=(m[k]||0)+1}return m},ga=g(a),gb=g(b),n=0;Object.keys(ga).forEach(function(k){if(gb[k])n+=Math.min(ga[k],gb[k])});return 2*n/(a.length+b.length-2)}
 var PLM=null;
@@ -1584,8 +1585,8 @@ function plmApply(){
   var da=wdat(P.a),dbb=wdat(P.b),n=0,m1=0,m2=0;
   P.ex.forEach(function(e){e[0].lk=e[1].id;e[1].lk=e[0].id;n++});
   P.fz.forEach(function(f){if(f.on){f.a.lk=f.b.id;f.b.lk=f.a.id;n++}});
-  da.parties.forEach(function(p){if(!p.lk&&!p.retail){var m={id:uid(),n:p.n,phone:p.phone||'',addr:p.addr||'',open:{},lk:p.id};dbb.parties.push(m);p.lk=m.id;m1++}});
-  dbb.parties.slice().forEach(function(p){if(!p.lk&&!p.retail){var m={id:uid(),n:p.n,phone:p.phone||'',addr:p.addr||'',open:{},lk:p.id};da.parties.push(m);p.lk=m.id;m2++}});
+  da.parties.forEach(function(p){if(!p.lk&&!p.retail){var m={id:uid(),n:p.n,bn:p.bn||'',phone:p.phone||'',addr:p.addr||'',open:{},lk:p.id};dbb.parties.push(m);p.lk=m.id;m1++}});
+  dbb.parties.slice().forEach(function(p){if(!p.lk&&!p.retail){var m={id:uid(),n:p.n,bn:p.bn||'',phone:p.phone||'',addr:p.addr||'',open:{},lk:p.id};da.parties.push(m);p.lk=m.id;m2++}});
   S.W.plink=[P.a,P.b];persistW();
   logEvent('settings','Linked parties of '+wname(P.a)+' and '+wname(P.b)+': '+n+' same-name pairs, '+m1+' added to '+wname(P.b)+', '+m2+' added to '+wname(P.a),null,null,'ho');
   closeSheet();PLM=null;render();toast('Parties linked: '+n+' matched, '+(m1+m2)+' added')}
@@ -2847,15 +2848,15 @@ function vEParties(w){
   var ty=wtype(w),dist=bucketed(ty),ps=engParties(w),s=(S.psearch||'').toLowerCase(),cos=bucketNames(w);
   var lc=dist?(S.plc||'all'):'all';if(lc!=='all'&&lc!=='_'&&cos.indexOf(lc)<0)lc='all';
   var bv=function(x){return lc==='all'?ctv(x):lc==='_'?x.un:(x.by[lc]||0)};
-  var list=ps.filter(function(x){return (S.pview==='all'||x.p.retail||Math.abs(bv(x))>0.005)&&(!s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0)});
+  var list=ps.filter(function(x){return (S.pview==='all'||x.p.retail||Math.abs(bv(x))>0.005)&&(!s||x.p.n.toLowerCase().indexOf(s)>=0||(x.p.bn||'').toLowerCase().indexOf(s)>=0||(x.p.phone||'').indexOf(s)>=0||(x.p.addr||'').toLowerCase().indexOf(s)>=0)});
   var tot=sum(ps,function(x){return Math.max(0,bv(x))});
   var colTot={};cos.forEach(function(c){colTot[c]=sum(ps,function(x){return Math.max(0,x.by[c]||0)})});
   PR.eparties=function(){return {title:'Party balances',file:w+'-party-balances-'+today()+'.html',html:hdrW('Party Credit Balances','As of '+nice(today()),w)+dtbl(['Party'].concat(dist?cos:[],dist?['Other / unallocated']:[],['Total balance']),ps.filter(function(x){return Math.abs(ctv(x))>0.005}).map(function(x){return [esc(x.p.n)].concat(dist?cos.map(function(c){return money(x.by[c]||0)}):[],dist?[money(x.un)]:[],[money(ctv(x))])}),'l'+(dist?new Array(cos.length+2).join('r'):'')+'r',['Total owed'].concat(dist?cos.map(function(c){return money(colTot[c])}):[],dist?['']:[],[money(tot)]))+ftr()}};
   return eTop(ty==='rice'?'Buyers':'Parties','Credit balances'+(dist?(ty==='stockb'?' by item and all together':' by company and all together'):''),prtBtn('eparties','Print balances')+(perm('receipt')?'<button class="btn pri" data-act="epartyedit" data-v="">+ Add party</button>':''))
    +'<div class="grid g3"><div class="stat"><div class="l">Total credit party balance'+(lc==='all'?'':' \u00b7 '+esc(lc==='_'?'Other':lc))+'</div><div class="v">'+money(tot)+'</div></div><div class="stat"><div class="l">Credit parties</div><div class="v">'+ps.filter(function(x){return bv(x)>0}).length+'</div></div>'+(dist?'<div class="stat"><div class="l">'+(ty==='stockb'?'Items':'Companies')+'</div><div class="v">'+cos.length+'</div></div>':'')+'</div>'
    +(dist?'<div class="chips" style="margin-top:14px"><button class="chip '+(lc==='all'?'on':'')+'" data-act="plc" data-v="all">'+(ty==='stockb'?'All items':'All companies')+'</button>'+cos.map(function(c){return '<button class="chip '+(lc===c?'on':'')+'" data-act="plc" data-v="'+esc(c)+'">'+esc(c)+' \u00b7 '+money(colTot[c])+'</button>'}).join('')+'</div>':'')
-   +pviewBar()+'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch||'')+'"></label>'
-   +(list.length?'<div class="list">'+list.sort(function(a,b){return bv(b)-bv(a)}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+(x.p.retail?' <span class="pill mute">Retail store</span>':'')+pdet(x.p)+'</div><div class="sb">'+[(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):''),(x.oth?esc(wname(x.ow))+' '+money(x.oth):''),(x.last?'last '+short(x.last):'')].filter(Boolean).join(' · ')+'</div></div><div class="bal '+(bv(x)>0?'neg':'zero')+'">'+money(bv(x))+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+((S.pview||'credit')==='credit'&&ps.length?'No credit parties':'No parties yet')+'</b>'+((S.pview||'credit')==='credit'&&ps.length?'Nobody owes you now. Switch to All parties to see every party.':'Add a party, or type a new name while recording a sale.')+'</div>');
+   +pviewBar()+'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="psearch" placeholder="Search party name (English or Bangla), address or phone" value="'+esc(S.psearch||'')+'"></label>'
+   +(list.length?'<div class="list">'+list.sort(function(a,b){return bv(b)-bv(a)}).map(function(x){return '<button class="item" data-act="eparty" data-v="'+x.p.id+'"><div><div class="nm">'+esc(x.p.n)+(x.p.retail?' <span class="pill mute">Retail store</span>':'')+(x.p.bn?'<span class="bnm">'+esc(x.p.bn)+'</span>':'')+pdet(x.p)+'</div><div class="sb">'+[(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return esc(c.split(' ')[0])+' '+money(x.by[c])}).join(' · ')+(x.un?' · Other '+money(x.un):''):''),(x.oth?esc(wname(x.ow))+' '+money(x.oth):''),(x.last?'last '+short(x.last):'')].filter(Boolean).join(' · ')+'</div></div><div class="bal '+(bv(x)>0?'neg':'zero')+'">'+money(bv(x))+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+((S.pview||'credit')==='credit'&&ps.length?'No credit parties':'No parties yet')+'</b>'+((S.pview||'credit')==='credit'&&ps.length?'Nobody owes you now. Switch to All parties to see every party.':'Add a party, or type a new name while recording a sale.')+'</div>');
 }
 function vEParty(w){
   var x=engParties(w).filter(function(y){return y.p.id===S.sub})[0];if(!x){S.sub=null;return vEParties(w)}
@@ -2863,7 +2864,7 @@ function vEParty(w){
   var list=pEntsAll(w,p).filter(function(t){return (cf==='all'||t.co===cf||(!t.co&&cf==='_'))}).sort(function(a,b){return skey(a)>skey(b)?1:-1});
   var run=0,rows=list.map(function(t){var dlt=t.kind==='sale'?eTotal(t)-q(t.paid):(t.kind==='rent'||t.kind==='trip'||t.kind==='cout'||t.kind==='loan')?q(t.amount)-q(t.paid):t.kind==='receipt'?-q(t.amount):t.kind==='badj'?q(t.amount):0;run+=dlt;return {t:t,run:run}});
   PR.eparty=function(){return {title:'Statement '+p.n,file:w+'-statement-'+p.n.replace(/[^A-Za-z0-9]+/g,'-')+'.html',html:hdrW('Account Statement',esc(p.n)+(p.phone?' · '+esc(p.phone):'')+(cf!=='all'?' · '+esc(cf==='_'?'Other':cf):''),w)+dtbl(['Date','Invoice','Type','Products / details','Debit','Credit','Balance'],rows.map(function(r){var t=r.t,dbt=t.kind==='sale'?eTotal(t):(t.kind==='rent'||t.kind==='trip'||t.kind==='loan')?q(t.amount):(t.kind==='badj'&&q(t.amount)>0)?q(t.amount):0,crd=(t.kind==='badj'&&q(t.amount)<0)?-q(t.amount):t.kind==='receipt'?q(t.amount):(t.kind==='sale'||t.kind==='rent'||t.kind==='trip'||t.kind==='loan')?q(t.paid):0;return [dts(t),esc(t.inv||t.no||''),EK[t.kind],esc(prodText(w,t)+(t.co?' '+t.co:'')+(t.note?' \u00b7 '+t.note:'')),dbt?money(dbt):'',crd?money(crd):'',money(r.run)]}),'lllrrr')+'<div style="text-align:right;margin-top:8px"><b>Balance: '+money(cf==='all'?x.total:(cf==='_'?x.un:(x.by[cf]||0)))+'</b></div>'+ftr()}};
-  return eTop(p.n,esc(p.phone||'Credit party'),'<button class="btn" data-act="eparty" data-v="">‹ All parties</button>'+prtBtn('eparty','Print statement')+(isAdmin()?'<button class="btn" data-act="epartyedit" data-v="'+p.id+'">Edit</button>':''))
+  return eTop(p.n,(p.bn?esc(p.bn)+' \u00b7 ':'')+esc(p.phone||'Credit party'),'<button class="btn" data-act="eparty" data-v="">‹ All parties</button>'+prtBtn('eparty','Print statement')+(isAdmin()?'<button class="btn" data-act="epartyedit" data-v="'+p.id+'">Edit</button>':''))
    +'<div class="grid g3"><div class="stat"><div class="l">Credit party balance</div><div class="v '+(ctv(x)>0?'neg':'')+'">'+money(ctv(x))+'</div><div class="s">'+(x.ow?'This wing '+money(x.total)+' \u00b7 '+esc(wname(x.ow))+' '+money(x.oth):'All companies together')+'</div></div>'
    +(dist?cos.filter(function(c){return x.by[c]}).map(function(c){return '<div class="stat"><div class="l">'+esc(c)+'</div><div class="v">'+money(x.by[c])+'</div></div>'}).join('')+(x.un?'<div class="stat"><div class="l">Other / unallocated</div><div class="v">'+money(x.un)+'</div></div>':''):'')+'</div>'
    +(dist?'<div class="chips" style="margin:14px 0"><button class="chip '+(cf==='all'?'on':'')+'" data-act="pco" data-v="all">'+(wtype(w)==='stockb'?'All items':'All companies')+'</button>'+cos.map(function(c){return '<button class="chip '+(cf===c?'on':'')+'" data-act="pco" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'<button class="chip '+(cf==='_'?'on':'')+'" data-act="pco" data-v="_">Other</button></div>':'<div style="height:14px"></div>')
@@ -3892,7 +3893,7 @@ function renameCo(w,on,nn){
 function usedCo(w,n){return S.ent.concat(S.trash.filter(function(t){return t.src==='ent'})).some(function(t){return t.w===w&&(t.co===n||t.sup===n)})}
 function epartyEdit(w,id){
   var p=id?eparty(w,id):{id:'',n:'',phone:'',addr:'',open:{}},d=wdat(w),dist=bucketed(wtype(w));
-  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Party"><header><h2>'+(id?'Edit party':'Add party')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><label class="fld"><span>Name</span><input id="ep-n" value="'+esc(p.n)+'" autocomplete="off"></label><div class="frow"><label class="fld"><span>Phone (optional)</span><input id="ep-p" type="tel" value="'+esc(p.phone||'')+'"></label><label class="fld"><span>Address (optional)</span><input id="ep-a" value="'+esc(p.addr||'')+'"></label></div>'
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Party"><header><h2>'+(id?'Edit party':'Add party')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><label class="fld"><span>Name (English)</span><input id="ep-n" value="'+esc(p.n)+'" autocomplete="off"></label><label class="fld"><span>Bangla name / বাংলা নাম (optional)</span><input id="ep-b" value="'+esc(p.bn||'')+'" autocomplete="off" placeholder="বাংলায় নাম লিখুন"></label><div class="frow"><label class="fld"><span>Phone (optional)</span><input id="ep-p" type="tel" value="'+esc(p.phone||'')+'"></label><label class="fld"><span>Address (optional)</span><input id="ep-a" value="'+esc(p.addr||'')+'"></label></div>'
    +'<div class="hint">Opening balance owed to you'+(dist?' by company':'')+'</div><div class="frow">'+(dist?bucketNames(w).map(function(cn,i){var c={n:cn};return '<label class="fld"><span>'+esc(c.n)+' ৳</span><input type="number" inputmode="decimal" data-eo="'+esc(c.n)+'" value="'+q((p.open||{})[c.n])+'"'+(!isOwnerAdm()?' disabled':'')+'></label>'}).join('')+'<label class="fld"><span>Other ৳</span><input type="number" inputmode="decimal" data-eo="_" value="'+q((p.open||{})._)+'"'+(!isOwnerAdm()?' disabled':'')+'></label>':'<label class="fld"><span>Opening balance ৳</span><input type="number" inputmode="decimal" data-eo="_" value="'+q((p.open||{})._)+'"'+(!isOwnerAdm()?' disabled':'')+'></label>')+'</div><div class="err" id="ep-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="epartysave" data-v="'+id+'">Save</button></div></footer></div></div>';
 }
 function epartySave(id){
@@ -3901,8 +3902,8 @@ function epartySave(id){
   if(d.parties.some(function(p){return p.id!==id&&p.n.toLowerCase()===n.toLowerCase()})){$('#ep-e').textContent='A party with this name already exists.';return}
   var open={};if(isOwnerAdm())$$('#sheetroot [data-eo]').forEach(function(el){if(q(el.value))open[el.dataset.eo]=q(el.value)});
   var p=id?eparty(w,id):null;
-  if(p){p.n=n;p.phone=$('#ep-p').value.trim();p.addr=$('#ep-a').value.trim();if(isOwnerAdm())p.open=open;plSync(w,p)}
-  else{var np0={id:uid(),n:n,phone:$('#ep-p').value.trim(),addr:$('#ep-a').value.trim(),open:open};d.parties.push(np0);plMirror(w,np0)}
+  if(p){p.n=n;p.bn=$('#ep-b').value.trim();p.phone=$('#ep-p').value.trim();p.addr=$('#ep-a').value.trim();if(isOwnerAdm())p.open=open;plSync(w,p)}
+  else{var np0={id:uid(),n:n,bn:$('#ep-b').value.trim(),phone:$('#ep-p').value.trim(),addr:$('#ep-a').value.trim(),open:open};d.parties.push(np0);plMirror(w,np0)}
   persistW();closeSheet();render();toast('Saved');
 }
 
@@ -4007,7 +4008,7 @@ function payeeItems(head){
   S.txns.forEach(function(t){if(t.kind==='expense')add(t.paidTo,t.cat)});
   return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return ((b.h[head]||0)-(a.h[head]||0))||(b.c-a.c)||a.n.localeCompare(b.n)}).slice(0,300).map(function(o){return {v:o.n,n:o.n,a:Object.keys(o.h).sort(function(x,y){return o.h[y]-o.h[x]}).slice(0,2).join(' \u00b7 '),p:''}});
 }
-function pkParties(a){return a.map(function(p){return {v:p.id,n:p.n,a:p.addr||'',p:p.phone||''}})}
+function pkParties(a){return a.map(function(p){return {v:p.id,n:p.n,b:p.bn||'',a:p.addr||'',p:p.phone||''}})}
 function pk(attr,items,cur,o){
   o=o||{};var id='pk'+(++pkN);delete PKL['pk'+(pkN-60)];PKL[id]={items:items,o:o};
   var sel=null;items.forEach(function(x){if(String(x.v)===String(cur))sel=x});
@@ -4021,9 +4022,9 @@ function pkt(attr,items,val,o){
 function pkRank(items,qs,keep){
   var t=qs.toLowerCase().split(/\s+/).filter(Boolean),out=[];
   items.forEach(function(x){
-    var n=x.n.toLowerCase(),a=(x.a||'').toLowerCase(),p=(x.p||'').toLowerCase(),hay=n+' '+a+' '+p,ok=true,sc=0;
+    var n=x.n.toLowerCase(),bn=(x.b||'').toLowerCase(),a=(x.a||'').toLowerCase(),p=(x.p||'').toLowerCase(),hay=n+' '+bn+' '+a+' '+p,ok=true,sc=0;
     for(var i=0;i<t.length;i++){var w=t[i];if(hay.indexOf(w)<0){ok=false;break}
-      if(n.indexOf(w)===0)sc+=0;else if(n.indexOf(' '+w)>=0)sc+=1;else if(n.indexOf(w)>=0)sc+=2;else if(a.indexOf(w)>=0)sc+=3;else sc+=4}
+      if(n.indexOf(w)===0||bn.indexOf(w)===0)sc+=0;else if(n.indexOf(' '+w)>=0||bn.indexOf(' '+w)>=0)sc+=1;else if(n.indexOf(w)>=0||bn.indexOf(w)>=0)sc+=2;else if(a.indexOf(w)>=0)sc+=3;else sc+=4}
     if(ok)out.push({x:x,s:sc})});
   if(keep){out.forEach(function(r,i){r.i=i});out.sort(function(a,b){return a.s-b.s||a.i-b.i})}else out.sort(function(a,b){return a.s-b.s||a.x.n.localeCompare(b.x.n)});
   return out.map(function(r){return r.x});
@@ -4065,7 +4066,7 @@ function pkDraw(){
     if(r.t==='blank')h2+='<div class="'+c+'" role="option" data-i="'+i+'"><b>'+esc(r.lab)+'</b></div>';
     else if(r.t==='new')h2+='<div class="'+c+'" role="option" data-i="'+i+'"><b>'+(r.txt?'＋ Add “'+esc(r.txt)+'” as a new '+esc(word):'＋ New '+esc(word)+'…')+'</b></div>';
     else if(r.x.k){var x=r.x;h2+='<div class="'+c+' pkf k-'+x.k+' g-'+x.g+'" role="option" data-i="'+i+'"><div class="pkf-t"><b>'+pkHl(x.n,t)+'</b><span class="pkf-g">'+(x.g==='ho'?'Head Office':x.g==='wing'?'Wing':'This office')+'</span><span class="pkf-k">'+(x.k==='bank'?'BANK':'CASH')+'</span>'+(x.df?'<span class="pkf-d">\u2605 DEFAULT</span>':'')+'</div><div class="pkf-s">'+pkHl(x.a,t).replace(/(A\/C [\d\- ]+)/,'<i class="pkf-ac">$1</i>')+'</div></div>'}
-    else{var x=r.x,sub=[x.a,x.p].filter(Boolean).join(' · ');h2+='<div class="'+c+'" role="option" data-i="'+i+'"><b>'+pkHl(x.n,t)+'</b>'+(sub?'<span class="pk-a">'+pkHl(sub,t)+'</span>':'')+'</div>'}
+    else{var x=r.x,sub=[x.a,x.p].filter(Boolean).join(' · ');h2+='<div class="'+c+'" role="option" data-i="'+i+'"><b>'+pkHl(x.n,t)+'</b>'+(x.b?'<span class="pk-b">'+pkHl(x.b,t)+'</span>':'')+(sub?'<span class="pk-a">'+pkHl(sub,t)+'</span>':'')+'</div>'}
   });
   if(a.more)h2+='<div class="pk-more">'+a.more+' more — keep typing to narrow down</div>';
   l.innerHTML=h2;l.hidden=false;pkPos();
@@ -8149,16 +8150,16 @@ function vLog(){
 /* --- parties --- */
 function vParties(){
   var ps=partyStats(),term=S.psearch.toLowerCase();
-  var list=S.cfg.parties.filter(function(p){return (S.pview==='all'||Math.abs(ps[p.id].bal)>0.005||ps[p.id].refill-ps[p.id].back>0)&&(!term||p.n.toLowerCase().indexOf(term)>=0||(p.phone||'').indexOf(term)>=0||(p.addr||'').toLowerCase().indexOf(term)>=0)})
+  var list=S.cfg.parties.filter(function(p){return (S.pview==='all'||Math.abs(ps[p.id].bal)>0.005||ps[p.id].refill-ps[p.id].back>0)&&(!term||p.n.toLowerCase().indexOf(term)>=0||(p.bn||'').toLowerCase().indexOf(term)>=0||(p.phone||'').indexOf(term)>=0||(p.addr||'').toLowerCase().indexOf(term)>=0)})
     .sort(function(a,b){return ps[b.id].bal-ps[a.id].bal});
   var recv=sum(S.cfg.parties,function(p){return Math.max(0,ps[p.id].bal)});
   return top('Credit Parties','Customers and shops you sell to','<button class="btn" data-act="prtparties">Print balances</button><button class="btn pri" data-act="partyedit" data-v="">+ Add party</button>')
   +'<div class="grid g3"><div class="stat"><div class="l">Total credit party balance</div><div class="v">'+money(recv)+'</div></div>'
   +'<div class="stat"><div class="l">Credit parties</div><div class="v">'+S.cfg.parties.filter(function(p){return ps[p.id].bal>0}).length+'</div></div>'
   +'<div class="stat"><div class="l">Empties owed back</div><div class="v">'+sum(S.cfg.parties,function(p){return Math.max(0,ps[p.id].refill-ps[p.id].back)})+'</div><div class="s">Refills not yet returned</div></div></div>'
-  +pviewBar()+'<div style="margin:14px 0"><input type="search" id="psearch" placeholder="Search party name, address or phone" value="'+esc(S.psearch)+'"></div>'
+  +pviewBar()+'<div style="margin:14px 0"><input type="search" id="psearch" placeholder="Search party name (English or Bangla), address or phone" value="'+esc(S.psearch)+'"></div>'
   +(list.length?'<div class="list">'+list.map(function(p){var s=ps[p.id],owe=s.refill-s.back;
-    return '<button class="item" data-act="party" data-v="'+p.id+'"><div><div class="nm">'+esc(p.n)+pdet(p)+'</div><div class="sb">'+(owe>0?owe+' empties owed':'Last: '+(s.last?short(s.last):'no activity'))+'</div></div><div class="bal '+(s.bal>0?'neg':s.bal<0?'':'zero')+'">'+money(s.bal)+'</div></button>'}).join('')+'</div>'
+    return '<button class="item" data-act="party" data-v="'+p.id+'"><div><div class="nm">'+esc(p.n)+(p.bn?'<span class="bnm">'+esc(p.bn)+'</span>':'')+pdet(p)+'</div><div class="sb">'+(owe>0?owe+' empties owed':'Last: '+(s.last?short(s.last):'no activity'))+'</div></div><div class="bal '+(s.bal>0?'neg':s.bal<0?'':'zero')+'">'+money(s.bal)+'</div></button>'}).join('')+'</div>'
    :'<div class="empty"><b>'+(term?'No party matches':'No credit parties yet')+'</b>'+(term?'Try another name.':'Add a party, or type a new name while recording a sale.')+'</div>');
 }
 function vParty(){
@@ -8992,7 +8993,7 @@ function cfgChange(el,commit){
 function openPartyEdit(id){
   var p=id?party(id):{id:'',n:'',phone:'',addr:'',opening:0};
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Party"><header><h2>'+(id?'Edit party':'Add party')+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'
-   +'<label class="fld"><span>Name</span><input id="pp-n" value="'+esc(p.n)+'" autocomplete="off"></label><div class="frow"><label class="fld"><span>Phone (optional)</span><input id="pp-p" type="tel" value="'+esc(p.phone)+'"></label>'
+   +'<label class="fld"><span>Name (English)</span><input id="pp-n" value="'+esc(p.n)+'" autocomplete="off"></label><label class="fld"><span>Bangla name / বাংলা নাম (optional)</span><input id="pp-b" value="'+esc(p.bn||'')+'" autocomplete="off" placeholder="বাংলায় নাম লিখুন"></label><div class="frow"><label class="fld"><span>Phone (optional)</span><input id="pp-p" type="tel" value="'+esc(p.phone)+'"></label>'
    +'<label class="fld"><span>Opening balance ৳ (owed to you)</span><input id="pp-o" type="number" inputmode="numeric" value="'+q(p.opening)+'"'+(!isOwnerAdm()?' disabled':'')+'></label></div>'
    +'<label class="fld"><span>Address (optional, printed on invoices)</span><input id="pp-a" value="'+esc(p.addr||'')+'"></label><div class="err" id="pp-e"></div></div>'
    +'<footer><div>'+(id&&isAdmin()&&!S.txns.some(function(t){return t.party===id})?'<button class="btn danger" data-act="ppdel" data-v="'+id+'">Delete party</button>':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="ppsave" data-v="'+id+'">Save</button></div></footer></div></div>';
@@ -9004,9 +9005,9 @@ function savePartyEdit(){
   if(!nm){$('#pp-e').textContent='Enter a name.';return}
   var dup=S.cfg.parties.filter(function(p){return p.n.toLowerCase()===nm.toLowerCase()&&p.id!==id})[0];
   if(dup){$('#pp-e').textContent='A party with this name already exists.';return}
-  var data={n:nm,phone:$('#pp-p').value.trim(),addr:$('#pp-a').value.trim(),opening:isOwnerAdm()?q($('#pp-o').value):0};
-  if(id){var p=party(id);p.n=data.n;p.phone=data.phone;p.addr=data.addr;if(isOwnerAdm())p.opening=data.opening}
-  else S.cfg.parties.push({id:uid(),n:data.n,phone:data.phone,addr:data.addr,opening:data.opening});
+  var data={n:nm,bn:($('#pp-b')||{value:''}).value.trim(),phone:$('#pp-p').value.trim(),addr:$('#pp-a').value.trim(),opening:isOwnerAdm()?q($('#pp-o').value):0};
+  if(id){var p=party(id);p.n=data.n;p.bn=data.bn;p.phone=data.phone;p.addr=data.addr;if(isOwnerAdm())p.opening=data.opening}
+  else S.cfg.parties.push({id:uid(),n:data.n,bn:data.bn,phone:data.phone,addr:data.addr,opening:data.opening});
   S.cfgDirty=true;persistCfg();closeSheet();render();toast('Saved');
 }
 document.addEventListener('submit',function(ev){ev.preventDefault();if(ev.target.id==='loginform')doLogin();else if(ev.target.id==='setupform')doSetup()});
