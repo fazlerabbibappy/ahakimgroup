@@ -4537,7 +4537,7 @@ function openEMenu(){
   var ks=WK[ty].filter(function(k){return perm(EKP[k])&&k!=='fundx'});
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="New entry"><header><h2>New entry</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="list">'+ks.map(function(k){return '<button class="item" data-act="enew" data-v="'+k+'"><div><div class="nm">'+lab[k][0]+'</div><div class="sb">'+lab[k][1]+'</div></div></button>'}).join('')+'</div></div></div></div>';
 }
-function eInvDoc(t){return invEnt(t,eInvDoc0(t))}
+function eInvDoc(t){return invEnt(t,eInvDoc0(t))+entOc(t)}
 
 function invExtras(w,note){
   var L=layOf(w),h='';
@@ -4617,6 +4617,14 @@ function eInvDoc0(t){
    +'<table class="sumt"><tbody>'+(q(t.discount)?'<tr><td>'+esc(L.lblDisc)+'</td><td class="r">\u2212 '+money(t.discount)+'</td></tr>':'')+(q(t.trans)?'<tr><td>\u09aa\u09b0\u09bf\u09ac\u09b9\u09a8 \u0996\u09b0\u099a / Transport cost</td><td class="r">'+money(t.trans)+'</td></tr>':'')+(q(t.other)?'<tr><td>'+esc(t.otherLbl||'\u0985\u09a8\u09cd\u09af\u09be\u09a8\u09cd\u09af \u0996\u09b0\u099a / Other cost')+'</td><td class="r">'+money(t.other)+'</td></tr>':'')+'<tr class="tot"><td>'+esc(L.lblTotal)+'</td><td class="r">'+money(tot)+'</td></tr><tr><td>'+esc(L.lblRecv)+'</td><td class="r">'+money(t.paid)+'</td></tr>'+(due>0?'<tr><td><b>'+esc(L.lblDue)+'</b></td><td class="r"><b>'+money(due)+'</b></td></tr>':'')+'</tbody></table>'
    +(p?(function(){var pb=entBefore(t,function(){var z=engParties(w).filter(function(y){return y.p.id===t.party})[0];return z?z.total:0});return '<div class="dmeta">Previous balance: <b>'+money(pb)+'</b> \u00b7 Balance after this bill: <b>'+money(pb+due)+'</b></div>'})():'')
    +invExtras(w,t.note)+ftr();
+}
+function entOc(t){
+  if(t.kind!=='sale'||!hasInvDoc(t)||wtype(t.w)!=='rice')return '';
+  var w=t.w,L=layOf(w),p=eparty(w,t.party),dist=isDist(wtype(w)),tot=eTotal(t),due=tot-q(t.paid);
+  return (function(){var pb=null;if(p){try{pb=(entBefore(t,function(){var z=engParties(w).filter(function(y){return y.p.id===t.party})[0];return z?z.total:0}))}catch(e){}}
+      var tt=[];if(q(t.discount))tt.push([esc(L.lblDisc),'\u2212 '+money(t.discount)]);if(q(t.trans))tt.push(['Transport cost',money(t.trans)]);if(q(t.other))tt.push([esc(t.otherLbl||'Other cost'),money(t.other)]);tt.push([esc(L.lblTotal),money(tot),1],[esc(L.lblRecv),money(t.paid)]);if(due>0)tt.push([esc(L.lblDue),money(due),1]);
+      return officeCopy({no:esc(L.invTitle+' '+(t.inv||t.no||'')),date:esc(nice(t.date)+((t.time||clock(t.ts))?' '+(t.time||clock(t.ts)):'')),party:esc(p?p.n:'Walk-in / cash customer'+(t.partyName?' \u2014 '+t.partyName:'')),phone:p?esc(p.phone||''):'',addr:p?esc(p.addr||''):'',co:dist&&t.co?esc(t.co):'',by:t.by?esc(t.by.name):'',acct:(t.fund!=null&&t.fund!==''&&typeof acctName==='function')?esc(acctName(t.fund)):'',
+        items:(t.lines||[]).map(function(l){return [esc(eiName(w,l.it)),q(l.q)+' '+esc(eiUnit(w,l.it)),money(l.p),money(q(l.q)*q(l.p))]}),totals:tt,prev:pb!=null?money(pb):null,after:pb!=null?money(pb+due):null,note:t.note?esc(t.note):''})})();
 }
 
 /* ================= HEAD OFFICE ================= */
@@ -9258,6 +9266,23 @@ function hdr(title,sub){
   var L=layOf('lpg');
   return '<div class="lh"><div class="lb">'+esc(L.brand||brandName())+'</div><div class="lrow">'+logoBlock('lpg')+'<div>'+(logoNameHidden('lpg')?'':'<h1>'+esc(L.co||'LPG Distribution')+'</h1>')+(L.slogan?'<div class="slg">'+esc(L.slogan)+'</div>':'')+(String(L.owner||'').trim()?'<div class="slg">Owner: <b>'+esc(String(L.owner).trim())+'</b></div>':'')+'</div></div>'+lhContact('lpg',null,{addr:S.cfg.address,phone:S.cfg.phone})+'</div><h2>'+esc(title)+'</h2>'+(sub?'<div class="dmeta">'+sub+'</div>':'');
 }
+function officeCopy(o){
+  var tr=function(k,v,b){return '<tr><td>'+k+'</td><td style="text-align:right;white-space:nowrap">'+(b?'<b>'+v+'</b>':v)+'</td></tr>'},meta=[];
+  [['Date',o.date],['Customer',o.party],['Phone',o.phone],['Address',o.addr],['Company',o.co],['Salesman',o.salesman],['Warehouse',o.wh],['Entered by',o.by],['Account',o.acct]].forEach(function(x){if(x[1])meta.push('<span style="white-space:nowrap"><span style="color:#666">'+x[0]+':</span> <b>'+x[1]+'</b></span>')});
+  return '<div class="occ" style="margin-top:14px;page-break-inside:avoid;break-inside:avoid;font-size:10px;line-height:1.35">'
+   +'<div style="border-top:1.5px dashed #555;margin:0 0 6px;position:relative;height:0"><span style="position:absolute;left:50%;top:-8px;transform:translateX(-50%);background:#fff;padding:0 8px;font-size:11px;color:#555">\u2702</span></div>'
+   +'<div style="border:1px solid #333;border-radius:6px;padding:6px 9px">'
+   +'<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #999;padding-bottom:3px;margin-bottom:4px"><b style="letter-spacing:.14em;font-size:11px">OFFICE COPY</b><span><b>'+o.no+'</b> \u00b7 '+o.date+'</span></div>'
+   +'<div style="display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:4px">'+meta.join('')+'</div>'
+   +'<div style="display:flex;gap:12px;align-items:flex-start">'
+   +'<table style="flex:1 1 60%;border-collapse:collapse;min-width:0;width:auto;font-size:inherit"><thead><tr style="border-bottom:1px solid #999"><th style="text-align:left;padding:1px 4px 1px 0;font-weight:600;background:none;color:#333;font-size:9.5px">Item</th><th style="text-align:right;padding:1px 4px;font-weight:600;background:none;color:#333;font-size:9.5px">Qty</th><th style="text-align:right;padding:1px 4px;font-weight:600;background:none;color:#333;font-size:9.5px">Rate</th><th style="text-align:right;padding:1px 0 1px 4px;font-weight:600;background:none;color:#333;font-size:9.5px">Amount</th></tr></thead><tbody>'
+   +(o.items||[]).map(function(r){return '<tr><td style="padding:1px 4px 1px 0;border:0;white-space:normal;text-align:left">'+r[0]+'</td><td style="padding:1px 4px;border:0;text-align:right;white-space:nowrap">'+r[1]+'</td><td style="padding:1px 4px;border:0;text-align:right;white-space:nowrap">'+r[2]+'</td><td style="padding:1px 0 1px 4px;border:0;text-align:right;white-space:nowrap">'+r[3]+'</td></tr>'}).join('')+'</tbody></table>'
+   +'<table style="flex:0 0 38%;border-collapse:collapse;border-left:1px solid #bbb;padding-left:8px;width:auto;font-size:inherit"><tbody>'+(o.totals||[]).map(function(r){return '<tr><td style="padding:1px 4px 1px 8px;border:0;text-align:left;white-space:normal">'+(r[2]?'<b>'+r[0]+'</b>':r[0])+'</td><td style="padding:1px 0;border:0;text-align:right;white-space:nowrap">'+(r[2]?'<b>'+r[1]+'</b>':r[1])+'</td></tr>'}).join('')+'</tbody></table></div>'
+   +((o.prev!=null)?'<div style="margin-top:3px;padding-top:3px;border-top:1px dotted #aaa">Previous balance: <b>'+o.prev+'</b> \u00b7 Balance after this bill: <b>'+o.after+'</b></div>':'')
+   +(o.note?'<div style="margin-top:2px">Note: '+o.note+'</div>':'')
+   +'<div style="display:flex;justify-content:space-between;margin-top:14px;font-size:9.5px;color:#444"><span style="border-top:1px solid #555;padding-top:2px;min-width:30%;text-align:center">Prepared by</span><span style="border-top:1px solid #555;padding-top:2px;min-width:30%;text-align:center">Received by (office)</span></div>'
+   +'</div></div>';
+}
 function ftr(l,r){
   var L=layOf(S.wing||'ho');
   return (L.foot?'<div class="dmeta" style="margin-top:10px">'+esc(L.foot)+'</div>':'')+'<div class="sign"><div>'+(l||esc(L.prepLbl)+': '+esc(S.user?S.user.name:''))+'</div><div>'+(r||esc(L.authLbl))+'</div></div><div class="dfoot"><span>Printed '+new Date().toLocaleString('en-GB')+'</span><span>'+(creditOn(true)?'Software created by '+esc(creditName()):'')+'</span></div>';
@@ -9311,6 +9336,14 @@ function docInvoice0(t){
   if(p&&L.invPrev!=0){var bb=partyBalanceBefore(t);h+='<div class="dmeta">Previous balance: <b>'+money(bb)+'</b> · Balance after this invoice: <b>'+money(bb+due)+'</b></div>'}
   h+=invExtras('lpg',t.note);
   return h+ftr(esc(L.invSigL||'Customer signature'),esc(L.invSigR||'Authorized signature'));
+}
+function lpgOc(t){
+  var L=layOf('lpg'),p=party(t.party),tot=saleTotal(t),due=tot-q(t.paid);
+  var tt=[['Subtotal',money(tot+q(t.discount)-q(t.trans)-q(t.other))]];if(q(t.discount))tt.push([esc(L.lblDisc),'\u2212 '+money(t.discount)]);if(q(t.trans))tt.push(['Transport cost',money(t.trans)]);if(q(t.other))tt.push([esc(t.otherLbl||'Other cost'),money(t.other)]);tt.push([esc(L.lblTotal),money(tot),1],[esc(L.lblRecv),money(t.paid)],[esc(due>=0?L.lblDue:'Advance'),money(Math.abs(due)),1]);
+  var pbo=(p&&L.invPrev!=0)?partyBalanceBefore(t):null;
+  var oc=officeCopy({no:esc(L.invTitle+' '+(t.inv||invNo(t))),date:esc(nice(t.date)+((L.invTime!=0&&(t.time||t.ts))?' '+(t.time||clock(t.ts)):'')),party:esc(p?p.n:'Walk-in / cash customer'+(t.partyName?' \u2014 '+t.partyName:'')),phone:p?esc(p.phone||''):'',addr:p?esc(p.addr||''):'',salesman:t.salesman?esc(t.salesman):'',wh:esc(lwhName(lwhOf(t))),by:t.by?esc(t.by.name):'',acct:(t.fund!=null&&t.fund!=='')?esc(acctName(t.fund)):'',
+    items:(t.lines||[]).map(function(l){return [esc(l.b)+' '+l.s+' kg '+(l.t==='package'?'(package)':'(refill)'),q(l.q),money(l.p),money(q(l.q)*q(l.p))]}).concat((t.empties||[]).length?[['<i>Empties received: '+t.empties.map(function(e){return esc(e.b)+' '+e.s+' kg \u00d7'+q(e.q)}).join(', ')+'</i>','','','']]:[]),totals:tt,prev:pbo!=null?money(pbo):null,after:pbo!=null?money(pbo+due):null,note:t.note?esc(t.note):''});
+  return oc;
 }
 function stockRowsDoc(st){
   var own=S.cfg.brands.filter(function(b){return b.own}),oth=S.cfg.brands.filter(function(b){return !b.own}),T={f12:0,f20:0,e12:0,e20:0};
