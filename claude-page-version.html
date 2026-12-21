@@ -1329,7 +1329,7 @@ function entMoves(t){
   else if(k==='sale'||k==='rent'||k==='trip'||k==='cout')m(q(t.paid));else if(k==='receipt'||k==='income')m(q(t.amount));
   else if(k==='purchase')m(-q(t.paid));else if(k==='payment'||k==='expense')m(-q(t.amount));
   else if(k==='commrec'&&t.method!=='offset')m(q(t.amount));
-  else if(k==='agact'){var cid0='cash_'+t.agb;if(t.act==='trfin')m(q(t.amount));else if(t.act==='trfout')m(-q(t.amount));else if(t.act==='pubdep')o.push({w:'ho',acct:cid0,amt:q(t.amount)});else if(t.act==='pubwd')o.push({w:'ho',acct:cid0,amt:-q(t.amount)});else if(t.act==='cashhq'){var ch=parseRef(t.to);if(ch.t==='a'&&q(t.amount)){o.push({w:'ho',acct:cid0,amt:-q(t.amount)});o.push({w:'ho',acct:ch.id,amt:q(t.amount)})}}}
+  else if(k==='agact'){var cid0='cash_'+t.agb;if(t.act==='trfin')m(q(t.amount));else if(t.act==='trfout')m(-q(t.amount));else if(t.act==='pubdep')o.push({w:'ho',acct:cid0,amt:q(t.amount)});else if(t.act==='pubwd')o.push({w:'ho',acct:cid0,amt:-q(t.amount)});else if(t.act==='hqdep'){var ch2=parseRef(t.to);if(ch2.t==='a'&&q(t.amount)){o.push({w:'ho',acct:cid0,amt:0});o.push({w:'ho',acct:ch2.id,amt:q(t.amount)})}}else if(t.act==='cashhq'){var ch=parseRef(t.to);if(ch.t==='a'&&q(t.amount)){o.push({w:'ho',acct:cid0,amt:-q(t.amount)});o.push({w:'ho',acct:ch.id,amt:q(t.amount)})}}}
   else if(k==='fundx'){
     var f=parseRef(t.from),to=parseRef(t.to),amt=q(t.amount);
     function side(r,o2,sign){
@@ -1581,7 +1581,7 @@ function eAmt(t){
   return null;
 }
 function payTitle(t){var p=t.pay;if(!p)return '';var n=t.paidTo||'';if(p.items)return 'Staff salary — whole wing ('+p.items.length+' staff)';if(p.adv)return 'Advance salary — '+n;if(p.term)return 'Final settlement — '+n;if(p.bonus)return 'Bonus — '+n;if(p.ot)return 'Overtime — '+(p.emp?n:'whole wing');return (p.early?'Early salary — ':'Salary — ')+n}
-var AGA={pubdep:'Cash deposited by public',pubwd:'Cash withdrawn by public',trfout:'Transferred out for customers',trfin:'Transferred in for customers',cashhq:'Cash deposited to Head Office'};
+var AGA={pubdep:'Cash deposited by public',pubwd:'Cash withdrawn by public',trfout:'Transferred out for customers',trfin:'Transferred in for customers',cashhq:'Cash deposited to Head Office',hqdep:'Deposited to Head Office'};
 function eTitle(t){
   if(t.kind==='agact')return (AGA[t.act]||'Agent bank activity')+(t.note?' \u00b7 '+t.note:'');
   if(t.kind==='expense'&&t.pay)return payTitle(t);
@@ -4261,7 +4261,7 @@ function drawE(){
     var lotR='';if(ty==='cold'){lotR='<div class="frow"><label class="fld wide"><span>SR (stock code)</span><select data-e="lot">'+sOpts(lotsOf(w).list.map(function(o){return [o.code,lotName(w,o)+' \u00b7 '+nfmt(o.rem)+' in store']}),E.lot,'No lot (manual bill)')+'</select></label></div>'+(E.lot&&E.rateSrc?'<div class="hint">Rate taken from: '+esc(E.rateSrc)+'. You can change it.</div>':'')}
     b=lotR+'<div class="frow">'+dateF+partyF+'</div><div class="frow">'+ef('qty','Quantity stored (units)',E.qty,'number')+ef('days','Days stored',E.days,'number')+ef('rate','Rent ৳ '+(BASIS[E.basis||'day']||'per unit per day'),E.rate,'number')+(ty==='cold'?'<label class="fld"><span>Rent basis</span><select data-e="basis" data-redraw="1">'+sOpts(Object.keys(BASIS).map(function(x){return [x,BASIS[x]]}),E.basis||'day')+'</select></label>':'')+'</div><div class="frow">'+efp('paid','Paid now ৳',E.paid,'number','id="e-paid"')+'</div><div class="chips"><button type="button" class="btn sm" data-act="eallcash">Fully paid</button><button type="button" class="btn sm" data-act="eallcredit">All on credit</button></div>'+fund(true)+noteF;
   }else if(k==='agact'){
-    b='<div class="frow">'+dateF+'<label class="fld"><span>What happened</span><select data-e="act" data-redraw="1">'+sOpts(Object.keys(AGA).map(function(x){return [x,AGA[x]]}),E.act)+'</select></label></div><div class="hint" style="margin:-2px 0 8px">'+(E.act==='cashhq'?'Cash in hand (from public deposits) goes to a Head Office account. Choose which one received it.':'Only the total is kept. No customer names. Cash deposits add to cash in hand, withdrawals reduce it. Transfers in add to the bank account, transfers out reduce it.')+'</div>'+(E.act==='cashhq'?(function(){var fa2=freeAccts().filter(function(a){return !a.dpsOf&&!a.agb});if(!E.to||E.to.indexOf('a:')!==0||!fa2.some(function(a){return 'a:'+a.id===E.to}))E.to=fa2[0]?'a:'+fa2[0].id:'';return '<div class="frow"><label class="fld"><span>Deposited to (Head Office account)</span><select data-e="to">'+sOpts(fa2.map(function(a){return ['a:'+a.id,'HO \u00b7 '+acctNameN(a.id)+(isBankAcct(a)?' (bank)':' (cash)')]}),E.to)+'</select></label></div>'})():'')+'<div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
+    b='<div class="frow">'+dateF+'<label class="fld"><span>What happened</span><select data-e="act" data-redraw="1">'+sOpts(Object.keys(AGA).map(function(x){return [x,AGA[x]]}),E.act)+'</select></label></div><div class="hint" style="margin:-2px 0 8px">'+(E.act==='hqdep'?'The money collected from the public goes straight to a Head Office account. It is not taken from the agent bank balance or cash in hand. Choose which Head Office account received it.':E.act==='cashhq'?'Cash in hand (from public deposits) goes to a Head Office account. Choose which one received it.':'Only the total is kept. No customer names. Cash deposits add to cash in hand, withdrawals reduce it. Transfers in add to the bank account, transfers out reduce it.')+'</div>'+((E.act==='cashhq'||E.act==='hqdep')?(function(){var fa2=freeAccts().filter(function(a){return !a.dpsOf&&!a.agb});if(!E.to||E.to.indexOf('a:')!==0||!fa2.some(function(a){return 'a:'+a.id===E.to}))E.to=fa2[0]?'a:'+fa2[0].id:'';return '<div class="frow"><label class="fld"><span>Deposited to (Head Office account)</span><select data-e="to">'+sOpts(fa2.map(function(a){return ['a:'+a.id,'HO \u00b7 '+acctNameN(a.id)+(isBankAcct(a)?' (bank)':' (cash)')]}),E.to)+'</select></label></div>'})():'')+'<div class="frow">'+ef('amount','Amount \u09f3',E.amount,'number')+'</div>'+noteF;
   }else if(k==='fundx'){
     var bm=E.bm||'',fa=freeAccts().concat(fixedAccts());
     function refOf(a){return ['a:'+a.id,'HO \u00b7 '+acctNameN(a.id)+(isBankAcct(a)?' (bank)':' (cash)')+(a.fixed?' (fixed)':'')]}
@@ -4455,7 +4455,7 @@ function saveE(){
           var rq=sum(E.lines,function(l){return q(l.q)});if(rq>rm+own+1e-9)err='SR '+t.lot+' has only '+nfmt(rm+own)+' bags left.';
           E.lines.forEach(function(l){if(!err&&q(l.q)>0&&lt0.its.indexOf(l.it)<0)err='That product is not part of SR '+t.lot+'.'});if(!err)t.party=lt0.party}}}
       if(ty==='cold'&&k==='cout'&&!err&&!t.party&&t.paid<t.amount)err='Choose a party for credit.'}
-    else if(k==='agact'){var gA=agbAcct(E.agb);if(!gA){err='Agent bank not found.'}else{t.act=E.act||'pubdep';t.agb=E.agb;t.fund=gA.id;t.amount=q(E.amount);if(t.act==='cashhq'){t.to=E.to;if(!t.to)err='Choose the Head Office account.'}if(!err&&t.amount<=0)err='Enter the amount.'}}
+    else if(k==='agact'){var gA=agbAcct(E.agb);if(!gA){err='Agent bank not found.'}else{t.act=E.act||'pubdep';t.agb=E.agb;t.fund=gA.id;t.amount=q(E.amount);if(t.act==='cashhq'||t.act==='hqdep'){t.to=E.to;if(!t.to)err='Choose the Head Office account.'}if(!err&&t.amount<=0)err='Enter the amount.'}}
     else if(k==='fundx'){t.from=E.from;t.to=E.to;t.bm=E.bm||'';if(E.agb)t.agb=E.agb;if(E.bm==='agbout')t.dir=E.dir||'ret';t.amount=q(E.amount);if(t.from===t.to)err='Choose two different places.';else if(t.amount<=0)err='Enter the amount.'}
   }
   if(!err&&k==='sale'&&ty==='cement'&&isNew&&q(E.tpoAmt)>0){if(!isRep()&&!(perm('receipt')&&perm('expense')))err='You do not have the right to record transport paid by the customer.';else if(!t.party)err='Choose the customer to record the transport they paid.'}
@@ -5494,17 +5494,20 @@ function hpTxSave(kind,entryId){
 
 /* ---- Bank / vault balance adjustment (admin only, with history) ---- */
 function bkEnts(){return S.ent.filter(function(t){return t.w==='ho'&&t.kind==='bkadj'}).sort(function(a,b){return skey(a)<skey(b)?1:-1})}
-function bkSheet(entryId,aid){
+function bkAllowed(id){var a=acct(id);return !!S.user&&(S.user.role==='admin'||(isAdmin()&&!!a&&!!a.agb&&!a.agbCash&&a.type==='bank'))}
+function bkSheet(entryId,aid,lock){
   if(!isAdmin()||!S.canWrite){toast('Only the admin can adjust balances');return}
-  var t=entryId?findEntry('ent',entryId):null,ac=accts(),cur=t?t.fund:(aid||(ac[0]?ac[0].id:''));
+  var t=entryId?findEntry('ent',entryId):null,ac=accts().filter(function(a){return bkAllowed(a.id)});if(t&&!bkAllowed(t.fund)){toast('Only the main admin can change this');return}if(lock&&acct(aid))ac=[acct(aid)];
+  if(!ac.length){toast('Only the main admin can adjust this');return}
+  var cur=t?t.fund:(aid&&ac.some(function(a){return a.id===aid})?aid:(ac[0]?ac[0].id:''));
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Balance adjustment"><header><h2>'+(t?'Edit balance adjustment':'Adjust bank / vault balance')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
-   +'<div class="hint" style="margin-bottom:8px">Use this only to correct an error. Every adjustment is kept with the reason, who made it and the balance before and after, and can be printed.</div>'
+   +'<div class="hint" style="margin-bottom:8px">'+(lock?'Type the new balance of the agent bank account. It becomes the balance of this fund right away. ':'Use this only to correct an error. ')+'Every adjustment is kept with the reason, who made it and the balance before and after, and can be printed.</div>'
    +'<div class="frow"><label class="fld"><span>Account</span><select id="bk-a" data-act="bkcalc">'+sOpts(ac.map(function(a){return [a.id,acctNameN(a.id)+(a.fixed?' (fixed)':'')]}),cur)+'</select></label></div>'
    +'<div class="hint" id="bk-cur" style="margin-bottom:8px"></div>'
    +'<div class="frow"><label class="fld"><span>Date</span><input id="bk-d" type="date" value="'+esc(t?t.date:today())+'"></label><label class="fld"><span>Time</span><input id="bk-tm" type="time" value="'+esc(t?(t.time||hm()):hm())+'"></label></div>'
-   +'<div class="frow"><label class="fld"><span>What to do</span><select id="bk-m" data-act="bkcalc">'+sOpts([['add','Add to the balance'],['sub','Reduce the balance'],['set','Set the balance to the correct amount']],t?(t.bkm||(q(t.amount)<0?'sub':'add')):'add')+'</select></label><label class="fld"><span id="bk-al">Amount \u09f3</span><input id="bk-v" type="number" inputmode="decimal" step="any" min="0" value="'+(t?(t.bkm==='set'?q(t.after):Math.abs(q(t.amount))):'')+'" data-act="bkcalc"></label></div>'
+   +'<div class="frow"><label class="fld"><span>What to do</span><select id="bk-m" data-act="bkcalc">'+sOpts([['add','Add to the balance'],['sub','Reduce the balance'],['set','Set the balance to the correct amount']],t?(t.bkm||(q(t.amount)<0?'sub':'add')):(lock?'set':'add'))+'</select></label><label class="fld"><span id="bk-al">Amount \u09f3</span><input id="bk-v" type="number" inputmode="decimal" step="any" min="0" value="'+(t?(t.bkm==='set'?q(t.after):Math.abs(q(t.amount))):'')+'" data-act="bkcalc"></label></div>'
    +'<div class="hint" id="bk-pv" style="margin:4px 0 8px"></div>'
-   +'<label class="fld"><span>Reason (required)</span><input id="bk-n" value="'+esc(t&&t.note||'')+'" autocomplete="off" placeholder="e.g. wrong opening balance, bank charge not recorded"></label>'
+   +'<label class="fld"><span>Reason '+(lock?'(optional)':'(required)')+'</span><input id="bk-n" value="'+esc(t&&t.note||'')+'" autocomplete="off" placeholder="'+(lock?'optional':'e.g. wrong opening balance, bank charge not recorded')+'"></label>'
    +'<div class="err" id="bk-e"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="bkok" data-e="'+esc(entryId||'')+'">Save adjustment</button></div></footer></div></div>';
   bkCalc();
 }
@@ -5517,9 +5520,10 @@ function bkCalc(){
 }
 function bkSave(entryId){
   var er=function(m){$('#bk-e').textContent=m};if(!isAdmin()||!S.canWrite)return;
-  var id=$('#bk-a').value,a=acct(id),old=entryId?findEntry('ent',entryId):null,m=$('#bk-m').value,v=q($('#bk-v').value),note=($('#bk-n').value||'').trim();
+  var id=$('#bk-a').value,a=acct(id);if(!bkAllowed(id))return er('Only the main admin can adjust this account.');
+  var old=entryId?findEntry('ent',entryId):null,m=$('#bk-m').value,v=q($('#bk-v').value),note=($('#bk-n').value||'').trim();
   if(!a)return er('Choose the account.');if($('#bk-v').value==='')return er('Enter the amount.');if(v<0)return er('Enter a positive amount.');
-  if(!note)return er('Write the reason for the adjustment.');
+  if(!note&&a.agb&&!a.agbCash)note='Agent bank balance update';if(!note)return er('Write the reason for the adjustment.');
   var bal=acctBal(id)-(old&&old.fund===id?q(old.amount):0),d=m==='add'?v:m==='sub'?-v:v-bal;d=Math.round(d*100)/100;
   if(Math.abs(d)<0.005)return er('This does not change the balance.');
   var now=Date.now(),t={kind:'bkadj',w:'ho',date:$('#bk-d').value||today(),time:$('#bk-tm').value||hm(),amount:d,fund:id,bkm:m,before:Math.round(bal*100)/100,after:Math.round((bal+d)*100)/100,proj:'',note:note,id:old?old.id:uid(),ts:old?old.ts:now,by:old?old.by:{id:S.user.id,name:S.user.name}};
@@ -5529,7 +5533,7 @@ function bkSave(entryId){
 }
 function bkHistRows(){return bkEnts().map(function(t){return [nice(t.date)+' '+esc(t.time||''),esc(acctName(t.fund))+acnH(t.fund),esc(t.note||''),(q(t.amount)>=0?'+':'\u2212')+money(Math.abs(q(t.amount))),t.before!=null?money(t.before):'',t.after!=null?money(t.after):'',esc((t.by&&t.by.name)||'')+((t.history&&t.history.length)?' (edited '+t.history.length+'\u00d7)':'')]})}
 function bkSection(){
-  if(!isAdmin())return '';
+  if(!S.user||S.user.role!=='admin')return '';
   var l=bkEnts();
   PR.bkhist=function(){var rows=bkHistRows();return {title:'Balance adjustments',file:'balance-adjustments-'+today()+'.html',html:'<style>@page{size:A4 landscape}</style>'+hdrW('Bank & Vault Balance Adjustments','All adjustments as of '+nice(today()),'ho')+dtbl(['Date','Account','Reason','Change','Before','After','By'],rows,'lllrrrl')+'<div class="dsub">Edit history</div>'+dtbl(['Date','Account','Was','Edited by','Edited at'],l.filter(function(t){return t.history&&t.history.length}).reduce(function(a,t){t.history.forEach(function(h){a.push([nice(h.date),esc(acctName(h.fund))+acnH(h.fund),(q(h.amount)>=0?'+':'\u2212')+money(Math.abs(q(h.amount)))+' \u00b7 '+esc(h.note||''),esc(t.editedBy||''),h.savedAt?new Date(h.savedAt).toLocaleString('en-GB'):''])});return a},[]),'lllll')+ftr()}};
   return '<div class="sec"><h2>Balance adjustments</h2><div class="chips">'+prtBtn('bkhist','Print history')+(S.canWrite?'<button class="btn sm pri" data-act="bkadj" data-v="">Adjust balance</button>':'')+'</div></div>'
@@ -5687,8 +5691,10 @@ function agbStats(wid){
     var t=e.t,m=e.m,k=t.kind,r={d:t.date,tm:t.time||'',what:'',w:'',i:0,x:0,c:0,t:t},amt=q(t.amount);
     if(k==='agact'){
       r.w='Customers';r.what=AGA[t.act]||'Agent bank activity';
-      if(e.cashSide){if(t.act==='cashhq'){o.cashHQ+=amt;r.w='Head Office';r.what+=' · '+fundName(t.to)}}
+      if(e.cashSide){if(t.act==='cashhq'){o.cashHQ+=amt;r.w='Head Office';r.what+=' · '+fundName(t.to)}else if(t.act==='hqdep'){o.hqDep=(o.hqDep||0)+amt;r.w='Head Office';r.what+=' · '+fundName(t.to)}}
       else{if(m.amt>0)r.i=m.amt;else r.x=-m.amt}
+    }else if(k==='bkadj'){
+      r.w='Balance update';r.what='Account balance updated'+(t.note?' \u00b7 '+t.note:'');if(m.amt>0)r.i=m.amt;else r.x=-m.amt;
     }else if(k==='fundx'){
       var f=parseRef(t.from),to=parseRef(t.to),oth=m.amt>0?t.from:t.to;
       if(e.cashSide){
@@ -5746,9 +5752,9 @@ function vAgb(w){
   var myExp=S.ent.filter(function(t){return t.kind==='expense'&&t.w===w&&!t.deleted}),expTot=sum(myExp,function(t){return q(t.amount)});
   return top(nm,'Agent bank · linked to Head Office funds',hdrBtns)
    +(S.canWrite&&kOK('expense',w)?'<div class="agx"><button class="act cc c-red" data-act="agexp"><b>Add Expense</b><span>Paid from agent bank cash in hand \u00b7 '+money(expTot)+' so far</span></button></div>':'')
-   +(can?'<div class="chips agbtns">'+agbBtn(w,'agbin','Deposit into agent bank',1)+agbBtn(w,'agbout','Settle with Head Office (return or take)')+'<button class="btn" data-act="agbdps">DPS</button></div><div class="chips agbtns" style="margin-top:0">'+['cashhq','pubdep','pubwd','trfout','trfin'].map(function(x){return '<button class="btn" data-act="enew" data-v="agact" data-w="ho" data-aa="'+x+'" data-agb="'+w+'"'+(x==='cashhq'?' style="border-color:#047857;font-weight:700"':'')+'>'+(x==='cashhq'?'Deposit cash in hand to Head Office':AGA[x])+'</button>'}).join('')+'</div>':'')
+   +(can?'<div class="grid g2" style="margin:10px 0"><button class="act cc c-ind" data-act="bkadj" data-v="'+st.a.id+'" data-lock="1"><b>Adjust agent bank account balance</b><span>Enter the new balance \u00b7 now '+money(st.bal)+'</span></button><button class="act cc c-grn" data-act="enew" data-v="agact" data-w="ho" data-aa="hqdep" data-agb="'+w+'"><b>Deposit to Head Office</b><span>Cash collected from the public \u00b7 '+money(st.hqDep||0)+' so far</span></button></div><details style="margin:6px 0 10px"><summary class="btn sm">More options</summary><div style="margin-top:8px">'+'<div class="chips agbtns">'+agbBtn(w,'agbin','Deposit into agent bank',1)+agbBtn(w,'agbout','Settle with Head Office (return or take)')+'<button class="btn" data-act="agbdps">DPS</button></div><div class="chips agbtns" style="margin-top:0">'+['cashhq','pubdep','pubwd','trfout','trfin'].map(function(x){return '<button class="btn" data-act="enew" data-v="agact" data-w="ho" data-aa="'+x+'" data-agb="'+w+'"'+(x==='cashhq'?' style="border-color:#047857;font-weight:700"':'')+'>'+(x==='cashhq'?'Deposit cash in hand to Head Office':AGA[x])+'</button>'}).join('')+'</div>'+'</div></details>':'')
    +'<div class="grid g4">'+stat('In bank account',money(st.bal),'shown in the cash flow as a bank account')+stat('Cash in hand',money(st.cash),'its own cash account, shown in the cash flow')+stat('Total (bank + cash)',money(st.bal+st.cash),'')+stat('Used for wings',money(st.used),'purchases, expenses, payments')+'</div>'
-   +'<div class="grid g4" style="margin-top:10px">'+stat('Deposited into agent bank',money(st.inT),'from Head Office / wings')+stat('Returned from bank to Head Office',money(st.toHO),'sent back by the agent bank')+stat('Cash deposited to Head Office',money(st.cashHQ),'cash in hand sent to Head Office')+stat('Put in DPS',money(st.dps),'deposited into DPS accounts')+'</div>'
+   +'<div class="grid g4" style="margin-top:10px">'+stat('Deposited into agent bank',money(st.inT),'from Head Office / wings')+stat('Returned from bank to Head Office',money(st.toHO),'sent back by the agent bank')+stat('Cash deposited to Head Office',money(st.cashHQ+(st.hqDep||0)),'sent to Head Office')+stat('Put in DPS',money(st.dps),'deposited into DPS accounts')+'</div>'
    +'<div class="grid g4" style="margin-top:10px">'+stat('Cash deposited by public',money(st.act.pubdep||0),'total only')+stat('Cash withdrawn by public',money(st.act.pubwd||0),'total only')+stat('Transferred out',money(st.act.trfout||0),'for customers')+stat('Transferred in',money(st.act.trfin||0),'for customers')+'</div>'
    +'<div class="grid g4" style="margin-top:10px">'+stat('Opening amount',money(st.open),isAdmin()?'bank. Cash opening and bank in Setup':'')+stat('Received for wings',money(st.recd),'collected into this account')+stat('DPS balance now',money(st.dpsBal),agbDps(w).length+' DPS')+stat('Agent bank expenses',money(expTot),myExp.length+' entries')+'</div>'
    +'<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Deposited into agent bank · from where</h3>'+grp(st.inBy,'Nothing deposited yet')+'</div><div class="card"><h3>Deposited to Head Office · into which account</h3>'+grp(st.hoBy,'Nothing sent yet')+'</div></div>'
@@ -7608,7 +7614,7 @@ function wingClick(a,v,el,ev){
   case 'invin':invTxSheet('ivin',v,'');return true;
   case 'invpay':invTxSheet('ivpay',v,'');return true;
   case 'invtxok':invTxSave(A.k,v,A.e||'');return true;
-  case 'bkadj':bkSheet('',v);return true;
+  case 'bkadj':bkSheet('',v,el&&el.getAttribute&&el.getAttribute('data-lock'));return true;
   case 'bkok':bkSave(A.e||'');return true;
   case 'bkcalc':bkCalc();return true;
   case 'hp':S.sub=v?'hp:'+v:null;S.tab='hparty';render();window.scrollTo(0,0);return true;
