@@ -4303,7 +4303,6 @@ function openE(kind,w,pre){
   if(!wingOpen(w)&&w!=='ho'){toast('This wing is closed. Reopen it from Head Office.');return}
   if(!kOK(kind,w,!!pre.viaHO)){toast('You do not have access to record this');return}
   if(!pre.viaHO&&wpOK(kind,w,pre.pm)===false){toast('You do not have access to record this in this wing');return}
-  if(kind==='prod'&&wtype(w)==='rice'&&!pre.pm)pre.pm='in';
   E=blankE(kind,w,pre);E.viaHO=!!pre.viaHO;if(E.viaHO){var offv=isOff(S.wing);if(offv)E.viaOff=S.wing;E.hoPre='Entry from '+(offv?wname(S.wing):'Head Office')+' by '+(S.user?S.user.name:'');E.note=''}drawE();
 }
 function saveE(){
@@ -7381,7 +7380,7 @@ function wingClick(a,v,el,ev){
   case 'agexp':{var cax=agbCashAcct(S.wing);openE('expense',S.wing,{});if(E&&cax){E.fund=cax.id;drawE()}return true}
   case 'prodnew':{openE('prod',S.wing,{pm:v||''});return true}
   case 'prodk':S.pdk=v;render();return true;
-  case 'enew':{var tw=A.w||S.wing;if(tw==='lpgp'&&!S.swapped){toast('Open the LPG PATGRAM wing to enter this');return true}var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to,bm:A.bm||''});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hfk(v)){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
+  case 'enew':{var tw=A.w||S.wing;if(v==='prod'&&tw&&tw!=='ho'&&wtype(tw)==='rice'&&!A.pm){S.wing=tw;S.tab='prodh';S.sub=null;closeSheet();render();window.scrollTo(0,0);return true}if(tw==='lpgp'&&!S.swapped){toast('Open the LPG PATGRAM wing to enter this');return true}var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to,bm:A.bm||''});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hfk(v)){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
   case 'etruck':S.sub=v||null;S.tab='trucks';render();window.scrollTo(0,0);return true;
   case 'truckedit':truckSheet(v);return true;
   case 'trucksave':truckSave(v);return true;
