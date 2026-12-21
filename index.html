@@ -1532,7 +1532,7 @@ function fundOpts(cur){
     if(cur===''||!da)o+='<option value="" selected>'+esc(ownLbl(S.wing))+'</option>';
     return o;
   }
-  var dfi=defFund();return wingAccts().slice().sort(function(x,y){return (x.id===dfi?0:1)-(y.id===dfi?0:1)}).concat(accts().filter(function(a){return a.id===cur&&wingAccts().indexOf(a)<0})).map(function(a){return acOpt(a,cur===a.id,'ho',a.id===dfi)}).join('')+'<option value="" '+(!cur?'selected':'')+'>'+esc(ownLbl(S.wing))+'</option>'}
+  var dfi=defFund(),offA=accts().filter(function(a){return !!a.off&&a.wingUse!==false&&!a.fixed&&a.cf!==false});return wingAccts().slice().sort(function(x,y){return (x.id===dfi?0:1)-(y.id===dfi?0:1)}).concat(accts().filter(function(a){return a.id===cur&&wingAccts().indexOf(a)<0&&offA.indexOf(a)<0})).map(function(a){return acOpt(a,cur===a.id,'ho',a.id===dfi)}).join('')+offA.map(function(a){return acOpt(a,cur===a.id,'own',false)}).join('')+'<option value="" '+(!cur?'selected':'')+'>'+esc(ownLbl(S.wing))+'</option>'}
 function projOpts(cur,w){
   var l=projects().filter(function(p){return p.status!=='closed'||p.id===cur});
   return '<option value="">No project</option>'+l.map(function(p){return '<option value="'+p.id+'" '+(cur===p.id?'selected':'')+'>'+esc(p.name)+'</option>'}).join('');
