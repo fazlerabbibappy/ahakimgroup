@@ -8649,6 +8649,8 @@ document.addEventListener('click',function(ev){
   else if(a==='coledit'){clOpen(v)}
   else if(a==='clsend'){clSend()}
   else if(a==='rpedit'){rpEdit(v)}
+  else if(a==='rprt'){S.rpt=v;render()}
+  else if(a==='rpdet'){S.rpt='det';S.rppid=v;render()}
   else if(a==='rpmon'){var mm=rpMon().split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1);S.rpm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);render()}
   else if(a==='plog'){S.plog=v;render()}
   else if(a==='rbqsel'){S.rbq=v;S.rbgs=0;render()}
@@ -8686,6 +8688,9 @@ document.addEventListener('input',function(ev){
   if(el.id==='rp-q'){S.rpq=el.value;render();var r1=$('#rp-q');if(r1){r1.focus();r1.setSelectionRange(r1.value.length,r1.value.length)}return}
   if(el.id==='tp-p'||el.id==='tp-a'||el.id==='tp-c'){tpoHint();return}
   if(el.id==='rp-d'){S.rpd=el.value||today();render();return}
+  if(el.id==='rp-pid'){S.rppid=el.value;render();return}
+  if(el.id==='rp-f'){S.rpf=el.value||'';render();return}
+  if(el.id==='rp-t'){S.rpto=el.value||'';render();return}
   if(el.id==='rp-pq'){S.rpp=el.value;render();var r2=$('#rp-pq');if(r2){r2.focus();r2.setSelectionRange(r2.value.length,r2.value.length)}return}
   if(el.id==='rbw'){S.rw=el.value;if(S.hps&&S.rw!=='*'&&S.hps.w!==S.rw)S.hps=null;S.rbp='';render();return}
   if(el.id==='rbcc'){S.rbcc=el.value;render();return}
@@ -9577,6 +9582,87 @@ function rpBalHtml(w,co,qs){
      +'<div class="rpc-f">'+(co&&Math.abs(x.total-main)>0.004?'<span>All companies: <b>'+money(x.total)+'</b></span>':'')+(det&&!co?'<span>'+det+'</span>':'')+'<span>Last entry: '+(x.last?esc(nice(x.last)):'\u2014')+'</span></div></div>'}).join('')
    +pend.map(function(p){return '<div class="rpc"><div class="rpc-h"><div class="rpc-n"><b>'+esc(p.partyNew)+'</b><small>New party \u00b7 waiting for approval</small></div></div></div>'}).join('')+'</div>';
 }
+function rpPStat(w,co,from,to){
+  var m={};
+  entsOf(w).forEach(function(t){
+    if(!t.party||(co&&t.co!==co))return;
+    if((from&&t.date<from)||(to&&t.date>to))return;
+    var o=m[t.party]||(m[t.party]={bags:0,billed:0,paid:0,rec:0,n:0,last:''});
+    if(t.kind==='sale'){o.billed+=eTotal(t);o.paid+=q(t.paid);o.bags+=eQty(t);o.n++}
+    else if(t.kind==='receipt')o.rec+=q(t.amount);
+    if(t.date>o.last)o.last=t.date;
+  });
+  return m;
+}
+function rpOpenOf(p,co){var op=p.open||{};return co?q(op[co]):sum(Object.keys(op),function(k){return q(op[k])})}
+function rpBalData(w,co){
+  var st=rpPStat(w,co,'',''),rows=[];
+  engParties(w).forEach(function(x){
+    var p=x.p,s=st[p.id]||{billed:0,paid:0,rec:0,bags:0,n:0,last:''},bal=co?(x.by[co]||0):x.total,op=rpOpenOf(p,co);
+    if(!s.n&&!s.rec&&Math.abs(bal)<0.005&&Math.abs(op)<0.005)return;
+    rows.push({id:p.id,n:p.n,ph:p.phone||'',ad:p.addr||'',op:op,billed:s.billed,rcv:s.paid+s.rec,bal:bal,last:s.last});
+  });
+  rows.sort(function(a,b){return b.bal-a.bal||a.n.localeCompare(b.n)});
+  return rows;
+}
+function rpLedger(w,co,pid){
+  var x=engParties(w).filter(function(y){return y.p.id===pid})[0];if(!x)return null;
+  var p=x.p,op=rpOpenOf(p,co),list=pEntsAll(w,p).filter(function(t){return !co||t.co===co}).sort(function(a,b){return skey(a)>skey(b)?1:-1}),run=op,rows=[],pays=[],tb=0,tp=0;
+  list.forEach(function(t){
+    var dbt=0,crd=0;
+    if(t.kind==='sale'){dbt=eTotal(t);crd=q(t.paid);tb+=dbt;if(crd>0)pays.push({t:t,what:'Paid with sale',amt:crd})}
+    else if(t.kind==='receipt'){crd=q(t.amount);if(crd>0)pays.push({t:t,what:'Payment received',amt:crd})}
+    else if(t.kind==='rent'||t.kind==='trip'||t.kind==='loan'){dbt=q(t.amount);crd=q(t.paid)}
+    else if(t.kind==='badj'){if(q(t.amount)>0)dbt=q(t.amount);else crd=-q(t.amount)}
+    else if(t.kind==='cout'){dbt=q(t.amount);crd=q(t.paid)}
+    else return;
+    run+=dbt-crd;tp+=(t.kind==='sale'||t.kind==='receipt')?crd:0;
+    rows.push({t:t,dbt:dbt,crd:crd,run:run});
+  });
+  return {p:p,x:x,op:op,rows:rows,pays:pays,billed:tb,paid:tp,bal:run};
+}
+function rpRepLabel(w,co){return (co?co:'All companies')}
+function rpPartyReports(w,co){
+  var tab=S.rpt||'bal',from=S.rpf||(rpMon()+'-01'),to=S.rpto||today();
+  var tabs='<div class="chips" style="margin:6px 0 10px">'+[['bal','Party balance'],['det','Party details'],['sal','Party sales']].map(function(x){return '<button class="chip '+(tab===x[0]?'on':'')+'" data-act="rprt" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+  var h='<div class="sec"><h2>Party reports \u00b7 '+esc(rpRepLabel(w,co))+'</h2></div>'+tabs,u=S.user;
+  if(tab==='bal'){
+    var R=rpBalData(w,co),due=sum(R,function(r){return Math.max(0,r.bal)}),cr=sum(R,function(r){return Math.max(0,-r.bal)});
+    PR.rpbal=function(){return {title:'Party balance',file:'party-balance-'+today()+'.html',html:hdrW('Party Balance Report',nice(today())+' \u00b7 '+rpRepLabel(w,co)+' \u00b7 '+u.name,w)
+      +dtbl(['Party','Phone','Opening','Billed','Received','Due (owes us)','Credit (we owe)'],R.map(function(r){return [esc(r.n),esc(r.ph),money(r.op),money(r.billed),money(r.rcv),r.bal>0.004?money(r.bal):'',r.bal<-0.004?money(-r.bal):'']}),'llrrrrr',['Total','',money(sum(R,function(r){return r.op})),money(sum(R,function(r){return r.billed})),money(sum(R,function(r){return r.rcv})),money(due),money(cr)])+ftr()}};
+    return h+'<div class="grid g3">'+stat('Parties owing us',R.filter(function(r){return r.bal>0.004}).length,money(due)+' to collect')+stat('Credit balance (we owe)',money(cr),R.filter(function(r){return r.bal<-0.004}).length+' parties')+stat('Total billed',money(sum(R,function(r){return r.billed})),'received '+money(sum(R,function(r){return r.rcv})))+'</div>'
+     +'<div class="rpd" style="margin-top:8px">'+prtBtn('rpbal','Print / PDF')+'</div>'
+     +(R.length?'<div class="tw rbt" style="margin-top:8px"><table><thead><tr><th>Party</th><th class="r">Opening</th><th class="r">Billed</th><th class="r">Received</th><th class="r">Due (owes us)</th><th class="r">Credit (we owe)</th><th></th></tr></thead><tbody>'
+       +R.map(function(r){return '<tr><td><b>'+esc(r.n)+'</b>'+(r.ph?'<br><small>'+esc(r.ph)+'</small>':'')+'</td><td class="num">'+money(r.op)+'</td><td class="num">'+money(r.billed)+'</td><td class="num">'+money(r.rcv)+'</td><td class="num">'+(r.bal>0.004?'<b>'+money(r.bal)+'</b>':'')+'</td><td class="num">'+(r.bal<-0.004?'<b>'+money(-r.bal)+'</b>':'')+'</td><td><button class="btn sm" data-act="rpdet" data-v="'+esc(r.id)+'">Details</button></td></tr>'}).join('')
+       +'</tbody><tfoot><tr><td><b>Total</b></td><td class="num">'+money(sum(R,function(r){return r.op}))+'</td><td class="num">'+money(sum(R,function(r){return r.billed}))+'</td><td class="num">'+money(sum(R,function(r){return r.rcv}))+'</td><td class="num"><b>'+money(due)+'</b></td><td class="num"><b>'+money(cr)+'</b></td><td></td></tr></tfoot></table></div>':'<div class="hint" style="margin-top:8px">No party activity yet.</div>');
+  }
+  if(tab==='det'){
+    var ps=engParties(w).map(function(x){return x.p}).sort(function(a,b){return a.n.localeCompare(b.n)}),pid=S.rppid&&ps.some(function(p){return p.id===S.rppid})?S.rppid:'';
+    h+='<label class="fld" style="max-width:420px"><span>Party</span><select id="rp-pid"><option value="">\u2014 choose a party \u2014</option>'+ps.map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===pid?' selected':'')+'>'+esc(p.n+(p.addr?' \u00b7 '+p.addr:''))+'</option>'}).join('')+'</select></label>';
+    if(!pid)return h+'<div class="hint" style="margin-top:8px">Choose a party to see the balance, every sale, credit and the payment history.</div>';
+    var L=rpLedger(w,co,pid);if(!L)return h;
+    var lrows=L.rows.map(function(r){var t=r.t;return [dts(t),esc(t.inv||t.no||''),EK[t.kind]||esc(t.kind),esc(prodText(w,t)+(t.co&&!co?' '+t.co:'')+(t.note?' \u00b7 '+t.note:'')),r.dbt?money(r.dbt):'',r.crd?money(r.crd):'',money(r.run)]});
+    var prow=L.pays.map(function(y){return [dts(y.t),esc(y.t.inv||y.t.no||''),y.what,money(y.amt)]});
+    PR.rpdet=function(){return {title:'Party report '+L.p.n,file:'party-report-'+L.p.n.replace(/[^A-Za-z0-9]+/g,'-')+'-'+today()+'.html',html:hdrW('Party Report',esc(L.p.n)+(L.p.phone?' \u00b7 '+esc(L.p.phone):'')+(L.p.addr?' \u00b7 '+esc(L.p.addr):'')+' \u00b7 '+nice(today())+' \u00b7 '+esc(rpRepLabel(w,co)),w)
+      +dtbl(['Opening balance','Total sales','Payments received','Balance now',L.bal<0?'Credit (we owe)':'Due (owes us)'],[[money(L.op),money(L.billed),money(L.paid),money(L.bal),money(Math.abs(L.bal))]],'rrrrr')
+      +'<div class="dsub">Sales and credit</div>'+dtbl(['Date','Invoice','Type','Products / details','Debit','Credit','Balance'],[['','','Opening balance','','','',money(L.op)]].concat(lrows),'lllrrr')
+      +'<div class="dsub">Payment history</div>'+(prow.length?dtbl(['Date','Voucher','Type','Amount'],prow,'lllr',['Total','','',money(L.paid)]):'<div class="hint">No payments yet.</div>')+ftr()}};
+    return h+'<div class="grid g3" style="margin-top:8px">'+stat('Balance now',money(L.bal),L.bal<0?'Credit: we owe the party':'Due: the party owes us')+stat('Total sales',money(L.billed),L.rows.filter(function(r){return r.t.kind==='sale'}).length+' sales')+stat('Payments received',money(L.paid),L.pays.length+' payments')+'</div>'
+     +'<div class="rpd" style="margin-top:8px">'+prtBtn('rpdet','Print / PDF')+'</div>'
+     +'<div class="sec"><h2>Sales and credit</h2></div><div class="tw rbt"><table><thead><tr><th>Date</th><th>Invoice</th><th>Type</th><th>Products / details</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody><tr><td></td><td></td><td>Opening balance</td><td></td><td></td><td></td><td class="num">'+money(L.op)+'</td></tr>'
+     +L.rows.map(function(r,i){var c=lrows[i];return '<tr><td>'+c[0]+'</td><td>'+c[1]+'</td><td>'+c[2]+'</td><td>'+c[3]+'</td><td class="num">'+c[4]+'</td><td class="num">'+c[5]+'</td><td class="num"><b>'+c[6]+'</b></td></tr>'}).join('')+'</tbody></table></div>'
+     +'<div class="sec"><h2>Payment history</h2></div>'+(prow.length?'<div class="tw rbt"><table><thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th class="r">Amount</th></tr></thead><tbody>'+prow.map(function(c){return '<tr><td>'+c[0]+'</td><td>'+c[1]+'</td><td>'+c[2]+'</td><td class="num">'+c[3]+'</td></tr>'}).join('')+'</tbody><tfoot><tr><td colspan="3"><b>Total</b></td><td class="num"><b>'+money(L.paid)+'</b></td></tr></tfoot></table></div>':'<div class="hint">No payments yet.</div>');
+  }
+  var st=rpPStat(w,co,from,to),pm={};engParties(w).forEach(function(x){pm[x.p.id]=x.p});
+  var rows=Object.keys(st).filter(function(k){return pm[k]&&st[k].n>0}).map(function(k){var s=st[k];return {id:k,n:pm[k].n,c:s.n,bags:s.bags,billed:s.billed,paid:s.paid,rec:s.rec}}).sort(function(a,b){return b.billed-a.billed}),T={c:sum(rows,function(r){return r.c}),bags:sum(rows,function(r){return r.bags}),billed:sum(rows,function(r){return r.billed}),paid:sum(rows,function(r){return r.paid}),rec:sum(rows,function(r){return r.rec})};
+  PR.rpsal=function(){return {title:'Party sales',file:'party-sales-'+from+'-to-'+to+'.html',html:hdrW('Party Sales Report',nice(from)+' to '+nice(to)+' \u00b7 '+rpRepLabel(w,co)+' \u00b7 '+u.name,w)
+    +dtbl(['Party','Sales','Bags','Sales amount','Paid with sale','Payments received','Added to dues'],rows.map(function(r){return [esc(r.n),r.c,nfmt(r.bags),money(r.billed),money(r.paid),money(r.rec),money(r.billed-r.paid)]}),'lrrrrrr',['Total',T.c,nfmt(T.bags),money(T.billed),money(T.paid),money(T.rec),money(T.billed-T.paid)])+ftr()}};
+  return h+'<div class="rpd"><label class="fld"><span>From</span><input id="rp-f" type="date" value="'+esc(from)+'"></label><label class="fld"><span>To</span><input id="rp-t" type="date" value="'+esc(to)+'"></label>'+prtBtn('rpsal','Print / PDF')+'</div>'
+   +'<div class="grid g3" style="margin-top:8px">'+stat('Sales amount',money(T.billed),T.c+' sales \u00b7 '+nfmt(T.bags)+' bags')+stat('Paid with sale',money(T.paid),'cash at the time of sale')+stat('Added to dues',money(T.billed-T.paid),'not yet received')+'</div>'
+   +(rows.length?'<div class="tw rbt" style="margin-top:8px"><table><thead><tr><th>Party</th><th class="r">Sales</th><th class="r">Bags</th><th class="r">Sales amount</th><th class="r">Paid with sale</th><th class="r">Payments received</th><th class="r">Added to dues</th></tr></thead><tbody>'
+     +rows.map(function(r){return '<tr><td><b>'+esc(r.n)+'</b></td><td class="num">'+r.c+'</td><td class="num">'+nfmt(r.bags)+'</td><td class="num">'+money(r.billed)+'</td><td class="num">'+money(r.paid)+'</td><td class="num">'+money(r.rec)+'</td><td class="num"><b>'+money(r.billed-r.paid)+'</b></td></tr>'}).join('')
+     +'</tbody><tfoot><tr><td><b>Total</b></td><td class="num">'+T.c+'</td><td class="num">'+nfmt(T.bags)+'</td><td class="num">'+money(T.billed)+'</td><td class="num">'+money(T.paid)+'</td><td class="num">'+money(T.rec)+'</td><td class="num"><b>'+money(T.billed-T.paid)+'</b></td></tr></tfoot></table></div>':'<div class="hint" style="margin-top:8px">No sales in this period.</div>');
+}
 function rpDayRows(w,co,d){
   var L=entsOf(w).filter(function(t){return t.date===d&&(!co||t.co===co)&&(t.kind==='sale'||t.kind==='receipt')}),by={},tot={sales:0,rec:0,bags:0,n:0};
   var pn=function(id){var x=wdat(w).parties.filter(function(p){return p.id===id})[0];return x?x.n:'\u2014'};
@@ -9663,6 +9749,7 @@ function vRep(){
    +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
    +(w?rpReportHtml(w.id,co):'')
    +(w?rpDayHtml(w.id,co):'')
+   +(w?rpPartyReports(w.id,co):'')
    +'<div class="sec"><h2>Party balance</h2></div><label class="fld" style="max-width:420px"><span>Find a party (type to search)</span><input id="rp-pq" value="'+esc(S.rpp||'')+'" placeholder="Name, phone or address" autocomplete="off"></label><div style="margin-top:8px">'+(w?rpBalHtml(w.id,co,S.rpp):'')+'</div>'
    +'<label class="fld" style="max-width:360px;margin-top:16px"><span>Search my vouchers</span><input id="rp-q" value="'+esc(S.rpq||'')+'" placeholder="Voucher number or party" autocomplete="off"></label>'
    +'<div class="sec"><h2>Waiting for approval</h2></div>'+(flt(pend).length?flt(pend).map(function(p){return propCard(p,edit(p))}).join(''):'<div class="hint">Nothing waiting.</div>')
