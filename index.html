@@ -2210,11 +2210,23 @@ function vELog(w){
   var list=both.filter(function(x){return f==='all'||x.kind===f}),hist=f==='fundx';
   var r=engSummary(w,all,'2000-01-01','2100-01-01'),ks=WK[ty].filter(function(k){return k!=='fundx'}).concat(['fundx']);
   PR.eday=function(){return {title:'Daily report',file:w+'-daily-'+d+'.html',html:eDayDoc(w,d)}};
-  return eTop('Daily Log',nice(d),(isBuyer()?'':prtBtn('eday','Daily report'))+(wtype(w)==='logistics'&&S.canWrite?'<button class="btn" data-act="qaopen" data-v="truck">+ Add truck</button>':'')+'<button class="btn pri" data-act="emenu">+ New entry</button>')
+  PR.etot=function(){return {title:'Day totals',file:w+'-day-totals-'+d+'.html',html:eTotDoc(w,d)}};
+  return eTop('Daily Log',nice(d),(isBuyer()?'':prtBtn('etot','Print day totals')+prtBtn('eday','Daily report'))+(wtype(w)==='logistics'&&S.canWrite?'<button class="btn" data-act="qaopen" data-v="truck">+ Add truck</button>':'')+'<button class="btn pri" data-act="emenu">+ New entry</button>')
    +'<div class="dnav"><button class="btn" data-act="day" data-v="-1" aria-label="Previous day">‹</button><input type="date" id="dayin" value="'+d+'" data-act="dayin"><button class="btn" data-act="day" data-v="1" aria-label="Next day">›</button><button class="btn" data-act="day" data-v="0">Today</button></div>'
    +(needApprU()?eApprDay(w):'')+(isBuyer()?bpDayCards(w,d):'<div class="grid g4" style="margin-top:12px">'+stat('Sales',money(r.sales),r.qty?r.qty+' units':'')+stat('Cash in',money(r.cashIn),'')+stat('Cash out',money(r.cashOut),'')+stat('Expenses',money(r.exp),'')+'</div>'+fxLine(w,fxl))
    +'<div class="chips" style="margin:14px 0"><button class="chip '+(f==='all'?'on':'')+'" data-act="filter" data-v="all">All</button>'+ks.map(function(k){return '<button class="chip '+(f===k?'on':'')+'" data-act="filter" data-v="'+k+'">'+EK[k]+'</button>'}).join('')+'</div>'
    +(hist?fxHist(w):'')+(hist?'':(ty==='cold'&&lotCostRows(w,d).length?'<div class="card" style="margin-bottom:12px"><h3>SR-wise transport &amp; empty bag cost</h3><div class="tw">'+lotCostHtml(w,d)+'</div></div>':''))+(hist?'':list.length?list.map(function(t){return eCard(t)}).join(''):'<div class="empty"><b>Nothing logged for this day</b>Use “New entry” to record something.</div>');
+}
+function eTotDoc(w,d){
+  var all=entsOf(w).filter(function(x){return x.date===d&&!x.deleted}).sort(function(a,b){return (a.ts||0)-(b.ts||0)});
+  function pick(k){return all.filter(function(t){return t.kind===k})}
+  function rows(l){return l.map(function(t){var a=eAmt(t);return [t.time||clock(t.ts),esc(eTitle(t)),esc(t.by?t.by.name:''),a==null?'':money(a)]})}
+  function tot(l){return sum(l,function(t){var a=eAmt(t);return a==null?0:a})}
+  var rc=pick('receipt'),pu=pick('purchase'),ex=pick('expense'),tr=tot(rc),tp=tot(pu),te=tot(ex);
+  function blk(title,l,t){return '<div class="dsub">'+title+'</div>'+(l.length?dtbl(['Time','Details','By','Amount'],rows(l),'lllr',['Total ('+l.length+(l.length===1?' entry)':' entries)'),'','',money(t)]):'<div class="hint">None today.</div>')}
+  return hdrW('Day Totals',nice(d),w)
+   +dtbl(['Today','Entries','Amount'],[['Total received',String(rc.length),money(tr)],['Total purchase',String(pu.length),money(tp)],['Total expense',String(ex.length),money(te)]],'lrr')
+   +blk('Payments received',rc,tr)+blk('Purchases',pu,tp)+blk('Expenses',ex,te)+ftr();
 }
 function eDayDoc(w,d){
   var all0=entsOf(w).filter(function(x){return x.date===d}),all=all0.concat(wFx(w,d).filter(function(x){return all0.indexOf(x)<0})).sort(function(a,b){return (a.ts||0)-(b.ts||0)}),r=engSummary(w,all0,d,d);
