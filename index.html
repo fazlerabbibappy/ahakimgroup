@@ -5808,10 +5808,12 @@ function vOffSet(w){var wi=wing(w);if(!wi)return '';offInit(wi);var ac=offAccts(
    +'<h3 style="margin-top:14px">History</h3>'+(log.length?'<div class="tw"><table><thead><tr><th>Date</th><th>By</th><th>Account</th><th>Change</th><th>Reason</th><th>Before</th><th>After</th></tr></thead><tbody>'+log.slice(0,100).map(function(x){return '<tr><td>'+esc(nice(x.date))+' '+esc(x.time||'')+'</td><td>'+esc(x.by||'')+'</td><td>'+esc(x.acn||'')+'</td><td class="num"><b>'+(x.amt>0?'+ ':'\u2212 ')+money(Math.abs(x.amt))+'</b></td><td>'+esc(x.note||'')+'</td><td class="num">'+money(x.before)+'</td><td class="num">'+money(x.after)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="hint">No cash changes yet.</div>')+'</div>';
 }
 function offToday(w){
-  var td=today(),wi=wing(w),rows=offList(w,{from:td,to:td}).map(function(x){var t=x.t;return {k:skey(t),r:[esc(t.time||''),esc(wname(x.w)),'<b>'+esc(anyKind(t,x.s))+'</b> '+esc(anyTitle(t,x.s)),esc(t.by?t.by.name:''),money(anyAmt(t,x.s)||0)]}});
-  (wi.cashLog||[]).filter(function(x){return x.date===td}).forEach(function(x){rows.push({k:td+' '+(x.time||'')+'~',r:[esc(x.time||''),esc(wi.name),'<b>'+(x.amt>0?'Cash added':'Cash removed')+'</b> '+esc(x.acn||'')+' \u00b7 '+esc(x.note||''),esc(x.by||''),money(Math.abs(x.amt))]})});
+  var td=today(),rg=S.offRg||'today',fr=rg==='week'?addDays(td,-6):rg==='yday'?addDays(td,-1):td,to=rg==='yday'?addDays(td,-1):td,wi=wing(w);
+  var rows=offList(w,{from:fr,to:to}).map(function(x){var t=x.t,act='';if(!t.deleted&&x.s==='ent'){act='<div class="chips">'+(canEditEnt(t)?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'')+delUI(t,'ent')+'</div>'}else if(!t.deleted&&x.s==='txns'){act='<div class="chips">'+delUI(t,'txns')+'</div>'}return {k:skey(t),r:[(rg==='today'?'':esc(nice(t.date))+' ')+esc(t.time||''),esc(wname(x.w)),'<b>'+esc(anyKind(t,x.s))+'</b> '+esc(anyTitle(t,x.s)),esc(t.by?t.by.name:''),money(anyAmt(t,x.s)||0),act]}});
+  (wi.cashLog||[]).filter(function(x){return x.date>=fr&&x.date<=to}).forEach(function(x){rows.push({k:x.date+' '+(x.time||'')+'~',r:[(rg==='today'?'':esc(nice(x.date))+' ')+esc(x.time||''),esc(wi.name),'<b>'+(x.amt>0?'Cash added':'Cash removed')+'</b> '+esc(x.acn||'')+' \u00b7 '+esc(x.note||''),esc(x.by||''),money(Math.abs(x.amt)),'']})});
   rows.sort(function(a,b){return a.k<b.k?1:-1});
-  return '<div class="sec"><h2>Today\u2019s log \u00b7 '+esc(nice(td))+'</h2></div>'+(rows.length?dtbl(['Time','Wing','Entry','By','Amount'],rows.map(function(x){return x.r}),'llllr'):'<div class="empty"><b>Nothing today yet</b><div class="hint">Entries made from this office today show here.</div></div>')}
+  var chips='<div class="chips" style="margin:6px 0 10px">'+[['today','Today'],['yday','Yesterday'],['week','Last 7 days']].map(function(c){return '<button class="chip '+(rg===c[0]?'on':'')+'" data-act="offrg" data-v="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>';
+  return '<div class="sec"><h2>'+(rg==='today'?'Today\u2019s log \u00b7 '+esc(nice(td)):rg==='yday'?'Yesterday\u2019s log \u00b7 '+esc(nice(fr)):'Log \u00b7 last 7 days')+'</h2></div>'+chips+(rows.length?dtbl(['Time','Wing','Entry','By','Amount','Edit / delete'],rows.map(function(x){return x.r}),'llllrl'):'<div class="empty"><b>Nothing here yet</b><div class="hint">Entries made from this office show here.</div></div>')}
 function offAccts(wid){var w=wing(wid);if(!w)return [];var l=[acct('ocash_'+wid)];if(w.banking!==false)l.push(acct('obank_'+wid));return l.filter(Boolean)}
 function offTargets(){return S.W.wings.filter(function(x){return x.id!=='ho'&&x.type!=='agb'&&x.type!=='office'&&wingOpen(x.id)})}
 function offDefTarget(){var l=offTargets(),f=l.filter(function(x){return x.type==='fert'&&!x.retail})[0]||l.filter(function(x){return x.type==='fert'})[0];return f?f.id:(l[0]?l[0].id:'')}
@@ -7795,6 +7797,7 @@ function wingClick(a,v,el,ev){
   case 'invin':invTxSheet('ivin',v,'');return true;
   case 'invpay':invTxSheet('ivpay',v,'');return true;
   case 'invtxok':invTxSave(A.k,v,A.e||'');return true;
+  case 'offrg':S.offRg=v;render();return true;
   case 'bkadj':bkSheet('',v,el&&el.getAttribute&&el.getAttribute('data-lock'));return true;
   case 'bkok':bkSave(A.e||'');return true;
   case 'bkcalc':bkCalc();return true;
