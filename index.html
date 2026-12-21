@@ -1533,6 +1533,10 @@ function fundOpts(cur){
     return o;
   }
   var dfi=defFund(),offA=accts().filter(function(a){return !!a.off&&a.wingUse!==false&&!a.fixed&&a.cf!==false});return wingAccts().slice().sort(function(x,y){return (x.id===dfi?0:1)-(y.id===dfi?0:1)}).concat(accts().filter(function(a){return a.id===cur&&wingAccts().indexOf(a)<0&&offA.indexOf(a)<0})).map(function(a){return acOpt(a,cur===a.id,'ho',a.id===dfi)}).join('')+offA.map(function(a){return acOpt(a,cur===a.id,'own',false)}).join('')+'<option value="" '+(!cur?'selected':'')+'>'+esc(ownLbl(S.wing))+'</option>'}
+function approvalFundOpts(w){
+  var dfi=hqFund(),l=accts().filter(function(a){return !a.fixed&&!a.dpsOf}).sort(function(x,y){return (x.id===dfi?0:1)-(y.id===dfi?0:1)});
+  return l.map(function(a){return acOpt(a,false,a.off?'own':'ho',a.id===dfi)}).join('')+'<option value="">'+esc(ownLbl(w))+'</option>';
+}
 function projOpts(cur,w){
   var l=projects().filter(function(p){return p.status!=='closed'||p.id===cur});
   return '<option value="">No project</option>'+l.map(function(p){return '<option value="'+p.id+'" '+(cur===p.id?'selected':'')+'>'+esc(p.name)+'</option>'}).join('');
@@ -9861,7 +9865,7 @@ function propApprovalBox(noLogs){
     var act='<div class="chips" style="margin-top:8px">';
     if(S.rejId===p.id)act+='<label class="fld" style="flex:1;min-width:220px"><span>Reason for rejecting (required)</span><input id="pr-c-'+p.id+'" autocomplete="off"></label><button class="btn danger" data-act="propnogo" data-v="'+p.id+'">Confirm reject</button><button class="btn" data-act="propnoc">Cancel</button>';
     else{
-      if((p.kind==='pay'&&!p.tpo)||(p.kind==='order'&&q(p.paid)>0))act+='<label class="fld"><span>Cash goes to</span><select id="pa-f-'+p.id+'">'+fundOpts('')+'</select></label>';
+      if((p.kind==='pay'&&!p.tpo)||(p.kind==='order'&&q(p.paid)>0))act+='<label class="fld"><span>Cash goes to</span><select id="pa-f-'+p.id+'">'+approvalFundOpts(p.w)+'</select></label>';
       act+='<button class="btn pri" data-act="propok" data-v="'+p.id+'">Approve</button><button class="btn" data-act="propno" data-v="'+p.id+'">Reject…</button>';
     }
     h+=propCard(p,act+'</div><div class="err" id="pe-'+p.id+'"></div>');
