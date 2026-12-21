@@ -346,10 +346,9 @@ input[data-la]:focus,#e-gt:focus,#f-gt:focus{box-shadow:0 0 0 3px color-mix(in s
 .pklist[hidden]{display:none}
 .zmg{display:none;align-items:center;gap:4px;margin-right:4px}.zmg .btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding-left:8px;padding-right:8px}
 @media(max-width:700px){html[data-phone="1"] input:not([type=checkbox]):not([type=radio]):not([type=range]),html[data-phone="1"] select,html[data-phone="1"] textarea{font-size:16px}
-html[data-phone="1"],html[data-phone="1"] body{overflow-x:hidden;overscroll-behavior:none;max-width:100vw}
-html[data-phone="1"] body:has(#sheetroot .sheet){overflow:hidden}
-html[data-phone="1"] .sheet,html[data-phone="1"] .sheet .body{overflow-x:hidden;overscroll-behavior:contain;max-width:100vw}
-.zmg{display:inline-flex}html[data-phone="1"],html[data-phone="1"] body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}}
+html[data-phone="1"],html[data-phone="1"] body{overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:auto;max-width:100vw}
+html[data-phone="1"] .sheet,html[data-phone="1"] .sheet .body{overflow-x:hidden;overscroll-behavior-x:none;max-width:100vw}
+.zmg{display:inline-flex}html[data-phone="1"],html[data-phone="1"] body{touch-action:pan-y;-webkit-text-size-adjust:100%}}
 .fundblk .frow{grid-template-columns:minmax(0,1fr)}
 .fundblk .pk input,.fundblk select{min-height:48px;font-size:16px;font-weight:600;border:2px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:12px}
 .fundblk>.bh b{font-size:15px}
