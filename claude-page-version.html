@@ -961,7 +961,7 @@ function summarize(list){
     else if(t.kind==='purchase'){r.bought+=purTotal(t);r.cashOut+=q(t.paid)}
     else if(t.kind==='payment'){r.cashOut+=q(t.amount)}
         else if(t.kind==='commrec'){if(t.method!=='offset')r.cashIn+=q(t.amount);r.commRec+=q(t.amount);r.benefit+=q(t.amount)}
-    else if(t.kind==='expense'){r.exp+=q(t.amount);r.cashOut+=q(t.amount)}
+    else if(t.kind==='expense'){if(!t.smPay)r.exp+=q(t.amount);r.cashOut+=q(t.amount)}
     else if(t.kind==='income'){r.cashIn+=q(t.amount);r.benefit+=q(t.amount);r.oinc+=q(t.amount)}
   });
   return r;
@@ -1425,7 +1425,7 @@ function wingTabs(){
 }
 ICON.gotoho='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V10M9.5 20V10M14.5 20V10M19 20V10M2.5 10L12 4l9.5 6z"/></svg>';
 ICON.more='<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
-ICON.incoming='<svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg>';ICON.hexp=ICON.expenses;ICON.prodh=ICON.stock||ICON.lots||ICON.expenses;
+ICON.salesmen=ICON.parties;ICON.incoming='<svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg>';ICON.hexp=ICON.expenses;ICON.prodh=ICON.stock||ICON.lots||ICON.expenses;
 ICON.launch='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 ICON.gostock=ICON.launch;ICON.osettings='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>';ICON.trace='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5M8 11h6M11 8v6"/></svg>';ICON.lots='<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>';ICON.trucks=WICON.logistics;ICON.activity=ICON.log;
 ICON.agents=ICON.parties||ICON.lots;ICON.empties=ICON.stock||ICON.lots;ICON.create=ICON.lots;ICON.storein=ICON.lots;ICON.funds='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>';
@@ -7603,6 +7603,7 @@ function lpgTabs(){
   if(perm('vParties'))t.push(['parties','Parties']);
   if(perm('vSuppliers'))t.push(['suppliers','Suppliers']);
   if(perm('vExpenses'))t.push(['expenses','Expenses']);
+  if(isAdmin()||perm('vReports'))t.push(['salesmen','Salesmen']);
   if(perm('vReports'))t.push(['more','Reports']);
   if(isAdmin())t.push(['settings','LPG Settings']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   return t;
@@ -7761,7 +7762,7 @@ function render(){
   else if(!S.wing)html=S.sbg?vStockGroup():vLauncher();else if(S.wing==='ho')html=vHO();else if(S.wing!=='lpg')html=(wtype(S.wing)==='cold'?srDupBanner(S.wing):'')+vE();
   else if(t==='activity')html=isAdmin()&&actOK()?vActivity('lpg'):'';
   else if(t==='home')html=vHome();else if(t==='log')html=vLog();else if(t==='parties')html=S.sub?vParty():vParties();
-  else if(t==='suppliers')html=S.sub?vSupplier():vSuppliers();else if(t==='expenses')html=vExpenses();
+  else if(t==='suppliers')html=S.sub?vSupplier():vSuppliers();else if(t==='expenses')html=vExpenses();else if(t==='salesmen')html=vSalesmen();
   else if(t==='incoming')html=vIncoming('lpg');else if(t==='exec')html=vExec();else if(t==='more')html=vReports()+rbCard('lpg');else if(t==='settings')html=vSettings();
   }
   S._chipActs={};build();S._twShown=false;
@@ -8110,7 +8111,7 @@ function vSettings(){
   else if(sec==='brands')body='<div class="card"><h3>Add many brands at once</h3><div class="hint" style="margin-bottom:8px">Type one name per line.</div><div class="frow"><label class="fld"><span>Type</span><select id="qa-k"><option value="1">Supplier brands (I distribute them)</option><option value="0" selected>Other companies (empties only)</option></select></label></div><label class="fld" style="margin-top:10px"><span>Names</span><textarea id="qa-t" placeholder="One company per line"></textarea></label><div style="margin-top:10px"><button class="btn pri" data-act="quickadd">Add brands</button></div></div>'
     +'<div class="sec"><h2>Supplier brands</h2><button class="btn sm" data-act="addbrand" data-v="1">+ Add one</button></div><div>'+c.brands.map(function(b,i){return b.own?bcard(b,i):''}).join('')+'</div>'
     +'<div class="sec"><h2>Other companies (empties)</h2><button class="btn sm" data-act="addbrand" data-v="0">+ Add one</button></div><div>'+c.brands.map(function(b,i){return b.own?'':bcard(b,i)}).join('')+'</div>';
-  else if(sec==='sales')body='<div class="card"><h3>Add a salesman</h3><div class="frow"><label class="fld"><span>Name</span><input id="sm-n" autocomplete="off" placeholder="Salesman name"></label><label class="fld"><span>Commission ৳ / cylinder</span><input id="sm-r" type="number" min="0" inputmode="numeric" value="0"></label></div><div style="margin-top:10px"><button class="btn pri" data-act="smadd">Add salesman</button></div></div><div class="sec"><h2>Edit salesmen</h2></div><div class="card"><div class="hint" style="margin-bottom:8px">The commission rate fills in automatically on each sale. You can change the amount on any sale.</div>'
+  else if(sec==='sales')body='<div class="card"><h3>Add a salesman</h3><div class="frow"><label class="fld"><span>Name</span><input id="sm-n" autocomplete="off" placeholder="Salesman name"></label><label class="fld"><span>Commission ৳ / cylinder</span><input id="sm-r" type="number" min="0" inputmode="numeric" value="0"></label></div><div style="margin-top:10px"><button class="btn pri" data-act="smadd">Add salesman</button></div></div><div class="sec"><h2>Edit salesmen</h2></div><div class="card"><div class="hint" style="margin-bottom:8px">Commission is worked out automatically on every sale (cylinders × this rate) and totalled each month in the Salesmen tab, where you can print each salesman\u2019s list and pay him.</div>'
     +c.salesmen.map(function(s,i){return '<div class="row"><label class="fld wide"><span>Name</span><input data-cfg="sm" data-i="'+i+'" data-k="n" value="'+esc(s.n)+'"></label><label class="fld"><span>Commission ৳ / cylinder</span><input type="number" min="0" inputmode="numeric" data-cfg="sm" data-i="'+i+'" data-k="rate" value="'+q(s.rate)+'"></label><button class="x" data-act="rmsm" data-v="'+i+'" aria-label="Remove salesman">×</button></div>'}).join('')+'</div>';
   else if(sec==='cats')body='<div class="card"><h3>Expense categories</h3><div class="hint" style="margin-bottom:8px">These appear when you add an expense.</div><div class="chips">'+cats().map(function(x,i){return '<span class="chip">'+esc(x)+' <button class="x" style="min-width:24px;min-height:0;font-size:16px" data-act="catdel" data-v="'+i+'" aria-label="Remove '+esc(x)+'">×</button></span>'}).join('')+'</div><div class="frow" style="margin-top:12px"><label class="fld"><span>New category</span><input id="cat-n" autocomplete="off"></label><div style="display:flex;align-items:flex-end"><button class="btn pri" data-act="catadd">Add</button></div></div></div>';
   else if(sec==='cfghist')body=cfgSec();
@@ -8177,7 +8178,7 @@ function sHistory(){
 function blankForm(kind,pre){
   pre=pre||{};
   var f={kind:kind,time:hm(),date:S.day&&S.tab==='log'?S.day:today(),party:pre.party||'',partyNew:'',partyPhone:'',partyAddr:'',partyName:'',salesman:S.cfg.salesmen[0]?S.cfg.salesmen[0].n:'',supplier:pre.sup||(brandNames(true)[0]||''),supplierNew:'',
-    lines:[],empties:[],discount:'',paid:'',paidTouched:false,salComm:'',scTouched:false,commission:'',commMode:'later',method:'cash',pend:'',later:(kind==='purchase'?'1':''),commBasis:'total',exch:'',exchDir:'pay',note:'',ref:'',amount:'',cat:cats()[0],paidTo:'',fund:defFund(),proj:''};
+    lines:[],empties:[],discount:'',paid:'',paidTouched:false,salComm:'',scTouched:false,commission:'',commMode:'later',method:'cash',pend:'',later:(kind==='purchase'?'1':''),commBasis:'total',exch:'',exchDir:'pay',note:pre.note||'',ref:'',amount:pre.amount!=null?String(pre.amount):'',cat:pre.cat||cats()[0],paidTo:pre.paidTo||'',fund:defFund(),proj:'',smPay:pre.smPay||null};
   if(kind==='sale'||kind==='purchase')f.lines.push(newLine(f));
   if(kind==='empties'){f.empties.push(newEmpty());f.outs=[]}
   if(kind==='adjust')f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''});
@@ -8213,7 +8214,7 @@ function openForm(kind,pre){if(isCeo()){toast('Owner accounts are view only');re
   F=blankForm(kind,pre);F.err='';F.viaHO=!!(pre&&pre.viaHO);if(F.viaHO){var lo=isOff(S.wing);if(lo)F.viaOff=S.wing;F.hoPre='Entry from '+(lo?wname(S.wing):'Head Office')+' by '+(S.user?S.user.name:'');F.note=''}drawForm()}
 function formFromTxn(t){
   var f=blankForm(t.kind,{});f.fund=t.fund||'';f.time=t.time||clock(t.ts)||hm();
-  ['id','ts','date','inv','party','partyName','salesman','supplier','discount','trans','other','otherLbl','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','commOff','fund','proj','from','to'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
+  ['id','ts','date','inv','party','partyName','salesman','supplier','discount','trans','other','otherLbl','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','commOff','fund','proj','from','to','smPay'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
   if(t.kind==='purchase')f.commMode='later';
   f.lines=clone(t.lines||[]).map(function(l){l.pt=true;if(t.kind==='purchase'&&l.t!=='package')l.t='refill';return l});
   if(t.viaHO){var hs2=hoSplit(t.note);f.hoPre=hs2.pre||('Entry from Head Office by '+(t.by?t.by.name:''));f.note=hs2.extra;f.viaHO=true}
@@ -8262,7 +8263,6 @@ function drawForm(){
      +'<div class="chips"><button type="button" class="chip" data-act="allcash">All cash</button><button type="button" class="chip" data-act="allcredit">All on credit</button></div><div id="f-warn" class="warnr"></div>'
      +'<div class="sumbar" id="info"></div></div></div>'
      +(isAdmin()?'<div class="frow"><label class="fld"><span>Empties for refills</span><select data-f="pend"><option value="" '+(F.pend?'':'selected')+'>Must be received now</option><option value="1" '+(F.pend?'selected':'')+'>Will be returned later (admin)</option></select></label></div>':'')
-     +(isAdmin()?'<div class="frow"><label class="fld"><span>Salesman commission ৳ (adjustable)</span><input type="number" min="0" inputmode="numeric" data-f="salComm" id="salcomm" value="'+esc(F.salComm)+'"></label></div>':'')
      +noteF;
   }else if(k==='purchase'){
     var PNS=!F.id||!!((S.txns.filter(function(x){return x.id===F.id})[0]||{}).es);
@@ -8334,7 +8334,6 @@ function updTotals(){
   var k=F.kind,c=calc(),t=$('#tot'),info=$('#info'),paid=$('#paid');
   if(k==='sale'||k==='purchase'||k==='empties'){
     var net=k==='purchase'?c.tot-q(F.commOff):k==='empties'?Math.abs(c.tot):c.tot;
-    if(k==='sale'&&!F.scTouched){var sm0=S.cfg.salesmen.filter(function(x){return x.n===F.salesman})[0];F.salComm=String(Math.round(c.cyl*q(sm0&&sm0.rate)));var sc0=$('#salcomm');if(sc0)sc0.value=F.salComm}
     if(!F.paidTouched&&paid){F.paid=net>0?String(Math.round(net*100)/100):'';paid.value=F.paid}
     if(t)t.textContent=money(c.tot);
     var cpe=$('#f-cpend');if(cpe&&k==='purchase')cpe.textContent=(F.supplier&&F.supplier!=='__new')?'Previous commission balance: '+money(lpgPend(F.supplier,F.id))+' \u00b7 This purchase adds: '+money(commAmt())+' \u00b7 Total available: '+money(lpgPend(F.supplier,F.id)+commAmt()):'Choose the company first';
@@ -8393,7 +8392,7 @@ function saveForm(){
     var tot=calc().tot;
     var de2=discErr('lpg',q(F.discount),lpgGross());if(de2)return err(de2);
     if(q(F.paid)<tot&&!F.party)return err('Walk-in sales must be paid in full. Pick or add a party to sell on credit.');
-    t.pend=(isAdmin()&&F.pend)?1:0;t.party=F.party;t.partyName=(F.partyName||'').trim();t.salesman=F.salesman;t.discount=q(F.discount);t.trans=q(F.trans);t.other=q(F.other);t.otherLbl=(F.otherLbl||'').trim();if(t.trans<0||t.other<0)return err('Transport and other cost cannot be negative.');t.paid=q(F.paid);t.salComm=q(F.salComm);t.no=F.no||nextInv();
+    t.pend=(isAdmin()&&F.pend)?1:0;t.party=F.party;t.partyName=(F.partyName||'').trim();t.salesman=F.salesman;t.discount=q(F.discount);t.trans=q(F.trans);t.other=q(F.other);t.otherLbl=(F.otherLbl||'').trim();if(t.trans<0||t.other<0)return err('Transport and other cost cannot be negative.');t.paid=q(F.paid);(function(){var nc=sum(ls,function(l){return q(l.q)}),ob=F.id?S.txns.filter(function(x){return x.id===F.id})[0]:null,sr=S.cfg.salesmen.filter(function(x){return x.n===F.salesman})[0];t.salComm=(ob&&ob.salComm!=null&&ob.salesman===F.salesman&&cylQty(ob)===nc)?q(ob.salComm):Math.round(nc*q(sr&&sr.rate)*100)/100})();t.no=F.no||nextInv();
     t.lines=ls.map(function(l){return {b:l.b,s:l.s,t:l.t,q:q(l.q),p:q(l.p)}});
     t.empties=F.empties.filter(function(e){return q(e.q)>0}).map(function(e){return {b:e.b,s:e.s,q:q(e.q)}});
   }else if(k==='purchase'){
@@ -8439,7 +8438,7 @@ function saveForm(){
     t.supplier=F.supplier;t.amount=q(F.amount);
   }else if(k==='expense'){
     if(!q(F.amount))return err('Enter the amount. Use a minus (for example -500) for a refund or reversal.');
-    t.cat=F.cat;if(F.cat==='__new'){var hn2=(F.catNew||'').trim();if(!hn2)return err('Type the new expense head name.');var cl2=cats().slice(),hx2=cl2.filter(function(x){return x.toLowerCase()===hn2.toLowerCase()})[0];if(!hx2){cl2.push(hn2);S.cfg.cats=cl2;S.cfgDirty=true;persistCfg();hx2=hn2}t.cat=hx2}t.amount=q(F.amount);t.paidTo=(F.paidTo||'').trim();
+    t.cat=F.cat;if(F.cat==='__new'){var hn2=(F.catNew||'').trim();if(!hn2)return err('Type the new expense head name.');var cl2=cats().slice(),hx2=cl2.filter(function(x){return x.toLowerCase()===hn2.toLowerCase()})[0];if(!hx2){cl2.push(hn2);S.cfg.cats=cl2;S.cfgDirty=true;persistCfg();hx2=hn2}t.cat=hx2}t.amount=q(F.amount);t.paidTo=(F.paidTo||'').trim();if(F.smPay)t.smPay=F.smPay;else delete t.smPay;
   }else if(k==='income'){
     var ih=(F.cat||'').trim();if(!ih)return err('Type the income head.');if(!(q(F.amount)>0))return err('Enter the amount.');
     t.cat=ih;t.amount=q(F.amount);t.paidTo=(F.paidTo||'').trim();
@@ -8593,6 +8592,9 @@ document.addEventListener('click',function(ev){
   else if(a==='prtparties'){showDoc('Party Credit Balances',partiesDoc(),'party-balances-'+today()+'.html')}
   else if(a==='prtparty'){var pp=party(v);if(pp)showDoc('Account Statement',partyStmtDoc(v),'statement-'+pp.n.replace(/[^A-Za-z0-9]+/g,'-')+'.html')}
   else if(a==='prtsup'){showDoc('Supplier Balances',suppliersDoc(),'supplier-balances-'+today()+'.html')}
+  else if(a==='smsel'){S.smSel=S.smSel===v?'':v;render()}
+  else if(a==='smprt'){var sm1=S.month||monthOf(today());showDoc('Salesman Commission',smDoc(sm1,v||''),'salesman-'+(v?v.replace(/\W+/g,'-')+'-':'')+sm1+'.html')}
+  else if(a==='smpay'){if(!isAdmin()||!S.canWrite){toast('Only the admin can pay commission');return}if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}var spm=el.getAttribute('data-m')||monthOf(today()),spd=smData(spm)[v];if(!spd){return}var cl0=cats().slice();if(cl0.indexOf('Salesman commission')<0){cl0.push('Salesman commission');S.cfg.cats=cl0;S.cfgDirty=true;persistCfg()}openForm('expense',{cat:'Salesman commission',paidTo:v,amount:Math.max(0,Math.round(spd.bal*100)/100),note:'Salesman commission for '+mlabel(spm),smPay:{n:v,m:spm}})}
   else if(a==='prtexp'){var em0=S.month||monthOf(today());showDoc('Expense Report',expensesDoc(em0),'expenses-'+em0+'.html')}
   else if(a==='prtrep'){var rm0=S.month||monthOf(today());showDoc('Monthly Report',reportDoc(rm0),'monthly-report-'+rm0+'.html')}
   else if(a==='prtnow'){if(S.doc)printDoc(S.doc.title,docNow())}
@@ -8995,7 +8997,7 @@ function monthPL(m){
       o.sales+=saleTotal(t);o.cash+=q(t.paid);o.empt+=emptyQty(t);o.comm+=sc;comm+=sc;
     }
     if(t.kind==='purchase'){var b2=B(t.supplier);b2.bq+=cylQty(t);b2.bc+=purTotal(t)}
-    if(t.kind==='expense'){var c=t.cat||'Other';cs[c]=(cs[c]||0)+q(t.amount)}
+    if(t.kind==='expense'&&!t.smPay){var c=t.cat||'Other';cs[c]=(cs[c]||0)+q(t.amount)}
   });
   var dv=stockDelta('lpg',m+'-01',m+'-31');return {list:list,r:r,sm:sm,cats:cs,bm:bm,comm:comm,dv:dv,net:r.sales-r.bought-r.emptyBought+r.benefit-r.exp-comm+dv};
 }
@@ -9009,6 +9011,54 @@ function clock(ts){return ts?new Date(ts).toLocaleTimeString('en-GB',{hour:'2-di
 function postedByN(t){return (t.by?esc(t.by.name):'')+(t.editedBy?' \u00b7 edited by '+esc(t.editedBy):'')}
 function postedBy(t){return (t.by?esc(t.by.name)+' ':'')+clock(t.ts)+(t.editedBy?' · edited by '+esc(t.editedBy):'')}
 
+function smData(m){
+  var o={};function G(n){n=n||'\u2014';return o[n]||(o[n]={n:n,pkg:0,ref:0,cyl:0,sales:0,comm:0,paid:0,bal:0,rows:[],pays:[]})}
+  (S.cfg.salesmen||[]).forEach(function(x){G(x.n)});
+  S.txns.forEach(function(t){
+    if(t.deleted)return;
+    if(t.kind==='sale'&&monthOf(t.date)===m){var d=G(t.salesman);(t.lines||[]).forEach(function(l){if(l.t==='package')d.pkg+=q(l.q);else d.ref+=q(l.q)});d.cyl+=cylQty(t);d.sales+=saleTotal(t);d.comm+=salComm(t);d.rows.push(t)}
+    else if(t.kind==='expense'&&t.smPay&&t.smPay.m===m){var e=G(t.smPay.n);e.paid+=q(t.amount);e.pays.push(t)}
+  });
+  Object.keys(o).forEach(function(k){o[k].bal=o[k].comm-o[k].paid;o[k].rows.sort(function(a,b){return skey(a)>skey(b)?1:-1})});
+  return o;
+}
+function smMonths(n){
+  var ms={};S.txns.forEach(function(t){if(t.deleted)return;if(t.kind==='sale'&&(t.salesman||'\u2014')===n)ms[monthOf(t.date)]=1;else if(t.kind==='expense'&&t.smPay&&t.smPay.n===n)ms[t.smPay.m]=1});
+  return Object.keys(ms).sort();
+}
+function smHistRows(n){var run=0;return smMonths(n).map(function(m){var d=smData(m)[n]||{pkg:0,ref:0,sales:0,comm:0,paid:0,bal:0};run+=d.bal;return {m:m,d:d,run:run}})}
+function smPartyName(t){var p=t.party?party(t.party):null;return p?p.n:(t.partyName||'Walk-in')}
+function vSalesmen(){
+  var m=S.month||(S.month=monthOf(today())),D=smData(m),names=Object.keys(D).sort(),adm=isAdmin()&&S.canWrite,cur=m===monthOf(today());
+  var tc=sum(names,function(k){return D[k].comm}),tp=sum(names,function(k){return D[k].paid});
+  var sel=S.smSel&&D[S.smSel]?S.smSel:'';
+  var h=top('Salesmen',mlabel(m),'<button class="btn" data-act="smprt" data-v="">Print list (all salesmen)</button>')
+  +'<div class="dnav"><button class="btn" data-act="month" data-v="-1">\u2039</button><input type="month" id="monthin" value="'+m+'" data-act="monthin"><button class="btn" data-act="month" data-v="1">\u203a</button></div>'
+  +'<div class="grid g3" style="margin-top:12px">'+stat('Commission earned',money(tc),cur?'Running \u00b7 final at month end':'Month total')+stat('Paid',money(tp),'Shown in Expenses')+stat('To pay',money(tc-tp),'')+'</div>'
+  +'<div class="hint" style="margin:10px 0">Commission is calculated automatically on every sale from each salesman\u2019s rate in LPG Settings \u2192 Salesmen. Paying a salesman is recorded as an expense.</div>'
+  +(names.length?'<div class="tw"><table><thead><tr><th>Salesman</th><th>Package</th><th>Refill</th><th>Sales</th><th>Commission</th><th>Paid</th><th>To pay</th><th></th></tr></thead><tbody>'
+  +names.map(function(k){var d=D[k];return '<tr><td><b>'+esc(k)+'</b></td><td class="num">'+nfmt(d.pkg)+'</td><td class="num">'+nfmt(d.ref)+'</td><td class="num">'+money(d.sales)+'</td><td class="num">'+money(d.comm)+'</td><td class="num">'+money(d.paid)+'</td><td class="num"><b>'+money(d.bal)+'</b></td><td style="white-space:nowrap"><button class="btn sm" data-act="smsel" data-v="'+esc(k)+'">'+(sel===k?'Hide':'History')+'</button> <button class="btn sm" data-act="smprt" data-v="'+esc(k)+'">Print</button>'+(adm&&d.bal>0.004?' <button class="btn sm pri" data-act="smpay" data-v="'+esc(k)+'" data-m="'+m+'">Pay</button>':'')+'</td></tr>'}).join('')
+  +'<tr class="tot"><td>Total</td><td class="num">'+nfmt(sum(names,function(k){return D[k].pkg}))+'</td><td class="num">'+nfmt(sum(names,function(k){return D[k].ref}))+'</td><td class="num">'+money(sum(names,function(k){return D[k].sales}))+'</td><td class="num">'+money(tc)+'</td><td class="num">'+money(tp)+'</td><td class="num">'+money(tc-tp)+'</td><td></td></tr></tbody></table></div>'
+  :'<div class="empty"><b>No salesmen yet</b>Add them in LPG Settings \u2192 Salesmen.</div>');
+  if(sel){var hr=smHistRows(sel),d=D[sel];
+    h+='<div class="sec"><h2>'+esc(sel)+' \u00b7 history</h2></div><div class="tw"><table><thead><tr><th>Month</th><th>Cylinders</th><th>Sales</th><th>Commission</th><th>Paid</th><th>To pay</th><th>Running to pay</th></tr></thead><tbody>'
+    +(hr.length?hr.map(function(x){return '<tr><td>'+mlabel(x.m)+'</td><td class="num">'+nfmt(x.d.pkg+x.d.ref)+'</td><td class="num">'+money(x.d.sales)+'</td><td class="num">'+money(x.d.comm)+'</td><td class="num">'+money(x.d.paid)+'</td><td class="num">'+money(x.d.bal)+'</td><td class="num">'+money(x.run)+'</td></tr>'}).join(''):'<tr><td colspan="7" class="hint">No history yet</td></tr>')+'</tbody></table></div>'
+    +'<div class="sec"><h2>'+esc(sel)+' \u00b7 sales in '+mlabel(m)+'</h2></div>'+(d.rows.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Invoice</th><th>Party</th><th>Cylinders</th><th>Sale</th><th>Commission</th></tr></thead><tbody>'+d.rows.map(function(t){return '<tr><td>'+dts(t)+'</td><td>'+esc(invNo(t))+'</td><td>'+esc(smPartyName(t))+'</td><td class="num">'+nfmt(cylQty(t))+'</td><td class="num">'+money(saleTotal(t))+'</td><td class="num">'+money(salComm(t))+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="hint">No sales this month.</div>')
+    +(d.pays.length?'<div class="sec"><h2>Payments for '+mlabel(m)+'</h2></div><div class="tw"><table><thead><tr><th>Date</th><th>Note</th><th>Amount</th></tr></thead><tbody>'+d.pays.map(function(t){return '<tr><td>'+dts(t)+'</td><td style="white-space:normal">'+esc(t.note||'')+'</td><td class="num">'+money(t.amount)+'</td></tr>'}).join('')+'</tbody></table></div>':'');
+  }
+  return h;
+}
+function smDoc(m,only){
+  var D=smData(m),names=Object.keys(D).sort().filter(function(k){return !only||k===only}),out=hdr('Salesman Commission',mlabel(m)+(only?' \u00b7 '+only:''));
+  if(!only)out+=dtbl(['Salesman','Package','Refill','Sales','Commission','Paid','To pay'],names.map(function(k){var d=D[k];return [esc(k),nfmt(d.pkg),nfmt(d.ref),money(d.sales),money(d.comm),money(d.paid),money(d.bal)]}),'lrrrrrr',['Total','','','',money(sum(names,function(k){return D[k].comm})),money(sum(names,function(k){return D[k].paid})),money(sum(names,function(k){return D[k].bal}))]);
+  names.forEach(function(k){var d=D[k];if(!only&&!d.rows.length&&!d.pays.length)return;
+    out+=(only?'':'<div style="page-break-before:always"></div>'+hdr('Salesman Commission',mlabel(m)+' \u00b7 '+k))+'<div class="dsub">'+esc(k)+'</div>'
+    +(d.rows.length?dtbl(['Date','Invoice','Party','Cylinders','Sale','Commission'],d.rows.map(function(t){return [dts(t),esc(invNo(t)),esc(smPartyName(t)),nfmt(cylQty(t)),money(saleTotal(t)),money(salComm(t))]}),'lllrrr',['Total','','',nfmt(d.cyl),money(d.sales),money(d.comm)]):'<div class="hint">No sales this month.</div>')
+    +dtbl(['Commission earned','Paid','To pay'],[[money(d.comm),money(d.paid),money(d.bal)]],'rrr');
+    if(only){var hr=smHistRows(k);if(hr.length>1)out+='<div class="dsub">History</div>'+dtbl(['Month','Cylinders','Sales','Commission','Paid','To pay'],hr.map(function(x){return [mlabel(x.m),nfmt(x.d.pkg+x.d.ref),money(x.d.sales),money(x.d.comm),money(x.d.paid),money(x.d.bal)]}),'lrrrrr')}
+  });
+  return out+ftr();
+}
 function vExpenses(){
   var m=S.month||(S.month=monthOf(today())),adm=isAdmin(),td=today();
   var all=S.txns.filter(function(t){return t.kind==='expense'&&monthOf(t.date)===m});
@@ -9020,7 +9070,7 @@ function vExpenses(){
   var bars=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]}).map(function(k){return {l:k,v:cats[k],t:money(cats[k])}});
   return top('Expenses',mlabel(m),'<button class="btn" data-act="prtexp">Print</button><button class="btn pri" data-act="new" data-v="expense">+ Add expense</button>')
   +'<div class="dnav"><button class="btn" data-act="month" data-v="-1">‹</button><input type="month" id="monthin" value="'+m+'" data-act="monthin"><button class="btn" data-act="month" data-v="1">›</button></div>'
-  +'<div class="grid g3" style="margin-top:12px">'+stat('Expenses this month',money(tot),all.length+' entries')+stat('Expenses today',money(todayTot),'')+stat('Salesman commission, month',money(pl.comm),'Accrued on sales, not in the total')+'</div>'
+  +'<div class="grid g3" style="margin-top:12px">'+stat('Expenses this month',money(tot),all.length+' entries')+stat('Expenses today',money(todayTot),'')+stat('Salesman commission, month',money(pl.comm),'Earned on sales \u00b7 payments are in the list')+'</div>'
   +'<div class="card" style="margin-top:14px"><h3>By category</h3>'+hbars(bars)+'</div>'
   +'<div class="chips" style="margin:14px 0"><button class="chip '+(f==='all'?'on':'')+'" data-act="expcat" data-v="all">All</button>'+Object.keys(cats).sort().map(function(c){return '<button class="chip '+(f===c?'on':'')+'" data-act="expcat" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div>'
   +(list.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid to</th><th>Posted by</th><th>Amount</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'
@@ -9982,7 +10032,7 @@ function xdata(from,to){
       o.sales+=tot;o.cash+=q(t.paid);o.comm+=sc;comm+=sc;
       if(t.party){var pp=pm[t.party]||(pm[t.party]={sales:0,cyl:0});pp.sales+=tot;pp.cyl+=cylQty(t)}
     }
-    if(t.kind==='expense'){var c=t.cat||'Other';cats[c]=(cats[c]||0)+q(t.amount)}
+    if(t.kind==='expense'&&!t.smPay){var c=t.cat||'Other';cats[c]=(cats[c]||0)+q(t.amount)}
   });
   r.comm=comm;r.dv=stockDelta('lpg',from,to);r.net=r.sales-r.bought-r.emptyBought+r.benefit-r.exp-comm+r.dv;r.cyl=r.pkg+r.ref;
   return {r:r,sm:sm,bm:bm,pm:pm,cats:cats,list:list};
@@ -10802,7 +10852,7 @@ var BN={
 "refill":"রিফিল",
 "Salesman commission ৳ (adjustable)":"সেলসম্যান কমিশন ৳ (সমন্বয়যোগ্য)",
 "Salesman commission, month":"সেলসম্যান কমিশন, মাস",
-"Salesman commission":"সেলসম্যান কমিশন",
+"Salesman commission":"সেলসম্যান কমিশন","Salesmen":"সেলসম্যান","Commission earned":"অর্জিত কমিশন","To pay":"পরিশোধযোগ্য","Print list (all salesmen)":"তালিকা প্রিন্ট (সব সেলসম্যান)","Pay":"পরিশোধ","History":"ইতিহাস",
 "Salesman name":"সেলসম্যানের নাম",
 "Salesmen":"সেলসম্যান",
 "Salesman":"সেলসম্যান",
