@@ -2129,17 +2129,25 @@ function fxTouch(t,w){
 function wFx(w,d){return S.ent.filter(function(t){return t.kind==='fundx'&&(!d||t.date===d)&&fxTouch(t,w)!==0&&visible(t)})}
 function fxLine(w,l){var i=sum(l.filter(function(t){return fxTouch(t,w)>0}),function(t){return q(t.amount)}),o=sum(l.filter(function(t){return fxTouch(t,w)<0}),function(t){return q(t.amount)});
   return l.length?'<div class="hint" style="margin:8px 0 0">Fund transfers today: <b class="pos">in '+money(i)+'</b> \u00b7 <b class="neg">out '+money(o)+'</b> \u00b7 shown below with the other entries</div>':''}
+
+function fxHist(w){
+  var l=wFx(w,'').sort(function(a,b){return skey(b)>skey(a)?1:-1}),i=sum(l.filter(function(t){return fxTouch(t,w)>0}),function(t){return q(t.amount)}),o=sum(l.filter(function(t){return fxTouch(t,w)<0}),function(t){return q(t.amount)});
+  PR.fxhist=function(){return {title:'Fund transfer history',file:w+'-fund-transfers-'+today()+'.html',html:hdrW('Fund Transfer History',esc(wname(w))+' \u00b7 as of '+nice(today()),w)
+    +dtbl(['Date','From','To','Direction','Note','Amount'],l.slice().reverse().map(function(t){return [dts(t),esc(fundName(t.from)),esc(fundName(t.to)),fxTouch(t,w)>0?'In':'Out',esc(t.note||''),money(q(t.amount))]}),'lllllr',['Total in / out','','','','',money(i)+' in \u00b7 '+money(o)+' out'])+ftr()}};
+  return '<div class="sec"><h2>Fund transfer history</h2>'+prtBtn('fxhist','Print history')+'</div><div class="grid g3"><div class="stat"><div class="l">Total in</div><div class="v pos">'+money(i)+'</div></div><div class="stat"><div class="l">Total out</div><div class="v neg">'+money(o)+'</div></div><div class="stat"><div class="l">Transfers</div><div class="v">'+l.length+'</div></div></div>'
+   +(l.length?'<div style="margin-top:10px">'+l.map(function(t){return eCard(t,{date:true})}).join('')+'</div>':'<div class="empty"><b>No fund transfers yet</b>Transfers into or out of this wing will be listed here.</div>');
+}
 function vELog(w){
   var d=S.day||(S.day=today()),f=S.filter||'all',ty=wtype(w),all=entsOf(w).filter(function(x){return x.date===d&&visible(x)}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
   var fxl=wFx(w,d).filter(function(x){return all.indexOf(x)<0}),both=all.concat(fxl).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
-  var list=both.filter(function(x){return f==='all'||x.kind===f});
+  var list=both.filter(function(x){return f==='all'||x.kind===f}),hist=f==='fundx';
   var r=engSummary(w,all,'2000-01-01','2100-01-01'),ks=WK[ty].filter(function(k){return k!=='fundx'}).concat(['fundx']);
   PR.eday=function(){return {title:'Daily report',file:w+'-daily-'+d+'.html',html:eDayDoc(w,d)}};
   return eTop('Daily Log',nice(d),prtBtn('eday','Daily report')+(wtype(w)==='logistics'&&S.canWrite?'<button class="btn" data-act="qaopen" data-v="truck">+ Add truck</button>':'')+'<button class="btn pri" data-act="emenu">+ New entry</button>')
    +'<div class="dnav"><button class="btn" data-act="day" data-v="-1" aria-label="Previous day">‹</button><input type="date" id="dayin" value="'+d+'" data-act="dayin"><button class="btn" data-act="day" data-v="1" aria-label="Next day">›</button><button class="btn" data-act="day" data-v="0">Today</button></div>'
    +'<div class="grid g4" style="margin-top:12px">'+stat('Sales',money(r.sales),r.qty?r.qty+' units':'')+stat('Cash in',money(r.cashIn),'')+stat('Cash out',money(r.cashOut),'')+stat('Expenses',money(r.exp),'')+'</div>'+fxLine(w,fxl)
    +'<div class="chips" style="margin:14px 0"><button class="chip '+(f==='all'?'on':'')+'" data-act="filter" data-v="all">All</button>'+ks.map(function(k){return '<button class="chip '+(f===k?'on':'')+'" data-act="filter" data-v="'+k+'">'+EK[k]+'</button>'}).join('')+'</div>'
-   +(ty==='cold'&&lotCostRows(w,d).length?'<div class="card" style="margin-bottom:12px"><h3>SR-wise transport &amp; empty bag cost</h3><div class="tw">'+lotCostHtml(w,d)+'</div></div>':'')+(list.length?list.map(function(t){return eCard(t)}).join(''):'<div class="empty"><b>Nothing logged for this day</b>Use “New entry” to record something.</div>');
+   +(hist?fxHist(w):'')+(hist?'':(ty==='cold'&&lotCostRows(w,d).length?'<div class="card" style="margin-bottom:12px"><h3>SR-wise transport &amp; empty bag cost</h3><div class="tw">'+lotCostHtml(w,d)+'</div></div>':''))+(hist?'':list.length?list.map(function(t){return eCard(t)}).join(''):'<div class="empty"><b>Nothing logged for this day</b>Use “New entry” to record something.</div>');
 }
 function eDayDoc(w,d){
   var all0=entsOf(w).filter(function(x){return x.date===d}),all=all0.concat(wFx(w,d).filter(function(x){return all0.indexOf(x)<0})).sort(function(a,b){return (a.ts||0)-(b.ts||0)}),r=engSummary(w,all0,d,d);
@@ -8149,7 +8157,7 @@ function vLog(){
   +'<div class="dnav"><button class="btn" data-act="day" data-v="-1" aria-label="Previous day">‹</button><input type="date" id="dayin" value="'+d+'" data-act="dayin"><button class="btn" data-act="day" data-v="1" aria-label="Next day">›</button><button class="btn" data-act="day" data-v="0">Today</button></div>'
   +'<div class="grid g5" style="margin-top:12px">'+stat('Sales',money(r.sales),r.pkg+' package · '+r.ref+' refill')+stat('Cash in',money(r.cashIn),'')+stat('Credit given',money(r.credit),'')+stat('Empties in',r.empt,'')+stat('Bought',money(r.bought),r.benefit?'Benefit '+money(r.benefit):'')+'</div>'
   +fxLine(S.wing||'lpg',fxl)+'<div class="chips" style="margin:14px 0">'+fl.map(function(x){return '<button class="chip '+(f===x[0]?'on':'')+'" data-act="filter" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
-  +(list.length?list.map(function(t){return t.kind==='fundx'?eCard(t):entryCard(t)}).join(''):'<div class="empty"><b>Nothing logged for this day</b>Use “New entry” to record a sale, purchase, empties or payment.</div>');
+  +(f==='fx'?fxHist(S.wing||'lpg'):'')+(f==='fx'?'':list.length?list.map(function(t){return t.kind==='fundx'?eCard(t):entryCard(t)}).join(''):'<div class="empty"><b>Nothing logged for this day</b>Use “New entry” to record a sale, purchase, empties or payment.</div>');
 }
 /* --- parties --- */
 function vParties(){
