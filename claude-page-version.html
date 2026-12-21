@@ -9546,6 +9546,7 @@ function wpActions(w){
   else{(WK[x.type]||[]).forEach(function(k){
     if(k==='prod'&&x.type==='rice'){out.push(['prod_in','Production input (raw material given)'],['prod_out','Production output (finished goods)']);return}
     var lb={sale:'New sale',purchase:'Buy stock / purchase',receipt:'Receive party payment',payment:'Pay supplier',expense:'Add expense',income:'Other income',adjust:'Stock adjustment',badj:'Balance adjustment',commrec:'Commission received',commadj:'Commission adjustment',trip:'New trip',rent:'Bill rent',cin:'Store in / SR',cout:'Store out',loan:'Loans on SRs',prod:'Production',xfer:'Move stock between locations',shift:'Shift fuel / stock'}[k];
+    if(lb&&k==='xfer'&&x.type==='rice')lb='Raw materials stock transfer (move raw materials between warehouses)';
     if(lb)out.push([k,lb])})}
   if(rvWing(w)&&!out.some(function(o){return o[0]==='recv'}))out.push(['recv','Receive incoming stock (goods arrived)']);
   return out;
