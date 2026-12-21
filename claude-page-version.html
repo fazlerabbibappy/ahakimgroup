@@ -4303,6 +4303,7 @@ function openE(kind,w,pre){
   if(!wingOpen(w)&&w!=='ho'){toast('This wing is closed. Reopen it from Head Office.');return}
   if(!kOK(kind,w,!!pre.viaHO)){toast('You do not have access to record this');return}
   if(!pre.viaHO&&wpOK(kind,w,pre.pm)===false){toast('You do not have access to record this in this wing');return}
+  if(kind==='prod'&&wtype(w)==='rice'&&!pre.pm)pre.pm='in';
   E=blankE(kind,w,pre);E.viaHO=!!pre.viaHO;if(E.viaHO){var offv=isOff(S.wing);if(offv)E.viaOff=S.wing;E.hoPre='Entry from '+(offv?wname(S.wing):'Head Office')+' by '+(S.user?S.user.name:'');E.note=''}drawE();
 }
 function saveE(){
