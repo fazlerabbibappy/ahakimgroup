@@ -9300,6 +9300,7 @@ function saveUser(){
 }
 function createOwner(){
   if(S.users.some(function(x){return x.name.toLowerCase()==='owner'})){toast('An OWNER account already exists');return}
+  if(typeof SB!=='undefined'&&SB&&SB.saveRep){SB.saveRep({id:'',name:'OWNER',role:'ceo',on:true,perm:{},password:'1122'}).then(function(){return SB.reload?SB.reload():0}).then(function(){logEvent('user','Created account OWNER (owner, view only)');openAdminPop();render();toast('OWNER account created. Passcode 1122')},function(e){toast((SB.msg&&SB.msg(e))||'Could not save.')});return}
   var old=clone(S.users),u={id:uid(),name:'OWNER',role:'ceo',on:true,perm:{}};u.salt=uid()+uid();u.hash=hashPw(u.salt,'1122');S.users.push(u);
   persistUsers().then(function(ok){if(!ok){S.users=old;return}logEvent('user','Created account OWNER (owner, view only)');openAdminPop();toast('OWNER account created. Passcode 1122')});
 }
