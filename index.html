@@ -79,6 +79,7 @@ main{min-width:0;padding:16px max(16px,env(safe-area-inset-left,0px)) 110px max(
 .btn.depbtn{background:linear-gradient(135deg,#b45309,#d97706)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 4px 12px rgba(180,83,9,.3)}
 .act.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .act.main span{color:inherit;opacity:.85}
+.tw.rbt{overflow-x:visible}.tw.rbt table{min-width:0;table-layout:auto;width:100%}.tw.rbt th,.tw.rbt td{padding:8px 9px;white-space:normal;overflow-wrap:anywhere;vertical-align:top;line-height:1.35}.tw.rbt th.r,.tw.rbt td.r{white-space:nowrap;overflow-wrap:normal}.tw.rbt th:first-child,.tw.rbt td:first-child{position:static;box-shadow:none;min-width:0;white-space:nowrap}.tw.rbt td:first-child{font-weight:500}
 .tw.agt table{min-width:0;table-layout:auto}.tw.agt th,.tw.agt td{padding:8px 10px}.tw.agt td:nth-child(2),.tw.agt td:nth-child(3){text-align:left;white-space:normal}.tw.agt th:nth-child(2),.tw.agt th:nth-child(3){text-align:left}.tw.agt td:nth-child(2){min-width:200px;line-height:1.35}.tw.agt td:nth-child(3){min-width:90px}.tw.agt th:first-child,.tw.agt td:first-child{position:static;box-shadow:none;white-space:nowrap}.tw.agt td.num{white-space:nowrap}.tw.agt td .hint{font-weight:400}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 table{border-collapse:collapse;width:100%;min-width:480px}
@@ -2781,8 +2782,8 @@ function rbData0(){
   return null;
 }
 function rbScreen(d){
-  var al=function(i){return (d.num||[]).indexOf(i)>=0||(d.qty||[]).indexOf(i)>=0?' class="r"':' style="text-align:left"'};
-  return '<div class="tw" style="margin-top:10px"><table><thead><tr>'+d.head.map(function(h,i){return '<th'+al(i)+'>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'
+  var al=function(i){var nw=/^(Invoice|Voucher|Inv)/i.test(d.head[i]||'')?';white-space:nowrap;overflow-wrap:normal':'';return (d.num||[]).indexOf(i)>=0||(d.qty||[]).indexOf(i)>=0?' class="r"':' style="text-align:left'+nw+'"'};
+  return '<div class="tw rbt" style="margin-top:10px"><table><thead><tr>'+d.head.map(function(h,i){return '<th'+al(i)+'>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'
    +(d.rows.length?d.rows.slice(0,500).map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+al(i)+'>'+rcCell(d,c,i)+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+d.head.length+'">Nothing found for these choices.</td></tr>')
    +(d.foot?'<tr>'+d.foot.map(function(c,i){return '<td'+al(i)+'><b>'+rcCell(d,c,i)+'</b></td>'}).join('')+'</tr>':'')+'</tbody></table></div>'+(d.rows.length>500?'<div class="hint">Showing the first 500 rows. Print or download to get all '+d.rows.length+'.</div>':'')
    +(d.more||[]).map(function(m){return '<div style="margin-top:16px"><b>'+esc(m.title)+'</b></div>'+rbScreen(m)}).join('');
