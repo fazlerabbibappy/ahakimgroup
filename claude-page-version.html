@@ -1416,6 +1416,7 @@ function wingTabs(){
   if(w==='ho'){t.push(['home','CEO Dashboard'],['hqs','HQ Settlement'],['aprv','Alerts & approvals'],['update','Update page'],['hlog','Head Office log'],['funds','Funds'],['investors','Investors'],['hparty',"Head Office's Party"],['hexp','Expenses'],['income','Income'],['firms','Firms'],['projects','Projects'],['pay','Salaries'],['hrm','HRM'],['hrep','Reports']);if(hoWAny()||isAdmin())t.splice(3,0,['wact','Wing entries']);if(dumpOK())t.push(['dump','Dump vault']);t.push(['trace','Deleted trace']);if(actOK())t.push(['activity','Activity log']);if(isOwnerAdm())t.push(['plink','Link parties']);t.push(['settings','Central Settings']);if(!isAdmin())t=[t[0]].concat(t.slice(1).filter(function(x){return hoTabOK(x[0])}));else{var hi=-1;t.forEach(function(x,i){if(x[0]==='hrm')hi=i});if(hi>1){var hx=t.splice(hi,1)[0];t.splice(1,0,hx)}}return t}
   if(ty==='office'){t.push(['home','Overview'],['expenses','Expenses']);if(isAdmin()&&actOK())t.push(['activity','Activity']);if(isOwnerAdm())t.push(['osettings','Settings']);return t}
   if(ty==='agb'){t.push(['home','Overview'],['dps','DPS'],['agtx','Transactions']);if(isAdmin())t.push(['alog','Bank log'],['wset','Setup']);return t}
+  if(isOutDash()&&ty==='rice'){return [['launch','All wings'],['home','Dashboard'],['prodh','Production']]}
   if(isBuyer()&&ty==='rice'){return [['launch','All wings'],['home','Purchase'],['log','Daily Log'],['incoming','Incoming'+(rvPending(w).length?' ('+rvPending(w).length+')':'')],['prodh','Production'],['sups','Suppliers']]}
   t.push(['home','Overview'],['log','Daily Log']);
   var L=ty==='logistics'?[['parties','Customers'],['trucks','Trucks'],['expenses','Expenses'],['rep','Reports']]:ty==='stockb'?[['parties','Parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='pump'?[['parties','Credit parties'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='cold'?[['parties','Parties'],['agents','Agents'],['create','SR creation'],['storein','Store in'],['lots','SRs & Dolil'],['trace','Trace'],['empties','Empty bags'],['stock','Stored goods'],['expenses','Expenses'],['rep','Reports']]:ty==='brick'?[['parties','Parties'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:ty==='rice'?[['parties','Buyers'],['sups','Suppliers'],['stock','Inventory'],['expenses','Expenses'],['rep','Reports']]:[['parties','Parties'],['sups',ty==='fert'?'Suppliers':'Companies'],['stock','Stock'],['expenses','Expenses'],['rep','Reports']];
@@ -1777,6 +1778,7 @@ function vE(){
   if(wtype(w)==='agb')return vAgb(w);
   if(wtype(w)==='office'&&t==='home')return vOffice(w);
   if(wtype(w)==='office'&&t==='osettings')return isOwnerAdm()?vOffSet(w):'';
+  if(isOutDash()&&wtype(w)==='rice'){return t==='prodh'?vEProd(w):vOutHome(w)}
   if(isBuyer()&&wtype(w)==='rice'){if(t==='sups')return vBuySups(w);if(['log','incoming','prodh'].indexOf(t)<0)return vBuyHome(w)}
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
   if(t==='home')return vEHome(w);
@@ -3640,17 +3642,18 @@ function stockMerge(rows){
     var kgb=g.tot?Math.round(g.kg/g.tot*10000)/10000:g.kgb;
     return {i:Object.assign({},g.i,{kgb:kgb||''}),o:{tot:g.tot,loc:g.loc}}});
 }
-function finHide(w){var u=S.user;return !!(u&&wtype(w)==='rice'&&!isAdm(u)&&u.role!=='ceo'&&u.role!=='rep'&&wpOn(u.perm,w)&&!(u.perm['wp:'+w+':v_fin']))}
-function riceStockHtml(w,st){
+function finHide(w){var u=S.user;return !!(u&&!isOutDash()&&wtype(w)==='rice'&&!isAdm(u)&&u.role!=='ceo'&&u.role!=='rep'&&wpOn(u.perm,w)&&!(u.perm['wp:'+w+':v_fin']))}
+function riceStockHtml(w,st,only){
   var d=wdat(w),h='',anyKg=d.items.some(function(i){return q(i.kgb)>0}),hl=d.locs.length>0;
   [['raw',aL(w,'Raw material','Feed & medicine')],['fin',aL(w,'Finished goods and by-products','Livestock & produce')]].forEach(function(g){
     if(g[0]==='fin'&&finHide(w))return;
+    if(only&&g[0]!==only)return;
     var its0=d.items.filter(function(i){return (i.kind||'fin')===g[0]});
     var mrg=stockMerge(its0.map(function(i){return {i:i,o:st[i.id]||{tot:0,loc:{}}}})),its=mrg.map(function(r){return r.i}),st2={};mrg.forEach(function(r){st2[r.i.id]=r.o});
     var gl=locsG(d,g[0],its0,st),tot=sum(its,function(i){return (st2[i.id]||{tot:0}).tot}),kgT=sum(its,function(i){return q(i.kgb)>0?((st2[i.id]||{tot:0}).tot)*q(i.kgb):0});
     h+='<div class="sec"><h2>'+g[1]+' <span class="hint">total '+nfmt(tot)+' bags'+(anyKg&&kgT?' \u00b7 '+nfmt(Math.round(kgT*100)/100)+' kg':'')+'</span></h2></div><div class="tw"><table><thead><tr><th>Item</th><th>Unit</th>'+(hl?gl.map(function(l){return '<th>'+esc(l.n)+'</th>'}).join('')+'<th>Unassigned</th>':'')+'<th>In stock</th>'+(anyKg?'<th>Kg per bag</th><th>\u2248 Kg</th>':'')+'</tr></thead><tbody>'+(its.length?its.map(function(i){var o=st2[i.id]||{tot:0,loc:{}},t=o.tot;return '<tr><td>'+esc(i.n)+'</td><td>'+esc(i.u)+'</td>'+(hl?gl.map(function(l){return '<td class="num'+((o.loc[l.id]||0)?'':' zero')+'">'+nfmt(o.loc[l.id]||0)+'</td>'}).join('')+'<td class="num'+((o.loc['']||0)?'':' zero')+'">'+nfmt(o.loc['']||0)+'</td>':'')+'<td class="num"><b class="'+(t<0?'neg':'')+'">'+t+'</b></td>'+(anyKg?'<td class="num">'+(q(i.kgb)>0?q(i.kgb):'')+'</td><td class="num">'+(q(i.kgb)>0?nfmt(Math.round(t*q(i.kgb)*100)/100):'')+'</td>':'')+'</tr>'}).join(''):'<tr><td colspan="'+(3+(hl?gl.length+1:0)+(anyKg?2:0))+'" class="hint">None yet</td></tr>')+'</tbody></table></div>'});
   var y=riceYield(w),ks=Object.keys(y).sort().reverse().slice(0,6);
-  if(!finHide(w))h+='<div class="sec"><h2>'+aL(w,'Milling yield','Production yield')+'</h2></div><div class="tw"><table><thead><tr><th>Month</th><th>Raw used</th><th>Finished output</th><th>Rice</th><th>Rice yield</th></tr></thead><tbody>'+(ks.length?ks.map(function(k){var o=y[k],u=o.bad?' bags':' kg';return '<tr><td>'+k+'</td><td class="num">'+nfmt(o.raw)+u+'</td><td class="num">'+nfmt(o.fin)+u+'</td><td class="num">'+nfmt(o.main)+u+'</td><td class="num">'+(o.raw?Math.round(o.main/o.raw*1000)/10+'%':'\u2014')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="hint">Record a Production entry to see yield.</td></tr>')+'</tbody></table></div>'+(ks.some(function(k){return y[k].bad})?'<div class="hint">Set \u201cKg per bag\u201d on every product (Setup \u2192 Products) to see the yield by weight.</div>':'');
+  if(!finHide(w)&&!only)h+='<div class="sec"><h2>'+aL(w,'Milling yield','Production yield')+'</h2></div><div class="tw"><table><thead><tr><th>Month</th><th>Raw used</th><th>Finished output</th><th>Rice</th><th>Rice yield</th></tr></thead><tbody>'+(ks.length?ks.map(function(k){var o=y[k],u=o.bad?' bags':' kg';return '<tr><td>'+k+'</td><td class="num">'+nfmt(o.raw)+u+'</td><td class="num">'+nfmt(o.fin)+u+'</td><td class="num">'+nfmt(o.main)+u+'</td><td class="num">'+(o.raw?Math.round(o.main/o.raw*1000)/10+'%':'\u2014')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="hint">Record a Production entry to see yield.</td></tr>')+'</tbody></table></div>'+(ks.some(function(k){return y[k].bad})?'<div class="hint">Set \u201cKg per bag\u201d on every product (Setup \u2192 Products) to see the yield by weight.</div>':'');
   return h;
 }
 function holdNotice(w){
@@ -7921,7 +7924,7 @@ function render(){
   if(keep){var el=document.getElementById(keep);if(el&&el.focus){try{el.focus();if(el.setSelectionRange&&el.type==='search')el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
 }
 function wcashStrip(){
-  if(!S.wing||S.wing==='ho'||isRep()||isBuyer()||S.myent)return '';
+  if(!S.wing||S.wing==='ho'||isRep()||isBuyer()||isOutDash()||S.myent)return '';
   var w=wing(S.wing);if(!w)return '';
   if(isOff(S.wing)){var oa2=offAccts(S.wing),mv2=allMoves(),tot=sum(oa2,function(a){return acctBal(a.id,mv2)});return '<div class="wcs'+(tot<0?' neg':'')+'"><span>'+esc(w.name)+' \u00b7 Cash'+(w.banking?' + bank':'')+' in hand</span><b>'+money(tot)+'</b></div>'}
   var c=wingCash(S.wing);
@@ -9591,7 +9594,7 @@ var PGROUPS=[
  ['Head Office \u2014 act for a wing','Lets this person buy, receive and pay on behalf of a wing. Pick the wings below. Every entry is posted automatically in that wing\'s books, marked "via Head Office", and shows in Wing entries.',[['ho_w_pur','Purchase for a wing','HO purchase'],['ho_w_rec','Receive payments for a wing','HO receive'],['ho_w_pay','Pay a wing\'s suppliers','HO pay supplier'],['ho_w_exp','Add a wing\'s expenses','HO wing expense']]],
  ['Cold storage \u2014 detailed rights','Used in cold-storage wings. Until you change them they follow \u201cSales, store in/out\u2026\u201d above, so nothing changes for existing users.',[['cs_sr','Create SRs (customer brings potatoes)','SR creation'],['cs_si','Store in: costs, location and finishing','Store in'],['cs_out','Store out and bill the customer','Store out'],['cs_loan','Give loans and take loan repayments on SRs','SR loans'],['cs_agent','Agents: add, edit, issue empty bags, pay commission','Agents (change)'],['cs_dolil','Dolil (agreements): create and edit','Dolil'],['cs_vagent','See the Agents tab and agent statements','Agents (view)'],['cs_vlots','See the SR register and traces','SR register']]],
  ['Other business parts','Finer control over parts that used to sit under Sales',[['f_prod','Production and moving stock','Production & stock moves'],['f_trip','Trips (logistics)','Trips'],['f_rent','Bill rent','Rent billing'],['f_inc','Other income entries in a wing','Wing income'],['f_disc','Give discounts (inside each wing\u2019s limit)','Discounts'],['f_shift','Shift fuel between two petrol pumps, or stock between two retail shops (special permission, admin and moderator always can)','Fuel / stock shifting']]],
- ['Data','Restrictions on taking data out',[['noExport','Cannot download CSV, Excel or JSON files','No downloads'],['onlyOwn','See only the entries this person made','Own entries only'],['buyer','Paddy purchase officer: purchases are sent for approval, sees only own entries and supplier balances','Paddy purchase officer']]]
+ ['Data','Restrictions on taking data out',[['noExport','Cannot download CSV, Excel or JSON files','No downloads'],['onlyOwn','See only the entries this person made','Own entries only'],['buyer','Paddy purchase officer: purchases are sent for approval, sees only own entries and supplier balances','Paddy purchase officer'],['dashOut','Production output officer: dashboard with today\u2019s sales, receipts, total sales and finished goods stock, plus Production','Output dashboard']]]
 ];
 var PERMS=PGROUPS.reduce(function(a,g){return a.concat(g[2])},[]);
 var PRESETS=[['operator','Entry operator',['sale','empties','receipt','expense','vParties','vExpenses']],
@@ -9749,6 +9752,16 @@ function bpCards(w,list){
 function bpDayCards(w,d){
   var l=bpMine(w).filter(function(p){return p.date===d||nice(p.ts?new Date(p.ts).toISOString().slice(0,10):'')===nice(d)});
   if(!l.length)return '';return '<div class="sec"><h2>My purchase requests</h2><span class="hint">Edit them until they are approved</span></div>'+bpCards(w,l);
+}
+
+function vOutHome(w){
+  var td=today(),all=entsOf(w),tl=all.filter(function(t){return t.date===td}),rt=engSummary(w,tl,td,td),ra=engSummary(w,all,'2000-01-01','2100-01-01'),sold=tl.filter(function(t){return t.kind==='sale'}).length;
+  var btn=canK('prod')?'<button class="btn pri" data-act="tab" data-v="prodh">Production output</button>':'';
+  return eTop('Dashboard',nice(td),btn)
+   +'<div class="grid g3"><div class="stat"><div class="l">Today\u2019s sales</div><div class="v">'+money(rt.sales)+'</div><div class="s">'+sold+' sale'+(sold===1?'':'s')+' today</div></div>'
+   +'<div class="stat"><div class="l">Today\u2019s receipts</div><div class="v">'+money(rt.cashIn)+'</div><div class="s">Cash received today (with sales and party payments)</div></div>'
+   +'<div class="stat"><div class="l">Total sales</div><div class="v">'+money(ra.sales)+'</div><div class="s">All time</div></div></div>'
+   +'<div class="sec"><h2>Stock update</h2><span class="hint">Finished goods \u00b7 as of now</span></div>'+riceStockHtml(w,engStock(w),'fin');
 }
 function vBuyHome(w){
   var all=bpMine(w),pend=all.filter(function(p){return p.status==='pending'}),rej=all.filter(function(p){return p.status==='rejected'}),inc=rvPending(w).length,me=S.user?S.user.id:'';
@@ -10186,6 +10199,7 @@ var FB={cs_sr:'sale',cs_si:'sale',cs_out:'sale',cs_loan:'sale',cs_agent:'sale',c
 function pEff(pm,k){pm=pm||{};if(FB[k]&&!Object.prototype.hasOwnProperty.call(pm,k))return !!pm[FB[k]];return !!pm[k]}
 function perm(k){if(!S.user)return false;if(k==='wmove'&&!isAdm(S.user)&&S.user.role!=='ceo'&&!(S.user.perm&&S.user.perm.wmove))k='adjust';if(isAdm(S.user))return true;if(S.user.role==='ceo')return CEO_VIEW.indexOf(k)>=0||String(k).indexOf('wg:')===0;if(WP_VK[k]&&S.wing&&S.user.perm&&S.user.perm['wc:'+S.wing])return !!S.user.perm['wp:'+S.wing+':'+WP_VK[k]];if(FB[k])return pEff(S.user.perm,k);return !!(S.user.perm&&S.user.perm[k])}
 function visible(t){return !S.user||isAdm(S.user)||!(S.user.perm&&(S.user.perm.onlyOwn||S.user.perm.buyer))||(t.by&&t.by.id===S.user.id)||!!(t.pb&&t.pb.id===S.user.id)}
+function isOutDash(){return !!(S.user&&S.user.role==='staff'&&S.user.perm&&S.user.perm.dashOut)}
 function isBuyer(){return !!(S.user&&S.user.role==='staff'&&S.user.perm&&S.user.perm.buyer)}
 function cats(){return S.cfg.cats&&S.cfg.cats.length?S.cfg.cats:CATS}
 function commNow(t){return t&&t.kind==='purchase'?q(t.commOff):0}
