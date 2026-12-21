@@ -405,7 +405,19 @@ nav.rail .nrest{display:none}
 .sec h2 .pill{vertical-align:middle;margin-left:6px}
 .act.mv{grid-column:1/-1;border-color:var(--accent);background:var(--accent-soft)}
 .act.mv b{color:var(--accent)}
-.nbadge{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#d9381e;color:#fff;font-size:11px;font-weight:800;line-height:1}nav button,.nav button{position:relative}.nmore .nbadge,.bnav .nbadge{position:absolute;top:2px;right:8px;margin:0}</style>
+.nbadge{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#d9381e;color:#fff;font-size:11px;font-weight:800;line-height:1}nav button,.nav button{position:relative}.nmore .nbadge,.bnav .nbadge{position:absolute;top:2px;right:8px;margin:0}.paybox .fld>span{color:color-mix(in srgb,var(--accent) 62%,var(--ink,#000))}
+.paybox .payrem{color:var(--ink,inherit);opacity:.9}
+.paybox .payrem b{color:var(--ink,inherit)}
+html[data-theme=dark] .paybox .payrem .pv b,html[data-theme=dark] .warnb,html[data-theme=dark] .rpc-b.pos b,html[data-theme=dark] .tpobox,html[data-theme=dark] .rd b,html[data-theme=dark] [data-act=eallcredit],html[data-theme=dark] [data-act=allcredit],html[data-theme=dark] #e-paid.lessred,html[data-theme=dark] .fld input.lessred,html[data-theme=dark] #etot .red b,html[data-theme=dark] #etot .neg b,html[data-theme=dark] .lalert{color:#ff9a96!important;border-color:#ff9a96}
+html[data-theme=dark] .pnote span{color:#fbbf24!important}
+html[data-theme=dark] .pkf-ac{color:#9ec5ff!important;background:rgba(96,165,250,.2)}
+html[data-theme=dark] .paybox .fld>span{color:color-mix(in srgb,var(--accent) 55%,#fff)!important}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) .paybox .payrem .pv b,html:not([data-theme=light]) .warnb,html:not([data-theme=light]) .rpc-b.pos b,html:not([data-theme=light]) .tpobox,html:not([data-theme=light]) .rd b,html:not([data-theme=light]) [data-act=eallcredit],html:not([data-theme=light]) [data-act=allcredit],html:not([data-theme=light]) #e-paid.lessred,html:not([data-theme=light]) .fld input.lessred,html:not([data-theme=light]) #etot .red b,html:not([data-theme=light]) #etot .neg b,html:not([data-theme=light]) .lalert{color:#ff9a96!important;border-color:#ff9a96}
+html:not([data-theme=light]) .pnote span{color:#fbbf24!important}
+html:not([data-theme=light]) .pkf-ac{color:#9ec5ff!important;background:rgba(96,165,250,.2)}
+html:not([data-theme=light]) .paybox .fld>span{color:color-mix(in srgb,var(--accent) 55%,#fff)!important}
+}
+</style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
 :root{--r:16px;--ring:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);--shadow2:0 2px 4px rgba(19,32,47,.05),0 12px 32px rgba(19,32,47,.09)}
