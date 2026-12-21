@@ -4378,7 +4378,7 @@ function openEMenu(){
   var ks=WK[ty].filter(function(k){return perm(EKP[k])&&k!=='fundx'});
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="New entry"><header><h2>New entry</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="list">'+ks.map(function(k){return '<button class="item" data-act="enew" data-v="'+k+'"><div><div class="nm">'+lab[k][0]+'</div><div class="sb">'+lab[k][1]+'</div></div></button>'}).join('')+'</div></div></div></div>';
 }
-function eInvDoc(t){return invEnt(t,eInvDoc0(t))+entOc(t)}
+function eInvDoc(t){if(t.kind==='sale'&&wtype(t.w)==='rice'&&hasInvDoc(t))return riceInvDoc(t);return invEnt(t,eInvDoc0(t))+entOc(t)}
 
 function invExtras(w,note){
   var L=layOf(w),h='';
@@ -4458,6 +4458,23 @@ function eInvDoc0(t){
    +'<table class="sumt"><tbody>'+(q(t.discount)?'<tr><td>'+esc(L.lblDisc)+'</td><td class="r">\u2212 '+money(t.discount)+'</td></tr>':'')+(q(t.trans)?'<tr><td>\u09aa\u09b0\u09bf\u09ac\u09b9\u09a8 \u0996\u09b0\u099a / Transport cost</td><td class="r">'+money(t.trans)+'</td></tr>':'')+(q(t.other)?'<tr><td>'+esc(t.otherLbl||'\u0985\u09a8\u09cd\u09af\u09be\u09a8\u09cd\u09af \u0996\u09b0\u099a / Other cost')+'</td><td class="r">'+money(t.other)+'</td></tr>':'')+'<tr class="tot"><td>'+esc(L.lblTotal)+'</td><td class="r">'+money(tot)+'</td></tr><tr><td>'+esc(L.lblRecv)+'</td><td class="r">'+money(t.paid)+'</td></tr>'+(due>0?'<tr><td><b>'+esc(L.lblDue)+'</b></td><td class="r"><b>'+money(due)+'</b></td></tr>':'')+'</tbody></table>'
    +(p?(function(){var pb=entBefore(t,function(){var z=engParties(w).filter(function(y){return y.p.id===t.party})[0];return z?z.total:0});return '<div class="dmeta">Previous balance: <b>'+money(pb)+'</b> \u00b7 Balance after this bill: <b>'+money(pb+due)+'</b></div>'})():'')
    +invExtras(w,t.note)+ftr();
+}
+function riceInvDoc(t){
+  var w=t.w,L=layOf(w),p=eparty(w,t.party),tot=eTotal(t),due=tot-q(t.paid),ls=t.lines||[],PER=6,np=Math.max(1,Math.ceil(ls.length/PER)),out='',pages=[];
+  var css='<style>.rmi{font-size:14px;line-height:1.3}.rmi .lh{padding-bottom:6px;margin-bottom:6px}.rmi .lh h1{font-size:24px}.rmi .lh .lrow svg.glogo{height:54px}.rmi .lh .lrow img.plogo{max-height:54px}.rmi h2{font-size:21px;letter-spacing:.14em;margin:6px 0 2px}.rmi .dmeta{font-size:13px;margin:2px 0}.rmi .bill{font-size:15px;margin:8px 0}.rmi .bill b{font-size:11px;letter-spacing:.08em;color:#555;text-transform:uppercase}.rmi table{width:100%}.rmi table th{font-size:12px;padding:5px 10px;background:#eef2ee;color:#234}.rmi table td{font-size:15px;padding:4px 10px;vertical-align:middle}.rmi .sumt{width:56%;margin-left:auto;margin-top:8px}.rmi .sumt td{font-size:15px;padding:3px 10px}.rmi .sumt tr.tot td{font-size:18px;font-weight:700;border-top:2px solid #234}.rmi .rmpg{text-align:right;font-size:12px;color:#666;margin-top:4px}.rmi .sign{margin-top:12px}.rmi .invnote,.rmi .thanks{margin:4px 0}.rmi .rmc{text-align:right;font-style:italic;color:#666;margin-top:8px}.rmi .occ table td{padding:0 4px!important;font-size:9.5px!important;line-height:1.25}.rmi .occ table th{padding:1px 4px!important}.rmi .occ{margin-top:8px!important}</style>';
+  for(var pg=0;pg<np;pg++){
+    var ch=ls.slice(pg*PER,pg*PER+PER),last=pg===np-1;
+    out+='<div>'
+     +hdrW(L.invTitle+' '+(t.inv||t.no||''),(L.invSub?esc(L.invSub)+'<br>':'')+'Date: '+nice(t.date)+(L.invTime!=0&&(t.time||clock(t.ts))?' \u00b7 Time: '+(t.time||clock(t.ts)):'')+(np>1?' \u00b7 Page '+(pg+1)+' of '+np:''),w)
+     +'<div class="bill"><div><b>'+esc(L.lblBill)+'</b><br><span style="font-size:19px;font-weight:600">'+esc(p?p.n:'Walk-in / cash customer'+(t.partyName?' \u2014 '+t.partyName:''))+'</span>'+(p&&t.partyName?'<br>'+esc(t.partyName):'')+(p&&p.addr?'<br>'+esc(p.addr):'')+(p&&p.phone?'<br>'+esc(p.phone):'')+'</div>'+(t.co?'<div style="text-align:right"><b>Company</b><br>'+esc(t.co)+'</div>':'')+'</div>'
+     +dtbl(['#',esc(L.cItem),esc(L.cQty),esc(L.cRate),esc(L.cAmt)],ch.map(function(l,i){return [pg*PER+i+1,esc(eiName(w,l.it)),q(l.q)+' '+esc(eiUnit(w,l.it))+(q(l.kg)?' <span style="font-size:11px;color:#666">\u00b7 '+nfmt(q(l.kg))+' kg</span>':''),money(l.p),money(q(l.q)*q(l.p))]}),'llrrr',null);
+    if(!last){out+='<div class="rmc">Continued on next page \u2026</div></div>';pages.push('<div class="fit1 rmpage" style="page-break-after:always;break-after:page">'+out+'</div>');out='';continue}
+    out+='<table class="sumt"><tbody>'+(q(t.discount)?'<tr><td>'+esc(L.lblDisc)+'</td><td class="r">\u2212 '+money(t.discount)+'</td></tr>':'')+(q(t.trans)?'<tr><td>\u09aa\u09b0\u09bf\u09ac\u09b9\u09a8 \u0996\u09b0\u099a / Transport cost</td><td class="r">'+money(t.trans)+'</td></tr>':'')+(q(t.other)?'<tr><td>'+esc(t.otherLbl||'\u0985\u09a8\u09cd\u09af\u09be\u09a8\u09cd\u09af \u0996\u09b0\u099a / Other cost')+'</td><td class="r">'+money(t.other)+'</td></tr>':'')+'<tr class="tot"><td>'+esc(L.lblTotal)+'</td><td class="r">'+money(tot)+'</td></tr><tr><td>'+esc(L.lblRecv)+'</td><td class="r">'+money(t.paid)+'</td></tr>'+(due>0?'<tr><td><b>'+esc(L.lblDue)+'</b></td><td class="r"><b>'+money(due)+'</b></td></tr>':'')+'</tbody></table>'
+     +(p?(function(){var pb=entBefore(t,function(){var z=engParties(w).filter(function(y){return y.p.id===t.party})[0];return z?z.total:0});return '<div class="dmeta">Previous balance: <b>'+money(pb)+'</b> \u00b7 Balance after this bill: <b>'+money(pb+due)+'</b></div>'})():'')
+     +invExtras(w,t.note)+ftr()+'</div>';
+    pages.push('<div class="fit1 rmpage">'+invEnt(t,out).replace('style="--ac','style="min-height:0;--ac')+entOc(t)+'</div>');
+  }
+  return css+'<div class="rmi">'+pages.join('')+'</div>';
 }
 function entOc(t){
   if(t.kind!=='sale'||!hasInvDoc(t)||wtype(t.w)!=='rice')return '';
@@ -9359,7 +9376,7 @@ function printDirect(){return layOf(S.wing||'ho').printMode!=='download'}
 function docNow(){if(S.doc&&S.doc.ed){var d=document.querySelector('#sheetroot .doc');if(d)S.doc.inner=d.innerHTML}return S.doc.inner}
 function showDocA(){S._dauto=true;showDoc.apply(null,arguments)}
 function showDoc(title,inner,file,edit,editable,rec){
-  if(wantFit(title))inner='<div class="fit1">'+inner+'</div>';
+  if(wantFit(title)&&inner.indexOf('class="rmi"')<0)inner='<div class="fit1">'+inner+'</div>';
   S.doc={title:title,inner:inner,file:file,ed:!!editable,rec:rec};
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Print preview"><header><h2>'+esc(title)+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body" style="background:#cdd5df"><div class="doc"'+(editable?' contenteditable="true" spellcheck="false" id="docedit"':'')+'>'+inner+'</div></div><footer><div class="hint">'+(editable?'You can click on any text on the page and change it before printing. ':'')+'Press Print now to open the print dialog straight away (choose Save as PDF there if you want a file). Download PDF saves a PDF file; Excel saves the tables on this page as a spreadsheet.</div><div class="chips"><button class="btn" data-act="close">Close</button>'+(rec?'<button class="btn" data-act="hrdocsave">Save edited copy to log book</button>':'')+(edit?'<button class="btn" data-act="'+edit.act+'" data-v="'+esc(edit.v)+'">Edit this invoice</button>':'')+'<button class="btn" data-act="dlxls">Excel</button>'+(printDirect()?'<button class="btn" data-act="dldoc">Download PDF</button><button class="btn pri" data-act="prtnow">Print now</button>':'<button class="btn" data-act="prtnow">Print now</button><button class="btn pri" data-act="dldoc">Download PDF</button>')+'</div></footer></div></div>';
   fitDocs();
