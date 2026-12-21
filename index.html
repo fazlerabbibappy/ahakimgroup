@@ -969,7 +969,7 @@ function rvTable(w,list,showBy){
   var rows='';list.forEach(function(t){(t.lines||[]).forEach(function(l,i){var o=q(l.q),g=rvGot(t,i),r=Math.max(0,o-g),nm=rvLine(w,t,l);
     rows+='<tr><td>'+nice(t.date)+'</td><td>'+esc(t.inv||t.no||'')+'</td><td>'+esc(w==='lpg'?(t.supplier||''):(t.sup||''))+'</td><td>'+esc(nm.n)+'</td><td>'+esc(nm.u)+'</td><td class="num">'+qfmt(o)+'</td><td class="num">'+qfmt(g)+'</td><td class="num '+(r>0?'neg':'zero')+'">'+(r>0?qfmt(r):'–')+'</td></tr>'})});
   return '<div class="tw"><table><thead><tr><th>Ordered on</th><th>Invoice</th><th>From</th><th>Item</th><th>Unit</th><th>Ordered</th><th>Received</th><th>Still to come</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8" class="hint">Nothing is on the way.</td></tr>')+'</tbody></table></div>'}
-function rvCanRcv(w){return !!(S.canWrite&&S.user&&!isCeo()&&!isRep()&&(isAdmin()||perm('purchase')))}
+function rvCanRcv(w){if(!(S.canWrite&&S.user&&!isCeo()&&!isRep()))return false;var wk=w?wpOK('recv',w):null;if(wk!==null&&!isAdmin())return !!wk;return !!(isAdmin()||perm('purchase'))}
 function vIncoming(w){
   var P=rvPending(w),all=rvOrders(w),hist=[];
   all.forEach(function(t){(t.rv.recv||[]).forEach(function(r){hist.push({t:t,r:r})})});hist.sort(function(a,b){return (b.r.ts||0)-(a.r.ts||0)});
@@ -9701,7 +9701,7 @@ function fullDoc(title,inner){
 /* ===== Per-wing permissions (optional override inside User & Access) ===== */
 var WP_VIEWS=[['v_parties','See parties and balances','vParties'],['v_suppliers','See suppliers','vSuppliers'],['v_expenses','See the Expenses tab','vExpenses'],['v_reports','See reports','vReports'],['v_profit','See profit and supplier dues','profit']];
 var WP_VK={vParties:'v_parties',vSuppliers:'v_suppliers',vExpenses:'v_expenses',vReports:'v_reports',profit:'v_profit'};
-var WP_G={sale:'sale',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',income:'f_inc',adjust:'adjust',badj:'adjust',commrec:'commission',commadj:'commission',trip:'f_trip',rent:'f_rent',cin:'cs_sr',cout:'cs_out',loan:'cs_loan',prod:'f_prod',prod_in:'f_prod',prod_out:'f_prod',xfer:'f_prod',shift:'f_shift',empties:'empties',wxfer:'wmove'};
+var WP_G={sale:'sale',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',income:'f_inc',adjust:'adjust',badj:'adjust',commrec:'commission',commadj:'commission',recv:'purchase',trip:'f_trip',rent:'f_rent',cin:'cs_sr',cout:'cs_out',loan:'cs_loan',prod:'f_prod',prod_in:'f_prod',prod_out:'f_prod',xfer:'f_prod',shift:'f_shift',empties:'empties',wxfer:'wmove'};
 function wpIsLpg(w){var x=(S.W.wings||[]).filter(function(y){return y.id===w})[0];return w==='lpg'||(x&&x.type==='lpg')}
 function wpActions(w){
   var x=(S.W.wings||[]).filter(function(y){return y.id===w})[0];if(!x)return [];
@@ -9711,6 +9711,7 @@ function wpActions(w){
     if(k==='prod'&&x.type==='rice'){out.push(['prod_in','Production input (raw material given)'],['prod_out','Production output (finished goods)']);return}
     var lb={sale:'New sale',purchase:'Buy stock / purchase',receipt:'Receive party payment',payment:'Pay supplier',expense:'Add expense',income:'Other income',adjust:'Stock adjustment',badj:'Balance adjustment',commrec:'Commission received',commadj:'Commission adjustment',trip:'New trip',rent:'Bill rent',cin:'Store in / SR',cout:'Store out',loan:'Loans on SRs',prod:'Production',xfer:'Move stock between locations',shift:'Shift fuel / stock'}[k];
     if(lb)out.push([k,lb])})}
+  if(rvWing(w)&&!out.some(function(o){return o[0]==='recv'}))out.push(['recv','Receive incoming stock (goods arrived)']);
   return out;
 }
 function wpOn(pm,w){return !!(pm&&pm['wc:'+w])}
