@@ -9610,11 +9610,11 @@ function rpBalData(w,co){
 }
 function rpLedger(w,co,pid){
   var x=engParties(w).filter(function(y){return y.p.id===pid})[0];if(!x)return null;
-  var p=x.p,op=rpOpenOf(p,co),list=pEntsAll(w,p).filter(function(t){return !co||t.co===co}).sort(function(a,b){return skey(a)>skey(b)?1:-1}),run=op,rows=[],pays=[],tb=0,tp=0;
+  var bags=0,pws=0,later=0,p=x.p,op=rpOpenOf(p,co),list=pEntsAll(w,p).filter(function(t){return !co||t.co===co}).sort(function(a,b){return skey(a)>skey(b)?1:-1}),run=op,rows=[],pays=[],tb=0,tp=0;
   list.forEach(function(t){
     var dbt=0,crd=0;
-    if(t.kind==='sale'){dbt=eTotal(t);crd=q(t.paid);tb+=dbt;if(crd>0)pays.push({t:t,what:'Paid with sale',amt:crd})}
-    else if(t.kind==='receipt'){crd=q(t.amount);if(crd>0)pays.push({t:t,what:'Payment received',amt:crd})}
+    if(t.kind==='sale'){dbt=eTotal(t);crd=q(t.paid);tb+=dbt;bags+=eQty(t);pws+=crd;if(crd>0)pays.push({t:t,what:'Paid with sale',amt:crd})}
+    else if(t.kind==='receipt'){crd=q(t.amount);later+=crd;if(crd>0)pays.push({t:t,what:'Payment received',amt:crd})}
     else if(t.kind==='rent'||t.kind==='trip'||t.kind==='loan'){dbt=q(t.amount);crd=q(t.paid)}
     else if(t.kind==='badj'){if(q(t.amount)>0)dbt=q(t.amount);else crd=-q(t.amount)}
     else if(t.kind==='cout'){dbt=q(t.amount);crd=q(t.paid)}
@@ -9622,7 +9622,7 @@ function rpLedger(w,co,pid){
     run+=dbt-crd;tp+=(t.kind==='sale'||t.kind==='receipt')?crd:0;
     rows.push({t:t,dbt:dbt,crd:crd,run:run});
   });
-  return {p:p,x:x,op:op,rows:rows,pays:pays,billed:tb,paid:tp,bal:run};
+  return {p:p,x:x,op:op,rows:rows,pays:pays,billed:tb,paid:tp,bal:run,bags:bags,pws:pws,later:later};
 }
 function rpRepLabel(w,co){return (co?co:'All companies')}
 function rpPartyReports(w,co){
@@ -9640,17 +9640,17 @@ function rpPartyReports(w,co){
        +'</tbody><tfoot><tr><td><b>Total</b></td><td class="num">'+money(sum(R,function(r){return r.op}))+'</td><td class="num">'+money(sum(R,function(r){return r.billed}))+'</td><td class="num">'+money(sum(R,function(r){return r.rcv}))+'</td><td class="num"><b>'+money(due)+'</b></td><td class="num"><b>'+money(cr)+'</b></td><td></td></tr></tfoot></table></div>':'<div class="hint" style="margin-top:8px">No party activity yet.</div>');
   }
   if(tab==='det'){
-    var ps=engParties(w).map(function(x){return x.p}).sort(function(a,b){return a.n.localeCompare(b.n)}),pid=S.rppid&&ps.some(function(p){return p.id===S.rppid})?S.rppid:'';
+    var ps=rpBalData(w,co).map(function(r){return {id:r.id,n:r.n,addr:r.ad}}).sort(function(a,b){return a.n.localeCompare(b.n)}),pid=S.rppid&&ps.some(function(p){return p.id===S.rppid})?S.rppid:'';
     h+='<label class="fld" style="max-width:420px"><span>Party</span><select id="rp-pid"><option value="">\u2014 choose a party \u2014</option>'+ps.map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===pid?' selected':'')+'>'+esc(p.n+(p.addr?' \u00b7 '+p.addr:''))+'</option>'}).join('')+'</select></label>';
     if(!pid)return h+'<div class="hint" style="margin-top:8px">Choose a party to see the balance, every sale, credit and the payment history.</div>';
     var L=rpLedger(w,co,pid);if(!L)return h;
     var lrows=L.rows.map(function(r){var t=r.t;return [dts(t),esc(t.inv||t.no||''),EK[t.kind]||esc(t.kind),esc(prodText(w,t)+(t.co&&!co?' '+t.co:'')+(t.note?' \u00b7 '+t.note:'')),r.dbt?money(r.dbt):'',r.crd?money(r.crd):'',money(r.run)]});
     var prow=L.pays.map(function(y){return [dts(y.t),esc(y.t.inv||y.t.no||''),y.what,money(y.amt)]});
     PR.rpdet=function(){return {title:'Party report '+L.p.n,file:'party-report-'+L.p.n.replace(/[^A-Za-z0-9]+/g,'-')+'-'+today()+'.html',html:hdrW('Party Report',esc(L.p.n)+(L.p.phone?' \u00b7 '+esc(L.p.phone):'')+(L.p.addr?' \u00b7 '+esc(L.p.addr):'')+' \u00b7 '+nice(today())+' \u00b7 '+esc(rpRepLabel(w,co)),w)
-      +dtbl(['Opening balance','Total sales','Payments received','Balance now',L.bal<0?'Credit (we owe)':'Due (owes us)'],[[money(L.op),money(L.billed),money(L.paid),money(L.bal),money(Math.abs(L.bal))]],'rrrrr')
+      +dtbl(['Opening balance','Total bought','Bags','Paid with sale','Payments received','Total paid','Balance now'],[[money(L.op),money(L.billed),nfmt(L.bags),money(L.pws),money(L.later),money(L.paid),money(L.bal)+(L.bal<0?' (credit)':L.bal>0?' (due)':'')]],'rrrrrrr')
       +'<div class="dsub">Sales and credit</div>'+dtbl(['Date','Invoice','Type','Products / details','Debit','Credit','Balance'],[['','','Opening balance','','','',money(L.op)]].concat(lrows),'lllrrr')
       +'<div class="dsub">Payment history</div>'+(prow.length?dtbl(['Date','Voucher','Type','Amount'],prow,'lllr',['Total','','',money(L.paid)]):'<div class="hint">No payments yet.</div>')+ftr()}};
-    return h+'<div class="grid g3" style="margin-top:8px">'+stat('Balance now',money(L.bal),L.bal<0?'Credit: we owe the party':'Due: the party owes us')+stat('Total sales',money(L.billed),L.rows.filter(function(r){return r.t.kind==='sale'}).length+' sales')+stat('Payments received',money(L.paid),L.pays.length+' payments')+'</div>'
+    return h+'<div class="grid g3" style="margin-top:8px">'+stat('Total bought',money(L.billed),L.rows.filter(function(r){return r.t.kind==='sale'}).length+' sales \u00b7 '+nfmt(L.bags)+' bags')+stat('Total paid',money(L.paid),'at sale '+money(L.pws)+' \u00b7 later '+money(L.later))+stat('Opening balance',money(L.op),'before the first sale')+stat('Balance now',money(L.bal),L.bal<0?'Credit: we owe the party':'Due: the party owes us')+'</div>'
      +'<div class="rpd" style="margin-top:8px">'+prtBtn('rpdet','Print / PDF')+'</div>'
      +'<div class="sec"><h2>Sales and credit</h2></div><div class="tw rbt rpt"><table><thead><tr><th>Date</th><th>Invoice</th><th>Type</th><th>Products / details</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody><tr><td></td><td></td><td>Opening balance</td><td></td><td></td><td></td><td class="num">'+money(L.op)+'</td></tr>'
      +L.rows.map(function(r,i){var c=lrows[i];return '<tr><td>'+c[0]+'</td><td>'+c[1]+'</td><td>'+c[2]+'</td><td>'+c[3]+'</td><td class="num">'+c[4]+'</td><td class="num">'+c[5]+'</td><td class="num"><b>'+c[6]+'</b></td></tr>'}).join('')+'</tbody></table></div>'
