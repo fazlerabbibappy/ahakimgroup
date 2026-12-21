@@ -8682,6 +8682,7 @@ document.addEventListener('click',function(ev){
   else if(a==='invfill'){invFill()}
   else if(a==='ppdel'){var id=el.dataset.v;S.cfg.parties=S.cfg.parties.filter(function(p){return p.id!==id});S.cfgDirty=true;persistCfg();S.sub=null;closeSheet();render()}
 });
+document.addEventListener('change',function(ev){var el=ev.target;if(el&&el.id==='rp-pid'&&S.rppid!==el.value){S.rppid=el.value;render()}});
 document.addEventListener('input',function(ev){
   if(ev.target&&ev.target.id==='bk-v'){bkCalc();return}
   var el=ev.target;
