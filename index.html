@@ -5902,15 +5902,15 @@ function vAgb(w){
   if(t==='alog'&&isAdmin()){
     subAudit();
     var evs=[],seen={};
-    st.rows.forEach(function(r){var x=r.t;if(!x||seen[x.id])return;seen[x.id]=1;evs.push({ts:x.ts||0,name:x.by?x.by.name:'\u2014',a:'post',what:r.what+(r.w&&r.w!=='Head Office'?' \u00b7 '+r.w:''),amt:r.i||r.x?(r.i?r.i:-r.x):0,d:r.d,tm:r.tm})});
+    st.rows.forEach(function(r){var x=r.t;if(!x||seen[x.id])return;seen[x.id]=1;evs.push({ts:x.ts||0,name:x.by?x.by.name:'\u2014',a:'post',what:r.what+(r.w&&r.w!=='Head Office'?' \u00b7 '+r.w:''),amt:r.i||r.x?(r.i?r.i:-r.x):0,d:r.d,tm:r.tm,t:x})});
     var aid=agbAcct(w).id,cid2=agbCashAcct(w).id;
     (S.audit||[]).forEach(function(e){if(e.action==='post'||(e.action==='settings'&&(e.detail===('Added '+nm)||e.detail==='Added Cement Retail Store')))return;var sn=e.snap||{},hit=e.w===w||sn.agb===w||sn.from==='a:'+aid||sn.to==='a:'+aid||sn.from==='a:'+cid2||sn.to==='a:'+cid2||(e.detail||'').indexOf(nm)>=0;if(hit)evs.push({ts:e.ts,name:e.name,a:e.action,what:e.detail||'',amt:0})});
     evs.sort(function(a,b){return (b.ts||0)-(a.ts||0)});
     PR.agb=function(){return {title:nm+' log',file:'agent-bank-log-'+today()+'.html',html:hdrW(nm+' \u00b7 Bank log','Printed '+nice(today())+' \u00b7 '+evs.length+' events',w)+dtbl(['When','Who','Action','Detail','Amount'],evs.slice(0,500).map(function(e){var l=ALBL[e.a]||[e.a,'mute'];return [e.ts?esc(new Date(e.ts).toLocaleString('en-GB')):nice(e.d||''),esc(e.name),esc(l[0]),esc(e.what),e.amt?money(Math.abs(e.amt)):'']}),'lllll')+ftr()}};
     return top(nm,'Bank log \u00b7 who did what and when',hdrBtns)
      +'<div class="hint" style="margin-bottom:10px">Every deposit, withdrawal, payment and change on this bank account, with the person and the time. Edits and deletions are shown too. Only the main admin can see this.</div>'
-     +'<div class="tw agt"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th style="text-align:left">Detail</th><th class="r">Amount</th></tr></thead><tbody>'
-     +(evs.length?evs.slice(0,(S.histN||80)).map(function(e){var l=ALBL[e.a]||[e.a,'mute'];return '<tr><td>'+(e.ts?nice(ds(new Date(e.ts)))+'<div class="hint">'+esc(new Date(e.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))+'</div>':nice(e.d||''))+'</td><td><b>'+esc(e.name)+'</b></td><td><span class="pill '+l[1]+'">'+l[0]+'</span></td><td style="text-align:left;white-space:normal;min-width:200px">'+esc(e.what)+'</td><td class="num">'+(e.amt?money(Math.abs(e.amt)):'')+'</td></tr>'}).join(''):'<tr><td colspan="5" style="text-align:center;padding:20px">No log yet</td></tr>')
+     +'<div class="tw agt"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th style="text-align:left">Detail</th><th class="r">Amount</th><th>Edit / delete</th></tr></thead><tbody>'
+     +(evs.length?evs.slice(0,(S.histN||80)).map(function(e){var l=ALBL[e.a]||[e.a,'mute'];return '<tr><td>'+(e.ts?nice(ds(new Date(e.ts)))+'<div class="hint">'+esc(new Date(e.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))+'</div>':nice(e.d||''))+'</td><td><b>'+esc(e.name)+'</b></td><td><span class="pill '+l[1]+'">'+l[0]+'</span></td><td style="text-align:left;white-space:normal;min-width:200px">'+esc(e.what)+'</td><td class="num">'+(e.amt?money(Math.abs(e.amt)):'')+'</td><td style="white-space:normal;min-width:130px">'+(e.t&&e.a==='post'&&!e.t.deleted?'<div class="chips">'+(canEditEnt(e.t)?'<button class="btn sm" data-act="eedit" data-v="'+e.t.id+'">Edit</button>':'')+delUI(e.t,'ent')+'</div>':'')+'</td></tr>'}).join(''):'<tr><td colspan="6" style="text-align:center;padding:20px">No log yet</td></tr>')
      +'</tbody></table></div>';
   }
   if(t==='agtx'){
