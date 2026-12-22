@@ -8896,6 +8896,7 @@ document.addEventListener('change',function(ev){var el=ev.target;if(el&&el.id===
 document.addEventListener('input',function(ev){
   if(ev.target&&ev.target.id==='bk-v'){bkCalc();return}
   var el=ev.target;
+  if(el.id==='hrm-q'||el.id==='hrl-q'){if(el.id==='hrm-q')S.hrmQ=el.value;else S.lgQ=el.value;var id0=el.id;render();var hq0=$('#'+id0);if(hq0){hq0.focus();hq0.setSelectionRange(hq0.value.length,hq0.value.length)}return}
   if(el.id==='psearch'){S.psearch=el.value;render();return}
   if(el.id==='ssearch'){S.ssearch=el.value;render();var r3=$('#ssearch');if(r3){r3.focus();r3.setSelectionRange(r3.value.length,r3.value.length)}return}
   if(el.id==='isq'){S.isq=el.value;render();return}
