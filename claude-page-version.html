@@ -9513,7 +9513,7 @@ function pdfBytes(pages,title,land){
 async function docToPdf(title,inner){
   var html=fullDoc(title,inner).replace(/<div class="bar">[\s\S]*?<\/div>/,'').replace(/<script>window\.addEventListener\("load",function\(\)\{setTimeout\(function\(\)\{window\.print\(\)\},700\)\}\)<\/script>/,'');
   var land=/size:\s*A4\s*landscape/i.test(html);
-  html=html.replace('</head>','<style>body{background:#fff;margin:0}.doc{padding:0;width:auto;max-width:none;min-height:0;box-shadow:none;border-radius:0}</style></head>');
+  html=html.replace('</head>','<style>body{background:#fff;margin:0}.doc{padding:0;width:auto;max-width:none;min-height:0;box-shadow:none;border-radius:0}.doc .pgb{border-top:0!important;margin-top:0!important;padding-top:0!important}</style></head>');
   var PXW=land?1123:794,PXH=land?794:1123,M=45,CW=PXW-2*M,CH=PXH-2*M,SC=2;
   var fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.style.cssText='position:fixed;left:-20000px;top:0;width:'+CW+'px;height:600px;border:0;background:#fff';
   document.body.appendChild(fr);
@@ -9526,8 +9526,13 @@ async function docToPdf(title,inner){
     /* clean places to cut a page: the bottom of table rows, headings and blocks */
     var cuts=[];Array.prototype.forEach.call(doc.querySelectorAll('tr,.dsub,h2,h3,.fi,.dgrid,.tiles,.stat,p'),function(el){var r=el.getBoundingClientRect(),b=Math.round(r.bottom+(d.defaultView.pageYOffset||0)-top0);if(b>0)cuts.push(b)});
     cuts.sort(function(a,b){return a-b});
-    var starts=[0],y=0,guard=0;
-    while(y+CH<H&&guard++<400){var lim=y+CH,best=-1;for(var k=0;k<cuts.length;k++){if(cuts[k]<=lim&&cuts[k]>y+CH*0.45)best=cuts[k]}if(best<0)best=lim;y=best;starts.push(y)}
+    var forced=[];Array.prototype.forEach.call(doc.querySelectorAll('.pgb'),function(el){var t=Math.round(el.getBoundingClientRect().top+(d.defaultView.pageYOffset||0)-top0);if(t>5&&forced.indexOf(t)<0)forced.push(t)});forced.sort(function(a,b){return a-b});
+    var starts=[0],guard=0,segs=forced.concat([H]),y=0;
+    segs.forEach(function(segEnd,si){
+      if(si>0){y=segs[si-1];starts.push(y)}
+      while(y+CH<segEnd&&guard++<800){var lim=y+CH,best=-1;for(var k=0;k<cuts.length;k++){if(cuts[k]<=lim&&cuts[k]>y+CH*0.45&&cuts[k]<=segEnd)best=cuts[k]}if(best<0)best=lim;y=best;starts.push(y)}
+    });
+    starts=starts.filter(function(v,i){return starts.indexOf(v)===i});
     var styles='';Array.prototype.forEach.call(d.querySelectorAll('style'),function(st){styles+=st.textContent.replace(/@page\s*\{[^}]*\}/g,'').replace(/@media\s+print\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,'')});
     var xs=new XMLSerializer(),docX=xs.serializeToString(doc),styX=xs.serializeToString((function(){var e=d.createElement('style');e.textContent=styles;return e})());
     var pages=[];
