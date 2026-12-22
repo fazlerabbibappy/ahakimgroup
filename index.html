@@ -2246,14 +2246,15 @@ function fxHist(w){
 function vELog(w){
   var d=S.day||(S.day=today()),f=S.filter||'all',ty=wtype(w),all=entsOf(w).filter(function(x){return x.date===d&&visible(x)}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
   var fxl=isBuyer()?[]:wFx(w,d).filter(function(x){return all.indexOf(x)<0}),both=all.concat(fxl).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
-  var list=both.filter(function(x){return f==='all'||x.kind===f}),hist=f==='fundx';
-  var r=engSummary(w,all,'2000-01-01','2100-01-01'),ks=WK[ty].filter(function(k){return k!=='fundx'}).concat(['fundx']);
+  var pIn=function(x){return x.kind==='prod'&&(x.pm==='in'||(!x.pm&&(x.use||[]).length&&!(x.lines||[]).length))},pOut=function(x){return x.kind==='prod'&&!pIn(x)};
+  var list=both.filter(function(x){return f==='all'||x.kind===f||(f==='prodin'&&pIn(x))||(f==='prodout'&&pOut(x))}),hist=f==='fundx';
+  var r=engSummary(w,all,'2000-01-01','2100-01-01'),ks=[];WK[ty].filter(function(k){return k!=='fundx'}).forEach(function(k){if(k==='prod'&&ty==='rice')ks.push('prodin','prodout');else ks.push(k)});ks.push('fundx');
   PR.eday=function(){return {title:'Daily report',file:w+'-daily-'+d+'.html',html:eDayDoc(w,d)}};
   PR.etot=function(){return {title:'Day totals',file:w+'-day-totals-'+d+'.html',html:eTotDoc(w,d)}};
   return eTop('Daily Log',nice(d),(isBuyer()?'':prtBtn('etot','Print day totals')+prtBtn('eday','Daily report'))+(wtype(w)==='logistics'&&S.canWrite?'<button class="btn" data-act="qaopen" data-v="truck">+ Add truck</button>':'')+'<button class="btn pri" data-act="emenu">+ New entry</button>')
    +'<div class="dnav"><button class="btn" data-act="day" data-v="-1" aria-label="Previous day">‹</button><input type="date" id="dayin" value="'+d+'" data-act="dayin"><button class="btn" data-act="day" data-v="1" aria-label="Next day">›</button><button class="btn" data-act="day" data-v="0">Today</button></div>'
    +(needApprU()?eApprDay(w):'')+(isBuyer()?bpDayCards(w,d):'<div class="grid g4" style="margin-top:12px">'+stat('Sales',money(r.sales),r.qty?r.qty+' units':'')+stat('Cash in',money(r.cashIn),'')+stat('Cash out',money(r.cashOut),'')+stat('Expenses',money(r.exp),'')+'</div>'+fxLine(w,fxl))
-   +'<div class="chips" style="margin:14px 0"><button class="chip '+(f==='all'?'on':'')+'" data-act="filter" data-v="all">All</button>'+ks.map(function(k){return '<button class="chip '+(f===k?'on':'')+'" data-act="filter" data-v="'+k+'">'+EK[k]+'</button>'}).join('')+'</div>'
+   +'<div class="chips" style="margin:14px 0"><button class="chip '+(f==='all'?'on':'')+'" data-act="filter" data-v="all">All</button>'+ks.map(function(k){return '<button class="chip '+(f===k?'on':'')+'" data-act="filter" data-v="'+k+'">'+(k==='prodin'?'Production input':k==='prodout'?'Production output':EK[k])+'</button>'}).join('')+'</div>'
    +(hist?fxHist(w):'')+(hist?'':(ty==='cold'&&lotCostRows(w,d).length?'<div class="card" style="margin-bottom:12px"><h3>SR-wise transport &amp; empty bag cost</h3><div class="tw">'+lotCostHtml(w,d)+'</div></div>':''))+(hist?'':list.length?list.map(function(t){return eCard(t)}).join(''):'<div class="empty"><b>Nothing logged for this day</b>Use “New entry” to record something.</div>');
 }
 function eTotDoc(w,d){
@@ -2402,9 +2403,9 @@ function vEProd(w){
   PR.eprod=function(){return {title:'Production report',file:'production-'+w+'-'+today()+'.html',html:'<style>@page{size:A4}</style>'+hdrW('Production report',esc(wname(w))+' \u00b7 '+lbl+' \u00b7 '+fkl,w)
     +(Object.keys(d.raw).length&&fk!=='out'?'<div class="dsub">Raw material given (input)</div>'+dtbl(['Item','Quantity'],Object.keys(d.raw).map(function(i){return [esc(eiName(w,i)),nfmt(d.raw[i])+' '+esc(eiUnit(w,i))]}),'lr',null):'')
     +(ids.length&&fk!=='in'?'<div class="dsub">Finished goods produced (output)</div>'+dtbl(['Item','Produced'],ids.map(function(i){return [esc(eiName(w,i)),nfmt(d.items[i])+' '+esc(eiUnit(w,i))]}),'lr',null):'')
-    +'<div class="dsub">All entries</div>'+dtbl(['Date','Memo','Type','Items','Note','By'],ent.map(function(t){var isIn=(t.use||[]).length&&!(t.lines||[]).length,isOut=(t.lines||[]).length&&!(t.use||[]).length;return [dts(t),esc(t.memo||''),t.pm==='in'||isIn?'Input':t.pm==='out'||isOut?'Output':'Input + output',((t.use||[]).length?'Given: '+prodEntTxt(w,t.use):'')+((t.use||[]).length&&(t.lines||[]).length?'<br>':'')+((t.lines||[]).length?'Produced: '+prodEntTxt(w,t.lines):''),esc(t.note||''),esc((t.by&&t.by.name)||'')]}),'llllll')+ftr()}};
+    +'<div class="dsub">All entries</div>'+dtbl(['Date','Type','Items','Note','By'],ent.map(function(t){var isIn=(t.use||[]).length&&!(t.lines||[]).length,isOut=(t.lines||[]).length&&!(t.use||[]).length;return [dts(t),t.pm==='in'||isIn?'Input':t.pm==='out'||isOut?'Output':'Input + output',((t.use||[]).length?'Given: '+prodEntTxt(w,t.use):'')+((t.use||[]).length&&(t.lines||[]).length?'<br>':'')+((t.lines||[]).length?'Produced: '+prodEntTxt(w,t.lines):''),esc(t.note||''),esc((t.by&&t.by.name)||'')]}),'lllll')+ftr()}};
   var pin=wpOK('prod',w,'in'),pout=wpOK('prod',w,'out'),can=S.canWrite&&(split?true:kOK('prod',w,false));
-  var btns=can?(split?(pin===false?'':'<button class="'+kcc('purchase')+'" data-act="prodnew" data-w="'+w+'" data-v="in"><b>+ Production input</b><span>Raw material given</span></button>'):'<button class="'+kcc('sale')+'" data-act="prodnew" data-w="'+w+'" data-v=""><b>+ Add production</b><span>What was produced</span></button>'):'';
+  var btns=can?(split?(pin===false?'':'<button class="'+kcc('purchase')+'" data-act="prodnew" data-w="'+w+'" data-v="in"><b>+ Production input</b><span>Raw material given</span></button>')+(pout===false?'':'<button class="'+kcc('sale')+'" data-act="prodnew" data-w="'+w+'" data-v="out"><b>+ Production output</b><span>Finished goods received</span></button>'):'<button class="'+kcc('sale')+'" data-act="prodnew" data-w="'+w+'" data-v=""><b>+ Add production</b><span>What was produced</span></button>'):'';
   return eTop('Production','Raw material given and finished goods produced',prtBtn('eprod','Print report'))
    +(btns?'<div class="actions" style="margin-top:10px">'+btns+'</div>':'')
    +'<div class="card" style="margin-top:12px">'+(split?'<div class="chips" style="margin-bottom:8px">'+[['all','All'],['in','Input'],['out','Output']].map(function(x){return '<button class="chip'+(fk===x[0]?' on':'')+'" data-act="prodk" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
@@ -2413,7 +2414,9 @@ function vEProd(w){
    +(Object.keys(d.raw).length&&fk!=='out'?'<div class="sec"><h2>Raw material given \u00b7 '+esc(lbl)+'</h2></div><div class="tiles">'+Object.keys(d.raw).map(function(i){return '<div class="tile"><i>'+esc(eiName(w,i))+'</i><b>'+nfmt(d.raw[i])+' '+esc(eiUnit(w,i))+'</b></div>'}).join('')+'</div>':'')
    +(fk!=='in'?'<div class="sec"><h2>Finished goods produced \u00b7 '+esc(lbl)+'</h2></div>'+(ids.length?'<div class="tiles">'+ids.map(function(i){return '<div class="tile gr"><i>'+esc(eiName(w,i))+'</i><b>'+nfmt(d.items[i])+' '+esc(eiUnit(w,i))+'</b></div>'}).join('')+'</div>':'<div class="empty"><b>No production in this period</b></div>'):(Object.keys(d.raw).length?'':'<div class="empty"><b>No production input in this period</b></div>'))
    +(d.list.length?'<div class="sec"><h2>Day by day</h2></div><div class="pdays">'+dayKeys.map(function(dy){return prodDayCard(w,dy,d.rdays[dy],d.days[dy])}).join('')+'</div>'
-    +'<div class="sec"><h2>History</h2></div>'+(function(){var pg=prodGroups(w,d.list);return pg.groups.map(function(G){return prodGroupHtml(w,G)}).join('')+(pg.loose.length?'<div class="hint" style="margin:12px 0 4px">Earlier entries without a memo</div>'+pg.loose.slice(0,60).map(function(t){return eCard(t,{date:true})}).join(''):'')})():'');
+    +(function(){var isIn=function(t){return t.pm==='in'||(!t.pm&&(t.use||[]).length&&!(t.lines||[]).length)},ins=d.list.filter(isIn),outs=d.list.filter(function(t){return !isIn(t)}),card=function(t){return eCard(t,{date:true})};
+      return '<div class="sec"><h2>Log 1 \u00b7 Production input <span class="hint">'+ins.length+'</span></h2></div>'+(ins.length?ins.slice(0,80).map(card).join(''):'<div class="hint">No production input in this period.</div>')
+       +'<div class="sec"><h2>Log 2 \u00b7 Production output <span class="hint">'+outs.length+'</span></h2></div>'+(outs.length?outs.slice(0,80).map(card).join(''):'<div class="hint">No production output in this period.</div>')})():'');
 }
 
 
@@ -4144,7 +4147,7 @@ function blankE(kind,w,pre){
   var e={trans:'',other:'',otherLbl:'',fromWay:(kind==='sale'&&wtype(w)==='cement'&&rvWing(w))?'1':'',later:(kind==='purchase'&&rvWing(w))?'1':'',toW:'',kind:kind,w:w,id:'',ts:0,date:S.day&&S.tab==='log'?S.day:today(),time:hm(),party:pre.party||'',partyNew:'',partyName:'',co:isDist(ty)?co:'',sup:pre.sup||(isDist(ty)&&(kind==='purchase'||kind==='commrec'||kind==='commadj'||kind==='payment')?co:(d.sups[0]?d.sups[0].n:'')),supNew:'',lines:[],use:[],discount:'',paid:'',paidTouched:false,amount:'',commission:'',commBasis:'amt',commRate:'',method:'cash',cat:wcats(w)[0]||'',paidTo:'',note:'',fund:defFund(),proj:'',qty:'',days:'1',rate:d.rent?String(d.rent):'',from:'',to:'',err:'',who:'party',dir:'inc',truck:pre.truck!=null?pre.truck:(kind==='trip'&&d.trucks&&d.trucks[0]?d.trucks[0].id:''),truckNew:'',rt:'',ld:'',lot:'',sea:'',mark:'',basis:'day',rateSrc:'',charges:[],serial:'',agent:'',empty:'',partyPhone:'',partyAddr:'',lch:'',lfl:'',lpk:'',transport:'own',transFee:'',truckNo:'',disc:'',bagFee:null,rentTotal:''};
   if(ty==='cold'&&kind==='cin'){e.terms=termsText(w);e.agentId='';e.disc=q(cdat(w).discBag)?String(q(cdat(w).discBag)):'';e.sea=seasonNow(w);var rc=rateFor(w,d.items[0]?d.items[0].id:'','',e.sea,null);e.rate=rc.rate?String(rc.rate):''}
   if(kind==='sale'||kind==='purchase'||kind==='cin'||kind==='cout'||kind==='adjust'||kind==='prod'||kind==='shift')e.lines.push(newERow(kind,kind==='purchase'?e.sup:e.co));
-  if(kind==='prod'&&ty==='rice'&&e.lines[0]){var f0=d.items.filter(function(i){return i.kind==='fin'})[0];if(f0)e.lines[0].it=f0.id}if(kind==='prod'&&pre.pm){e.pm=pre.pm;e.memo=pre.memo||(pre.pm==='out'?((prodMemos(w).filter(function(x){return x.i&&!x.o})[0]||prodMemos(w).filter(function(x){return x.i})[0]||{}).n||''):'')||(pre.pm==='out'?'':prodNextMemo(w))}if(kind==='prod'&&pre.pm==='in')e.lines=[];
+  if(kind==='prod'&&ty==='rice'&&e.lines[0]){var f0=d.items.filter(function(i){return i.kind==='fin'})[0];if(f0)e.lines[0].it=f0.id}if(kind==='prod'&&pre.pm){e.pm=pre.pm;e.memo=pre.memo||''}if(kind==='prod'&&pre.pm==='in')e.lines=[];
   if(kind==='prod'&&ty==='rice'&&pre.pm!=='out')e.use.push({it:(d.items.filter(function(i){return i.kind==='raw'})[0]||{}).id||'',q:'',loc:''});
   if(kind==='xfer')e.lines.push({it:d.items[0]?d.items[0].id:'',q:'',loc:d.locs[0]?d.locs[0].id:'',loc2:d.locs[1]?d.locs[1].id:''});
   if(kind==='income'&&w==='ho')e.cat=hoIncs()[0];
@@ -4443,7 +4446,7 @@ function drawE(){
   }else if(k==='adjust'){
     b='<div class="frow">'+dateF+'</div>'+eBlk('Items','lines','+ Add item','Enter + to add stock or − to remove it, for example after counting.')+noteF;
   }else if(k==='prod'){
-    b='<div class="frow">'+dateF+'</div>'+(ty==='rice'&&E.pm!=='out'?eBlk(aL(w,'Raw material given for production','Feed & medicine used'),'use',aL(w,'+ Add raw material','+ Add feed or medicine')):'')+(E.pm==='in'?'':eBlk(ty==='rice'?aL(w,'Finished goods produced (rice, bran, husk…)','Output (milk, manure\u2026)'):'Produced','lines','+ Add item'))+(E.pm?(E.pm==='out'?'<label class="fld"><span>Memo no. (the input this output is for)</span><select data-e="memo">'+prodMemos(w).filter(function(x){return x.i>0}).sort(function(a,b){return a.n<b.n?1:-1}).map(function(x){return '<option value="'+esc(x.n)+'"'+(x.n===E.memo?' selected':'')+'>'+esc(x.n)+(!x.o?' \u00b7 output waiting':' \u00b7 output recorded')+'</option>'}).join('')+'</select></label>':ef('memo','Memo no.',E.memo,'','autocomplete="off"')):'')+(E.pm?'<div class="hint">'+(E.pm==='in'?'Production input: the raw material handed over for milling. Its stock goes down. Record what comes out separately under Production output.':'Production output: the finished goods that came out. Its stock goes up. Record the raw material given under Production input.')+'</div>':'')+noteF;
+    b='<div class="frow">'+dateF+'</div>'+(ty==='rice'&&E.pm!=='out'?eBlk(aL(w,'Raw material given for production','Feed & medicine used'),'use',aL(w,'+ Add raw material','+ Add feed or medicine')):'')+(E.pm==='in'?'':eBlk(ty==='rice'?aL(w,'Finished goods produced (rice, bran, husk…)','Output (milk, manure\u2026)'):'Produced','lines','+ Add item'))+(E.pm?'<div class="hint">'+(E.pm==='in'?'Production input: the raw material handed over for milling. Its stock goes down. Record what comes out separately under Production output.':'Production output: the finished goods that came out. Its stock goes up. Record the raw material given under Production input.')+'</div>':'')+noteF;
   }else if(k==='shift'){
     var ops=otherPumps(w);b='<div class="frow">'+dateF+'<label class="fld"><span>Shift to which '+shWd(w).a+'</span><select data-e="toW">'+sOpts(ops.map(function(x){return [x.id,x.name]}),E.toW,'Choose the '+shWd(w).a+'\u2026')+'</select></label></div>'+eBlk('Product shifted','lines','+ Add product','Taken out of '+wname(w)+' and added to the stock of the '+shWd(w).a+' you choose. No money moves.')+noteF;
   }else if(k==='xfer'){
@@ -4603,7 +4606,6 @@ function openE(kind,w,pre){
   if(!S.canWrite){toast('You have view-only access');return}
   if(!wingOpen(w)&&w!=='ho'){toast('This wing is closed. Reopen it from Head Office.');return}
   if(!kOK(kind,w,!!pre.viaHO)){toast('You do not have access to record this');return}
-  if(kind==='prod'&&pre.pm==='out'&&!prodMemos(w).some(function(m){return m.i>0})){toast('Record a Production input first. Output can be made only after an input.');return}
   if(!pre.viaHO&&wpOK(kind,w,pre.pm)===false){toast('You do not have access to record this in this wing');return}
   E=blankE(kind,w,pre);E.viaHO=!!pre.viaHO;if(E.viaHO){var offv=isOff(S.wing);if(offv)E.viaOff=S.wing;E.hoPre='Entry from '+(offv?wname(S.wing):'Head Office')+' by '+(S.user?S.user.name:'');E.note=''}drawE();
 }
@@ -4644,8 +4646,8 @@ function saveE(){
   if(k==='sale'||k==='purchase'||k==='cin'||k==='cout'||k==='adjust'||k==='prod'||k==='xfer'||k==='shift'){if(!lines.length&&!(k==='prod'&&E.pm==='in'))err='Add at least one item with a quantity.';t.lines=lines;if(ty==='rice'&&k==='purchase'){var nb=E.lines.filter(function(l){return l.it&&l.it!=='__new'&&q(l.kg)>0&&!(q(l.q)>0)})[0];if(nb)err=err||'Type the number of bags for '+eiName(w,nb.it)+' (or set kg per bag on the item).'}}
   if(k==='sale'||k==='purchase'||k==='cin'||k==='cout'||k==='adjust'||k==='prod'||k==='shift'){if(k!=='adjust'&&lines.some(function(l){return l.q<0}))err=err||'Quantities cannot be negative.'}
   if(k==='xfer'&&lines.some(function(l){return !l.loc||!l.loc2||l.loc===l.loc2}))err=err||'Choose two different locations.';
-  if(k==='prod'&&ty==='rice'){t.use=E.use.filter(function(l){return q(l.q)>0&&l.it&&l.it!=='__new'}).map(function(l){var o={it:l.it,q:q(l.q)};if(l.loc)o.loc=l.loc;return o});if(E.pm==='out'){t.use=[];if(!prodMemos(w).some(function(m){return m.n===E.memo&&m.i>0}))err=err||'Record the Production input first. An output can only be made for a memo that has an input.'}else if(!t.use.length)err=err||'Enter the raw material used.'}
-  if(k==='prod'&&E.pm){t.pm=E.pm;t.memo=(E.memo||'').trim()||prodNextMemo(w)}
+  if(k==='prod'&&ty==='rice'){t.use=E.use.filter(function(l){return q(l.q)>0&&l.it&&l.it!=='__new'}).map(function(l){var o={it:l.it,q:q(l.q)};if(l.loc)o.loc=l.loc;return o});if(E.pm==='out'){t.use=[]}else if(!t.use.length)err=err||'Enter the raw material used.'}
+  if(k==='prod'&&E.pm){t.pm=E.pm;if(E.memo)t.memo=E.memo;else delete t.memo}
   if(!err){
     if(k==='shift'){var tw=E.toW;if(!perm('f_shift'))err='You do not have the right to shift '+shWd(w).u+' between '+shWd(w).as+'.';else if(!tw||tw===w||!shiftable(tw)||!wingOpen(tw)||otherPumps(w).every(function(x){return x.id!==tw}))err='Choose the '+shWd(w).a+' you are shifting to.';else{var dd=wdat(tw),stk=engStock(w),need={},oldE=E.id?S.ent.filter(function(x){return x.id===E.id})[0]:null;
         lines.forEach(function(l){need[l.it]=(need[l.it]||0)+l.q;l.toLoc=(isShop(w)&&dd.locs.length===1)?dd.locs[0].id:'';var nm=eiName(w,l.it),dit=dd.items.filter(function(i){return String(i.n).toLowerCase()===String(nm).toLowerCase()})[0];if(!dit){if(!err)err=wname(tw)+' has no product named \u201c'+nm+'\u201d. Add it there first.'}else l.toIt=dit.id});
@@ -10010,7 +10012,7 @@ function eentCard(p,open){
 function eentApprove(p,id,who){
   var w=p.w,now=Date.now(),t=clone(p.ent),k=t.kind;
   if(!wingOpen(w)){propErr(id,'The wing is closed.');return}
-  var g=(k==='prod'&&t.pm==='out'&&!prodMemos(w).some(function(m){return m.i>0&&m.n===t.memo}))?'Record the Production input first.':(stockGuardE(t,'')||cashGuard(entMoves(t),'','ent'));
+  var g=(stockGuardE(t,'')||cashGuard(entMoves(t),'','ent'));
   if(g){propErr(id,g);return}
   if((k==='sale'||k==='purchase'||k==='trip'||k==='cout')&&!t.no)t.no=nextNo(w,k);
   if(k==='sale'||k==='purchase'||INVK[k])t.inv=nextInvCode(w,k);
