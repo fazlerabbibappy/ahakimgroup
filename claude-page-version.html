@@ -7945,7 +7945,8 @@ function navGo(d){
 }
 function myEntList(){
   var me=S.user,out=[];if(!me)return out;
-  function mine(t){return t.by&&(t.by.id===me.id||(!t.by.id&&t.by.name===me.name))}
+  var who=me;if(isAdmin()&&S.mep){var wu=(S.users||[]).filter(function(u){return u.id===S.mep})[0];if(wu)who=wu}
+  function mine(t){return t.by&&(t.by.id===who.id||(!t.by.id&&t.by.name===who.name))}
   S.ent.forEach(function(t){if(mine(t)&&visible(t)&&wShownId(t.w))out.push({t:t,l:0})});
   S.txns.forEach(function(t){if(mine(t)&&visible(t))out.push({t:t,l:1})});
   var td=today(),r=S.mer||'week',from=r==='today'?td:r==='week'?addDays(td,-6):r==='month'?td.slice(0,8)+'01':'0000-00-00',wf=S.mew||'';
@@ -7974,11 +7975,12 @@ function vMyEntries(){
   var all0=(function(){var k=S.mer;S.mer='all';var w=S.mew;S.mew='';var l=myEntList();S.mer=k;S.mew=w;return l})(),l=myEntList(),wset={};
   all0.forEach(function(x){wset[x.l?'lpg':x.t.w]=1});
   var rs=[['today','Today'],['week','Last 7 days'],['month','This month'],['all','All']],r=S.mer||'week',shown=l.slice(0,200);
-  return top('My entries','Everything entered by '+esc(S.user.name)+'. Open an entry to edit, print or delete it, if your account is allowed to.','<button class="btn" data-act="myentx">Close</button>')
+  var wu0=isAdmin()&&S.mep?(S.users||[]).filter(function(u){return u.id===S.mep})[0]:null,pick=isAdmin()?'<div class="card" style="margin:10px 0"><label class="fld"><span>Whose entries? (admin only)</span><select id="mep"><option value="">Me ('+esc(S.user.name)+')</option>'+(S.users||[]).filter(function(u){return u.id!==S.user.id&&!u.deleted}).sort(function(a,b){return String(a.name).localeCompare(String(b.name))}).map(function(u){return '<option value="'+esc(u.id)+'"'+(S.mep===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select></label>'+(wu0?'<div class="hint">Showing entries made by <b>'+esc(wu0.name)+'</b>. Open any entry to edit, print or delete it. Every change is logged under your name.</div>':'')+'</div>':'';
+  return top(wu0?'Entries by '+esc(wu0.name):'My entries',wu0?'You are looking at another person\u2019s entries as admin.':'Everything entered by '+esc(S.user.name)+'. Open an entry to edit, print or delete it, if your account is allowed to.','<button class="btn" data-act="myentx">Close</button>')+pick
    +'<div class="chips" style="margin:10px 0">'+rs.map(function(x){return '<button class="chip '+(r===x[0]?'on':'')+'" data-act="mer" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
    +'<div class="chips" style="margin:0 0 10px"><button class="chip '+(!S.mew?'on':'')+'" data-act="mew" data-v="">All wings</button>'+Object.keys(wset).sort(function(a,b){return String(wname(a)).localeCompare(String(wname(b)))}).map(function(k){return '<button class="chip '+(S.mew===k?'on':'')+'" data-act="mew" data-v="'+k+'">'+esc(wname(k))+'</button>'}).join('')+'</div>'
    +'<div class="hint" style="margin-bottom:8px">'+l.length+(l.length===1?' entry':' entries')+(l.length>200?' (showing the latest 200)':'')+'</div>'
-   +(shown.length?shown.map(function(x){return '<div class="hint" style="margin:10px 0 2px"><b>'+esc(wname(x.l?'lpg':x.t.w))+'</b></div>'+(x.l?entryCard(x.t):eCard(x.t))}).join(''):'<div class="card"><div class="hint">No entries by you in this period.</div></div>');
+   +(shown.length?shown.map(function(x){return '<div class="hint" style="margin:10px 0 2px"><b>'+esc(wname(x.l?'lpg':x.t.w))+'</b></div>'+(x.l?entryCard(x.t):eCard(x.t))}).join(''):'<div class="card"><div class="hint">'+(wu0?'No entries by this person in this period.':'No entries by you in this period.')+'</div></div>');
 }
 function topReports(){
   if(isRep()&&!isCol()){var el=document.getElementById('rp-reports');if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return}}
@@ -8964,6 +8966,7 @@ document.addEventListener('input',function(ev){
 });
 document.addEventListener('change',function(ev){
   var el=ev.target;
+  if(el.id==='mep'){if(!isAdmin()){render();return}S.mep=el.value;render();return}
   if(el.dataset&&el.dataset.wopt){if(!isAdmin()){toast('Only the admin can change this');render();return}var wi0=wing(S.wing),k0=el.dataset.wopt;if(wi0){wi0[k0]=k0==='discOn'?(el.value==='0'?0:1):(el.value===''?'':Math.max(0,Math.min(100,q(el.value))));persistW();logEvent('settings','Changed '+k0+' in '+wname(S.wing),null,null,S.wing);render()}return}
   if(el.id==='rbw'){S.rw=el.value;if(S.hps&&S.rw!=='*'&&S.hps.w!==S.rw)S.hps=null;S.rbp='';render();return}
   if(el.id==='rbcc'){S.rbcc=el.value;render();return}
