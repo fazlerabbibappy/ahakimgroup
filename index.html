@@ -6153,7 +6153,7 @@ function mLabel(m){return new Date(m+'-15T12:00:00').toLocaleDateString('en-GB',
 function salaryDoc(wid,m){
   var ml=mLabel(m),gs=salGroups(wid,m),T=function(l,f){return money(sum(l,f))};
   var P=gs.map(function(x){var l=x.l;return {g:x.g,tv:sum(l,function(e){return empNet(e,m)}),head:['#','Name','Designation','Salary','Adjust','Advance deducted','Net','Paid','Due','Signature'],al:'lllrrrrrrl',
-    rows:l.map(function(e,i){var ad=empAdj(e,m),dr=advRows(e,m);return [i+1,esc(e.n),esc(e.desig||''),money(empBase(e,m)),adjTxt(ad),dr.length?'−'+money(sum(dr,function(r){return r.s.amt}))+dr.map(function(r){return '<div style="font-size:9px;color:#555;font-weight:400">'+esc(advTxt(r))+'</div>'}).join(''):'–',money(empNet(e,m)),money(empPaid(e.id,m)),money(empDue(e,m)),'']}),
+    rows:l.map(function(e,i){var ad=empAdj(e,m),dr=advRows(e,m);return [i+1,esc(e.n)+(e.bnm?'<div style="font-size:11px;font-weight:400;color:#333">'+esc(e.bnm)+'</div>':''),esc(e.desig||''),money(empBase(e,m)),adjTxt(ad),dr.length?'−'+money(sum(dr,function(r){return r.s.amt}))+dr.map(function(r){return '<div style="font-size:9px;color:#555;font-weight:400">'+esc(advTxt(r))+'</div>'}).join(''):'–',money(empNet(e,m)),money(empPaid(e.id,m)),money(empDue(e,m)),'<div style="min-height:26px;min-width:90px;border-bottom:1px dotted #555"></div>']}),
     foot:['','Total','',T(l,function(e){return empBase(e,m)}),adjTxt(sum(l,function(e){return empAdj(e,m)})),'−'+T(l,function(e){return advDed(e,m)}),T(l,function(e){return empNet(e,m)}),T(l,function(e){return empPaid(e.id,m)}),T(l,function(e){return empDue(e,m)}),'']}});
   var sm={head:['Wing','Staff','Salary','Adjust','Advance deducted','Net','Paid','Due'],al:'lrrrrrrr',rows:gs.map(function(x){var l=x.l;return [esc(gname(x.g)),l.length,T(l,function(e){return empBase(e,m)}),adjTxt(sum(l,function(e){return empAdj(e,m)})),'−'+T(l,function(e){return advDed(e,m)}),T(l,function(e){return empNet(e,m)}),T(l,function(e){return empPaid(e.id,m)}),T(l,function(e){return empDue(e,m)})]}),
     foot:(function(){var a=[].concat.apply([],gs.map(function(x){return x.l}));return ['Total',a.length,T(a,function(e){return empBase(e,m)}),adjTxt(sum(a,function(e){return empAdj(e,m)})),'−'+T(a,function(e){return advDed(e,m)}),T(a,function(e){return empNet(e,m)}),T(a,function(e){return empPaid(e.id,m)}),T(a,function(e){return empDue(e,m)})]})()};
@@ -6168,7 +6168,7 @@ function vPay(emb){
   var aopts=acctOpts();
   var h=(emb?'':top('Salaries','Paid from Head Office, booked to each wing automatically',prtBtn('sal','Print all wings')+(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':'')))
    +'<div class="dnav" style="flex-wrap:nowrap"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div>'
-   +(m<monthOf(today())?'<div class="hint" style="margin-top:8px">You are looking at a past month. Salaries, wings and advance deductions are shown as they were then.</div>':'')+'<div class="chips" style="margin:10px 0">'+prtBtn('sal','Print all wings (one wing per page)')+(act.some(function(e){return e.dir})?prtBtn('sald','Print directors salary sheet'):'')+'</div>'
+   +(m<monthOf(today())?'<div class="hint" style="margin-top:8px">You are looking at a past month. Salaries, wings and advance deductions are shown as they were then.</div>':'')+'<div class="hint" style="margin-top:10px">Print which wings? Tap to choose (none chosen = all wings)</div><div class="chips" style="margin:6px 0"><button class="chip '+(S.salPick&&S.salPick.length?'':'on')+'" data-act="salpick" data-v="*">All wings</button>'+grpIds().filter(function(g){return act.some(function(e){return grpAt(e,m)===g})}).map(function(g){return '<button class="chip '+(S.salPick&&S.salPick.indexOf(g)>=0?'on':'')+'" data-act="salpick" data-v="'+g+'">'+esc(gname(g))+'</button>'}).join('')+'</div><div class="chips" style="margin:10px 0">'+prtBtn('sal',S.salPick&&S.salPick.length?'Print chosen wings ('+S.salPick.length+', one wing per page + summary)':'Print all wings (summary first, one wing per page)')+(act.some(function(e){return e.dir})?prtBtn('sald','Print directors salary sheet'):'')+'</div>'
    +'<div class="grid g3" style="margin-top:12px">'+stat('Net salaries',money(totS),act.length+' employees')+stat('Paid for '+ml,money(totP),'')+stat('Still due',money(Math.max(0,totS-totP)),'')+'</div>'
    +'<label class="fld" style="margin:14px 0;max-width:420px"><span>Pay from Head Office account</span><select id="pay-acct">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label>';
   var sr=wl.map(function(w){var l=act.filter(function(e){return grpAt(e,m)===w});return l.length?{w:w,n:l.length,tot:sum(l,function(e){return empNet(e,m)}),paid:sum(l,function(e){return empPaid(e.id,m)}),due:sum(l,function(e){return empDue(e,m)})}:null}).filter(Boolean);
@@ -6375,8 +6375,10 @@ function totBox(lbl,v,big){return '<div style="flex:1;border:1.5px solid #111;pa
 function pagesDoc(title,sub,gs,sm,lbl){
   var h='';
   var one=/Salary Sheet/i.test(title);
-  gs.forEach(function(x,i){h+='<div class="'+(i?'pgb':'')+'">'+(one?'<div class="fit1">':'')+hdrW(title,sub+' · '+esc(gname(x.g)),gs.length===1?lwOf(x.g):'ho')+dtbl(x.head,x.rows,x.al,x.foot)+'<div class="endblk" style="break-inside:avoid;page-break-inside:avoid">'+(x.tv!=null?'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · '+esc(gname(x.g)),x.tv,false)+(gs.length>1?totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true):'')+'</div>':'')+sigRow()+'</div>'+(one?'</div>':'')+'</div>'});
-  if(sm&&gs.length>1)h+='<div class="pgb">'+hdrW(title,sub+' · Summary of all wings','ho')+dtbl(sm.head,sm.rows,sm.al,sm.foot)+'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true)+'</div>'+sigRow()+'</div>';
+  var cover=one&&sm&&gs.length>1;
+  if(cover)h+=hdrW(title,sub+' · Summary of all wings','ho')+dtbl(sm.head,sm.rows,sm.al,sm.foot)+'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true)+'</div>'+sigRow();
+  gs.forEach(function(x,i){h+='<div class="'+(i||cover?'pgb':'')+'">'+(one?'<div class="fit1">':'')+hdrW(title,sub+' · '+esc(gname(x.g)),gs.length===1?lwOf(x.g):'ho')+dtbl(x.head,x.rows,x.al,x.foot)+'<div class="endblk" style="break-inside:avoid;page-break-inside:avoid">'+(x.tv!=null?'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · '+esc(gname(x.g)),x.tv,false)+(gs.length>1?totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true):'')+'</div>':'')+sigRow()+'</div>'+(one?'</div>':'')+'</div>'});
+  if(sm&&gs.length>1&&!cover)h+='<div class="pgb">'+hdrW(title,sub+' · Summary of all wings','ho')+dtbl(sm.head,sm.rows,sm.al,sm.foot)+'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true)+'</div>'+sigRow()+'</div>';
   if(!gs.length)h+=hdrW(title,sub,'ho')+'<div class="empty">No employees.</div>';
   return h+ftr2();
 }
@@ -6444,7 +6446,7 @@ function hrmAdv(){
 }
 /* ---- salary sheet (per wing pages, 4 signatures) ---- */
 function salGroups(wid,m){
-  var all=emps().filter(function(e){return empIn(e,m)}),gl=wid==='*'?grpIds():[wid],o=[];
+  var all=emps().filter(function(e){return empIn(e,m)}),gl=wid==='*'?grpIds().filter(function(g){return !(S.salPick&&S.salPick.length)||S.salPick.indexOf(g)>=0}):[wid],o=[];
   gl.forEach(function(g){var l=all.filter(function(e){return grpAt(e,m)===g});if(l.length)o.push({g:g,l:l})});return o;
 }
 function adjTxt(ad){return ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–'}
@@ -7912,6 +7914,7 @@ function wingClick(a,v,el,ev){
   case 'empview':empView(v);return true;
   case 'hrmsec':S.hrmSec=v;render();return true;
   case 'hrmw':S.hrmW=v;render();return true;
+  case 'salpick':if(v==='*')S.salPick=[];else{var sp=S.salPick||(S.salPick=[]),si=sp.indexOf(v);if(si>=0)sp.splice(si,1);else sp.push(v)}render();return true;
   case 'hrearly':hrmEarlyGo();return true;
   case 'hradj':hrmAdjGo();return true;
   case 'hradjvoid':{if(!isAdmin())return true;var ja=hradj().filter(function(x){return x.id===v})[0];if(ja){ja.void=true;ja.voidBy=S.user.name;ja.voidAt=Date.now();persistW();logEvent('settings','Removed an adjustment');render()}return true}
