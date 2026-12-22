@@ -1650,7 +1650,7 @@ function invCompact(ids){
   var out={},cyl=null,cyl2=null;
   ids.forEach(function(id){
     if(wtype(id)==='logistics'){cyl2=(cyl2||0)+(wdat(id).trucks||[]).length;return}
-    if(id==='lpg'||id==='lpgp'){var cf=function(){var st=stockMap(),f=0,e=0;S.cfg.brands.filter(function(b){return b.own}).forEach(function(b){var r=st[b.n]||{};f+=(r.f12||0)+(r.f20||0);e+=(r.e12||0)+(r.e20||0)});cyl=[f,e]};if(id==='lpgp')asLpg('lpgp',cf);else cf();return}
+    if(id==='lpg'||id==='lpgp'){var cf=function(){var st=stockMap(),f=0,e=0;S.cfg.brands.forEach(function(b){var r=st[b.n]||{};f+=(r.f12||0)+(r.f20||0);e+=(r.e12||0)+(r.e20||0)});cyl=[f,e]};if(id==='lpgp')asLpg('lpgp',cf);else cf();return}
     var st2=engStock(id);wdat(id).items.forEach(function(i){var o=st2[i.id];if(!o||Math.abs(o.tot)<1e-4)return;var k=i.n+'|'+(i.u||'');out[k]=out[k]||{n:i.n,u:i.u||'',v:0};out[k].v+=o.tot});
   });
   var l=Object.keys(out).map(function(k){return out[k]}).sort(function(a,b){return b.v-a.v});
@@ -1681,11 +1681,6 @@ function vLauncher(){
       cards.push(lTile({name:'Stock Business',sub:sl.length+' businesses',col:WCOL.stockb,icon:WICON.stockb,act:'opengrp',inv:invCompact(sl.map(function(x){return x.id}))}));return}
     cards.push(lTile({name:w.name,sub:wtLabel(w)||'',col:w.retail?(WCOL[rk(w)]||WCOL.cement):WCOL[w.type],icon:lLogo(w.id,WICON[w.type]),act:'enter',v:w.id,closed:w.status==='closed',inv:invCompact([w.id])}));
   });
-  (function(){var ls=repWings().filter(function(x){return x.type==='lpg'&&wingOK(x.id)});if(ls.length<2)return;var f=0,e=0;ls.forEach(function(x){var c=invCompact([x.id]).cyl;if(c){f+=q(c[0]);e+=q(c[1])}});
-    var t=lTile({name:'LPG total',sub:'All LPG wings together',col:WCOL.lpg,icon:WICON.lpg,act:'',inv:{cyl:[f,e],l:[]}});
-    t=t.replace(/^<button/,'<div').replace(/<\/button>$/,'</div>').replace(' data-act=""','').replace('class="lt"','class="lt" style="cursor:default"');
-    var li=-1;cards.forEach(function(c,i){if(/data-v="(lpg[^"]*)"/.test(c)&&ls.some(function(x){return c.indexOf('data-v="'+x.id+'"')>=0}))li=i});
-    cards.splice(li+1,0,t)})();
   var ho=hoAny()?'<div class="horow"><button class="lt ho hob" data-act="enter" data-v="ho"><span class="lti">'+lLogo('ho',WICON.ho)+'</span><span class="ltt"><span class="ltn">Head Office</span><span class="lts">CEO dashboard · funds, wings, inventories · '+S.W.wings.length+' wings</span></span><span class="lgo">Open ›</span></button>'+(hoTabOK('update')?'<button class="lt ho upd" data-act="updgo"><span class="lti">'+lLogo('ho',WICON.ho)+'</span><span class="ltt"><span class="ltn">Daily sheet</span><span class="lts">Daily cash book</span></span><span class="lgo">Open \u203a</span></button>':'')+'</div>':'';
   h='<div class="hero">'+(creditOn()?'<div class="hl">Software created by '+esc(creditName())+'</div>':'')+'<h1>'+esc(brandName())+'</h1><div class="hs">'+nice(today())+'</div></div>'
    +quoteCard()+(isAdmin()?alertsBanner():'')+ho+'<div class="lsec"><span>Businesses · inventory in hand</span></div><div class="lgrid">'+cards.join('')+'</div>';
