@@ -6377,10 +6377,10 @@ function pagesDoc(title,sub,gs,sm,lbl){
   var one=/Salary Sheet/i.test(title);
   var cover=one&&sm&&gs.length>1;
   if(cover)h+=hdrW(title,sub+' · Summary of all wings','ho')+dtbl(sm.head,sm.rows,sm.al,sm.foot)+'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true)+'</div>'+sigRow();
-  gs.forEach(function(x,i){h+='<div class="'+(i||cover?'pgb':'')+'">'+(one?'<div class="fit1">':'')+hdrW(title,sub+' · '+esc(gname(x.g)),gs.length===1?lwOf(x.g):'ho')+dtbl(x.head,x.rows,x.al,x.foot)+'<div class="endblk" style="break-inside:avoid;page-break-inside:avoid">'+(x.tv!=null?'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · '+esc(gname(x.g)),x.tv,false)+(gs.length>1?totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true):'')+'</div>':'')+sigRow()+'</div>'+(one?'</div>':'')+'</div>'});
+  gs.forEach(function(x,i){h+='<div class="'+(i||cover?'pgb':'')+'">'+(one?'<div class="fit1">':'')+hdrW(title,sub+' · '+esc(gname(x.g)),gs.length===1?lwOf(x.g):'ho')+dtbl(x.head,x.rows,x.al,x.foot)+'<div class="endblk" style="break-inside:avoid;page-break-inside:avoid">'+(x.tv!=null?'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · '+esc(gname(x.g)),x.tv,false)+(gs.length>1?totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true):'')+'</div>':'')+sigRow()+'</div>'+(one&&i===gs.length-1?ftr2():'')+(one?'</div>':'')+'</div>'});
   if(sm&&gs.length>1&&!cover)h+='<div class="pgb">'+hdrW(title,sub+' · Summary of all wings','ho')+dtbl(sm.head,sm.rows,sm.al,sm.foot)+'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true)+'</div>'+sigRow()+'</div>';
   if(!gs.length)h+=hdrW(title,sub,'ho')+'<div class="empty">No employees.</div>';
-  return h+ftr2();
+  return h+(one&&gs.length?'':ftr2());
 }
 /* ---- advances ---- */
 function advAll(){
