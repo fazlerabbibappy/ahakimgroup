@@ -6174,7 +6174,7 @@ function vPay(emb){
   var sr=wl.map(function(w){var l=act.filter(function(e){return grpAt(e,m)===w});return l.length?{w:w,n:l.length,tot:sum(l,function(e){return empNet(e,m)}),paid:sum(l,function(e){return empPaid(e.id,m)}),due:sum(l,function(e){return empDue(e,m)})}:null}).filter(Boolean);
   if(sr.length)h+='<div class="sec"><h2>Pay by wing</h2></div><div class="tw"><table><thead><tr><th></th><th>Wing</th><th>Staff</th><th>Total amount</th><th>Total paid</th><th>Due</th></tr></thead><tbody>'+sr.map(function(x){return '<tr><td>'+(x.due>0?(hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="payall" data-v="'+x.w+'">Pay '+money(x.due)+'</button>':'<span class="pill bad">Due</span>'):'<span class="pill ok">Paid</span>')+'</td><td><b>'+esc(gname(x.w))+'</b></td><td class="num">'+x.n+'</td><td class="num">'+money(x.tot)+'</td><td class="num">'+money(x.paid)+'</td><td class="num '+(x.due>0?'neg':'')+'">'+money(x.due)+'</td></tr>'}).join('')+'<tr class="tot"><td></td><td><b>Total</b></td><td class="num"><b>'+sum(sr,function(x){return x.n})+'</b></td><td class="num"><b>'+money(sum(sr,function(x){return x.tot}))+'</b></td><td class="num"><b>'+money(sum(sr,function(x){return x.paid}))+'</b></td><td class="num"><b>'+money(sum(sr,function(x){return x.due}))+'</b></td></tr></tbody></table></div>';
   wl.forEach(function(w){
-    var l=act.filter(function(e){return grpAt(e,m)===w});if(!l.length)return;
+    var l=rankSort(act.filter(function(e){return grpAt(e,m)===w}));if(!l.length)return;
     var due=sum(l,function(e){return empDue(e,m)});
     PR['sal_'+w]=function(){return {title:'Salary sheet '+gname(w),file:'salary-sheet-'+w+'-'+m+'.html',html:salaryDoc(w,m),editable:true}};
     h+='<div class="sec"><h2>'+esc(gname(w))+'</h2><span class="chips">'+prtBtn('sal_'+w,'Print sheet (4 signatures)')+(due>0&&hoCan('ho_e_pay')?'<button class="btn sm pri" data-act="payall" data-v="'+w+'">Pay all due ('+money(due)+')</button>':'')+'</span></div><div class="tw"><table><thead><tr><th>Name</th><th>Designation</th><th>Salary</th><th>Adjust</th><th>Advance deducted</th><th>Net</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+l.map(function(e){var p=empPaid(e.id,m),d=empDue(e,m),ad=empAdj(e,m),er=empEarly(e.id,m),dr=advRows(e,m);return '<tr><td><button class="lnk" data-act="empview" data-v="'+e.id+'">'+esc(e.n)+'</button>'+(e.bnm?'<div class="bnm">'+esc(e.bnm)+'</div>':'')+'</td><td>'+esc(e.desig||'')+'</td><td class="num">'+money(empBase(e,m))+'</td><td class="num">'+adjTxt(ad)+'</td><td class="num">'+(dr.length?'−'+money(sum(dr,function(r){return r.s.amt}))+dr.map(function(r){return '<small class="hint" style="display:block">'+esc(advTxt(r))+'</small>'}).join(''):'–')+'</td><td class="num">'+money(empNet(e,m))+'</td><td class="num">'+money(p)+(er?'<small class="hint"> early '+money(er)+'</small>':'')+'</td><td class="num '+(d>0?'neg':'')+'">'+money(d)+'</td><td>'+(d>0?(hoCan('ho_e_pay')?'<button class="btn sm" data-act="payone" data-v="'+e.id+'">Pay</button>':'<span class="pill bad">Due</span>'):'<span class="pill ok">Paid</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
@@ -6234,7 +6234,8 @@ function vHRM(){
   if(sec==='set')return h+hrmSet();
   if(sec==='rep')return h+hrmRep();
   var wf=S.hrmW||'*',q0=(S.hrmQ||'').toLowerCase(),wl=[['*','All']].concat(S.W.wings.map(function(w){return [w.id,w.name]})).concat([['ho','Head Office'],['dir','Directors']]);
-  var l=all.filter(function(e){return (wf==='*'||grpOf(e)===wf)&&(!q0||(e.n+' '+(e.bnm||'')+' '+(e.desig||'')+' '+(e.phone||'')+' '+(e.nid||'')+' '+(e.fa||'')).toLowerCase().indexOf(q0)>=0)});
+  var l=rankSort(all.filter(function(e){return (wf==='*'||grpOf(e)===wf)&&(!q0||(e.n+' '+(e.bnm||'')+' '+(e.desig||'')+' '+(e.phone||'')+' '+(e.nid||'')+' '+(e.fa||'')).toLowerCase().indexOf(q0)>=0)}));
+  if(wf==='*'){var go=[];all.forEach(function(e){var g=grpOf(e);if(go.indexOf(g)<0)go.push(g)});l=l.map(function(e,i){return {e:e,i:i}}).sort(function(a,b){return go.indexOf(grpOf(a.e))-go.indexOf(grpOf(b.e))||a.i-b.i}).map(function(x){return x.e})}
   PR.hrdir=function(){return {title:'Employee directory',file:'employees-'+today()+'.html',html:hrDirDoc()}};
   h+='<div class="chips" style="margin-bottom:8px">'+wl.map(function(x){return '<button class="chip '+(wf===x[0]?'on':'')+'" data-act="hrmw" data-v="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div><label class="fld" style="max-width:360px;margin-bottom:10px"><span>Search</span><input id="hrm-q" value="'+esc(S.hrmQ||'')+'" placeholder="Name (English or Bangla), position, phone, NID or father" autocomplete="off"></label>';
   if(!l.length)return h+'<div class="empty"><b>No employees</b>Add an employee to start.</div>';
@@ -6445,9 +6446,31 @@ function hrmAdv(){
    +(all.length?'<div class="tw"><table><thead><tr><th>Date</th><th>Employee</th><th>Wing</th><th>Amount</th><th>Repayment</th><th>First deduction</th><th>Recovered</th><th>Outstanding</th><th></th></tr></thead><tbody>'+all.map(function(a){var e=eof(a.emp),r=advRec(a,cm),s=advSched(a);return '<tr><td>'+esc(nice(a.date))+'</td><td>'+esc(e?e.n:a.t.paidTo||'')+'</td><td>'+esc(e?gname(grpOf(e)):'')+'</td><td class="num">'+money(a.amt)+'</td><td>'+(a.n>1?a.n+' × '+money(s[0].amt):'No instalment')+'</td><td>'+esc(mLabel(a.from))+'</td><td class="num">'+money(r)+'</td><td class="num '+(a.amt-r>0?'neg':'')+'">'+money(a.amt-r)+'</td><td>'+delUI(a.t,'ent')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No advances given yet.</div>');
 }
 /* ---- salary sheet (per wing pages, 4 signatures) ---- */
+/* staff order inside a wing: managers and office staff first, security / night guards last */
+function desigRank(d){
+  var t=String(d||'').toLowerCase().replace(/[^a-z ]/g,' '),r;
+  if(/driver/.test(t))r=9;
+  else if(/director|chairman|owner|proprietor/.test(t))r=0;
+  else if(/general manager|\bgm\b/.test(t))r=1;
+  else if(/co manager|assistant manager|asst manager|deputy manager|asst\.? manager|sub manager/.test(t))r=3;
+  else if(/manager/.test(t))r=2;
+  else if(/account|cashier|office|clerk|computer|data entry|secretary|\bhr\b/.test(t))r=4;
+  else if(/store ?keeper|storekeeper|godown/.test(t))r=5;
+  else if(/foreman|supervisor|engineer|electric/.test(t))r=6;
+  else if(/operator|mistri|mechanic|technician|machine/.test(t))r=7;
+  else if(/meter ?man|salesman|sales|dispenser/.test(t))r=8;
+  else if(/driver/.test(t))r=9;
+  else if(/night|watchman/.test(t))r=12;
+  else if(/security|guard/.test(t))r=11;
+  else if(/helper|labou?r|cook|cleaner|cement section|cattle|shed|sweeper|peon/.test(t))r=10;
+  else r=8.5;
+  if(/\basst\b|assistant|asst /.test(t)&&r>=5&&r<=9)r+=0.4;
+  return r;
+}
+function rankSort(l){return l.map(function(e,i){return {e:e,i:i}}).sort(function(a,b){return (a.e.dir?-1:desigRank(a.e.desig))-(b.e.dir?-1:desigRank(b.e.desig))||a.i-b.i}).map(function(x){return x.e})}
 function salGroups(wid,m){
   var all=emps().filter(function(e){return empIn(e,m)}),gl=wid==='*'?grpIds().filter(function(g){return !(S.salPick&&S.salPick.length)||S.salPick.indexOf(g)>=0}):[wid],o=[];
-  gl.forEach(function(g){var l=all.filter(function(e){return grpAt(e,m)===g});if(l.length)o.push({g:g,l:l})});return o;
+  gl.forEach(function(g){var l=rankSort(all.filter(function(e){return grpAt(e,m)===g}));if(l.length)o.push({g:g,l:l})});return o;
 }
 function adjTxt(ad){return ad?(ad>0?'+':'−')+money(Math.abs(ad)):'–'}
 /* ---- bonus sheets ---- */
