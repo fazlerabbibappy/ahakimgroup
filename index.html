@@ -9701,6 +9701,29 @@ async function docToPdf(title,inner){
     var styles='';Array.prototype.forEach.call(d.querySelectorAll('style'),function(st){styles+=st.textContent.replace(/@page\s*\{[^}]*\}/g,'').replace(/@media\s+print\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,'')});
     var xs=new XMLSerializer(),docX=xs.serializeToString(doc),styX=xs.serializeToString((function(){var e=d.createElement('style');e.textContent=styles;return e})());
     var pages=[];
+    if(forced.length&&doc.querySelector('.fit1')){
+      /* one page (or more) per group: the first group is everything before the first page break, then one per .pgb block. The real height is measured on a test render with the same fonts the PDF uses, and a block that is too tall is scaled down to fit one page. */
+      var kids=Array.prototype.slice.call(doc.children),groups=[[]];
+      kids.forEach(function(k){if(k.classList&&k.classList.contains('pgb')&&groups[groups.length-1].length)groups.push([]);groups[groups.length-1].push(k)});
+      var mkSvg=function(inner,hh,sc){return '<svg xmlns="http://www.w3.org/2000/svg" width="'+PXW+'" height="'+hh+'"><foreignObject x="0" y="0" width="'+PXW+'" height="'+hh+'"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:'+PXW+'px;height:'+hh+'px;overflow:hidden;background:#fff">'+styX+'<div style="position:absolute;left:'+M+'px;top:'+M+'px;width:'+(CW/sc)+'px;color:#111;transform:scale('+sc+');transform-origin:0 0">'+inner+'</div></div></foreignObject></svg>'};
+      var loadImg=function(svg){return new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){rej(new Error('render'))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})};
+      for(var gi=0;gi<groups.length;gi++){
+        var sh=doc.cloneNode(false);groups[gi].forEach(function(k){sh.appendChild(k.cloneNode(true))});
+        var gx=xs.serializeToString(sh),TH=PXH*3;
+        var im0=await loadImg(mkSvg(gx,TH,1));
+        var c0=document.createElement('canvas');c0.width=PXW;c0.height=TH;var x0=c0.getContext('2d',{willReadFrequently:true});x0.fillStyle='#fff';x0.fillRect(0,0,PXW,TH);x0.drawImage(im0,0,0,PXW,TH);
+        var bottom=M,rowsN=16,y2;
+        for(y2=TH-1;y2>=M;y2-=2){var dta=x0.getImageData(0,y2,PXW,1).data,hit=false;for(var xx=0;xx<dta.length;xx+=16){if(dta[xx]<245||dta[xx+1]<245||dta[xx+2]<245){hit=true;break}}if(hit){bottom=y2;break}}
+        c0.width=c0.height=0;
+        var need=bottom-M+8,sc=need>CH?Math.max(.3,CH/need):1;
+        var img=await loadImg(mkSvg(gx,PXH,sc));
+        var cv=document.createElement('canvas');cv.width=PXW*SC;cv.height=PXH*SC;var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
+        var blob=await new Promise(function(res){cv.toBlob(res,'image/jpeg',0.9)});if(!blob)throw new Error('canvas');
+        pages.push({w:cv.width,h:cv.height,bytes:new Uint8Array(await blob.arrayBuffer())});
+        cv.width=cv.height=0;
+      }
+      return pdfBytes(pages,docFT(title,inner,S.doc&&S.doc.file),land);
+    }
     for(var pi=0;pi<starts.length;pi++){
       var y0=starts[pi],y1=pi+1<starts.length?starts[pi+1]:H,shown=Math.min(y1-y0,CH);
       var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+PXW+'" height="'+PXH+'"><foreignObject x="0" y="0" width="'+PXW+'" height="'+PXH+'"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:'+PXW+'px;height:'+PXH+'px;overflow:hidden;background:#fff">'
