@@ -6354,7 +6354,8 @@ var SIGD=['General Manager','Director','Managing Director','Manager'];
 function totBox(lbl,v,big){return '<div style="flex:1;border:1.5px solid #111;padding:6px 10px;'+(big?'background:#f1f1f1;':'')+'"><div style="font-size:11px">'+lbl+'</div><div style="font-size:17px;font-weight:700">'+money(v)+'</div></div>'}
 function pagesDoc(title,sub,gs,sm,lbl){
   var h='';
-  gs.forEach(function(x,i){h+='<div class="'+(i?'pgb':'')+'">'+hdrW(title,sub+' · '+esc(gname(x.g)),gs.length===1?lwOf(x.g):'ho')+dtbl(x.head,x.rows,x.al,x.foot)+'<div class="endblk" style="break-inside:avoid;page-break-inside:avoid">'+(x.tv!=null?'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · '+esc(gname(x.g)),x.tv,false)+(gs.length>1?totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true):'')+'</div>':'')+sigRow()+'</div></div>'});
+  var one=/Salary Sheet/i.test(title);
+  gs.forEach(function(x,i){h+='<div class="'+(i?'pgb':'')+'">'+(one?'<div class="fit1">':'')+hdrW(title,sub+' · '+esc(gname(x.g)),gs.length===1?lwOf(x.g):'ho')+dtbl(x.head,x.rows,x.al,x.foot)+'<div class="endblk" style="break-inside:avoid;page-break-inside:avoid">'+(x.tv!=null?'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · '+esc(gname(x.g)),x.tv,false)+(gs.length>1?totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true):'')+'</div>':'')+sigRow()+'</div>'+(one?'</div>':'')+'</div>'});
   if(sm&&gs.length>1)h+='<div class="pgb">'+hdrW(title,sub+' · Summary of all wings','ho')+dtbl(sm.head,sm.rows,sm.al,sm.foot)+'<div class="totbox" style="display:flex;gap:12px;margin-top:10px">'+totBox((lbl||'Total salary')+' · all wings together',sum(gs,function(y){return y.tv||0}),true)+'</div>'+sigRow()+'</div>';
   if(!gs.length)h+=hdrW(title,sub,'ho')+'<div class="empty">No employees.</div>';
   return h+ftr2();
