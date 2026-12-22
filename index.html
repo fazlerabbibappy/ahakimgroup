@@ -741,7 +741,6 @@ var SB=window.SB_ON?(function(){
   }
   function D(c,id){return {
     set:function(d){return rpc('doc_set',{p_token:token,p_coll:c,p_id:id,p_data:d}).then(function(){coll(c).put(id,d);return coll(c).poll()})},
-    get:function(){var k=coll(c);return k.poll().then(function(){var v=k.map[id];return {exists:!!v,data:function(){return v?JSON.parse(v.s):null}}})},
     setq:function(d){return rpc('doc_set',{p_token:token,p_coll:c,p_id:id,p_data:d}).then(function(){coll(c).put(id,d)})},
     delete:function(){return rpc('doc_delete',{p_token:token,p_coll:c,p_id:id}).then(function(){var k=coll(c);delete k.map[id];return k.poll()})},
     onSnapshot:function(cb,eb){return coll(c).sub({cb:cb,err:eb,id:id})}}}
@@ -4988,8 +4987,37 @@ function vUpdate(){
      +'<div class="dsub" style="margin-top:10px">Wing by wing</div>'+dtbl(['Wing','Received','Paid + expenses','Net cash','Credit sales'],wr,'lrrrr',['<b>All wings</b>','<b>'+money(B.ti)+'</b>','<b>'+money(B.to)+'</b>','<b>'+money(B.ti-B.to)+'</b>','<b>'+money(B.tc)+'</b>'])
      +'<div style="margin-top:8px;font-size:10px;color:#555">Closing balance = opening balance + money in \u2212 money out. Net cash of a wing = what it received \u2212 what it paid and spent. Credit sales are not cash until the money is received.</div>'+ftr();
     return {title:'Today\u2019s report',file:'todays-report-'+D+'.html',html:html}};
+  PR.updst=function(){var sel=(S.uda==='*'?'*':hqFund()),ids=updAcctIds(sel),an=sel==='*'?'All fund accounts':acctNameN(sel),open=sum(ids,function(id){return q((acct(id)||{}).open)}),inM=[],outM=[],nm={},order=updWings().map(function(w){return w.id});
+    updWings().forEach(function(w){nm[w.id]=w.name});
+    allMoves().forEach(function(m){if(!m.acct||ids.indexOf(m.acct)<0||!m.t)return;var d=m.t.date;if(d<D)open+=m.amt;else if(d===D)(m.amt>0?inM:outM).push(m)});
+    var srt=function(a,b){return skey(a.t)>skey(b.t)?1:-1};inM.sort(srt);outM.sort(srt);
+    var lbl=function(m){var w=nm[m.w||'ho']||wname(m.w||'ho'),l=tdLabel(m,false),pf=w+' \u2014 ';if(l.indexOf(pf)===0)l=l.slice(pf.length);return l};
+    var gI={},oI=[],tin=0,tr=0;
+    inM.forEach(function(m){var k=m.t.kind==='fundx'?'~bank':(m.w||'ho');if(!gI[k]){gI[k]={t:0,l:[]};oI.push(k)}gI[k].t+=m.amt;gI[k].l.push([lbl(m),m.amt]);tin+=m.amt});
+    oI.sort(function(a,b){var x=a==='~bank'?999:order.indexOf(a),y=b==='~bank'?999:order.indexOf(b);return x-y});
+    var cls=function(m){var k=m.t.kind;return k==='purchase'?'1Purchases':k==='expense'?'2Expenses':k==='payment'?'3Paid to suppliers':k==='fundx'?'5Deposited to bank / transfers out':'4'+updHead(m)};
+    var gO={},oO=[],tout=0;
+    outM.forEach(function(m){var c=cls(m);if(!gO[c]){gO[c]={t:0,l:[]};oO.push(c)}var a=-m.amt;gO[c].t+=a;gO[c].l.push([(m.t.kind==='fundx'?'':'<span class="stw">'+esc(nm[m.w||'ho']||wname(m.w||'ho'))+'</span> ')+esc(lbl(m)),a]);tout+=a});
+    oO.sort();var close=open+tin-tout;
+    var CL={in:'#0a6b3d',out:'#b00020',bal:'#0b3d2e',gold:'#a15c00',blue:'#1b4f9c'};
+    var row=function(l,a,cls2,col){return '<tr class="'+cls2+'"><td'+(col?' style="color:'+col+'"':'')+'>'+l+'</td><td class="num"'+(col?' style="color:'+col+'"':'')+'>'+money(a)+'</td></tr>'};
+    var grp=function(title,t,col,bg){return '<tr class="gh"><td style="background:'+bg+';color:'+col+'">'+title+'</td><td class="num" style="background:'+bg+';color:'+col+'">'+money(t)+'</td></tr>'};
+    var L='<tr class="gh"><td style="background:#e8eef9;color:'+CL.blue+'">Previous cash \u00b7 opening balance \u00b7 '+esc(an)+'</td><td class="num" style="background:#e8eef9;color:'+CL.blue+'">'+money(open)+'</td></tr>';
+    oI.forEach(function(k){var g=gI[k];L+=grp(k==='~bank'?'Redeemed from bank \u00b7 transfers in':esc(nm[k]||wname(k))+' <small style="font-weight:600">received</small>',g.t,CL.in,'#e3f4ea');g.l.forEach(function(x){L+=row('<span class="dt">'+esc(x[0])+'</span>',x[1],'dl')})});
+    var R='';
+    oO.forEach(function(c){var g=gO[c];R+=grp(esc(c.slice(1)),g.t,CL.out,'#fbe6e9');g.l.forEach(function(x){R+=row('<span class="dt">'+x[0]+'</span>',x[1],'dl')})});
+    R+='<tr class="gh"><td style="background:#0b3d2e;color:#fff;font-size:12px">CLOSING BALANCE \u00b7 cash carried forward \u00b7 '+esc(an)+'</td><td class="num" style="background:#0b3d2e;color:#fff;font-size:12px">'+money(close)+'</td></tr>';
+    var wd=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(D+'T12:00:00').getDay()];
+    var tbl=function(h,col,body,tot){return '<table class="st"><thead><tr><th style="background:'+col+'">'+h+'</th><th class="num" style="background:'+col+'">Taka</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><td>'+tot[0]+'</td><td class="num">'+money(tot[1])+'</td></tr></tfoot></table>'};
+    var box=function(l,v,c){return '<div style="flex:1;border:2px solid '+c+';border-radius:9px;padding:6px 4px;text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#444">'+l+'</div><div style="font-size:16px;font-weight:900;color:'+c+';white-space:nowrap">'+money(v)+'</div></div>'};
+    var html='<style>@page{size:A4 portrait;margin:7mm}body{font-size:10px}table.st{width:100%;border-collapse:collapse;font-size:9.5px;border:1.5px solid #333}table.st th{color:#fff;padding:5px 6px;font-size:11px;text-align:left}table.st td{padding:1.5px 6px;border-bottom:1px solid #ddd;vertical-align:top}table.st td.num,table.st th.num{text-align:right;white-space:nowrap;font-weight:700}table.st tr.gh td{font-weight:900;font-size:10.5px;padding:3px 6px;border-top:1px solid #999}table.st tr.dl td{font-weight:500}.dt{color:#333}.stw{display:inline-block;background:#eef0f2;color:#555;border-radius:3px;padding:0 4px;font-size:8.5px;font-weight:700}table.st tfoot td{font-weight:900;font-size:12px;padding:5px 6px;background:#f3e9c8;border-top:2px solid #333}</style>'
+     +hdrW('Daily Statement \u00b7 \u09a6\u09c8\u09a8\u09bf\u0995 \u09b9\u09bf\u09b8\u09be\u09ac \u09ac\u09bf\u09ac\u09b0\u09a3\u09c0',nice(D),'ho')
+     +'<div style="display:flex;gap:6px;margin:4px 0 8px">'+box('Opening cash',open,CL.blue)+box('Total money in',tin,CL.in)+box('Total money out',tout,CL.out)+box('Closing cash',close,CL.bal)+'</div>'
+     +'<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0">'+tbl('MONEY IN \u00b7 received, income, bank redeemed','#0a6b3d',L,['TOTAL (opening + money in)',open+tin])+'</div><div style="flex:1;min-width:0">'+tbl('MONEY OUT \u00b7 expenses, payments, bank deposits','#b00020',R,['TOTAL (money out + closing)',tout+close])+'</div></div>'
+     +'<div style="margin-top:6px;font-size:9px;color:#555">Closing cash = opening cash + money in \u2212 money out. Both columns total the same figure. Credit sales are not cash and are not included.</div>'+ftr();
+    return {title:'Daily statement',file:'daily-statement-'+D+'.html',html:html}};
   PR.updcb=function(){var sel=(S.uda==='*'?'*':hqFund());return {title:'Cash book',file:'cash-book-'+D+'.html',html:'<style>@page{size:A4 portrait;margin:8mm}body{font-size:11px}table{font-size:10.5px}td,th{padding:2px 5px!important}</style>'+hdrW('Cash book \u2014 '+acctNameN(sel),nice(D),'ho')+updCash(D,sel,true).h+ftr()}};
-  return '<div class="upd">'+top('Daily update','Wing by wing: what came in on the left, what went out on the right. Stock business wings are last. View only.',prtBtn('updone','Today\u2019s report (1 page)')+prtBtn('updcb','Print cash book (1 page)')+prtBtn('upd','Print everything'))
+  return '<div class="upd">'+top('Daily update','Wing by wing: what came in on the left, what went out on the right. Stock business wings are last. View only.',prtBtn('updst','Daily statement (1 page)')+prtBtn('updone','Today\u2019s report (1 page)')+prtBtn('updcb','Print cash book (1 page)')+prtBtn('upd','Print everything'))
    +'<div class="card"><div class="chips" style="align-items:center"><button class="btn" data-act="udnav" data-v="-1" aria-label="Previous day">\u2039 Previous day</button><input type="date" id="ud-d" data-act="udin" value="'+D+'" aria-label="Date" style="width:auto;max-width:170px"><button class="btn" data-act="udnav" data-v="1" aria-label="Next day">Next day \u203a</button>'+(isT?'':'<button class="btn" data-act="udnav" data-v="t">Today</button>')+'<span class="hint" style="margin-left:8px"><b>'+esc(tdDay(D))+'</b> \u00b7 '+esc(nice(D))+(ok?' \u00b7 books balanced':' \u00b7 check the books')+'</span></div></div>'
    +'<div class="grid g4" style="margin-top:12px">'+stat('Total received',money(u.ti),'All wings')+stat('Total paid and expenses',money(u.to),'All wings')+stat('Net cash',money(u.ti-u.to),'Received minus paid')+stat('Credit sales',money(u.tc),'Not yet received')+'</div>'
    +updSummary(D,false,R)+u.h+updInv(false)+updWhere(D,false,R)+'</div>';
@@ -8922,7 +8950,7 @@ function openMenu(){
 function csvEsc(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 async function saveFile(name,data){
   try{var d=window.claude&&await window.claude.use('downloads');
-    if(!d){var mt=/\.pdf$/i.test(name)?'application/pdf':/\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.csv$/i.test(name)?'text/csv;charset=utf-8':/\.json$/i.test(name)?'application/json':'text/html;charset=utf-8',bl=(data instanceof Blob)?new Blob([data],{type:mt}):new Blob([data],{type:mt}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast('Saved');return}
+    if(!d){var bl=new Blob([data],{type:/\.csv$/i.test(name)?'text/csv;charset=utf-8':/\.json$/i.test(name)?'application/json':'text/html;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast('Saved');return}
     await d.save({filename:name,data:data});toast('Saved')}
   catch(e){if(e&&e.code==='declined')return;toast('Could not save the file')}
 }
@@ -9697,7 +9725,7 @@ function dailyDoc(d){
    +'<div class="dsub">Purchases and supplier payments</div>'+dtbl(['Supplier','Details','Paid','Commission / benefit'],purch.map(function(t){return [esc(t.supplier),t.kind==='purchase'?'Purchase · '+cylQty(t)+' filled in · '+money(purTotal(t)):'Payment',money(t.kind==='purchase'?t.paid:t.amount),money(t.commission||0)]}),'llrr')
    +'<div class="dsub">Closing stock · '+nice(d)+'</div>'+stockRowsDoc(stockMap(d))+ftr();
 }
-function wantFit(title){return /^(Invoice|Old invoice|Cash book|Today.s report|Dolil(?! register)|SR creation(?! sheet))/i.test(title||'')}
+function wantFit(title){return /^(Invoice|Old invoice|Cash book|Today.s report|Daily statement|Dolil(?! register)|SR creation(?! sheet))/i.test(title||'')}
 function rptLabels(){document.querySelectorAll('.tw.rpt table').forEach(function(t){var hs=[].map.call(t.querySelectorAll('thead th'),function(h){return h.textContent});t.querySelectorAll('tbody tr,tfoot tr').forEach(function(r){var tds=r.children,i,n=0;for(i=0;i<tds.length;i++){var c=tds[i],sp=c.colSpan||1;if(!c.hasAttribute('data-l'))c.setAttribute('data-l',hs[n]||'');if(i===0&&hs[0]&&/^(Party|Date)$/.test(hs[0])&&hs[0]==='Party')c.classList.add('pn');n+=sp}})})}
 function fitDocs(){document.querySelectorAll('.fit1').forEach(function(d){d.classList.remove('t1','t2');d.style.zoom='';var ow=d.style.width;d.style.width='186mm';var h=d.scrollHeight,H=273*96/25.4-6;if(h>H){d.classList.add('t1');h=d.scrollHeight}if(h>H){d.classList.add('t2');h=d.scrollHeight}d.style.width=ow;if(h>H)d.style.zoom=Math.max(.25,H/h)})}
 /* ---------- real PDF download: every page is drawn by the browser (Bangla works) and wrapped into a PDF file on the device ---------- */
