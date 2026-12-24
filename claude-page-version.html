@@ -7074,6 +7074,18 @@ var RC=[
   ['daybook','Day book (all entries)','Every entry in the period, in date and time order',function(){return rcDetail(rcEnts())}],
   ['sales','Sales report','All sales',function(){return rcDetail(rcKind(rcEnts(),['sale','cout','trip','rent']))}],
   ['purchases','Purchase report','All purchases',function(){return rcDetail(rcKind(rcEnts(),['purchase']))}],
+  ['srmonth','Sales reps & collectors \u2014 month by month','How much each sales rep and collector collected and ordered, per month and wing (approved vouchers)',function(rg){
+    var rows=srRows(rg,true);var keys={},list=[];
+    rows.forEach(function(r){var k=r.m+'|'+r.who+'|'+r.w;if(!keys[k]){keys[k]={m:r.m,who:r.who,role:r.role,w:r.w,oc:0,ov:0,cc:0,cv:0,pc:0,pv:0};list.push(keys[k])}var o=keys[k];
+      if(r.kind==='order'){if(r.st==='approved'){o.oc++;o.ov+=r.a}}else{if(r.st==='approved'){o.cc++;o.cv+=r.a}else if(r.st==='pending'){o.pc++;o.pv+=r.a}}});
+    list.sort(function(a,b){return a.m<b.m?1:a.m>b.m?-1:(a.who<b.who?-1:a.who>b.who?1:0)});
+    var out=list.map(function(o){return [mLabel(o.m),o.who,o.role,wname(o.w),o.cc,o.cv,o.oc,o.ov,o.pv]});
+    var T=function(i){return sum(out,function(r){return r[i]})};
+    return {head:['Month','Name','Role','Wing','Collections','Collected','Sales orders','Order value','Collected, waiting for approval'],num:[5,7,8],qty:[4,6],rows:out,foot:['Total','','','',T(4),T(5),T(6),T(7),T(8)]}}],
+  ['srlist','Sales reps & collectors \u2014 every voucher','Each collection and sales order sent by a sales rep or collector, with its status',function(rg){
+    var rows=srRows(rg,false).sort(function(a,b){return a.ts<b.ts?1:-1});
+    var out=rows.map(function(r){return [r.date,r.vno,r.who,r.role,wname(r.w),r.kind==='order'?'Sales order':'Collection',r.party,r.st==='approved'?'Approved':r.st==='rejected'?'Rejected':'Waiting',r.a]});
+    return {head:['Date','Voucher','Name','Role','Wing','Type','Party','Status','Amount'],num:[8],rows:out,foot:['Total (approved)','','','','','','','',sum(rows.filter(function(r){return r.st==='approved'}),function(r){return r.a})]}}],
   ['receipts','Money received','Payments received from parties and commissions',function(){return rcDetail(rcKind(rcEnts(),['receipt','commrec']))}],
   ['payments','Money paid to suppliers','Payments made to suppliers',function(){return rcDetail(rcKind(rcEnts(),['payment','commadj']))}],
   ['expenses','Expense report','All expenses with category',function(){return rcDetail(rcKind(rcEnts(),['expense']))}],
@@ -7216,8 +7228,14 @@ var RC=[
     return {head:['Date & time','User','Action','Details'],num:[],rows:L.map(function(e){return [new Date(e.ts).toLocaleString('en-GB'),e.name||'',e.action||'',e.detail||'']})}}]
  ]]
 ];
-var RCCASH=['hocash','cashflow','acctstmt','fundpos','wingho','fixed'],RCADM=['deleted','edited','activity'];
+var RCCASH=['hocash','cashflow','acctstmt','fundpos','wingho','fixed'],RCADM=['deleted','edited','activity','srmonth','srlist'];
 function rcOK(id){if(id==='activity'&&!actOK())return false;if(isAdmin()||isCeo())return true;if(RCADM.indexOf(id)>=0)return false;if(RCCASH.indexOf(id)>=0)return perm('ho_cash');return true}
+function srRows(rg,keepMonth){
+  var uo={};S.users.forEach(function(u){uo[u.id]=u});
+  return props().filter(function(p){return (p.kind==='pay'||p.kind==='order')&&p.rep&&(p.date||'')>=rg.from&&(p.date||'')<=rg.to&&(!S.rw||S.rw==='*'||p.w===S.rw)}).map(function(p){
+    var u=uo[p.rep.id],col=u&&u.perm&&u.perm.col;
+    return {m:(p.date||'').slice(0,7),date:p.date||'',ts:p.ts||0,vno:p.vno||'',who:(u?u.name:p.rep.name)||'',role:col?'Collector':'Sales rep',w:p.w||'',kind:p.kind,st:p.status,a:propTotal(p),party:propParty(p)}});
+}
 function rcFind(id){var r=null;RC.forEach(function(g){g[1].forEach(function(x){if(x[0]===id)r=x})});return r}
 function rcDef(id){var x=rcFind(id),rg=xrange(S.hp||'month'),d=x[3](rg);d.id=id;d.title=x[1];d.sub=xttl(S.hp||'month')+((id!=='hocash'&&S.rw&&S.rw!=='*')?' · '+wname(S.rw):' · All wings');return d}
 function rcCell(d,c,i){if(typeof c==='string'&&c.indexOf('\u00a7\u00a7')===0)return '<b>'+esc(c.slice(2))+'</b>';if((d.small||[]).indexOf(i)>=0)return '<small style="opacity:.75">'+esc(c==null?'':c)+'</small>';return (d.num||[]).indexOf(i)>=0&&c!==''&&c!=null?money(c):esc(c==null?'':c)}
@@ -11760,6 +11778,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({'Logbook':'লগবুক','Print logbook':'লগবুক প্রিন্ট','Salary logbook':'বেতনের লগবুক','Nothing yet':'এখনো কিছু নেই','No salary activity was recorded in this month.':'এই মাসে বেতন সংক্রান্ত কোনো কাজ নথিভুক্ত হয়নি।','Everything done about salaries in this month: payments, advances, early salary, changes to staff and salary.':'এই মাসে বেতন সংক্রান্ত সব কাজ: বেতন পরিশোধ, অগ্রিম, আগাম বেতন, কর্মী ও বেতনের পরিবর্তন।','Show more':'আরও দেখান'});
 (function(o){for(var k in o)BN[k]=o[k]})({'Head Office\u2019s Party':'হেড অফিসের পার্টি','Money received from and paid to people. Open a party to see its statement.':'মানুষের কাছ থেকে নেওয়া ও তাদের দেওয়া টাকা। স্টেটমেন্ট দেখতে পার্টি খুলুন।','Open parties & statements':'পার্টি ও স্টেটমেন্ট খুলুন','Create Party':'পার্টি তৈরি করুন'});
 (function(o){for(var k in o)BN[k]=o[k]})({'People and their details':'কর্মী ও তাদের তথ্য','Monthly salary per wing':'শাখা অনুযায়ী মাসিক বেতন','Give and recover advances':'অগ্রিম দিন ও আদায় করুন','Bonus and deductions':'বোনাস ও কর্তন','Festival and other bonus':'উৎসব ও অন্যান্য বোনাস','Extra hours worked':'অতিরিক্ত কাজের ঘণ্টা','Leave taken and balance':'ছুটি ও অবশিষ্ট','Special duty days':'বিশেষ ডিউটির দিন','Move staff between wings':'কর্মীকে এক শাখা থেকে অন্য শাখায় নিন','Warnings and complaints':'সতর্কতা ও অভিযোগ','Letters and printed forms':'চিঠি ও ছাপানো ফর্ম','Everything done in HRM':'HRM-এ করা সব কাজ','HRM reports':'HRM রিপোর্ট','HRM settings':'HRM সেটিংস'});
+(function(o){for(var k in o)BN[k]=o[k]})({'Sales reps & collectors \u2014 month by month':'সেলস রিপ ও কালেক্টর \u2014 মাস অনুযায়ী','How much each sales rep and collector collected and ordered, per month and wing (approved vouchers)':'প্রতি মাসে ও শাখায় কোন সেলস রিপ ও কালেক্টর কত আদায় ও অর্ডার করেছেন (অনুমোদিত ভাউচার)','Sales reps & collectors \u2014 every voucher':'সেলস রিপ ও কালেক্টর \u2014 প্রতিটি ভাউচার','Each collection and sales order sent by a sales rep or collector, with its status':'সেলস রিপ বা কালেক্টরের পাঠানো প্রতিটি আদায় ও সেলস অর্ডার, অবস্থাসহ','Collections':'আদায়','Collected':'আদায়কৃত','Sales orders':'সেলস অর্ডার','Order value':'অর্ডারের মূল্য','Collected, waiting for approval':'আদায় (অনুমোদনের অপেক্ষায়)','Sales rep':'সেলস রিপ','Collector':'কালেক্টর','Collection':'আদায়','Sales order':'সেলস অর্ডার','Total (approved)':'মোট (অনুমোদিত)'});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
