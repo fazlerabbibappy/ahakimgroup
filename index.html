@@ -6249,6 +6249,20 @@ function salaryDoc(wid,m){
     foot:(function(){var a=[].concat.apply([],gs.map(function(x){return x.l}));return ['Total',a.length,T(a,function(e){return empBase(e,m)}),adjTxt(sum(a,function(e){return empAdj(e,m)})),'−'+T(a,function(e){return advDed(e,m)}),T(a,function(e){return empNet(e,m)}),T(a,function(e){return empPaid(e.id,m)}),T(a,function(e){return empDue(e,m)})]})()};
   return pagesDoc(wid==='dir'?'Directors Salary Sheet':'Salary Sheet',ml+(m<monthOf(today())?' · salary as it was in that month':''),P,sm,'Total net salary');
 }
+function salLogRows(m){
+  subAudit();
+  var re=/salar|advance|employee|staff|payroll|director/i;
+  return activityEvents('all').filter(function(e){if(!e.ts)return false;if(ds(new Date(e.ts)).slice(0,7)!==m)return false;return re.test(e.detail||'')}).sort(function(a,b){return b.ts-a.ts});
+}
+function salLogHtml(m){
+  var ev=salLogRows(m),ml=mLabel(m),lim=S.salLogN||60;
+  PR.sallog=function(){return {title:'Salary logbook',file:'salary-logbook-'+m+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}body{font-size:11px}td,th{padding:3px 6px!important}</style>'+hdrW('Salary logbook',ml+' \u00b7 '+ev.length+' activities','ho')+dtbl(['When','Who','Wing','What','Detail'],ev.slice(0,1000).map(function(e){var l=ALBL[e.action]||[e.action.charAt(0).toUpperCase()+e.action.slice(1),''];return [esc(new Date(e.ts).toLocaleString('en-GB')),esc(e.name),esc(e.w?wname(e.w):''),esc(l[0]),esc(e.detail)]}),'lllll')+ftr()}};
+  return '<div class="card" style="margin-top:12px"><div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Logbook \u00b7 '+esc(ml)+'</h3><span class="chips">'+prtBtn('sallog','Print logbook')+'</span></div>'
+   +'<div class="hint" style="margin:6px 0 10px">Everything done about salaries in this month: payments, advances, early salary, changes to staff and salary. '+ev.length+' activities.</div>'
+   +(S.auditErr?'<div class="notice">'+esc(S.auditErr)+' Salary payments are still listed.</div>':'')
+   +(ev.length?'<div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Wing</th><th>What</th><th>Detail</th></tr></thead><tbody>'+ev.slice(0,lim).map(function(e){var l=ALBL[e.action]||[e.action.charAt(0).toUpperCase()+e.action.slice(1),'mute'];return '<tr><td style="white-space:nowrap">'+esc(new Date(e.ts).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}))+'</td><td><b>'+esc(e.name)+'</b></td><td>'+esc(e.w?wname(e.w):'')+'</td><td><span class="pill '+l[1]+'">'+l[0]+'</span></td><td>'+esc(e.detail)+'</td></tr>'}).join('')+'</tbody></table></div>'+(ev.length>lim?'<div class="chips" style="margin-top:8px"><button class="btn" data-act="sallogmore">Show more</button></div>':''):'<div class="empty"><b>Nothing yet</b><div class="hint">No salary activity was recorded in this month.</div></div>')
+   +'</div>';
+}
 function vPay(emb){
   var m=S.paym||(S.paym=monthOf(today())),ml=mLabel(m),wl=grpIds();
   var act=emps().filter(function(e){return empIn(e,m)});
@@ -6256,9 +6270,10 @@ function vPay(emb){
   PR.sald=function(){return {title:'Directors salary sheet',file:'directors-salary-'+m+'.html',html:salaryDoc('dir',m),editable:true}};
   var totS=sum(act,function(e){return empNet(e,m)}),totP=sum(act,function(e){return empPaid(e.id,m)});
   var aopts=acctOpts();
-  var h=(emb?'':top('Salaries','Paid from Head Office, booked to each wing automatically',prtBtn('sal','Print all wings')+(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':'')))
+  var h=(emb?'':top('Salaries','Paid from Head Office, booked to each wing automatically',prtBtn('sal','Print all wings')+'<button class="btn'+(S.salLog?' pri':'')+'" data-act="sallog">Logbook</button>'+(isAdmin()?'<button class="btn pri" data-act="empedit" data-v="">+ Add employee</button>':'')))
    +'<div class="dnav" style="flex-wrap:nowrap"><button class="btn" data-act="paym" data-v="-1">‹</button><input type="month" id="paymin" value="'+m+'" data-act="paymin"><button class="btn" data-act="paym" data-v="1">›</button></div>'
    +(m<monthOf(today())?'<div class="hint" style="margin-top:8px">You are looking at a past month. Salaries, wings and advance deductions are shown as they were then.</div>':'')+'<div class="hint" style="margin-top:10px">Print which wings? Tap to choose (none chosen = all wings)</div><div class="chips" style="margin:6px 0"><button class="chip '+(S.salPick&&S.salPick.length?'':'on')+'" data-act="salpick" data-v="*">All wings</button>'+grpIds().filter(function(g){return act.some(function(e){return grpAt(e,m)===g})}).map(function(g){return '<button class="chip '+(S.salPick&&S.salPick.indexOf(g)>=0?'on':'')+'" data-act="salpick" data-v="'+g+'">'+esc(gname(g))+'</button>'}).join('')+'</div><div class="chips" style="margin:10px 0">'+prtBtn('sal',S.salPick&&S.salPick.length?'Print chosen wings ('+S.salPick.length+', one wing per page + summary)':'Print all wings (summary first, one wing per page)')+(act.some(function(e){return e.dir})?prtBtn('sald','Print directors salary sheet'):'')+'</div>'
+   +(S.salLog?salLogHtml(m):'')
    +'<div class="grid g3" style="margin-top:12px">'+stat('Net salaries',money(totS),act.length+' employees')+stat('Paid for '+ml,money(totP),'')+stat('Still due',money(Math.max(0,totS-totP)),'')+'</div>'
    +'<label class="fld" style="margin:14px 0;max-width:420px"><span>Pay from Head Office account</span><select id="pay-acct">'+sOpts(aopts,S.payAcct||(aopts[0]?aopts[0][0]:''))+'</select></label>';
   var sr=wl.map(function(w){var l=act.filter(function(e){return grpAt(e,m)===w});return l.length?{w:w,n:l.length,tot:sum(l,function(e){return empNet(e,m)}),paid:sum(l,function(e){return empPaid(e.id,m)}),due:sum(l,function(e){return empDue(e,m)})}:null}).filter(Boolean);
@@ -8008,6 +8023,8 @@ function wingClick(a,v,el,ev){
   case 'projedit':if(!hoCan('ho_e_proj')){toast('You do not have access to this');return true}projSheet(v);return true;
   case 'projsave':if(!hoCan('ho_e_proj')){toast('You do not have access to this');return true}projSave(v);return true;
   case 'projtog':{if(!hoCan('ho_e_proj')){toast('You do not have access to this');return true}var p9=proj(v);if(!p9)return true;if(p9.status==='closed'){p9.status='open';delete p9.closedAt}else{p9.status='closed';p9.closedAt=today()}logEvent('settings',(p9.status==='closed'?'Closed':'Reopened')+' project '+p9.name);persistW();render();return true}
+  case 'sallog':S.salLog=!S.salLog;S.salLogN=60;render();return true;
+  case 'sallogmore':S.salLogN=(S.salLogN||60)+100;render();return true;
   case 'paym':{var dm=new Date((S.paym||monthOf(today()))+'-15T12:00:00');dm.setMonth(dm.getMonth()+(+v));S.paym=ds(dm).slice(0,7);render();return true}
   case 'payone':case 'payall':{
     if(!hoCan('ho_e_pay')){toast('You do not have access to pay salaries');return true}
@@ -11903,6 +11920,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({'Credit sales (1 page)':'বাকিতে বিক্রি (১ পৃষ্ঠা)','Daily credit sales':'দৈনিক বাকি বিক্রি','CREDIT SALES (INVOICES)':'বাকি বিক্রি (ইনভয়েস)','TOTAL SALE VALUE':'মোট বিক্রয়মূল্য','PAID AT SALE':'বিক্রির সময় পরিশোধ','ON CREDIT (TO RECEIVE)':'বাকি (পাওনা)','Every credit sale, with items':'সব বাকি বিক্রি, পণ্যসহ','Invoices':'ইনভয়েস','On credit':'বাকি','Inv.':'ইনভ.','No credit sale was recorded on this day.':'এই দিনে কোনো বাকি বিক্রি নেই।','On credit = sale value \u2212 what was paid at the time of sale. It stays with the party as a balance until the money is received.':'বাকি = বিক্রয়মূল্য − বিক্রির সময় যা পরিশোধ হয়েছে। টাকা না পাওয়া পর্যন্ত এটি পার্টির ব্যালেন্সে থাকে।'});
 (function(o){for(var k in o)BN[k]=o[k]})({'RECEIVABLES \u00b7 credit sales today, to be received (not cash)':'পাওনা \u00b7 আজকের বাকি বিক্রি, টাকা পাওয়া বাকি (নগদ নয়)','Credit sales today':'আজকের বাকি বিক্রি','Customers owe now':'এখন গ্রাহক বাকি','TOTAL RECEIVABLE':'মোট পাওনা','Receivables are not cash: credit sales stay with the customer until the money is received.':'পাওনা নগদ নয়: টাকা না পাওয়া পর্যন্ত বাকি বিক্রি গ্রাহকের কাছে থাকে।'});
 (function(o){for(var k in o)BN[k]=o[k]})({'Daily Log':'দৈনিক লগ','Every entry made from this office on the chosen day, with who and when':'এই অফিস থেকে নির্বাচিত দিনে করা প্রতিটি এন্ট্রি, কে ও কখন সহ','No entry was made from this office on this day.':'এই দিনে এই অফিস থেকে কোনো এন্ট্রি করা হয়নি।','entries':'এন্ট্রি'});
+(function(o){for(var k in o)BN[k]=o[k]})({'Logbook':'লগবুক','Print logbook':'লগবুক প্রিন্ট','Salary logbook':'বেতনের লগবুক','Nothing yet':'এখনো কিছু নেই','No salary activity was recorded in this month.':'এই মাসে বেতন সংক্রান্ত কোনো কাজ নথিভুক্ত হয়নি।','Everything done about salaries in this month: payments, advances, early salary, changes to staff and salary.':'এই মাসে বেতন সংক্রান্ত সব কাজ: বেতন পরিশোধ, অগ্রিম, আগাম বেতন, কর্মী ও বেতনের পরিবর্তন।','Show more':'আরও দেখান'});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
