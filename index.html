@@ -8237,7 +8237,7 @@ function navGo(d){
 function myEntList(){
   var me=S.user,out=[];if(!me)return out;
   var who=me;if(isAdmin()&&S.mep){var wu=(S.users||[]).filter(function(u){return u.id===S.mep})[0];if(wu)who=wu}
-  function mine(t){return t.by&&(t.by.id===who.id||(!t.by.id&&t.by.name===who.name))}
+  function mine(t){return (t.by&&(t.by.id===who.id||(!t.by.id&&t.by.name===who.name)))||t.editedBy===who.name}
   S.ent.forEach(function(t){if(mine(t)&&visible(t)&&wShownId(t.w))out.push({t:t,l:0})});
   S.txns.forEach(function(t){if(mine(t)&&visible(t))out.push({t:t,l:1})});
   var td=today(),r=S.mer||'week',from=r==='today'?td:r==='week'?addDays(td,-6):r==='month'?td.slice(0,8)+'01':'0000-00-00',wf=S.mew||'';
