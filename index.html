@@ -206,6 +206,25 @@ html[data-theme="dark"] .warnb{color:#ff8a86;background:rgba(255,138,134,.15)}
 .btn.tpob{background:#b91c1c;border-color:#7f1d1d;color:#fff}
 .hpcard{background:linear-gradient(135deg,#6d28d9,#db2777)!important;color:#fff!important;border:0!important}.hpcard b{color:#fff!important}.hpcard span{color:#fde68a!important}
 .btn.rcv,.btn.depbtn.rcv{background:#15803d!important;border-color:#15803d!important;color:#fff!important}.btn.prv,.btn.depbtn.prv{background:#b91c1c!important;border-color:#b91c1c!important;color:#fff!important}.hpb{border-radius:10px;padding:8px 12px;border:1px solid var(--c);border-left-width:5px;background:color-mix(in srgb,var(--c) 12%,var(--surface));box-shadow:0 2px 8px rgba(0,0,0,.08)}.hpb .l{font-size:.68em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}.hpb .v{font-size:1.25em;font-weight:800;line-height:1.15;margin-top:2px;color:var(--c)}.hpb .s{font-size:.75em;opacity:.7;margin-top:1px}.hpq{width:100%;margin:6px 0 12px;padding:14px 16px;font-size:1.05em;border-radius:14px;border:2px solid #7c3aed}
+
+.stdet table.st tfoot td{background:#f3e9c8!important;color:#111!important}
+@media(max-width:760px){
+.stdet{padding:8px!important}
+.stdet>div[style*="display:flex"]{flex-wrap:wrap!important}
+.stdet>div[style*="gap:6px"]>div{flex:1 1 46%!important}
+.stdet>div[style*="align-items:flex-start"]>div{flex:1 1 100%!important}
+.stdet table.st td,.stdet table.st th{font-size:12px!important}
+.stdet table.st td.num,.stdet table.st th.num{width:36%}
+.crtw{border:0;background:transparent}
+.crt thead{display:none}
+.crt,.crt tbody,.crt tr{display:block;width:100%}
+.crt tr{border:2px solid #a15c00;border-radius:14px;margin:0 0 10px;overflow:hidden;background:var(--surface)}
+.crt td{display:flex;justify-content:space-between;gap:12px;padding:7px 12px!important;text-align:right!important;white-space:normal!important;border-bottom:1px solid var(--line)}
+.crt td:before{content:attr(data-l);font-size:.72em;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#a15c00;text-align:left;flex:none;padding-top:2px}
+.crt td:empty{display:none}
+.crt td:first-child{background:#a15c00;color:#fff;font-weight:800}
+.crt td:first-child:before{color:#fde68a}
+}
 .stdetw>summary{cursor:pointer;font-weight:800;font-size:1.05em;padding:12px 16px;border-radius:12px;background:#0a6b3d;color:#fff;list-style:none}.stdetw>summary .hint{color:#d1fae5}.stdet{overflow-x:auto;margin-top:8px}.stdet table.st{background:#fff}.stdet table.st tbody td{background:#fff;color:#111;border-bottom:1px solid #ddd}.stdet table.st tbody td .dt{color:#333}.stdet table.st tbody tr:nth-child(even) td{background:#fff}.stdet,.stdet *{--surface:#fff}
 .stb{border-radius:14px;padding:14px 16px;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}.stb .l{font-size:.75em;font-weight:800;letter-spacing:.5px;text-transform:uppercase;opacity:.9}.stb .v{font-size:1.5em;font-weight:900;margin-top:4px}
 .cbk th{color:#fff!important;text-align:left}.cbk th.num{text-align:right}.cbk td,.cbk th{padding:8px 10px}
@@ -4979,9 +4998,9 @@ function crScreen(D){
    +'<div class="grid g4 hpstats">'+bx('Credit invoices',r.length,'#a15c00')+bx('Total sale value',money(tot.t),'#1b4f9c')+bx('Paid at sale',money(tot.p),'#15803d')+bx('On credit (to receive)',money(tot.d),'#b91c1c')+'</div>';
   if(!r.length)return h+'<div class="card"><div class="hint">No credit sale was recorded on this day.</div></div>';
   var hd=['Wing','Time','Inv.','Party','Items','Total','Paid','On credit'],al='lllllrrr';
-  h+='<div class="tw" style="margin-top:10px"><table class="cbk"><thead><tr>'+hd.map(function(x,i){return '<th class="'+(al.charAt(i)==='r'?'num':'')+'" style="background:#a15c00">'+x+'</th>'}).join('')+'</tr></thead><tbody>'
-   +r.map(function(x){return '<tr>'+x.map(function(y,i){return '<td'+(al.charAt(i)==='r'?' class="num"':' style="text-align:left;white-space:normal"')+'>'+y+'</td>'}).join('')+'</tr>'}).join('')
-   +'<tr>'+['<b>TOTAL</b>','','','','','<b>'+money(tot.t)+'</b>','<b>'+money(tot.p)+'</b>','<b>'+money(tot.d)+'</b>'].map(function(y,i){return '<td'+(al.charAt(i)==='r'?' class="num"':'')+' style="background:#f3e9c8;color:#1a1a1a">'+y+'</td>'}).join('')+'</tr></tbody></table></div>';
+  h+='<div class="tw crtw" style="margin-top:10px"><table class="cbk crt"><thead><tr>'+hd.map(function(x,i){return '<th class="'+(al.charAt(i)==='r'?'num':'')+'" style="background:#a15c00">'+x+'</th>'}).join('')+'</tr></thead><tbody>'
+   +r.map(function(x){return '<tr>'+x.map(function(y,i){return '<td data-l="'+hd[i]+'"'+(al.charAt(i)==='r'?' class="num"':' style="text-align:left;white-space:normal"')+'>'+y+'</td>'}).join('')+'</tr>'}).join('')
+   +'<tr>'+['<b>TOTAL</b>','','','','','<b>'+money(tot.t)+'</b>','<b>'+money(tot.p)+'</b>','<b>'+money(tot.d)+'</b>'].map(function(y,i){return '<td data-l="'+hd[i]+'"'+(al.charAt(i)==='r'?' class="num"':'')+' style="background:#f3e9c8;color:#1a1a1a">'+y+'</td>'}).join('')+'</tr></tbody></table></div>';
   return h}
 function updSummary(D,doc,R){
   var sel=(S.uda==='*'?'*':hqFund()),T=doc?dtbl:uTbl,h=updCash(D,sel,doc).h;
