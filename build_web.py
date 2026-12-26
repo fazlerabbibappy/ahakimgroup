@@ -144,6 +144,7 @@ var SB=window.SB_ON?(function(){
     },function(er){bad(msg(er))});
   };
   api.snapList=function(){return rpc('app_snap_list',{p_token:token})};
+  api.snapDel=function(id){return rpc('app_snap_delete',{p_token:token,p_id:id})};
   api.snapNow=function(){return rpc('app_snap_now',{p_token:token})};
   api.saveRep=function(p){return rpc('app_user_save',{p_token:token,p:p}).then(function(r){return r})};
   api.reload=function(){return loadUsers()};
