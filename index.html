@@ -1011,6 +1011,38 @@ function rvTable(w,list,showBy){
     rows+='<tr><td>'+nice(t.date)+'</td><td>'+esc(t.inv||t.no||'')+'</td><td>'+esc(w==='lpg'?(t.supplier||''):(t.sup||''))+'</td><td>'+esc(nm.n)+(l.loc&&w!=='lpg'&&elocName(w,l.loc)?'<br><b>Warehouse: '+esc(elocName(w,l.loc))+'</b>':'')+'</td><td>'+esc(nm.u)+'</td><td class="num">'+qfmt(o)+'</td><td class="num">'+qfmt(g)+'</td><td class="num '+(r>0?'neg':'zero')+'">'+(r>0?qfmt(r):'–')+'</td></tr>'})});
   return '<div class="tw rbt rpt"><table><thead><tr><th>Ordered on</th><th>Invoice</th><th>From</th><th>Item</th><th>Unit</th><th>Ordered</th><th>Received</th><th>Still to come</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8" class="hint">Nothing is on the way.</td></tr>')+'</tbody></table></div>'}
 function rvCanRcv(w){if(!(S.canWrite&&S.user&&!isCeo()&&!isRep()))return false;var wk=w?wpOK('recv',w):null;if(wk!==null&&!isAdmin())return !!wk;return !!(isAdmin()||perm('purchase'))}
+function rvLogOK(){var u=S.user;return !!(S.canWrite&&u&&!isCeo()&&(u.role==='admin'||(u.role==='moderator'&&!modOff('modEdit'))))}
+function rvLogHtml(w,all){
+  var ok=rvLogOK(),dl=canDelAny(),L=all.slice().sort(function(a,b){return (b.date+(b.time||''))<(a.date+(a.time||''))?-1:1});
+  if(!L.length)return '<div class="empty"><b>No purchase with delayed arrival yet</b></div>';
+  return L.map(function(t){var st=rvState(t),col=st==='done'?'#15803d':st==='short'?'#b91c1c':'#a15c00',ls=t.lines||[];
+    var tb='<div class="tw rbt"><table><thead><tr><th>Item</th><th>Unit</th><th class="r">Ordered</th><th class="r">Received</th><th class="r">Difference</th></tr></thead><tbody>'+ls.map(function(l,i){var o=q(l.q),g=rvGot(t,i),d=g-o,nm=rvLine(w,t,l);return '<tr><td>'+esc(nm.n)+'</td><td>'+esc(nm.u)+'</td><td class="num">'+qfmt(o)+'</td><td class="num"><b>'+qfmt(g)+'</b></td><td class="num">'+(Math.abs(d)<1e-9?'<span class="pill ok">Complete</span>':d<0?'<span class="pill bad">Short '+qfmt(-d)+'</span>':'<span class="pill warn">Extra '+qfmt(d)+'</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    var rc=(t.rv.recv||[]).map(function(r){var parts=ls.map(function(l,i){var n=q((r.q||[])[i]);return n?esc(rvLine(w,t,l).n)+' \u00d7 <b>'+qfmt(n)+'</b>':''}).filter(Boolean).join(', ');
+      return '<div class="item" style="cursor:default;display:flex;gap:10px;align-items:center;padding:8px 10px;margin:6px 0"><div style="flex:1;min-width:0"><div class="nm">'+esc(nice(r.date))+' '+esc(r.time||'')+(r.hist&&r.hist.length?' <span class="pill warn">edited '+r.hist.length+'\u00d7</span>':'')+(r.auto?' <span class="pill ok">Sold on the way</span>':'')+'</div><div class="sb">'+(parts||'\u2014')+'</div><div class="hint">by '+esc(r.by||'')+(r.note?' \u00b7 '+esc(r.note):'')+'</div></div>'+(ok&&!r.auto?'<button class="btn sm" data-act="rvredit" data-w="'+w+'" data-t="'+t.id+'" data-r="'+r.id+'">Edit</button>':'')+'</div>'}).join('');
+    return '<div class="card" style="border-left:6px solid '+col+';margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(t.inv||t.no||'Purchase')+'</b> \u00b7 '+esc(w==='lpg'?(t.supplier||''):(t.sup||''))+'<div class="hint">Ordered '+esc(nice(t.date))+(t.time?' '+esc(t.time):'')+'</div></div><span class="pill" style="background:'+col+'22;color:'+col+'">'+esc(rvLbl(st)||'')+'</span></div>'+tb+'<div class="hint" style="margin:8px 0 4px"><b>Received in parts</b>'+((t.rv.recv||[]).length?'':' \u2014 nothing received yet')+'</div>'+rc+'</div>'}).join('')}
+var RL=null;
+function rvREditSheet(w,tid,rid){
+  var t=rvFind(w,tid),r=t&&t.rv&&(t.rv.recv||[]).filter(function(x){return x.id===rid})[0];if(!r||!rvLogOK())return;RL={w:w,t:tid,r:rid};var ls=t.lines||[],dl=canDelAny();
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Edit receipt"><header><h2>Edit receipt \u00b7 '+esc(t.inv||t.no||'')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="notice" style="margin:0 0 10px">Supplier: <b>'+esc(w==='lpg'?(t.supplier||''):(t.sup||''))+'</b> \u00b7 Ordered '+esc(nice(t.date))+'. Changing a quantity changes the stock. The earlier values are kept in the receipt\u2019s history.'+(w==='lpg'?'<br>For LPG, quantities by company are kept as they are: you can correct the date, time and note here.':'')+'</div>'
+   +ls.map(function(l,i){var o=q(l.q),g=rvGot(t,i),mine=q((r.q||[])[i]);return '<label class="fld"><span>'+esc(rvLine(w,t,l).n)+' \u00b7 ordered '+qfmt(o)+' \u00b7 all receipts '+qfmt(g)+'</span><input id="rle-q'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+esc(String(mine))+'"'+(w==='lpg'?' disabled':'')+'></label>'}).join('')
+   +'<div class="frow"><label class="fld"><span>Date received</span><input id="rle-d" type="date" value="'+esc(r.date)+'" min="'+esc(t.date)+'"></label><label class="fld"><span>Time</span><input id="rle-t" type="time" value="'+esc(r.time||'')+'"></label></div>'
+   +'<label class="fld"><span>Note (optional)</span><input id="rle-n" autocomplete="off" value="'+esc(r.note||'')+'"></label><label class="fld"><span>Reason for this correction (required)</span><input id="rle-r" autocomplete="off" placeholder="e.g. counted again, typing mistake"></label><div class="err" id="rle-e"></div>'
+   +(dl?'<div class="delbox" style="margin-top:12px"><div class="hint" style="width:100%">Remove this receipt completely (the stock goes back down). Needs a reason above and the word delete:</div><input id="rle-w" placeholder="Type the word delete" autocomplete="off" style="max-width:170px"><button class="btn sm danger" data-act="rvrdel">Delete receipt</button></div>':'')
+   +'</div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="rvrsave">Save correction</button></div></footer></div></div>'}
+function rvREditSave(del){
+  if(!RL||!rvLogOK())return;var w=RL.w,t=rvFind(w,RL.t),r=t&&t.rv&&(t.rv.recv||[]).filter(function(x){return x.id===RL.r})[0];if(!r)return;var el=$('#rle-e'),why=(($('#rle-r')||{}).value||'').trim();
+  if(!why){el.textContent='Type the reason for this correction.';return}
+  var n=clone(t),nr=n.rv.recv.filter(function(x){return x.id===RL.r})[0];
+  if(del){if(!canDelAny()){el.textContent='You do not have permission to delete.';return}if((($('#rle-w')||{}).value||'').trim().toLowerCase()!=='delete'){el.textContent='Type the word delete to confirm.';return}
+    n.rv.recv=n.rv.recv.filter(function(x){return x.id!==RL.r});n.rv.rdel=(n.rv.rdel||[]).concat([{ts:Date.now(),by:S.user.name,reason:why,rec:clone(r)}]);
+    logEvent('settings','Receipt deleted \u00b7 '+(t.inv||t.no||'')+' \u00b7 '+why,null,null,w);RL=null;closeSheet();w==='lpg'?putTxn(n):putEnt(n);render();toast('Receipt deleted \u00b7 stock updated');return}
+  var qs=(t.lines||[]).map(function(l,i){var e=$('#rle-q'+i);return w==='lpg'?q((r.q||[])[i]):(e?q(e.value):0)});if(qs.some(function(v){return v<0})){el.textContent='Quantities cannot be negative.';return}
+  var d=($('#rle-d').value||r.date),tm=$('#rle-t').value||r.time||'';if(d<t.date){el.textContent='The date cannot be before the purchase date ('+nice(t.date)+').';return}
+  nr.hist=(nr.hist||[]).concat([{ts:Date.now(),by:S.user.name,reason:why,date:r.date,time:r.time||'',q:clone(r.q||[]),note:r.note||''}]);
+  nr.q=qs;nr.date=d;nr.time=tm;nr.note=(($('#rle-n')||{}).value||'').trim();nr.edited=true;
+  var same=(t.lines||[]).every(function(l,i){return Math.abs(rvGot(n,i)-q(l.q))<1e-9});if(same){delete nr.flag;delete nr.kind}
+  logEvent('settings','Receipt corrected \u00b7 '+(t.inv||t.no||'')+' \u00b7 '+why,null,null,w);RL=null;closeSheet();w==='lpg'?putTxn(n):putEnt(n);render();toast('Saved: receipt corrected \u00b7 stock updated')}
 function vIncoming(w){
   var P=rvPending(w),all=rvOrders(w),hist=[];
   all.forEach(function(t){(t.rv.recv||[]).forEach(function(r){hist.push({t:t,r:r})})});hist.sort(function(a,b){return (b.r.ts||0)-(a.r.ts||0)});
@@ -1018,7 +1050,9 @@ function vIncoming(w){
     return '<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(t.inv||t.no||'Purchase')+'</b> · '+esc(w==='lpg'?(t.supplier||''):(t.sup||''))+'<div class="hint">Ordered '+nice(t.date)+(t.time?' '+esc(t.time):'')+' · <span class="pill '+(st==='part'?'warn':'mute')+'">'+rvLbl(st)+'</span></div></div>'+(can?rvBtn(w,t,''):'')+'</div>'
      +(w==='lpg'?esHint(t):'')+rvTable(w,[t])+'</div>'}).join('');
   var hh=hist.slice(0,25).map(function(x){var t=x.t,r=x.r;return '<tr><td>'+nice(r.date)+' '+esc(r.time||'')+'</td><td>'+esc(t.inv||t.no||'')+'</td><td>'+(t.lines||[]).map(function(l,i){var n=q((r.q||[])[i]);return n?esc(rvLine(w,t,l).n)+' × '+qfmt(n):''}).filter(Boolean).join(', ')+'</td><td>'+(r.auto?'<span class="pill ok">Sold on the way</span>':r.flag?'<span class="pill warn">'+esc(r.kind==='more'?'More than ordered':'Less than ordered')+'</span>':'<span class="pill ok">As ordered</span>')+'</td><td>'+esc(r.by||'')+(r.wh?' · '+esc(rvLocName('lpg',r.wh)):'')+(r.auto?' · sale '+esc(r.saleInv||''):'')+(r.note?' · '+esc(r.note):'')+'</td></tr>'}).join('');
-  return top('Incoming stock','Purchases waiting to arrive · stock rises only when you press Receive','')
+  var lgOn=!!S.rvLog,lgBtn=isAdmin()?'<button class="btn'+(lgOn?' pri':'')+'" data-act="rvlog">'+(lgOn?'Hide logbook':'Logbook \u00b7 ordered vs received')+'</button>':'';
+  return top('Incoming stock','Purchases waiting to arrive · stock rises only when you press Receive',lgBtn)
+   +(lgOn&&isAdmin()?'<div class="sec"><h2>Logbook \u2014 what was ordered and what was received</h2></div><div class="hint" style="margin-bottom:6px">Every order with its quantities, and each delivery received against it. '+(rvLogOK()?'Use Edit to correct a receipt: a reason is required and the earlier values are kept.':'You can view this logbook; only an admin or a moderator with edit permission can correct it.')+'</div>'+rvLogHtml(w,all):'')
    +'<div class="grid g3">'+stat('Orders on the way',P.length,'')+stat('Items still to come',qfmt(sum(P,function(t){return sum(t.lines||[],function(l,i){return 0})+Math.max(0,rvOrdTot(t)-rvGotTot(t))})),'')+stat('Partly received',P.filter(function(t){return rvState(t)==='part'}).length,'')+'</div>'
    +'<div class="notice" style="margin-top:10px">The money, the bill and the supplier balance are recorded when you buy. Only the stock waits until the goods arrive. Press “Receive stock” when the goods reach you; the full quantity is filled in, change it if less or more came. A shortage or excess raises an alert in Head Office.</div>'
    +'<div class="sec"><h2>Waiting to be received</h2></div>'+(cards||'<div class="empty"><b>Nothing is on the way</b><div class="hint">Make a purchase with “Stock arrives later” and it will be listed here.</div></div>')
@@ -7933,6 +7967,10 @@ function wingClick(a,v,el,ev){
   case 'rvq':{var pw=el.dataset.w,pl=rvPending(pw);if(pl.length===1&&rvCanRcv(pw)){rvSheet(pw,pl[0].id)}else{S.wing=pw;S.tab='incoming';S.sub=null;render();window.scrollTo(0,0)}return true}
   case 'rvtab':{S.wing=el.dataset.w;S.tab='incoming';S.sub=null;render();window.scrollTo(0,0);return true}
   case 'rvopen':{rvSheet(el.dataset.w,el.dataset.v);return true}
+  case 'rvlog':{S.rvLog=!S.rvLog;render();return true}
+  case 'rvredit':{rvREditSheet(el.dataset.w,el.dataset.t,el.dataset.r);return true}
+  case 'rvrsave':{rvREditSave(false);return true}
+  case 'rvrdel':{rvREditSave(true);return true}
   case 'esopen':{esSheet(v);return true}
   case 'xwopen':{xwOpen();return true}
   case 'plmopen':{if(isOwnerAdm()&&S.canWrite)plmOpen();return true}
@@ -12014,6 +12052,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({'Credit invoices':'বাকি ইনভয়েস','Total sale value':'মোট বিক্রয় মূল্য','Paid at sale':'বিক্রির সময় পরিশোধ','On credit (to receive)':'বাকি (পাওনা)','MONEY IN \u00b7 opening balance, every wing, bank redeemed, income':'আয় \u00b7 শুরুর ব্যালেন্স, সব শাখা, ব্যাংক থেকে, আয়','MONEY OUT \u00b7 purchases, expenses, payments, closing balance':'ব্যয় \u00b7 ক্রয়, খরচ, পরিশোধ, শেষ ব্যালেন্স'});
 (function(o){for(var k in o)BN[k]=o[k]})({'Advances and instalments':'অগ্রিম ও কিস্তি','Payments made to this person':'এই ব্যক্তিকে দেওয়া পেমেন্ট','Deducted from salary':'বেতন থেকে কাটা হয়েছে','Pending':'বাকি','Advance salary':'অগ্রিম বেতন','Instalment':'কিস্তি','No advance salary has been given to this person yet.':'এই ব্যক্তিকে এখনো কোনো অগ্রিম বেতন দেওয়া হয়নি।'});
 (function(o){for(var k in o)BN[k]=o[k]})({'Detailed daily statement \u2014 every entry, wing by wing':'বিস্তারিত দৈনিক স্টেটমেন্ট \u2014 প্রতিটি এন্ট্রি, শাখা অনুযায়ী','(tap to hide / show)':'(লুকাতে / দেখাতে চাপুন)'});
+(function(o){for(var k in o)BN[k]=o[k]})({'Logbook \u00b7 ordered vs received':'লগবুক · অর্ডার ও প্রাপ্তি','Hide logbook':'লগবুক লুকান','Logbook \u2014 what was ordered and what was received':'লগবুক \u2014 কী অর্ডার হয়েছিল ও কী পাওয়া গেছে','Received in parts':'কিস্তিতে প্রাপ্ত','Edit receipt':'প্রাপ্তি সংশোধন','Save correction':'সংশোধন সংরক্ষণ','Delete receipt':'প্রাপ্তি মুছুন','Complete':'সম্পূর্ণ','Difference':'পার্থক্য'});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
