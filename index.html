@@ -698,8 +698,8 @@ html[data-dstyle=apple]:root[data-theme="dark"] .hero,html[data-dstyle=apple]:ro
 (function(){
 'use strict';
 var SZ=['12','20'];
-var KINDS={wxfer:'Warehouse transfer',sale:'Sale',purchase:'Purchase',empties:'Empties in / out',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',income:'Other income',adjust:'Stock adjustment',commrec:'Commission received',commadj:'Commission adjustment'};
-var KPILL={wxfer:'mute',sale:'',purchase:'warn',empties:'ok',receipt:'ok',payment:'warn',expense:'bad',adjust:'mute',commrec:'ok',commadj:'warn'};
+var KINDS={wxfer:'Warehouse transfer',sale:'Sale',purchase:'Purchase',empties:'Empties in / out',lend:'Cylinder lending',receipt:'Payment received',payment:'Paid to supplier',expense:'Expense',income:'Other income',adjust:'Stock adjustment',commrec:'Commission received',commadj:'Commission adjustment'};
+var KPILL={lend:'warn',wxfer:'mute',sale:'',purchase:'warn',empties:'ok',receipt:'ok',payment:'warn',expense:'bad',adjust:'mute',commrec:'ok',commadj:'warn'};
 var CATS=['Salaries','Office Rent','Transport & Delivery','Utilities','Maintenance','Salesman Commission','Licence & Fees','Marketing','Miscellaneous','Other'];
 var OWN=['FRESH-GAS','G-GAS','BM-GAS','JMI-GAS'];
 var OTH=['OMERA','PETROMAX','BASHUNDHARA','JAMUNA','NAVANA','SENA','AYGAZ','ORION','BENGAL','LAUGHS'];
@@ -922,7 +922,21 @@ function lwhDef(){var l=lwhsU();if(!l.length)l=lwhs();return (l.filter(function(
 function lwhName(id){var w=lwhs().filter(function(x){return x.id===id})[0];return w?w.n:'—'}
 function lwhOf(t){var w=t.wh||'lw1';return lwhs().some(function(x){return x.id===w})?w:'lw1'}
 function lwhOpts(cur){return lwhsU().map(function(w){return '<option value="'+esc(w.id)+'" '+(w.id===cur?'selected':'')+'>'+esc(w.n)+'</option>'}).join('')}
-function lwhUsed(id){return S.txns.some(function(t){return (t.wh===id)||t.from===id||t.to===id||(id==='lw1'&&!t.wh&&['sale','purchase','empties','adjust'].indexOf(t.kind)>=0)})||S.cfg.brands.some(function(b){return b.owh===id})}
+function lwhUsed(id){return S.txns.some(function(t){return (t.wh===id)||t.from===id||t.to===id||(id==='lw1'&&!t.wh&&['sale','purchase','empties','adjust','lend'].indexOf(t.kind)>=0)})||S.cfg.brands.some(function(b){return b.owh===id})}
+var LENDDIR=[['given','We gave (lent out)'],['taken','We took (borrowed)'],['retin','They returned to us'],['retout','We returned to them']];
+function lendSign(t){return (t.dir==='given'||t.dir==='retout')?-1:1}
+function lendName(d){return (LENDDIR.filter(function(x){return x[0]===d})[0]||['',d])[1]}
+function lendBal(){
+  var m={};
+  S.txns.forEach(function(t){if(t.kind!=='lend')return;var w=(t.lendWith||'').trim()||'(no name)',sg=(t.dir==='given'||t.dir==='retout')?1:-1;
+    (t.lines||[]).forEach(function(l){['f','e'].forEach(function(x){var v=q(l[x]);if(!v)return;var k=w+'|'+l.b+'|'+l.s+'|'+x,o=m[k]||(m[k]={w:w,b:l.b,s:l.s,x:x,n:0});o.n+=sg*v})})});
+  return Object.keys(m).map(function(k){return m[k]}).filter(function(o){return o.n!==0}).sort(function(a,b){return a.w<b.w?-1:a.w>b.w?1:0});
+}
+function lendBox(){
+  var l=lendBal();
+  var rows=l.map(function(o){return '<tr><td>'+esc(o.w)+'</td><td>'+esc(o.b)+' '+o.s+' kg '+(o.x==='f'?'filled':'empty')+'</td><td class="num '+(o.n>0?'':'neg')+'">'+(o.n>0?'They owe us '+o.n:'We owe '+(-o.n))+'</td></tr>'}).join('');
+  return '<div class="card" style="margin-top:14px"><h3>Cylinder lending</h3><div class="hint" style="margin-bottom:8px">Cylinders lent out or borrowed. Stock changes by itself when you record one.</div><div class="chips" style="margin-bottom:10px">'+LENDDIR.map(function(d){return '<button class="btn sm" data-act="new" data-v="lend" data-dir="'+d[0]+'">'+d[1]+'</button>'}).join('')+'</div>'+(l.length?'<div class="tw"><table><thead><tr><th>With</th><th>Cylinder</th><th class="r">Open balance</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="hint">Nothing is out on loan.</div>')+'</div>';
+}
 function whStock(upto){
   var m={};lwhs().forEach(function(w){m[w.id]={}});
   function g(w,n){var x=m[w]||(m[w]=m['lw1']);return x[n]||(x[n]={f12:0,f20:0,e12:0,e20:0})}
@@ -934,13 +948,15 @@ function whStock(upto){
     else if(t.kind==='purchase'){if(t.rv)(t.rv.recv||[]).forEach(function(r){if(upto&&r.date>upto)return;var rw=(r.wh&&m[r.wh])?r.wh:w;(t.lines||[]).forEach(function(l,i){rvBrs(t,i,r).forEach(function(e){g(rw,e.b)['f'+l.s]+=q(e.q)})})});else (t.lines||[]).forEach(function(l){g(w,t.supplier)['f'+l.s]+=q(l.q)});pEmp(t,upto).forEach(function(e){g(w,e.b)['e'+e.s]-=q(e.q)})}
     else if(t.kind==='empties'){(t.empties||[]).forEach(function(e){g(w,e.b)['e'+e.s]+=q(e.q)});(t.outs||[]).forEach(function(e){g(w,e.b)['e'+e.s]-=q(e.q)})}
     else if(t.kind==='adjust'){(t.lines||[]).forEach(function(l){var r=g(w,l.b);r['f'+l.s]+=q(l.f);r['e'+l.s]+=q(l.e)})}
+    else if(t.kind==='lend'){var sg=lendSign(t);(t.lines||[]).forEach(function(l){var r=g(w,l.b);r['f'+l.s]+=sg*q(l.f);r['e'+l.s]+=sg*q(l.e)})}
     else if(t.kind==='wxfer'){var a=t.from,z=t.to;(t.lines||[]).forEach(function(l){var r1=g(a,l.b),r2=g(z,l.b);r1['f'+l.s]-=q(l.f);r1['e'+l.s]-=q(l.e);r2['f'+l.s]+=q(l.f);r2['e'+l.s]+=q(l.e)})}
   });
   return m;
 }
 function whGuard(t,id,strict){
-  if(t.kind!=='wxfer'&&!(strict&&t.kind==='sale'))return '';
-  var need={},w=t.kind==='sale'?lwhOf(t):t.from;
+  var lout=t.kind==='lend'&&lendSign(t)<0;
+  if(t.kind!=='wxfer'&&!(strict&&(t.kind==='sale'||lout)))return '';
+  var need={},w=(t.kind==='sale'||t.kind==='lend')?lwhOf(t):t.from;
   (t.lines||[]).forEach(function(l){
     if(t.kind==='sale'){var k='f'+l.s+'|'+l.b;need[k]=(need[k]||0)+q(l.q)}
     else{if(q(l.f)>0){var k1='f'+l.s+'|'+l.b;need[k1]=(need[k1]||0)+q(l.f)}if(q(l.e)>0){var k2='e'+l.s+'|'+l.b;need[k2]=(need[k2]||0)+q(l.e)}}
@@ -1167,6 +1183,7 @@ function stockMap(upto){
     else if(t.kind==='purchase'){(t.lines||[]).forEach(function(l,i){if(!t.rv){g(t.supplier)['f'+l.s]+=rvGot(t,i,upto);return}(t.rv.recv||[]).forEach(function(r){if(upto&&r.date>upto)return;rvBrs(t,i,r).forEach(function(e){g(e.b)['f'+l.s]+=q(e.q)})})});pEmp(t,upto).forEach(function(e){g(e.b)['e'+e.s]-=q(e.q)})}
     else if(t.kind==='empties'){(t.empties||[]).forEach(function(e){g(e.b)['e'+e.s]+=q(e.q)});(t.outs||[]).forEach(function(e){g(e.b)['e'+e.s]-=q(e.q)})}
     else if(t.kind==='adjust'){(t.lines||[]).forEach(function(l){var r=g(l.b);r['f'+l.s]+=q(l.f);r['e'+l.s]+=q(l.e)})}
+    else if(t.kind==='lend'){var sg=lendSign(t);(t.lines||[]).forEach(function(l){var r=g(l.b);r['f'+l.s]+=sg*q(l.f);r['e'+l.s]+=sg*q(l.e)})}
   });
   return m;
 }
@@ -1829,7 +1846,7 @@ function kgRate(l){var k=q(l.kg),a=q(l.q)*q(l.p);return k>0&&a>0?a/k:0}
 function eTotal(t){return Math.round((sum(t.lines||[],function(l){return q(l.q)*q(l.p)})-q(t.discount)+(t.kind==='sale'?q(t.trans)+q(t.other):0))*100)/100}
 function eQty(t){return sum(t.lines||[],function(l){return q(l.q)})}
 function saveMsg(t,isNew){
-  var m='';try{var k=t.kind,nm=(EK&&EK[k])||(KINDS&&KINDS[k])||k||'Entry',who=t.supplier||t.sup||t.paidTo||t.partyName||'',a=(t.w?eAmt(t):(k==='sale'?saleTotal(t):k==='purchase'?purTotal(t):q(t.amount)));if(t.party){var pp=(t.w&&t.w!=='lpg')?eparty(t.w,t.party):party(t.party);who=pp?pp.n:(who||'')}
+  var m='';try{var k=t.kind,nm=(EK&&EK[k])||(KINDS&&KINDS[k])||k||'Entry',who=t.supplier||t.sup||t.paidTo||t.partyName||'',a=(t.w?eAmt(t):(k==='sale'?saleTotal(t):k==='purchase'?purTotal(t):q(t.amount)));if(k==='lend')a=null;if(t.party){var pp=(t.w&&t.w!=='lpg')?eparty(t.w,t.party):party(t.party);who=pp?pp.n:(who||'')}
     m=(isNew?'Saved: ':'Updated: ')+nm+(t.inv?' '+t.inv:'')+(who?' \u00b7 '+who:'')+(a!=null&&a!==''?' \u00b7 '+money(a):'')+(t.date?' \u00b7 '+nice(t.date):'')}catch(e){m=isNew?'Saved':'Updated'}
   return m}
 function eAmt(t){
@@ -8469,6 +8486,7 @@ function vHome(){
   var acts='<button class="act cc c-grn" data-act="new" data-v="sale"><b>New Sale</b><span>Packages and refills</span></button>'
     +(perm('purchase')?'<button class="act cc c-ind" data-act="new" data-v="purchase"><b>Buy from Supplier</b><span>Order filled cylinders</span></button>':'')
     +'<button class="act cc c-amb" data-act="new" data-v="empties"><b>Empties In</b><span>Any brand, any party</span></button>'
+    +'<button class="act cc c-blue" data-act="new" data-v="lend"><b>Cylinder Lending</b><span>Taken, given, returned</span></button>'
     +'<button class="act cc c-teal" data-act="new" data-v="receipt"><b>Receive Payment</b><span>Credit party pays</span></button>'
     +(perm('payment')?'<button class="act cc c-pur" data-act="new" data-v="payment"><b>Pay Supplier</b><span>Settle a supplier balance</span></button>':'')
     +((isAdmin()||perm('commission'))?'<button class="act cc c-amb" data-act="new" data-v="commadj"><b>Adjust Commission</b><span>Previous and running commission</span></button><button class="act cc c-teal" data-act="new" data-v="commrec"><b>Commission Received</b><span>From a company</span></button>':'')
@@ -8478,6 +8496,7 @@ function vHome(){
     +(perm('wmove')?'<button class="act cc c-blue mv" data-act="new" data-v="wxfer"><b>⇄ Move Stock</b><span>Between warehouses</span></button>':'');
   return top('Dashboard',nice(td)+' · Welcome, '+esc(S.user.name),'<button class="btn" data-act="rptday">End-of-day report</button>')
   +alertsCard('lpg')+holdNotice('lpg')+(isCeo()?'':'<div class="actions">'+acts+'</div>')+invSearchCard('lpg')
+  +(isCeo()?'':lendBox())
   +'<div class="sec"><h2>At a glance</h2><span class="hint">'+(r.pkg+r.ref)+' cylinders sold today</span></div>'
   +'<div class="gk">'
   +stat('Sales today',money(r.sales),delta)+stat('Sales this month',money(pl.r.sales),(pl.r.pkg+pl.r.ref)+' cylinders · '+pl.r.pkg+' package')
@@ -8521,6 +8540,7 @@ function txnTitle(t){
   if(t.kind==='expense')return t.cat||'Expense';
   if(t.kind==='income')return t.cat||'Other income';
   if(t.kind==='wxfer')return lwhName(t.from)+' → '+lwhName(t.to);
+  if(t.kind==='lend')return (t.lendWith||'')+' · '+lendName(t.dir);
   return 'Stock adjustment';
 }
 function txnAmount(t){
@@ -8544,8 +8564,9 @@ function lineText(t){
   else if(t.kind==='commadj'){parts.push('Commission adjustment'+(t.note?': '+t.note:''))}
   else if(t.kind==='expense'||t.kind==='receipt'||t.kind==='payment'||t.kind==='income'){if(t.note)parts.push(t.note)}
   else if(t.kind==='adjust'){parts.push((t.note||'Manual correction'))}
+  else if(t.kind==='lend'){var lf=sum(t.lines||[],function(l){return q(l.f)}),le=sum(t.lines||[],function(l){return q(l.e)});if(lf)parts.push(lf+' filled');if(le)parts.push(le+' empty');parts.push(lendName(t.dir).toLowerCase());if(t.note)parts.push(t.note)}
   else if(t.kind==='wxfer'){var wf=sum(t.lines||[],function(l){return q(l.f)}),we=sum(t.lines||[],function(l){return q(l.e)});if(wf)parts.push(wf+' filled');if(we)parts.push(we+' empty');parts.push('moved')}
-  if(['sale','purchase','empties','adjust'].indexOf(t.kind)>=0)parts.push(lwhName(lwhOf(t)));
+  if(['sale','purchase','empties','adjust','lend'].indexOf(t.kind)>=0)parts.push(lwhName(lwhOf(t)));
   return parts.join(' · ');
 }
 function entryMore(t){
@@ -8559,6 +8580,7 @@ function entryMore(t){
   }
   if(t.kind==='empties'&&(t.outs||[]).length)h+=tbl(['Empties given out (sold or exchanged)','Size','Quantity','Price','Amount'],t.outs.map(function(e){return '<tr><td>'+esc(e.b)+'</td><td>'+e.s+' kg</td><td class="num">'+q(e.q)+'</td><td class="num">'+(q(e.p)?money(e.p):'–')+'</td><td class="num">'+money(q(e.q)*q(e.p))+'</td></tr>'}));
   if(t.kind==='adjust')h+=tbl(['Brand','Size','Filled ±','Empty ±'],(t.lines||[]).map(function(l){return '<tr><td>'+esc(l.b)+'</td><td>'+l.s+' kg</td><td class="num">'+q(l.f)+'</td><td class="num">'+q(l.e)+'</td></tr>'}));
+  if(t.kind==='lend')h+=tbl(['Brand','Size','Filled','Empty'],(t.lines||[]).map(function(l){return '<tr><td>'+esc(l.b)+'</td><td>'+l.s+' kg</td><td class="num">'+q(l.f)+'</td><td class="num">'+q(l.e)+'</td></tr>'}));
   if(t.kind==='wxfer')h+=tbl(['Brand','Size','Filled moved','Empty moved'],(t.lines||[]).map(function(l){return '<tr><td>'+esc(l.b)+'</td><td>'+l.s+' kg</td><td class="num">'+q(l.f)+'</td><td class="num">'+q(l.e)+'</td></tr>'}));
   var facts=[];
   if(t.kind==='wxfer'){facts.push('From: '+esc(lwhName(t.from)));facts.push('To: '+esc(lwhName(t.to)))}
@@ -8592,7 +8614,7 @@ function entryCard(t,opts){
 function vLog(){
   var d=S.day||(S.day=today()),f=S.filter;
   var all0=S.txns.filter(function(x){return x.date===d&&visible(x)}),fxl=wFx(S.wing||'lpg',d),all=all0.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)});
-  var list=all0.concat(fxl).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(x){return f==='all'||(f==='fx'&&x.kind==='fundx')||(f==='sales'&&x.kind==='sale')||(f==='buy'&&(x.kind==='purchase'||x.kind==='payment'||x.kind==='commrec'||x.kind==='commadj'))||(f==='empties'&&x.kind==='empties')||(f==='money'&&(x.kind==='receipt'||x.kind==='expense'))||(f==='adj'&&x.kind==='adjust')});
+  var list=all0.concat(fxl).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(x){return f==='all'||(f==='fx'&&x.kind==='fundx')||(f==='sales'&&x.kind==='sale')||(f==='buy'&&(x.kind==='purchase'||x.kind==='payment'||x.kind==='commrec'||x.kind==='commadj'))||(f==='empties'&&(x.kind==='empties'||x.kind==='lend'))||(f==='money'&&(x.kind==='receipt'||x.kind==='expense'))||(f==='adj'&&x.kind==='adjust')});
   list=list.filter(function(x){return x.kind!=='fundx'||f==='all'||f==='fx'});
   var r=summarize(all);
   var fl=[['all','All'],['sales','Sales'],['buy','Purchases'],['empties','Empties'],['money','Payments & expenses'],['adj','Adjustments'],['fx','Fund transfers']];
@@ -8848,6 +8870,7 @@ function blankForm(kind,pre){
   if(kind==='sale'||kind==='purchase')f.lines.push(newLine(f));
   if(kind==='empties'){f.empties.push(newEmpty());f.outs=[]}
   if(kind==='adjust')f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''});
+  if(kind==='lend'){f.dir=pre.dir||'given';f.lendWith='';f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''})}
   f.wh=lwhDef();
   if(kind==='income')f.cat='Other income';
   if(kind==='wxfer'){f.mode='both';f.from=lwhDef();f.to=(lwhs().filter(function(w){return w.id!==f.from})[0]||{}).id||'';f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''})}
@@ -8881,7 +8904,7 @@ function openForm(kind,pre){if(isCeo()){toast('Owner accounts are view only');re
   F=blankForm(kind,pre);F.err='';F.viaHO=!!(pre&&pre.viaHO);if(F.viaHO){var lo=isOff(S.wing);if(lo)F.viaOff=S.wing;F.hoPre='Entry from '+(lo?wname(S.wing):'Head Office')+' by '+(S.user?S.user.name:'');F.note=''}drawForm()}
 function formFromTxn(t){
   var f=blankForm(t.kind,{});f.fund=t.fund||'';f.time=t.time||clock(t.ts)||hm();
-  ['id','ts','date','inv','party','partyName','salesman','supplier','discount','trans','other','otherLbl','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','commOff','fund','proj','from','to','smPay'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
+  ['id','ts','date','inv','party','partyName','salesman','supplier','discount','trans','other','otherLbl','paid','commission','note','ref','amount','cat','paidTo','salComm','no','by','commMode','method','pend','exch','exchDir','commBasis','commOff','fund','proj','from','to','smPay','dir','lendWith'].forEach(function(k){if(t[k]!=null)f[k]=t[k]});f.wh=t.wh||'lw1';
   if(t.kind==='purchase')f.commMode='later';
   f.lines=clone(t.lines||[]).map(function(l){l.pt=true;if(t.kind==='purchase'&&l.t!=='package')l.t='refill';return l});
   if(t.viaHO){var hs2=hoSplit(t.note);f.hoPre=hs2.pre||('Entry from Head Office by '+(t.by?t.by.name:''));f.note=hs2.extra;f.viaHO=true}
@@ -8899,8 +8922,8 @@ function rowHTML(n,r,i){
   if(n==='lines'&&F.kind==='sale')h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b" data-reprice="1">'+brandOpts(brandNames(true),r.b)+(isAdmin()?'<option value="__new" '+(r.b==='__new'?'selected':'')+'>＋ New brand…</option>':'')+'</select></label>'+(r.b==='__new'?'<label class="fld"><span>New brand name</span><input data-r="lines" data-i="'+i+'" data-k="bn" value="'+esc(r.bn||'')+'" autocomplete="off"></label>':'')+segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)
     +'<label class="fld qfld"><span>Quantity</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label><label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>';
   else if(n==='lines'&&F.kind==='purchase')h+=segHTML('lines',i,'s',r.s,SZS)+segHTML('lines',i,'t',r.t,TYS)+'<label class="fld qfld"><span>Quantity</span><input type="number" min="0" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Cost ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label><label class="fld"><span>Commission ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="lines" data-i="'+i+'" data-k="cr" value="'+esc(r.cr||'')+'"></label>';
-  else if(n==='lines'&&(F.kind==='adjust'||F.kind==='wxfer'))h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('lines',i,'s',r.s,SZS)
-    +((F.kind==='wxfer'&&F.mode==='e')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Filled':'Filled ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="f" value="'+esc(r.f)+'"></label>')+((F.kind==='wxfer'&&F.mode==='f')?'':'<label class="fld"><span>'+(F.kind==='wxfer'?'Empty':'Empty ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="e" value="'+esc(r.e)+'"></label>');
+  else if(n==='lines'&&(F.kind==='adjust'||F.kind==='wxfer'||F.kind==='lend'))h+='<label class="fld wide"><span>Brand</span><select data-r="lines" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('lines',i,'s',r.s,SZS)
+    +((F.kind==='wxfer'&&F.mode==='e')?'':'<label class="fld"><span>'+(F.kind==='wxfer'||F.kind==='lend'?'Filled':'Filled ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="f" value="'+esc(r.f)+'"></label>')+((F.kind==='wxfer'&&F.mode==='f')?'':'<label class="fld"><span>'+(F.kind==='wxfer'||F.kind==='lend'?'Empty':'Empty ±')+'</span><input type="number" inputmode="numeric" data-r="lines" data-i="'+i+'" data-k="e" value="'+esc(r.e)+'"></label>');
   else if(n==='outs')h+='<label class="fld wide"><span>Brand given</span><select data-r="outs" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,false)+'</select></label>'+segHTML('outs',i,'s',r.s,SZS)+'<label class="fld qfld"><span>Quantity</span><input type="number" min="0" inputmode="numeric" data-r="outs" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><label class="fld"><span>Price ৳ each</span><input type="number" min="0" inputmode="decimal" data-r="outs" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'" placeholder="0 = exchange"></label>';
   else h+=(r.b==='__new'?'<label class="fld wide"><span>New company name</span><input data-r="empties" data-i="'+i+'" data-k="bn" value="'+esc(r.bn||'')+'" placeholder="Company / brand name" autocomplete="off"></label>':'<label class="fld wide"><span>Brand</span><select data-r="empties" data-i="'+i+'" data-k="b">'+allBrandOpts(r.b,true)+'</select></label>')
     +segHTML('empties',i,'s',r.s,SZS)+'<label class="fld qfld"><span>Quantity</span><input type="number" min="0" inputmode="numeric" data-r="empties" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label>'
@@ -8966,12 +8989,16 @@ function drawForm(){
      +'<div class="frow"><label class="fld"><span>Amount \u09f3</span><input type="number" inputmode="decimal" data-f="amount" value="'+esc(F.amount)+'"></label><div class="fld"><span>Received from (optional)</span>'+pkt('data-f="paidTo"',payeeItems(F.cat),F.paidTo,{ph:'Name \u2014 type to search or add'})+'</div></div>'+(F.hoPre?'<div class="blk" style="padding:8px 10px"><b>'+esc(F.hoPre)+'</b> <span class="hint">\u00b7 fixed, cannot be changed</span></div>':'')+'<label class="fld"><span>Description</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   }else if(k==='adjust'){
     b='<div class="frow one">'+dateF+'</div>'+blk('Stock corrections','lines','+ Add row','Use plus or minus numbers to fix counts, for example a damaged or lost cylinder.')+'<label class="fld"><span>Reason</span><input data-f="note" value="'+esc(F.note)+'"></label>';
+  }else if(k==='lend'){
+    b='<div class="frow one">'+dateF+'</div><div class="fld wide"><span>What happened</span><div class="chips">'+LENDDIR.map(function(m){return '<button type="button" class="btn sm'+(F.dir===m[0]?' pri':'')+'" data-act="lenddir" data-v="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div></div>'
+     +'<div class="frow"><label class="fld wide"><span>'+(F.dir==='taken'||F.dir==='retout'?'Taken from / returned to':'Given to / returned by')+'</span><input data-f="lendWith" list="lendnames" value="'+esc(F.lendWith||'')+'" placeholder="Dealer, company or person" autocomplete="off"><datalist id="lendnames">'+lendBal().map(function(o){return o.w}).filter(function(v,i,a){return a.indexOf(v)===i}).map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist></label></div>'
+     +blk('Cylinders','lines','+ Add row',F.dir==='given'?'Cylinders you lend out. They leave your stock now.':F.dir==='taken'?'Cylinders you borrow. They are added to your stock now.':F.dir==='retin'?'Cylinders that come back to you. They are added to your stock.':'Cylinders you give back. They leave your stock.')+'<label class="fld"><span>Note (optional)</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   }else if(k==='wxfer'){
     b='<div class="frow one">'+dateF+'</div><div class="frow"><label class="fld"><span>From warehouse</span><select data-f="from">'+lwhOpts(F.from)+'</select></label><label class="fld"><span>To warehouse</span><select data-f="to">'+lwhOpts(F.to)+'</select></label></div>'
      +'<div class="fld wide"><span>What to move</span><div class="chips">'+[['f','Filled cylinders'],['e','Empty cylinders'],['both','Filled and empty']].map(function(m){return '<button type="button" class="btn sm'+((F.mode||'both')===m[0]?' pri':'')+'" data-act="wxmode" data-v="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div></div>'
      +blk('Cylinders to move','lines','+ Add row',F.mode==='e'?'Empty cylinders only. Pick the brand (our brands or other companies) and the size.':F.mode==='f'?'Filled cylinders only.':'Move filled and empty cylinders together. Leave blank for what you are not moving.')+'<label class="fld"><span>Note (optional)</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   }
-  if(['sale','purchase','empties','adjust'].indexOf(k)>=0)if(lwhsU().length>1)b='<div class="frow one"><label class="fld"><span>Warehouse</span><select data-f="wh">'+lwhOpts(F.wh)+'</select></label></div>'+b;
+  if(['sale','purchase','empties','adjust','lend'].indexOf(k)>=0)if(lwhsU().length>1)b='<div class="frow one"><label class="fld"><span>Warehouse</span><select data-f="wh">'+lwhOpts(F.wh)+'</select></label></div>'+b;
   if(['sale','purchase','empties','receipt','payment','expense','income','commrec'].indexOf(k)>=0)b+=fundBlock('data-f',F.fund||'',F.proj||'','lpg',k==='sale'||k==='receipt'||k==='commrec'||k==='income');
   var root=$('#sheetroot'),scroll=root.querySelector('.body');var st=scroll?scroll.scrollTop:0;
   root.innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><h2>'+esc(title.charAt(0).toUpperCase()+title.slice(1))+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+b+'</div><footer><div class="err" id="ferr">'+esc(F.err||'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="save">Save entry</button></div></footer></div></div>';
@@ -9113,6 +9140,11 @@ function saveForm(){
     var al=F.lines.filter(function(l){return q(l.f)||q(l.e)});
     if(!al.length)return err('Enter at least one correction.');
     t.lines=al.map(function(l){return {b:l.b,s:l.s,f:q(l.f),e:q(l.e)}});
+  }else if(k==='lend'){
+    var lw=(F.lendWith||'').trim();if(!lw)return err('Type who the cylinders were lent to or borrowed from.');
+    if(F.lines.some(function(l){return q(l.f)<0||q(l.e)<0}))return err('Quantities cannot be negative.');
+    var ll=F.lines.filter(function(l){return q(l.f)>0||q(l.e)>0});if(!ll.length)return err('Enter at least one quantity.');
+    t.dir=F.dir||'given';t.lendWith=lw;t.lines=ll.map(function(l){return {b:l.b,s:l.s,f:q(l.f),e:q(l.e)}});
   }else if(k==='wxfer'){
     if(!F.from||!F.to||F.from===F.to)return err('Choose two different warehouses.');
     if(F.lines.some(function(l){return q(l.f)<0||q(l.e)<0}))return err('Quantities cannot be negative.');
@@ -9122,7 +9154,7 @@ function saveForm(){
     t.from=F.from;t.to=F.to;t.wh=F.from;t.lines=xl.map(function(l){return {b:l.b,s:l.s,f:q(l.f),e:q(l.e)}});
   }
   if(k==='purchase'){if(F.id){var ob0=S.txns.filter(function(x){return x.id===F.id})[0];if(ob0&&ob0.rv)t.rv=ob0.rv}else if(F.later==='1'||PNS2)t.rv={recv:[]}}
-  if(['sale','purchase','empties','adjust'].indexOf(k)>=0)t.wh=lwhs().some(function(w){return w.id===F.wh})?F.wh:lwhDef();
+  if(['sale','purchase','empties','adjust','lend'].indexOf(k)>=0)t.wh=lwhs().some(function(w){return w.id===F.wh})?F.wh:lwhDef();
   if(['sale','purchase','empties','receipt','payment','expense','income','commrec'].indexOf(k)>=0){t.fund=F.fund||'';t.proj=F.proj||''}
   var g2=stockGuardL(t,F.id)||whGuard(t,F.id)||cashGuard(lpgMoves(t),F.id,'txns');if(g2)return err(g2);var negL=stockGuardL0(t,F.id)||whGuard(t,F.id,1);
   var wasNew=!F.id;
@@ -9140,7 +9172,7 @@ function saveForm(){
 /* ---------- events ---------- */
 function closeSheet(){pkClose();F=null;E=null;$('#sheetroot').innerHTML=''}
 function openMenu(){
-  var items=[['sale','Sale','Packages and refills, with empties back'],['purchase','Purchase','Filled stock from a supplier'],['empties','Empties in / buy empties','Return from a party, or empties you buy'],['receipt','Payment received','From a credit party'],['payment','Paid to supplier','Settle a supplier balance'],['commrec','Commission received','A company pays your commission'],['commadj','Commission adjustment','Correct or add commission'],['expense','Expense','Rent, salaries, transport'],['income','Other income','Scrap, rent, interest, other income'],['adjust','Stock adjustment','Fix a count'],['wmove','Move stock between warehouses','LPG warehouses'],['wxfer','Move stock between warehouses','Filled and empty cylinders']].filter(function(i){return perm(KP[i[0]])});
+  var items=[['sale','Sale','Packages and refills, with empties back'],['purchase','Purchase','Filled stock from a supplier'],['empties','Empties in / buy empties','Return from a party, or empties you buy'],['lend','Cylinder lending','Cylinders taken or given, with returns'],['receipt','Payment received','From a credit party'],['payment','Paid to supplier','Settle a supplier balance'],['commrec','Commission received','A company pays your commission'],['commadj','Commission adjustment','Correct or add commission'],['expense','Expense','Rent, salaries, transport'],['income','Other income','Scrap, rent, interest, other income'],['adjust','Stock adjustment','Fix a count'],['wmove','Move stock between warehouses','LPG warehouses'],['wxfer','Move stock between warehouses','Filled and empty cylinders']].filter(function(i){return perm(KP[i[0]])});
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="New entry"><header><h2>New entry</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body"><div class="list">'+items.map(function(i){return '<button class="item" data-act="new" data-v="'+i[0]+'"><div><div class="nm">'+i[1]+'</div><div class="sb">'+i[2]+'</div></div><span class="pill">›</span></button>'}).join('')+'</div></div></div></div>';
 }
 function csvEsc(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
@@ -9219,7 +9251,7 @@ document.addEventListener('click',function(ev){
   else if(a==='qprev'){qShow(qIx-1,true)}
   else if(a==='qgo'){qShow(+v,true)}
   else if(a==='newmenu'){openMenu()}
-  else if(a==='new'){if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}if(!S.canWrite){toast('You have view-only access');return}if(!perm(KP[v])){toast('You do not have access to record this');return}openForm(v,{party:el.dataset.party,sup:el.dataset.sup})}
+  else if(a==='new'){if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}if(!S.canWrite){toast('You have view-only access');return}if(!perm(KP[v])){toast('You do not have access to record this');return}openForm(v,{party:el.dataset.party,sup:el.dataset.sup,dir:el.dataset.dir})}
   else if(a==='close'){closeSheet();admBackIf()}
   else if(a==='save'){saveForm()}
   else if(a==='toggle'){S.open[v]=!S.open[v];S.confirm=null;render()}
@@ -9237,7 +9269,7 @@ document.addEventListener('click',function(ev){
   else if(a==='partyedit'){if(v&&!isAdmin()){toast('Only the main admin can edit a party');return}openPartyEdit(v)}
   else if(a==='csv'){exportCSV()}
   else if(a==='json'){doBackup()}
-  else if(a==='addrow'&&F){readForm();F[el.dataset.n].push(el.dataset.n==='empties'?newEmpty():el.dataset.n==='outs'?newOut():(F.kind==='adjust'||F.kind==='wxfer')?{b:brandNames()[0]||'',s:'12',f:'',e:''}:newLine(F));drawForm()}
+  else if(a==='addrow'&&F){readForm();F[el.dataset.n].push(el.dataset.n==='empties'?newEmpty():el.dataset.n==='outs'?newOut():(F.kind==='adjust'||F.kind==='wxfer'||F.kind==='lend')?{b:brandNames()[0]||'',s:'12',f:'',e:''}:newLine(F));drawForm()}
   else if(a==='delrow'&&F){readForm();F[el.dataset.n].splice(+el.dataset.i,1);if(!F[el.dataset.n].length&&el.dataset.n==='lines'&&F.kind!=='purchase'&&F.kind!=='adjust'&&F.kind!=='wxfer')F.lines.push(newLine(F));drawForm()}
   else if(a==='seg'&&F){readForm();var r=F[el.dataset.n][+el.dataset.i];r[el.dataset.k]=el.dataset.v;if(el.dataset.n==='lines'&&(F.kind==='sale'||F.kind==='purchase'))prefill(r,F);drawForm()}
   else if(a==='matchempt'&&F){readForm();var gg=gaps();F.empties=F.empties.filter(function(e){return q(e.q)>0});['12','20'].forEach(function(z){if(gg[z].miss){var ln=F.lines.filter(function(l){return l.s===z&&l.t!=='package'&&q(l.q)>0})[0];F.empties.push({b:F.kind==='purchase'?F.supplier:(ln?ln.b:(brandNames(true)[0]||'')),s:z,q:String(gg[z].miss),p:''})}});drawForm()}
@@ -9247,6 +9279,7 @@ document.addEventListener('click',function(ev){
   else if(a==='addbrand'){var nbn,nbi=S.cfg.brands.length+1;do{nbn='New brand '+(nbi++)}while(S.cfg.brands.some(function(x){return x.n===nbn}));S.cfg.brands.push(mkBrand(nbn,v==='1'));S.brOpen=nbn;S.cfgDirty=true;persistCfg();render();var nbe=$('details.brand[open] input[data-k="n"]');if(nbe){try{nbe.scrollIntoView({block:'center'})}catch(x){}nbe.focus();nbe.select()}}
   else if(a==='wxfrom'){openForm('wxfer');F.from=v;F.to=(lwhs().filter(function(w){return w.id!==v})[0]||{}).id||'';drawForm()}
   else if(a==='wxmode'&&F){readForm();F.mode=v;drawForm()}
+  else if(a==='lenddir'&&F){readForm();F.dir=v;drawForm()}
   else if(a==='addlwh'){var nwn,nwi=lwhs().length+1;do{nwn='Warehouse '+(nwi++)}while(lwhs().some(function(x){return x.n===nwn}));lwhs().push({id:'lw'+uid(),n:nwn});S.cfgDirty=true;persistCfg();logEvent('settings','Added warehouse '+nwn);render();var nwe=$$('input[data-cfg="lwh"]').pop();if(nwe){nwe.focus();nwe.select()}}
   else if(a==='rmlwh'){var rw=lwhs()[+v];if(rw&&rw.id!=='lw1'&&!lwhUsed(rw.id)){lwhs().splice(+v,1);if(S.cfg.lwhDef===rw.id)S.cfg.lwhDef='lw1';S.cfgDirty=true;persistCfg();logEvent('settings','Removed warehouse '+rw.n);render()}else toast('This warehouse has stock or entries, so it cannot be removed.')}
   else if(a==='rmbrand'){S.cfg.brands.splice(+v,1);S.cfgDirty=true;persistCfg();render()}
@@ -10105,12 +10138,12 @@ function fullDoc(title,inner){
 /* ===== Per-wing permissions (optional override inside User & Access) ===== */
 var WP_VIEWS=[['v_parties','See parties and balances','vParties'],['v_suppliers','See suppliers','vSuppliers'],['v_expenses','See the Expenses tab','vExpenses'],['v_reports','See reports','vReports'],['v_profit','See profit and supplier dues','profit']];
 var WP_VK={vParties:'v_parties',vSuppliers:'v_suppliers',vExpenses:'v_expenses',vReports:'v_reports',profit:'v_profit'};
-var WP_G={sale:'sale',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',income:'f_inc',adjust:'adjust',badj:'adjust',commrec:'commission',commadj:'commission',recv:'purchase',trip:'f_trip',rent:'f_rent',cin:'cs_sr',cout:'cs_out',loan:'cs_loan',prod:'f_prod',prod_in:'f_prod',prod_out:'f_prod',xfer:'f_prod',shift:'f_shift',empties:'empties',wxfer:'wmove'};
+var WP_G={sale:'sale',purchase:'purchase',receipt:'receipt',payment:'payment',expense:'expense',income:'f_inc',adjust:'adjust',badj:'adjust',commrec:'commission',commadj:'commission',recv:'purchase',trip:'f_trip',rent:'f_rent',cin:'cs_sr',cout:'cs_out',loan:'cs_loan',prod:'f_prod',prod_in:'f_prod',prod_out:'f_prod',xfer:'f_prod',shift:'f_shift',empties:'empties',lend:'empties',wxfer:'wmove'};
 function wpIsLpg(w){var x=(S.W.wings||[]).filter(function(y){return y.id===w})[0];return w==='lpg'||(x&&x.type==='lpg')}
 function wpActions(w){
   var x=(S.W.wings||[]).filter(function(y){return y.id===w})[0];if(!x)return [];
   var out=[];
-  if(wpIsLpg(w)){out=[['sale','New sale'],['empties','Empties in / buy empties'],['receipt','Receive party payment'],['expense','Add expense'],['income','Other income'],['purchase','Purchase from supplier'],['payment','Pay supplier'],['commrec','Commission received'],['commadj','Commission adjustment'],['adjust','Stock / balance adjustment'],['wxfer','Move stock between warehouses']]}
+  if(wpIsLpg(w)){out=[['sale','New sale'],['empties','Empties in / buy empties'],['lend','Cylinder lending (taken / given)'],['receipt','Receive party payment'],['expense','Add expense'],['income','Other income'],['purchase','Purchase from supplier'],['payment','Pay supplier'],['commrec','Commission received'],['commadj','Commission adjustment'],['adjust','Stock / balance adjustment'],['wxfer','Move stock between warehouses']]}
   else{(WK[x.type]||[]).forEach(function(k){
     if(k==='prod'&&x.type==='rice'){out.push(['prod_in','Production input (raw material given)'],['prod_out','Production output (finished goods)']);return}
     var lb={sale:'New sale',purchase:'Buy stock / purchase',receipt:'Receive party payment',payment:'Pay supplier',expense:'Add expense',income:'Other income',adjust:'Stock adjustment',kacha:'Raw bricks (kacha)',badj:'Balance adjustment',commrec:'Commission received',commadj:'Commission adjustment',trip:'New trip',rent:'Bill rent',cin:'Store in / SR',cout:'Store out',loan:'Loans on SRs',prod:'Production',xfer:'Move stock between locations',shift:'Shift fuel / stock'}[k];
@@ -10138,7 +10171,7 @@ function wpPanel(w,pm,wingOn){
    +'<div class="wpin" style="'+(on?'':'opacity:.55')+'"><div class="hint"><b>What this person can do</b></div>'+acts.map(function(a){return box(a[0],a[1])}).join('')
    +'<div class="hint" style="margin-top:6px"><b>What this person can see</b></div>'+WP_VIEWS.map(function(a){return box(a[0],a[1],a[2])}).join('')+(wtype(w)==='rice'?box('v_fin','See finished goods stock and milling yield (otherwise raw materials only)'):'')+box('h_log','Hide the Daily Log from this person')+box('sup_bal','Suppliers: only a search box and each supplier balance (no details or buttons)')+'</div></div>';
 }
-var KP={wxfer:'wmove',sale:'sale',purchase:'purchase',empties:'empties',receipt:'receipt',payment:'payment',expense:'expense',income:'oincome',adjust:'adjust',commrec:'commission',commadj:'commission'};
+var KP={lend:'empties',wxfer:'wmove',sale:'sale',purchase:'purchase',empties:'empties',receipt:'receipt',payment:'payment',expense:'expense',income:'oincome',adjust:'adjust',commrec:'commission',commadj:'commission'};
 var PGROUPS=[
  ['Record entries','What this person can add in the wings they can open',[['sale','Sales, store in/out, trips, production, income','Sales & operations'],['empties','Empties in / buy empties','Empties'],['receipt','Receive party payments','Receipts'],['expense','Add expenses','Expenses'],['oincome','Add other income (LPG wings)','Other income'],['purchase','Record supplier purchases','Purchases'],['payment','Pay suppliers','Pay suppliers'],['commission','Commission received / adjustment','Commission'],['adjust','Stock adjustments and balance adjustments','Adjustments'],['wmove','Move stock between warehouses','Move stock']]],
  ['Edit and delete rights','Every edit keeps the earlier version. Every delete needs a typed reason and the word delete, and is kept in the Deleted trace.',[['edOwn','Edit own entries posted today','own entries (same day)'],['edAny','Edit any posted entry','any entry'],['delAny','Delete any entry (reason + the word delete required)','delete any entry'],['siEdit','Edit costs of an SR after Store in is passed','SR costs after Store in'],['fundpick','Choose another fund account (otherwise money always goes to the Head Office vault)','fund account choice']]],
@@ -12104,6 +12137,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({"Month":"মাস","Order value":"অর্ডারের মূল্য","Repaid":"পরিশোধ","order value":"অর্ডারের মূল্য","repaid":"পরিশোধ"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Raw brick (kacha) type":"কাঁচা ইটের ধরন","Finished brick":"তৈরি (পোড়া) ইট","Raw bricks (kacha types)":"কাঁচা ইট (ধরনসমূহ)","Finished bricks":"তৈরি ইট"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Enter the number of raw bricks made. Use − to take some off, for example when they are burned or broken. This is kept in Raw materials in the inventory. Add or rename the raw brick types in Setup → Products.":"তৈরি হওয়া কাঁচা ইটের সংখ্যা লিখুন। সেটআপ → পণ্য থেকে কাঁচা ইটের ধরন যোগ বা নাম বদল করুন।"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Cylinder lending":"সিলিন্ডার ধার","Cylinder Lending":"সিলিন্ডার ধার","Cylinder lending (taken / given)":"সিলিন্ডার ধার (নেওয়া / দেওয়া)","Taken, given, returned":"নেওয়া, দেওয়া, ফেরত","Cylinders taken or given, with returns":"নেওয়া বা দেওয়া সিলিন্ডার ও ফেরত","We gave (lent out)":"আমরা দিয়েছি (ধার)","We took (borrowed)":"আমরা নিয়েছি (ধার)","They returned to us":"তারা আমাদের ফেরত দিয়েছে","We returned to them":"আমরা তাদের ফেরত দিয়েছি","What happened":"কী হয়েছে","Taken from / returned to":"যার কাছ থেকে নেওয়া / যাকে ফেরত","Given to / returned by":"যাকে দেওয়া / যে ফেরত দিয়েছে","Dealer, company or person":"ডিলার, কোম্পানি বা ব্যক্তি","Cylinders":"সিলিন্ডার","Cylinders you lend out. They leave your stock now.":"যে সিলিন্ডার ধার দিচ্ছেন। এখনই আপনার মজুত থেকে কমবে।","Cylinders you borrow. They are added to your stock now.":"যে সিলিন্ডার ধার নিচ্ছেন। এখনই আপনার মজুতে যোগ হবে।","Cylinders that come back to you. They are added to your stock.":"যে সিলিন্ডার আপনার কাছে ফেরত আসছে। মজুতে যোগ হবে।","Cylinders you give back. They leave your stock.":"যে সিলিন্ডার ফেরত দিচ্ছেন। মজুত থেকে কমবে।","Cylinders lent out or borrowed. Stock changes by itself when you record one.":"ধার দেওয়া বা নেওয়া সিলিন্ডার। এন্ট্রি করলে মজুত নিজে থেকে বদলায়।","Nothing is out on loan.":"কোনো সিলিন্ডার ধারে নেই।","Open balance":"খোলা ব্যালেন্স","With":"কার সাথে","Cylinder":"সিলিন্ডার","Type who the cylinders were lent to or borrowed from.":"কাকে ধার দেওয়া বা কার কাছ থেকে নেওয়া তা লিখুন।","Enter at least one quantity.":"অন্তত একটি পরিমাণ লিখুন।"});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
