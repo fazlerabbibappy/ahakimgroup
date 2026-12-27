@@ -932,10 +932,42 @@ function lendBal(){
     (t.lines||[]).forEach(function(l){['f','e'].forEach(function(x){var v=q(l[x]);if(!v)return;var k=w+'|'+l.b+'|'+l.s+'|'+x,o=m[k]||(m[k]={w:w,b:l.b,s:l.s,x:x,n:0});o.n+=sg*v})})});
   return Object.keys(m).map(function(k){return m[k]}).filter(function(o){return o.n!==0}).sort(function(a,b){return a.w<b.w?-1:a.w>b.w?1:0});
 }
+
+function lendParties(){
+  var m={};(S.cfg.lendP||[]).forEach(function(p){m[p.n]={n:p.n,phone:p.phone||'',addr:p.addr||'',saved:1}});
+  S.txns.forEach(function(t){if(t.kind==='lend'){var n=(t.lendWith||'').trim();if(n&&!m[n])m[n]={n:n,phone:'',addr:'',saved:0}}});
+  return Object.keys(m).sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1}).map(function(k){return m[k]});
+}
+function lendSaveP(n,phone,addr){n=(n||'').trim();if(!n)return;var l=S.cfg.lendP||(S.cfg.lendP=[]),x=l.filter(function(p){return p.n===n})[0];if(x){if(phone!=null)x.phone=phone;if(addr!=null)x.addr=addr}else l.push({n:n,phone:phone||'',addr:addr||''});S.cfgDirty=true;persistCfg()}
+function lendTot(name){
+  var o={};
+  S.txns.forEach(function(t){if(t.kind!=='lend'||(t.lendWith||'').trim()!==name)return;(t.lines||[]).forEach(function(l){['f','e'].forEach(function(x){var v=q(l[x]);if(!v)return;var k=l.b+'|'+l.s+'|'+x,r=o[k]||(o[k]={b:l.b,s:l.s,x:x,given:0,taken:0,retin:0,retout:0});r[t.dir]+=v})})});
+  return Object.keys(o).map(function(k){var r=o[k];r.net=r.given-r.retin-r.taken+r.retout;return r}).sort(function(a,b){return a.b<b.b?-1:a.b>b.b?1:(a.s-b.s)||(a.x<b.x?-1:1)});
+}
+function lendSum(name){var r=lendTot(name),g=0,t=0,n=0;r.forEach(function(x){g+=x.given+x.retout;t+=x.taken+x.retin;n+=x.net});return {given:sum(r,function(x){return x.given}),taken:sum(r,function(x){return x.taken}),retin:sum(r,function(x){return x.retin}),retout:sum(r,function(x){return x.retout}),net:n,rows:r}}
+function lendWinHtml(){
+  var sel=S.lendSel,b='';
+  if(sel){
+    var T=lendTot(sel),pp=lendParties().filter(function(p){return p.n===sel})[0]||{n:sel},hist=S.txns.filter(function(t){return t.kind==='lend'&&(t.lendWith||'').trim()===sel}).sort(function(a,c){return (c.ts||0)-(a.ts||0)});
+    b='<div class="chips" style="margin-bottom:10px"><button class="btn sm" data-act="lendback">‹ All lending parties</button></div><h3 style="margin:0 0 4px">'+esc(sel)+'</h3><div class="hint">'+esc([pp.phone,pp.addr].filter(Boolean).join(' · '))+'</div>'
+     +'<div class="chips" style="margin:10px 0">'+LENDDIR.map(function(d){return '<button class="btn sm'+(d[0]==='retin'||d[0]==='retout'?'':' pri')+'" data-act="new" data-v="lend" data-dir="'+d[0]+'" data-with="'+esc(sel)+'" data-fl="1">'+d[1]+'</button>'}).join('')+'</div>'
+     +(T.length?'<div class="sec"><h2>Interchange</h2><span class="hint">cylinders, all time</span></div><div class="tw"><table><thead><tr><th>Cylinder</th><th class="r">We gave</th><th class="r">We took</th><th class="r">They returned</th><th class="r">We returned</th><th class="r">Balance</th></tr></thead><tbody>'+T.map(function(r){return '<tr><td>'+esc(r.b)+' '+r.s+' kg '+(r.x==='f'?'filled':'empty')+'</td><td class="num">'+r.given+'</td><td class="num">'+r.taken+'</td><td class="num">'+r.retin+'</td><td class="num">'+r.retout+'</td><td class="num '+(r.net>0?'':r.net<0?'neg':'')+'"><b>'+(r.net>0?'They owe us '+r.net:r.net<0?'We owe '+(-r.net):'Settled')+'</b></td></tr>'}).join('')+'</tbody></table></div>':'<div class="hint">No lending recorded with this party yet.</div>')
+     +'<div class="sec"><h2>History</h2></div>'+(hist.length?hist.map(function(t){return entryCard(t)}).join(''):'<div class="hint">Nothing yet.</div>');
+  }else{
+    var ps=lendParties();
+    b='<div class="card" style="margin-bottom:12px"><h3>Add a lending party</h3><div class="frow"><label class="fld wide"><span>Name</span><input id="lp-n" autocomplete="off" placeholder="Dealer, company or person"></label><label class="fld"><span>Phone</span><input id="lp-p" inputmode="tel" autocomplete="off"></label><label class="fld"><span>Address</span><input id="lp-a" autocomplete="off"></label></div><div style="margin-top:10px"><button class="btn pri" data-act="lendpadd">Save party</button> <span class="err" id="lp-e"></span></div></div>'
+     +'<div class="sec"><h2>Lending parties</h2><span class="hint">'+ps.length+'</span></div>'
+     +(ps.length?ps.map(function(p){var m=lendSum(p.n);return '<button class="item" data-act="lendsel" data-v="'+esc(p.n)+'"><div><div class="nm">'+esc(p.n)+'</div><div class="sb">'+(p.phone?esc(p.phone)+' · ':'')+'Gave '+m.given+' · Took '+m.taken+' · Returned to us '+m.retin+' · We returned '+m.retout+'</div></div><div class="bal '+(m.net>0?'':'zero')+'">'+(m.net>0?'They owe '+m.net:m.net<0?'We owe '+(-m.net):'Settled')+'</div></button>'}).join(''):'<div class="empty"><b>No lending parties yet</b>Add one above, or record the first lending.</div>');
+  }
+  return b;
+}
+function lendWinDraw(){
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Cylinder lending"><header><h2>Cylinder lending</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'+lendWinHtml()+'</div></div></div>';
+}
 function lendBox(){
   var l=lendBal();
   var rows=l.map(function(o){return '<tr><td>'+esc(o.w)+'</td><td>'+esc(o.b)+' '+o.s+' kg '+(o.x==='f'?'filled':'empty')+'</td><td class="num '+(o.n>0?'':'neg')+'">'+(o.n>0?'They owe us '+o.n:'We owe '+(-o.n))+'</td></tr>'}).join('');
-  return '<div class="card" style="margin-top:14px"><h3>Cylinder lending</h3><div class="hint" style="margin-bottom:8px">Cylinders lent out or borrowed. Stock changes by itself when you record one.</div><div class="chips" style="margin-bottom:10px">'+LENDDIR.map(function(d){return '<button class="btn sm" data-act="new" data-v="lend" data-dir="'+d[0]+'">'+d[1]+'</button>'}).join('')+'</div>'+(l.length?'<div class="tw"><table><thead><tr><th>With</th><th>Cylinder</th><th class="r">Open balance</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="hint">Nothing is out on loan.</div>')+'</div>';
+  return '<div class="card" style="margin-top:14px"><h3>Cylinder lending</h3><div class="hint" style="margin-bottom:8px">Cylinders lent out or borrowed. Stock changes by itself when you record one.</div><div class="chips" style="margin-bottom:10px"><button class="btn sm pri" data-act="lendwin">Open lending window</button>'+LENDDIR.map(function(d){return '<button class="btn sm" data-act="new" data-v="lend" data-dir="'+d[0]+'">'+d[1]+'</button>'}).join('')+'</div>'+(l.length?'<div class="tw"><table><thead><tr><th>With</th><th>Cylinder</th><th class="r">Open balance</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="hint">Nothing is out on loan.</div>')+'</div>';
 }
 function whStock(upto){
   var m={};lwhs().forEach(function(w){m[w.id]={}});
@@ -8486,7 +8518,7 @@ function vHome(){
   var acts='<button class="act cc c-grn" data-act="new" data-v="sale"><b>New Sale</b><span>Packages and refills</span></button>'
     +(perm('purchase')?'<button class="act cc c-ind" data-act="new" data-v="purchase"><b>Buy from Supplier</b><span>Order filled cylinders</span></button>':'')
     +'<button class="act cc c-amb" data-act="new" data-v="empties"><b>Empties In</b><span>Any brand, any party</span></button>'
-    +'<button class="act cc c-blue" data-act="new" data-v="lend"><b>Cylinder Lending</b><span>Taken, given, returned</span></button>'
+    +'<button class="act cc c-blue" data-act="lendwin"><b>Cylinder Lending</b><span>Taken, given, returned</span></button>'
     +'<button class="act cc c-teal" data-act="new" data-v="receipt"><b>Receive Payment</b><span>Credit party pays</span></button>'
     +(perm('payment')?'<button class="act cc c-pur" data-act="new" data-v="payment"><b>Pay Supplier</b><span>Settle a supplier balance</span></button>':'')
     +((isAdmin()||perm('commission'))?'<button class="act cc c-amb" data-act="new" data-v="commadj"><b>Adjust Commission</b><span>Previous and running commission</span></button><button class="act cc c-teal" data-act="new" data-v="commrec"><b>Commission Received</b><span>From a company</span></button>':'')
@@ -8870,7 +8902,7 @@ function blankForm(kind,pre){
   if(kind==='sale'||kind==='purchase')f.lines.push(newLine(f));
   if(kind==='empties'){f.empties.push(newEmpty());f.outs=[]}
   if(kind==='adjust')f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''});
-  if(kind==='lend'){f.dir=pre.dir||'given';f.lendWith='';f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''})}
+  if(kind==='lend'){f.dir=pre.dir||'given';f.lendWith=pre.lw||'';f.fromLend=!!pre.fl;f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''})}
   f.wh=lwhDef();
   if(kind==='income')f.cat='Other income';
   if(kind==='wxfer'){f.mode='both';f.from=lwhDef();f.to=(lwhs().filter(function(w){return w.id!==f.from})[0]||{}).id||'';f.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''})}
@@ -8991,7 +9023,7 @@ function drawForm(){
     b='<div class="frow one">'+dateF+'</div>'+blk('Stock corrections','lines','+ Add row','Use plus or minus numbers to fix counts, for example a damaged or lost cylinder.')+'<label class="fld"><span>Reason</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   }else if(k==='lend'){
     b='<div class="frow one">'+dateF+'</div><div class="fld wide"><span>What happened</span><div class="chips">'+LENDDIR.map(function(m){return '<button type="button" class="btn sm'+(F.dir===m[0]?' pri':'')+'" data-act="lenddir" data-v="'+m[0]+'">'+m[1]+'</button>'}).join('')+'</div></div>'
-     +'<div class="frow"><label class="fld wide"><span>'+(F.dir==='taken'||F.dir==='retout'?'Taken from / returned to':'Given to / returned by')+'</span><input data-f="lendWith" list="lendnames" value="'+esc(F.lendWith||'')+'" placeholder="Dealer, company or person" autocomplete="off"><datalist id="lendnames">'+lendBal().map(function(o){return o.w}).filter(function(v,i,a){return a.indexOf(v)===i}).map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist></label></div>'
+     +'<div class="frow"><label class="fld wide"><span>'+(F.dir==='taken'||F.dir==='retout'?'Taken from / returned to':'Given to / returned by')+'</span><input data-f="lendWith" list="lendnames" value="'+esc(F.lendWith||'')+'" placeholder="Dealer, company or person" autocomplete="off"><datalist id="lendnames">'+lendParties().map(function(p){return p.n}).map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist></label></div>'
      +blk('Cylinders','lines','+ Add row',F.dir==='given'?'Cylinders you lend out. They leave your stock now.':F.dir==='taken'?'Cylinders you borrow. They are added to your stock now.':F.dir==='retin'?'Cylinders that come back to you. They are added to your stock.':'Cylinders you give back. They leave your stock.')+'<label class="fld"><span>Note (optional)</span><input data-f="note" value="'+esc(F.note)+'"></label>';
   }else if(k==='wxfer'){
     b='<div class="frow one">'+dateF+'</div><div class="frow"><label class="fld"><span>From warehouse</span><select data-f="from">'+lwhOpts(F.from)+'</select></label><label class="fld"><span>To warehouse</span><select data-f="to">'+lwhOpts(F.to)+'</select></label></div>'
@@ -9144,7 +9176,7 @@ function saveForm(){
     var lw=(F.lendWith||'').trim();if(!lw)return err('Type who the cylinders were lent to or borrowed from.');
     if(F.lines.some(function(l){return q(l.f)<0||q(l.e)<0}))return err('Quantities cannot be negative.');
     var ll=F.lines.filter(function(l){return q(l.f)>0||q(l.e)>0});if(!ll.length)return err('Enter at least one quantity.');
-    t.dir=F.dir||'given';t.lendWith=lw;t.lines=ll.map(function(l){return {b:l.b,s:l.s,f:q(l.f),e:q(l.e)}});
+    lendSaveP(lw,null,null);t.dir=F.dir||'given';t.lendWith=lw;t.lines=ll.map(function(l){return {b:l.b,s:l.s,f:q(l.f),e:q(l.e)}});
   }else if(k==='wxfer'){
     if(!F.from||!F.to||F.from===F.to)return err('Choose two different warehouses.');
     if(F.lines.some(function(l){return q(l.f)<0||q(l.e)<0}))return err('Quantities cannot be negative.');
@@ -9157,13 +9189,14 @@ function saveForm(){
   if(['sale','purchase','empties','adjust','lend'].indexOf(k)>=0)t.wh=lwhs().some(function(w){return w.id===F.wh})?F.wh:lwhDef();
   if(['sale','purchase','empties','receipt','payment','expense','income','commrec'].indexOf(k)>=0){t.fund=F.fund||'';t.proj=F.proj||''}
   var g2=stockGuardL(t,F.id)||whGuard(t,F.id)||cashGuard(lpgMoves(t),F.id,'txns');if(g2)return err(g2);var negL=stockGuardL0(t,F.id)||whGuard(t,F.id,1);
-  var wasNew=!F.id;
+  var wasNew=!F.id,fromLend=!!F.fromLend&&k==='lend',lendName0=t.lendWith;
   if(!wasNew){var ob=S.txns.filter(function(x){return x.id===F.id})[0];if(ob){var sn=clone(ob);delete sn.history;sn.savedAt=Date.now();sn.superseded=1;t.history=(ob.history||[]).concat([sn])}logEvent('edit','Edited '+KINDS[k].toLowerCase()+' · '+txnTitle(t),ob)}
   F=null;$('#sheetroot').innerHTML='';
   putTxn(t);
   if(S.tab==='log'&&t.date!==S.day)S.day=t.date;
   toast(saveMsg(t,wasNew));if(negL)setTimeout(function(){toast('Saved. Stock is now below zero \u2014 '+negL)},60);
   render();
+  if(fromLend){S.lendSel=lendName0;lendWinDraw()}
   if(wasNew&&autoPrintOn('lpg')&&['wxfer','receipt','purchase'].indexOf(t.kind)>=0)showDocA((DOCT[t.kind]||['Entry'])[0],docTxn(t),'entry-'+t.kind+'-'+(t.date||today())+'.html');
   if(wasNew&&autoPrintOn('lpg',true)&&t.kind==='sale')showDocA('Invoice '+invNo(t),docInvoice(t),'invoice-'+invNo(t)+'.html',isAdmin()?{act:'edit',v:t.id}:null);
   return true;
@@ -9251,7 +9284,7 @@ document.addEventListener('click',function(ev){
   else if(a==='qprev'){qShow(qIx-1,true)}
   else if(a==='qgo'){qShow(+v,true)}
   else if(a==='newmenu'){openMenu()}
-  else if(a==='new'){if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}if(!S.canWrite){toast('You have view-only access');return}if(!perm(KP[v])){toast('You do not have access to record this');return}openForm(v,{party:el.dataset.party,sup:el.dataset.sup,dir:el.dataset.dir})}
+  else if(a==='new'){if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}if(!S.canWrite){toast('You have view-only access');return}if(!perm(KP[v])){toast('You do not have access to record this');return}openForm(v,{party:el.dataset.party,sup:el.dataset.sup,dir:el.dataset.dir,lw:el.dataset.with,fl:el.dataset.fl})}
   else if(a==='close'){closeSheet();admBackIf()}
   else if(a==='save'){saveForm()}
   else if(a==='toggle'){S.open[v]=!S.open[v];S.confirm=null;render()}
@@ -9280,6 +9313,10 @@ document.addEventListener('click',function(ev){
   else if(a==='wxfrom'){openForm('wxfer');F.from=v;F.to=(lwhs().filter(function(w){return w.id!==v})[0]||{}).id||'';drawForm()}
   else if(a==='wxmode'&&F){readForm();F.mode=v;drawForm()}
   else if(a==='lenddir'&&F){readForm();F.dir=v;drawForm()}
+  else if(a==='lendwin'){if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return}S.lendSel=null;lendWinDraw()}
+  else if(a==='lendsel'){S.lendSel=v;lendWinDraw()}
+  else if(a==='lendback'){S.lendSel=null;lendWinDraw()}
+  else if(a==='lendpadd'){var ln=(($('#lp-n')||{}).value||'').trim();if(!ln){$('#lp-e').textContent='Type the name.';return}if(!S.canWrite){toast('You have view-only access');return}lendSaveP(ln,($('#lp-p')||{}).value||'',($('#lp-a')||{}).value||'');S.lendSel=ln;toast('Saved: '+ln);lendWinDraw()}
   else if(a==='addlwh'){var nwn,nwi=lwhs().length+1;do{nwn='Warehouse '+(nwi++)}while(lwhs().some(function(x){return x.n===nwn}));lwhs().push({id:'lw'+uid(),n:nwn});S.cfgDirty=true;persistCfg();logEvent('settings','Added warehouse '+nwn);render();var nwe=$$('input[data-cfg="lwh"]').pop();if(nwe){nwe.focus();nwe.select()}}
   else if(a==='rmlwh'){var rw=lwhs()[+v];if(rw&&rw.id!=='lw1'&&!lwhUsed(rw.id)){lwhs().splice(+v,1);if(S.cfg.lwhDef===rw.id)S.cfg.lwhDef='lw1';S.cfgDirty=true;persistCfg();logEvent('settings','Removed warehouse '+rw.n);render()}else toast('This warehouse has stock or entries, so it cannot be removed.')}
   else if(a==='rmbrand'){S.cfg.brands.splice(+v,1);S.cfgDirty=true;persistCfg();render()}
@@ -10267,7 +10304,7 @@ function propApprovalBox(noLogs){
     if(S.rejId===p.id)act+='<label class="fld" style="flex:1;min-width:220px"><span>Reason for rejecting (required)</span><input id="pr-c-'+p.id+'" autocomplete="off"></label><button class="btn danger" data-act="propnogo" data-v="'+p.id+'">Confirm reject</button><button class="btn" data-act="propnoc">Cancel</button>';
     else{
       if((p.kind==='pay'&&!p.tpo)||(p.kind==='order'&&q(p.paid)>0))act+='<label class="fld"><span>Cash goes to</span><select id="pa-f-'+p.id+'">'+approvalFundOpts(p.w)+'</select></label>';
-      act+='<button class="btn pri" data-act="propok" data-v="'+p.id+'">Approve</button><button class="btn" data-act="propno" data-v="'+p.id+'">Reject…</button>';
+      act+=(propBackLock(p)?'<span class="pill warn">Dated '+esc(nice(p.date))+' \u00b7 only an admin or moderator can approve</span>':'<button class="btn pri" data-act="propok" data-v="'+p.id+'">Approve</button>')+'<button class="btn" data-act="propno" data-v="'+p.id+'">Reject…</button>';
     }
     h+=propCard(p,act+'</div><div class="err" id="pe-'+p.id+'"></div>');
   });
@@ -10405,6 +10442,7 @@ function propErr(id,m){var e=$('#pe-'+id);if(e)e.textContent=m;toast(m)}
 function propApprove(id){
   var p=props().filter(function(x){return x.id===id})[0];if(!p||p.status!=='pending')return;
   if(!propCan(p)){toast('You do not have permission to approve');return}
+  if(propBackLock(p)){propErr(id,'This entry is dated '+nice(p.date)+', before today. Only an admin or moderator can approve it.');return}
   var w=p.w,d=wdat(w),now=Date.now(),t;
   if(!wingOpen(w)){propErr(id,'The wing is closed.');return}
   var who=(p.rep||{}).name||'';
@@ -10803,6 +10841,7 @@ function vAA(){
 }
 function hoCan(k){return isAdmin()||perm(k)}
 function propAny(){return isAdmin()||perm('propOk')||perm('ppurOk')}
+function propBackLock(p){return !isAdmin()&&!!p&&(p.kind==='order'||p.kind==='pay')&&wtype(p.w)==='cement'&&!!p.date&&p.date<today()}
 function propCan(p){return isAdmin()||perm('propOk')||(!!p&&p.kind==='ppur'&&perm('ppurOk'))}
 function needApprU(){return !!(S.user&&S.user.role==='staff'&&S.user.perm&&S.user.perm.needAppr)}
 function needApprE(t){return needApprU()&&!t.rv_recv&&wtype(t.w)!=='lpg'&&!!t.w}
@@ -12138,6 +12177,8 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({"Raw brick (kacha) type":"কাঁচা ইটের ধরন","Finished brick":"তৈরি (পোড়া) ইট","Raw bricks (kacha types)":"কাঁচা ইট (ধরনসমূহ)","Finished bricks":"তৈরি ইট"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Enter the number of raw bricks made. Use − to take some off, for example when they are burned or broken. This is kept in Raw materials in the inventory. Add or rename the raw brick types in Setup → Products.":"তৈরি হওয়া কাঁচা ইটের সংখ্যা লিখুন। সেটআপ → পণ্য থেকে কাঁচা ইটের ধরন যোগ বা নাম বদল করুন।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Cylinder lending":"সিলিন্ডার ধার","Cylinder Lending":"সিলিন্ডার ধার","Cylinder lending (taken / given)":"সিলিন্ডার ধার (নেওয়া / দেওয়া)","Taken, given, returned":"নেওয়া, দেওয়া, ফেরত","Cylinders taken or given, with returns":"নেওয়া বা দেওয়া সিলিন্ডার ও ফেরত","We gave (lent out)":"আমরা দিয়েছি (ধার)","We took (borrowed)":"আমরা নিয়েছি (ধার)","They returned to us":"তারা আমাদের ফেরত দিয়েছে","We returned to them":"আমরা তাদের ফেরত দিয়েছি","What happened":"কী হয়েছে","Taken from / returned to":"যার কাছ থেকে নেওয়া / যাকে ফেরত","Given to / returned by":"যাকে দেওয়া / যে ফেরত দিয়েছে","Dealer, company or person":"ডিলার, কোম্পানি বা ব্যক্তি","Cylinders":"সিলিন্ডার","Cylinders you lend out. They leave your stock now.":"যে সিলিন্ডার ধার দিচ্ছেন। এখনই আপনার মজুত থেকে কমবে।","Cylinders you borrow. They are added to your stock now.":"যে সিলিন্ডার ধার নিচ্ছেন। এখনই আপনার মজুতে যোগ হবে।","Cylinders that come back to you. They are added to your stock.":"যে সিলিন্ডার আপনার কাছে ফেরত আসছে। মজুতে যোগ হবে।","Cylinders you give back. They leave your stock.":"যে সিলিন্ডার ফেরত দিচ্ছেন। মজুত থেকে কমবে।","Cylinders lent out or borrowed. Stock changes by itself when you record one.":"ধার দেওয়া বা নেওয়া সিলিন্ডার। এন্ট্রি করলে মজুত নিজে থেকে বদলায়।","Nothing is out on loan.":"কোনো সিলিন্ডার ধারে নেই।","Open balance":"খোলা ব্যালেন্স","With":"কার সাথে","Cylinder":"সিলিন্ডার","Type who the cylinders were lent to or borrowed from.":"কাকে ধার দেওয়া বা কার কাছ থেকে নেওয়া তা লিখুন।","Enter at least one quantity.":"অন্তত একটি পরিমাণ লিখুন।"});
+(function(o){for(var k in o)BN[k]=o[k]})({"This entry is dated":"এই এন্ট্রির তারিখ"});
+(function(o){for(var k in o)BN[k]=o[k]})({"Add a lending party":"ধারের পার্টি যোগ করুন","Save party":"পার্টি সংরক্ষণ","Lending parties":"ধারের পার্টি","No lending parties yet":"এখনো কোনো ধারের পার্টি নেই","Interchange":"আদান-প্রদান","cylinders, all time":"সিলিন্ডার, সর্বমোট","We gave":"আমরা দিয়েছি","We took":"আমরা নিয়েছি","They returned":"তারা ফেরত দিয়েছে","We returned":"আমরা ফেরত দিয়েছি","Balance":"ব্যালেন্স","‹ All lending parties":"‹ সব ধারের পার্টি","Open lending window":"ধারের উইন্ডো খুলুন","Settled":"নিষ্পত্তি","No lending recorded with this party yet.":"এই পার্টির সাথে এখনো কোনো ধার নেই।"});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
