@@ -195,7 +195,7 @@ rep("S.mem?'not connected':S.isOwner?'Owner':S.canAdmin?'Editor':'Viewer')+'</b>
 rep("var admins=(S.users||[]).filter(function(u){return u.role==='admin'&&u.on!==false&&u.rkHash});","var admins=(S.users||[]).filter(function(u){return u.role==='admin'&&u.on!==false&&(u.rkHash||SB)});")
 rep("""  try{var d=window.claude&&await window.claude.use('downloads');if(!d){toast('Downloads are not available here');return}
     await d.save({filename:name,data:data});toast('Saved')}""","""  try{var d=window.claude&&await window.claude.use('downloads');
-    if(!d){var bl=new Blob([data],{type:/\\.csv$/i.test(name)?'text/csv;charset=utf-8':/\\.json$/i.test(name)?'application/json':'text/html;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast('Saved');return}
+    if(!d){var ty=/\\.pdf$/i.test(name)?'application/pdf':/\\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\\.csv$/i.test(name)?'text/csv;charset=utf-8':/\\.json$/i.test(name)?'application/json':'text/html;charset=utf-8',bl=new Blob([data],{type:ty}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);toast('Saved');return}
     await d.save({filename:name,data:data});toast('Saved')}""")
 # S.canAdmin text hint in forgot
 out='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>window.SB_ON=1</script></head><body>'+h+'</body></html>'
