@@ -5221,7 +5221,7 @@ function vstMonTxt(m,co,lim){
 }
 function vstFlags(m){
   var f=[];if(m.cmMiss)f.push('<span class="pill bad">Promise missed</span>');else if(m.cmDue)f.push('<span class="pill warn">Promise due</span>');
-  if(m.od)f.push('<span class="pill bad">Overdue</span>');
+  if(m.od)f.push('<span class="pill bad">Overdue \u00b7 '+(m.dp===null?'no payment recorded':'last paid '+m.dp+' days ago')+'</span>');
   if(m.over)f.push('<span class="pill bad">Over limit</span>');
   if(m.dv===null)f.push('<span class="pill mute">Never visited</span>');else if(m.dv>=30)f.push('<span class="pill bad">'+m.dv+' days ago</span>');else if(m.dv>=15)f.push('<span class="pill warn">'+m.dv+' days ago</span>');
   m.sch.slice(0,2).forEach(function(v){f.push('<span class="pill">Visit '+esc(nice(v.date).replace(/ \d{4}$/,''))+' \u00b7 '+esc(v.emp.name)+'</span>')});
