@@ -1188,6 +1188,7 @@ async function boot(){
   },function(){gotT=true;ready();render()});
   db.doc('config/wings').onSnapshot(function(s){S.wLoaded=true;if(s.exists){S.wBase=clone(s.data());lpgFresh(function(){S.W=normW(s.data())})}render();autoMergeItems()},function(){});
   db.collection('props').onSnapshot(function(snap){S.props=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});render()},function(){});
+  db.collection('visits').onSnapshot(function(snap){S.visits=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S._vrc=null;render()},function(){});
   db.collection('ent').onSnapshot(function(snap){var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});S.ent=all.filter(function(x){return !x.deleted});S.trash=S.trash.filter(function(x){return x.src!=='ent'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='ent';return x}));render()},function(){});
 }
 
@@ -1232,7 +1233,7 @@ function defaultsW(){
   W.wd.brick={cos:[],items:[{id:'bi1',n:'Bricks (1st class)',u:'pcs',kind:'fin',open:0},{id:'bi2',n:'Bricks (2nd class)',u:'pcs',kind:'fin',open:0}],locs:[],parties:[],sups:[],cats:null,rent:0};
   return W;
 }
-S.W=defaultsW();S.props=[];S.ent=[];S.trash=[];S.wing=null;S.wtab={};S.wd0=false;
+S.W=defaultsW();S.props=[];S.visits=[];S.ent=[];S.trash=[];S.wing=null;S.wtab={};S.wd0=false;
 function W0(){return S.W}
 function wShownId(id){return wShown(wing(id))}
 function wShown(w){if(!w||w.type!=='stockb')return true;return w.hide!==1&&w.status!=='closed'}
@@ -1570,6 +1571,7 @@ function wingTabs(){
   L.forEach(function(x){if(x[0]==='expenses'||!PK[x[0]]||perm(PK[x[0]]))t.push(x)});
   if(wHasProd(w)){var li=-1;t.forEach(function(x,i){if(x[0]==='log')li=i});t.splice(li+1,0,['prodh','Production'])}
   if(rvWing(w)){var lj=-1;t.forEach(function(x,i){if(x[0]==='log')lj=i});t.splice(lj+1,0,['incoming','Incoming'+(rvPending(w).length?' ('+rvPending(w).length+')':'')])}
+  if(isAdmin()&&vstOn(w))t.push(['visits','Visits']);
   if(isAdmin())t.push(['wset','Setup']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   if(wpFlag(w,'h_log'))t=t.filter(function(x){return x[0]!=='log'});
   return t;
@@ -1586,6 +1588,7 @@ ICON.projects='<svg viewBox="0 0 24 24"><path d="M4 5h16v4H4zM4 11h10v4H4zM4 17h
 ICON.hrm='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.7 0 4.5 1.7 4.5 4.4"/></svg>';
 ICON.pay='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>';
 ICON.aprv='<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21h4M9.5 11.5l2 2 3-3.5"/></svg>';
+ICON.visits='<svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><path d="M9 10l2 2 4-4"/></svg>';
 ICON.dump='<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 11h18M8 6V4h8v2M12 14v2"/></svg>';
 ICON.hqs='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/></svg>';
 ICON.wact='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6M12 8v2"/></svg>';
@@ -1951,6 +1954,7 @@ function vE(){
   if(isOutDash()&&wtype(w)==='rice'){return t==='prodh'?vEProd(w):vOutHome(w)}
   if(isBuyer()&&wtype(w)==='rice'){if(t==='sups')return vBuySups(w);if(['log','incoming','prodh'].indexOf(t)<0)return vBuyHome(w)}
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
+  if(t==='visits')return isAdmin()&&vstOn(w)?vVisits(w):'';
   if(t==='log'&&wpFlag(w,'h_log'))return vEHome(w);
   if(t==='sups'&&wpFlag(w,'sup_bal'))return vBuySups(w);
   if(t==='home'&&wpFlag(w,'sup_bal')){var hh=vEHome(w),k=hh.indexOf('<div class="grid');return k>0?hh.slice(0,k)+supFindBox(w)+hh.slice(k):supFindBox(w)+hh}
@@ -3227,6 +3231,7 @@ function sysAlerts(wf){
       add('bad',t.w,'Agent changed \u00b7 '+(t.no||t.inv||(EK[t.kind]||t.kind)),(t.editedBy||'Someone')+' changed the agent from '+ag(pv.agentId,t.w)+' to '+ag(t.agentId,t.w)+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the number to review it.','log')});
   })();
   if(isAdmin()&&!wf)terms().filter(function(t){return t.status==='pending'}).forEach(function(t){var e=emps().filter(function(x){return x.id===t.emp})[0];if(e)A.push({sev:'bad',w:'ho',sec:'HRM \u00b7 Termination approval',msg:(e.n+' ('+(e.desig||'staff')+', '+gname(grpOf(e))+') \u2014 last day '+nice(t.last)+', payable '+money(t.amt)+'. Reason: '+t.reason+'. Requested by '+t.by+'.'),tab:'home',key:'term|'+t.id,term:t.id})});
+  S.W.wings.forEach(function(wi){if(!vstOn(wi.id)||!isAdmin())return;var ms=vstCms(wi.id,true).filter(function(v){return vstCm(v).st==='missed'});if(ms.length)add('warn',wi.id,'Field visits \u00b7 missed promises',ms.length+' payment promise'+(ms.length>1?'s':'')+' not paid on time ('+money(sum(ms,function(v){return vstCm(v).rem}))+'): '+ms.slice(0,4).map(function(v){return vstPN(v)}).join(', ')+(ms.length>4?' \u2026':'')+'.','visits')});
   if(!wf&&propAny()){var np0=props().filter(function(p){return p.status==='pending'}).length;if(np0)A.push({sev:'warn',w:'ho',sec:'Sales representatives',msg:np0+' proposal'+(np0>1?'s':'')+' waiting for approval. Open HQ Settlement.',tab:'hqs',key:'props'})}
 var na=A.nAck||0;A.sort(function(a,b){return (a.sev==='bad'?0:1)-(b.sev==='bad'?0:1)});A.nAck=na;return A;
 }
@@ -5125,6 +5130,359 @@ function xwSave(){
   logEvent('edit','Moved cylinders '+me+' \u2192 '+o.name+' ('+lines.map(function(l){return l.b+' '+l.s+'kg F'+l.f+' E'+l.e}).join(', ')+')',null,null,'lpg');
   XW=null;closeSheet();putTxn(out);toast('Stock moved to '+o.name);
 }
+/* ===== Field Force: visit roster, field visits, payment commitments, performance (collection 'visits') ===== */
+var VS={sub:'today',date:'',f:{area:'',co:'',days:'',od:'',hi:'',cmd:'',q:'',sort:'pri'},sel:{},emp:'',rdate:'',hf:'',ht:'',hemp:'',hout:'',hp:'',pf:'',pt:'',myd:'',morev:0};
+var VOUT={paid:'Payment collected',order:'Order received',commit:'Payment commitment',nopay:'No payment provided',closed:'Shop closed',unavail:'Party unavailable',refused:'Refused payment',other:'Other reason'};
+var VOK={paid:'ok',order:'ok',commit:'warn',nopay:'bad',closed:'mute',unavail:'mute',refused:'bad',other:'mute'};
+function vsts(){return S.visits||(S.visits=[])}
+function vstOn(w){return !!w&&(wtype(w)==='cement'||((S.cfg&&S.cfg.vstW)||[]).indexOf(w)>=0)}
+function vstSave(v){S._vrc=null;var i=vsts().findIndex(function(x){return x.id===v.id});if(i>=0)S.visits[i]=v;else S.visits.push(v);if(db)return db.collection('visits').doc(v.id).set(clone(v)).catch(function(e){toast('Could not save: '+((e&&e.message)||'try again'))})}
+function vstLog(v,act,note){(v.hist||(v.hist=[])).push({ts:Date.now(),by:S.user?S.user.name:'',act:act,note:note||''})}
+function vstAdd(d,n){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return ds(x)}
+function vstDays(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)}
+function vstPN(v){var p=null;try{p=eparty(v.w,v.party)}catch(e){}return p?p.n:'(party removed)'}
+function vstRole(u){return u&&u.perm&&u.perm.col?'Collector':'Sales rep'}
+function vstEmps(w){return repUsers().filter(function(u){if(u.on===false)return false;if(u.perm&&u.perm.col)return colWings(u).some(function(x){return x.id===w});var rw=repWingOf(u);return !!rw&&rw.id===w})}
+function vstState(v){if(v.status==='done')return 'done';if(v.status==='cancel')return 'cancel';return v.date<today()?'missed':'sched'}
+function vstStPill(v){var s=vstState(v);return s==='done'?'<span class="pill ok">Visited</span>':s==='cancel'?'<span class="pill mute">Cancelled</span>':s==='missed'?'<span class="pill bad">Missed</span>':'<span class="pill warn">Pending visit</span>'}
+function vstProp(id){return props().filter(function(p){return p.id===id})[0]}
+/* promise state: met / open / missed / void (a rejected payment re-opens the promise) */
+function vstCm(v){
+  var c=v.cm;if(!c)return null;
+  if(c.st==='void')return {st:'void',rem:0,amt:q(c.amt)};
+  if(c.st==='met'){var ps=(c.pids||[]).map(vstProp).filter(Boolean);if(ps.length&&ps.every(function(p){return p.status==='rejected'}))return {st:vstDue(c.date),rem:q(c.amt),amt:q(c.amt)};return {st:'met',rem:0,amt:q(c.amt),pend:ps.some(function(p){return p.status==='pending'})}}
+  return {st:vstDue(c.date),rem:q(c.rem),amt:q(c.amt)};
+}
+function vstDue(d){return d<today()?'missed':d===today()?'due':'open'}
+function vstCms(w,openOnly){return vsts().filter(function(v){if(w&&v.w!==w)return false;if(!v.cm)return false;var c=vstCm(v);return openOnly?(c.st==='open'||c.st==='due'||c.st==='missed'):true})}
+/* ---- party facts ---- */
+function vstRowsC(w){var k=w+'|'+S.ent.length+'|'+props().length+'|'+vsts().length;if(S._vrc&&S._vrc.k===k)return S._vrc.r;var r=vstRows(w);S._vrc={k:k,r:r};return r}
+function vstRows(w){
+  var from=vstAdd(today(),-29),td=today(),M={},rows=[];
+  engParties(w).forEach(function(x){M[x.p.id]={p:x.p,by:x.by,un:x.un,total:x.total,last:x.last,c:{},cos:{},lp:null,lv:null,sch:[],cm:[]}});
+  Object.keys(M).forEach(function(k){var p=M[k].p,op=p.open||{};Object.keys(op).forEach(function(c){if(c!=='_'&&q(op[c]))M[k].cos[c]=1});Object.keys(M[k].by).forEach(function(c){if(Math.abs(M[k].by[c])>0.004)M[k].cos[c]=1})});
+  entsOf(w).forEach(function(t){
+    var m=M[t.party];if(!m)return;var c=t.co||'',inR=t.date>=from&&t.date<=td;
+    if(t.kind!=='sale'&&t.kind!=='receipt')return;
+    if(c)m.cos[c]=1;
+    var o=m.c[c]||(m.c[c]={bags:0,bill:0,rcv:0}),pay=t.kind==='receipt'?q(t.amount):q(t.paid);
+    if(t.kind==='sale'&&inR){o.bags+=eQty(t);o.bill+=eTotal(t)}
+    if(inR&&pay)o.rcv+=pay;
+    if(pay>0&&(!m.lp||t.date>m.lp.date))m.lp={date:t.date,amt:pay,co:c};
+  });
+  vsts().forEach(function(v){
+    if(v.w!==w||!M[v.party])return;var m=M[v.party];
+    if(v.status==='done'&&(!m.lv||(v.date+(v.doneTs||0))>(m.lv.date+(m.lv.doneTs||0))))m.lv=v;
+    if(v.status==='sched')m.sch.push(v);
+    if(v.cm){var c=vstCm(v);if(c&&(c.st==='open'||c.st==='due'||c.st==='missed'))m.cm.push({v:v,c:c})}
+  });
+  Object.keys(M).forEach(function(k){
+    var m=M[k],dv=m.lv?vstDays(m.lv.date,td):null,dp=m.lp?vstDays(m.lp.date,td):null;
+    m.dv=dv;m.dp=dp;m.od=m.total>0.5&&(dp===null||dp>30);
+    m.cmMiss=m.cm.some(function(x){return x.c.st==='missed'});m.cmDue=m.cm.some(function(x){return x.c.st==='due'||x.c.st==='missed'});
+    m.score=Math.min(200,Math.max(0,m.total)/1000)+(dv===null?60:Math.min(90,dv))*0.5+(m.cmMiss?100:m.cmDue?50:0)+(m.od?30:0);
+    rows.push(m);
+  });
+  return rows;
+}
+function vstAreas(w){var m={};wdat(w).parties.forEach(function(p){String(p.addr||'').split(/[,\/]/).forEach(function(t){t=t.trim().replace(/\s+/g,' ');if(t.length<2)return;var k=t.toLowerCase();var o=m[k]||(m[k]={n:t,c:0});o.c++})});return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.c-a.c||a.n.localeCompare(b.n)})}
+function vstAreaOk(p,a){if(!a)return true;var t=a.toLowerCase();return String(p.addr||'').toLowerCase().split(/[,\/]/).some(function(x){return x.trim().replace(/\s+/g,' ')===t})}
+function vstFilter(w,rows){
+  var f=VS.f,qs=(f.q||'').trim().toLowerCase();
+  var l=rows.filter(function(m){
+    var p=m.p;
+    if(f.area&&!vstAreaOk(p,f.area))return false;
+    if(f.co&&!m.cos[f.co])return false;
+    if(f.days){var n=+f.days;if(m.dv!==null&&m.dv<n)return false}
+    if(f.od&&!m.od)return false;
+    if(f.hi&&!(m.total>=+f.hi))return false;
+    if(f.cmd&&!m.cmDue)return false;
+    if(qs&&(p.n+' '+(p.bn||'')+' '+(p.phone||'')+' '+(p.phone2||'')+' '+(p.addr||'')).toLowerCase().indexOf(qs)<0)return false;
+    return true});
+  var s=f.sort;
+  l.sort(function(a,b){if(s==='out')return b.total-a.total;if(s==='last')return (b.dv===null?9999:b.dv)-(a.dv===null?9999:a.dv);if(s==='name')return a.p.n.localeCompare(b.p.n);return b.score-a.score});
+  return l;
+}
+function vstCoLines(m,co,lim){
+  var cs=Object.keys(m.cos).filter(function(c){return !co||c===co});
+  if(lim&&lim.length)cs=cs.filter(function(c){return lim.indexOf(c)>=0});
+  var r=cs.sort().map(function(c){var b=q(m.by[c]),o=m.c[c]||{bags:0,bill:0,rcv:0};return {c:c,b:b,o:o}});
+  return r;
+}
+function vstBalTxt(m,co,lim){
+  var r=vstCoLines(m,co,lim),h=r.filter(function(x){return Math.abs(x.b)>0.004}).map(function(x){return '<div class="hint" style="margin:1px 0"><b>'+esc(x.c)+'</b> <span class="'+(x.b<0?'neg':'')+'">'+money(x.b)+'</span></div>'}).join('');
+  if(!co&&Math.abs(m.un)>0.004)h+='<div class="hint" style="margin:1px 0">Other <b>'+money(m.un)+'</b></div>';
+  return h||'<div class="hint">Settled</div>';
+}
+function vstMonTxt(m,co,lim){
+  var r=vstCoLines(m,co,lim).filter(function(x){return x.o.bags||x.o.bill||x.o.rcv});
+  return r.length?r.map(function(x){return '<div class="hint" style="margin:1px 0"><b>'+esc(x.c)+'</b> '+nfmt(x.o.bags)+' bags \u00b7 billed '+money(x.o.bill)+' \u00b7 paid '+money(x.o.rcv)+'</div>'}).join(''):'<div class="hint">No activity in 30 days</div>';
+}
+function vstFlags(m){
+  var f=[];if(m.cmMiss)f.push('<span class="pill bad">Promise missed</span>');else if(m.cmDue)f.push('<span class="pill warn">Promise due</span>');
+  if(m.od)f.push('<span class="pill bad">Overdue</span>');
+  if(m.dv===null)f.push('<span class="pill mute">Never visited</span>');else if(m.dv>=30)f.push('<span class="pill bad">'+m.dv+' days ago</span>');else if(m.dv>=15)f.push('<span class="pill warn">'+m.dv+' days ago</span>');
+  m.sch.slice(0,2).forEach(function(v){f.push('<span class="pill">Visit '+esc(nice(v.date).replace(/ \d{4}$/,''))+' \u00b7 '+esc(v.emp.name)+'</span>')});
+  return f.join(' ');
+}
+function vstGps(cb){
+  if(!navigator.geolocation){cb(null);return}
+  var done=false,t=setTimeout(function(){if(!done){done=true;cb(null)}},7000);
+  try{navigator.geolocation.getCurrentPosition(function(p){if(done)return;done=true;clearTimeout(t);cb({lat:Math.round(p.coords.latitude*1e6)/1e6,lng:Math.round(p.coords.longitude*1e6)/1e6,acc:Math.round(p.coords.accuracy||0)})},function(){if(done)return;done=true;clearTimeout(t);cb(null)},{timeout:6000,maximumAge:60000})}catch(e){if(!done){done=true;clearTimeout(t);cb(null)}}
+}
+function vstGpsLink(v){return v.gps?'<a href="https://www.google.com/maps?q='+v.gps.lat+','+v.gps.lng+'" target="_blank" rel="noopener">map</a>':''}
+/* ---- creating / finishing visits ---- */
+function vstMake(w,pid,date,emp,extra){var u=S.user,v={id:uid(),w:w,party:pid,date:date,emp:{id:emp.id,name:emp.name},status:'sched',by:{id:u.id,name:u.name},ts:Date.now(),hist:[]};if(extra)Object.keys(extra).forEach(function(k){v[k]=extra[k]});vstLog(v,'scheduled',nice(date)+' \u00b7 '+emp.name);return v}
+function vstFollow(v,date,why){var f=vstMake(v.w,v.party,date,v.emp,{from:v.id,why:why});v.fu=f.id;vstSave(f);return f}
+function vstFinish(v,d){
+  v.status='done';v.out=d.out;v.doneTs=Date.now();v.doneBy={id:S.user.id,name:S.user.name};if(d.note)v.note=d.note;if(d.gps)v.gps=d.gps;
+  if(d.pid)(v.pids||(v.pids=[])).push({id:d.pid,k:d.k,amt:d.amt||0});
+  if(d.out==='commit'){v.cm={date:d.cd,amt:q(d.ca),rem:q(d.ca),st:'open'};vstFollow(v,d.cd,'Payment promise '+money(d.ca))}
+  else if(d.next)vstFollow(v,d.next,'Follow-up visit');
+  vstLog(v,'done',VOUT[d.out]+(d.out==='commit'?' '+money(d.ca)+' on '+d.cd:'')+(d.note?' \u00b7 '+d.note:''));
+  vstSave(v);
+  logEvent('settings',(S.user?S.user.name:'')+' reported a visit to '+vstPN(v)+': '+VOUT[d.out]+(d.out==='commit'?' ('+money(d.ca)+' on '+d.cd+')':''),null,null,v.w);
+}
+function vstPayHook(p){
+  var amt=q(p.amount);if(!(amt>0)||!p.party)return;
+  vsts().filter(function(v){return v.w===p.w&&v.party===p.party&&v.cm&&v.cm.st==='open'}).sort(function(a,b){return a.cm.date<b.cm.date?-1:1}).forEach(function(v){
+    if(amt<=0.004)return;var use=Math.min(amt,q(v.cm.rem));amt-=use;v.cm.rem=Math.round((q(v.cm.rem)-use)*100)/100;(v.cm.pids||(v.cm.pids=[])).push(p.id);
+    vstLog(v,'promise',money(use)+' received against the promise ('+(p.vno||'')+')');
+    if(v.cm.rem<=0.004){v.cm.st='met';v.cm.metTs=Date.now();var f=vsts().filter(function(x){return x.id===v.fu})[0];if(f&&f.status==='sched'){f.status='cancel';f.cause='Promise paid';vstLog(f,'cancelled','The party paid the promised amount');vstSave(f)}}
+    vstSave(v)});
+}
+function vstAfterProp(p){
+  var l=S.vlink;S.vlink=null;
+  try{
+    if(p.kind==='pay'&&!p.tpo)vstPayHook(p);
+    if(!l||Date.now()-l.t>3600000)return;
+    var v=vsts().filter(function(x){return x.id===l.vid})[0];if(!v||v.party!==p.party||v.status==='cancel')return;
+    var k=p.kind==='order'?'order':'paid',amt=p.kind==='pay'?q(p.amount):propTotal(p);
+    if(v.status==='sched')vstFinish(v,{out:k,pid:p.id,k:k,amt:amt});
+    else{(v.pids||(v.pids=[])).push({id:p.id,k:k,amt:amt});vstLog(v,'linked',(k==='paid'?'Payment ':'Order ')+(p.vno||'')+' '+money(amt));vstSave(v)}
+  }catch(e){}
+}
+function vstGen(){
+  if(!isAdmin())return;var w=S.wing,ids=Object.keys(VS.sel).filter(function(k){return VS.sel[k]}),emp=vstEmps(w).filter(function(x){return x.id===VS.emp})[0],dt=VS.rdate||today();
+  if(!ids.length){toast('Tick the parties first');return}if(!emp){toast('Choose the employee');return}if(dt<today()){toast('Choose today or a later date');return}
+  var made=0,skip=0,warn=0;
+  ids.forEach(function(pid){var ex=vsts().filter(function(v){return v.w===w&&v.party===pid&&v.date===dt&&v.status==='sched'});if(ex.some(function(v){return v.emp.id===emp.id})){skip++;return}if(ex.length)warn++;vstSave(vstMake(w,pid,dt,emp));made++});
+  logEvent('settings','Visit roster: '+made+' parties for '+emp.name+' on '+dt,null,null,w);
+  VS.sel={};VS.date=dt;VS.sub='today';toast(made+' visit'+(made===1?'':'s')+' scheduled for '+emp.name+(skip?' \u00b7 '+skip+' already on this roster':'')+(warn?' \u00b7 '+warn+' also booked for another employee':''));render();
+}
+/* ---- admin: Visits tab ---- */
+function vVisits(w){
+  var sub=VS.sub||'today',T=[['today','Today'],['roster','Roster'],['hist','History'],['cm','Promises'],['perf','Performance']];if(isOwnerAdm())T.push(['set','Settings']);
+  var h='<div class="sec"><h2>Visits &amp; collection \u00b7 '+esc((wing(w)||{}).name||'')+'</h2></div><div class="chips" style="margin-bottom:10px">'+T.map(function(t){return '<button class="chip'+(sub===t[0]?' on':'')+'" data-act="vsub" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>';
+  if(!vstEmps(w).length&&sub!=='set')h+='<div class="notice">No sales rep or collector is set up for this wing yet. Add them in Settings \u2192 Users, then schedule visits here.</div>';
+  return h+(sub==='roster'?vstRoster(w):sub==='hist'?vstHist(w):sub==='cm'?vstPromises(w):sub==='perf'?vstPerf(w):sub==='set'&&isOwnerAdm()?vstSet(w):vstToday(w));
+}
+function vstDateNav(){
+  var d=VS.date||today();
+  return '<div class="dnav" style="margin-bottom:10px"><button class="btn sm" data-act="vdate" data-v="-1">\u2039</button><input type="date" data-vf="date" value="'+esc(d)+'"><button class="btn sm" data-act="vdate" data-v="1">\u203a</button><button class="btn sm" data-act="vdate" data-v="0">Today</button></div>';
+}
+function vstToday(w){
+  var d=VS.date||today(),l=vsts().filter(function(v){return v.w===w&&v.date===d&&v.status!=='cancel'}),done=l.filter(function(v){return v.status==='done'}),pend=l.filter(function(v){return v.status==='sched'});
+  var cash=0,ord=0;done.forEach(function(v){(v.pids||[]).forEach(function(x){var p=vstProp(x.id);if(!p||p.status==='rejected')return;if(x.k==='paid')cash+=q(p.amount);else ord+=propTotal(p)})});
+  var cmd=vstCms(w,true).filter(function(v){return v.cm.date===d}).length,pc=l.length?Math.round(done.length*1000/l.length)/10:0;
+  var late=d>=today()?vsts().filter(function(v){return v.w===w&&v.status==='sched'&&v.date<today()}):[];
+  var rowsOf=function(L){return L.sort(function(a,b){return (a.emp.name+vstPN(a)).localeCompare(b.emp.name+vstPN(b))}).map(vstAdmRow).join('')};
+  return vstDateNav()+'<div class="grid g4">'+stat('Scheduled',l.length,pend.length+' pending')+stat('Visits completed',done.length,pc+'% complete')+stat('Cash reported',money(cash),'sent for approval or approved')+stat('Promises due',cmd,'on this date')+'</div>'
+   +(ord?'<div class="hint" style="margin-top:6px">Orders reported on visits: <b>'+money(ord)+'</b></div>':'')
+   +(late.length?'<div class="notice" style="margin-top:10px;border-color:#dc2626"><b>'+late.length+' visit'+(late.length>1?'s':'')+' from earlier days not done</b><div class="hint">'+late.slice(0,6).map(function(v){return esc(vstPN(v))+' ('+esc(v.emp.name)+', '+esc(nice(v.date).replace(/ \d{4}$/,''))+')'}).join(' \u00b7 ')+(late.length>6?' \u2026':'')+'</div></div>':'')
+   +'<div class="sec"><h2>Visits on '+esc(nice(d))+'</h2></div>'+(l.length?rowsOf(l):'<div class="hint">No visits are scheduled for this date. Open Roster to plan them.</div>');
+}
+function vstAdmRow(v){
+  var m=null,o=v.out?'<span class="pill '+VOK[v.out]+'">'+VOUT[v.out]+'</span>':'';
+  var pr=(v.pids||[]).map(function(x){var p=vstProp(x.id);return p?esc(p.vno||'')+' '+money(x.k==='paid'?p.amount:propTotal(p))+' '+(p.status==='approved'?'\u2713':p.status==='rejected'?'rejected':'waiting'):''}).join(' \u00b7 ');
+  var c=vstCm(v);
+  return '<div class="card" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(vstPN(v))+'</b> '+vstStPill(v)+' '+o+'<div class="hint">'+esc(v.emp.name)+' \u00b7 '+vstRole(S.users.filter(function(u){return u.id===v.emp.id})[0])+(v.why?' \u00b7 '+esc(v.why):'')+(v.doneTs?' \u00b7 reported '+esc(new Date(v.doneTs).toLocaleString('en-GB'))+(v.gps?' \u00b7 '+vstGpsLink(v):''):'')+'</div></div>'
+   +(v.status==='sched'?'<div class="chips"><button class="btn sm" data-act="vopen" data-v="'+v.id+'">Record visit</button><button class="btn sm" data-act="vreas" data-v="'+v.id+'">Reassign</button><button class="btn sm" data-act="vcanc" data-v="'+v.id+'">Cancel</button></div>':'')+'</div>'
+   +(pr?'<div class="hint" style="margin-top:4px">'+pr+'</div>':'')+(c?'<div class="hint" style="margin-top:4px">Promised <b>'+money(c.amt)+'</b> for '+esc(nice(v.cm.date))+' \u00b7 '+vstCmPill(c)+'</div>':'')
+   +(v.note?'<div class="pnote"><span>Remarks</span><b>'+esc(v.note)+'</b></div>':'')+(v.cause?'<div class="hint">Cancelled: '+esc(v.cause)+'</div>':'')+'</div>';
+}
+function vstCmPill(c){return c.st==='met'?'<span class="pill ok">Paid'+(c.pend?' (waiting for approval)':'')+'</span>':c.st==='missed'?'<span class="pill bad">Missed</span>':c.st==='due'?'<span class="pill warn">Due today</span>':c.st==='void'?'<span class="pill mute">Cancelled</span>':'<span class="pill">Upcoming</span>'}
+function vstRoster(w){
+  var rows=vstRowsC(w),L=vstFilter(w,rows),f=VS.f,emps=vstEmps(w),dt=VS.rdate||today(),cos=(wdat(w).cos||[]).map(function(c){return c.n}),ar=vstAreas(w).slice(0,120),nSel=Object.keys(VS.sel).filter(function(k){return VS.sel[k]}).length;
+  var sel=function(k,opts,cur,ph){return '<select data-vf="'+k+'" style="min-width:0;max-width:100%">'+sOpts(opts,cur,ph)+'</select>'};
+  var h='<div class="card"><div class="grid g3">'
+   +'<label class="fld"><span>Area / bazar / village</span>'+sel('area',ar.map(function(a){return [a.n,a.n+' ('+a.c+')']}),f.area,'All areas')+'</label>'
+   +'<label class="fld"><span>Company</span>'+sel('co',cos.map(function(c){return [c,c]}),f.co,'All companies')+'</label>'
+   +'<label class="fld"><span>Not visited in</span>'+sel('days',[['7','7 days'],['15','15 days'],['30','30 days'],['60','60 days']],f.days,'Any time')+'</label>'
+   +'<label class="fld"><span>Outstanding at least</span>'+sel('hi',[['10000','\u09f310,000'],['50000','\u09f350,000'],['100000','\u09f31,00,000'],['200000','\u09f32,00,000'],['500000','\u09f35,00,000']],f.hi,'Any amount')+'</label>'
+   +'<label class="fld"><span>Show only</span>'+sel('only',[['od','Overdue payments (no payment in 30 days)'],['cmd','Promises due or missed']],f.od?'od':f.cmd?'cmd':'','Everyone')+'</label>'
+   +'<label class="fld"><span>Sort by</span>'+sel('sort',[['pri','Priority (money owed, gap since last visit)'],['out','Outstanding'],['last','Longest since last visit'],['name','Name']],f.sort)+'</label>'
+   +'</div><label class="fld" style="margin-top:8px"><span>Search name, phone or address</span><input data-vf="q" value="'+esc(f.q)+'" placeholder="Type and press Enter" autocomplete="off"></label></div>';
+  CV.vroster=function(){var hd=['Party','Phone','Second phone','Address','Outstanding (company-wise)','Last 30 days (company-wise)','Last visit','Last visited by','Last payment'];return {file:w+'-visit-roster-'+today()+'.csv',rows:[hd].concat(L.map(function(m){return [m.p.n,m.p.phone||'',m.p.phone2||'',m.p.addr||'',vstCoLines(m,f.co).filter(function(x){return Math.abs(x.b)>0.004}).map(function(x){return x.c+' '+x.b}).join('; '),vstCoLines(m,f.co).filter(function(x){return x.o.bags||x.o.bill||x.o.rcv}).map(function(x){return x.c+': '+x.o.bags+' bags, billed '+x.o.bill+', paid '+x.o.rcv}).join('; '),m.lv?m.lv.date:'',m.lv?(m.lv.doneBy||m.lv.emp).name:'',m.lp?m.lp.date+' '+m.lp.amt:'']}))}};
+  var clash=[];if(nSel&&VS.emp){Object.keys(VS.sel).forEach(function(k){if(!VS.sel[k])return;vsts().filter(function(v){return v.w===w&&v.party===k&&v.date===dt&&v.status==='sched'&&v.emp.id!==VS.emp}).forEach(function(v){clash.push(vstPN(v)+' ('+v.emp.name+')')})})}
+  h+='<div class="card" style="margin-top:10px;position:sticky;top:0;z-index:5"><div class="chips"><b>'+nSel+' selected</b><button class="btn sm" data-act="vsall">Select all '+Math.min(L.length,300)+' shown</button><button class="btn sm" data-act="vsclr">Clear</button><span class="hint">'+L.length+' of '+rows.length+' parties</span>'+csvBtn('vroster')+'</div>'
+   +'<div class="frow" style="margin-top:8px"><label class="fld"><span>Assign to</span><select data-vf="emp">'+sOpts(emps.map(function(u){return [u.id,u.name+' ('+vstRole(u)+')']}),VS.emp,'Choose employee')+'</select></label><label class="fld"><span>Visit date</span><input type="date" data-vf="rdate" min="'+today()+'" value="'+esc(dt)+'"></label><div style="align-self:end"><button class="btn pri" data-act="vgen">Generate roster</button></div></div>'
+   +(clash.length?'<div class="notice" style="margin-top:8px;border-color:#d97706"><b>Warning:</b> already booked for another employee on '+esc(nice(dt))+': '+clash.slice(0,8).map(esc).join(', ')+(clash.length>8?' \u2026':'')+'. You can still schedule them.</div>':'')+'</div>';
+  var lim=f.co?[f.co]:null;
+  h+='<div style="margin-top:10px">'+(L.length?L.slice(0,300).map(function(m){var p=m.p;
+    return '<div class="card" style="margin-top:8px;padding:12px"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-vsel="'+esc(p.id)+'"'+(VS.sel[p.id]?' checked':'')+' style="margin-top:4px;width:20px;height:20px;flex:0 0 auto" aria-label="Select '+esc(p.n)+'"><div style="min-width:0;flex:1"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(p.n)+'</b><span>'+vstFlags(m)+'</span></div>'
+     +'<div class="hint">'+(p.phone?esc(p.phone):'no phone')+(p.phone2?' \u00b7 '+esc(p.phone2):'')+' \u00b7 '+esc(p.addr||'no address')+'</div>'
+     +'<div class="grid g2" style="margin-top:6px"><div><div class="hint"><b>Outstanding</b></div>'+vstBalTxt(m,f.co)+'</div><div><div class="hint"><b>Last 30 days</b></div>'+vstMonTxt(m,f.co)+'</div></div>'
+     +'<div class="hint" style="margin-top:4px">Last visit: '+(m.lv?esc(nice(m.lv.date))+' by '+esc((m.lv.doneBy||m.lv.emp).name):'never')+' \u00b7 Last payment: '+(m.lp?esc(nice(m.lp.date))+' '+money(m.lp.amt):'none')+'</div></div></div></div>'}).join('')+(L.length>300?'<div class="hint" style="margin-top:8px">Showing the first 300. Use the filters to narrow the list.</div>':''):'<div class="hint">No parties match these filters.</div>')+'</div>';
+  return h;
+}
+function vstHist(w){
+  var from=VS.hf||vstAdd(today(),-30),to=VS.ht||today(),emps=vstEmps(w),ps=wdat(w).parties.slice().sort(function(a,b){return a.n.localeCompare(b.n)});
+  var l=vsts().filter(function(v){return v.w===w&&v.status==='done'&&v.date>=from&&v.date<=to&&(!VS.hemp||v.emp.id===VS.hemp)&&(!VS.hout||v.out===VS.hout)&&(!VS.hp||v.party===VS.hp)}).sort(function(a,b){return (b.doneTs||0)-(a.doneTs||0)});
+  CV.vhist=function(){return {file:w+'-visit-history-'+from+'-to-'+to+'.csv',rows:[['Date','Party','Employee','Outcome','Collected reported','Order reported','Promise date','Promise amount','Remarks','Location','Reported at']].concat(l.map(function(v){var c=0,o=0;(v.pids||[]).forEach(function(x){var p=vstProp(x.id);if(!p||p.status==='rejected')return;if(x.k==='paid')c+=q(p.amount);else o+=propTotal(p)});return [v.date,vstPN(v),v.emp.name,VOUT[v.out]||'',c||'',o||'',v.cm?v.cm.date:'',v.cm?v.cm.amt:'',v.note||'',v.gps?v.gps.lat+','+v.gps.lng:'',v.doneTs?new Date(v.doneTs).toLocaleString('en-GB'):'']}))}};
+  return '<div class="card"><div class="grid g3"><label class="fld"><span>From</span><input type="date" data-vf="hf" value="'+esc(from)+'"></label><label class="fld"><span>To</span><input type="date" data-vf="ht" value="'+esc(to)+'"></label>'
+   +'<label class="fld"><span>Employee</span><select data-vf="hemp">'+sOpts(emps.map(function(u){return [u.id,u.name]}),VS.hemp,'Everyone')+'</select></label>'
+   +'<label class="fld"><span>Outcome</span><select data-vf="hout">'+sOpts(Object.keys(VOUT).map(function(k){return [k,VOUT[k]]}),VS.hout,'All outcomes')+'</select></label>'
+   +'<label class="fld"><span>Party</span><select data-vf="hp">'+sOpts(ps.map(function(p){return [p.id,p.n]}),VS.hp,'All parties')+'</select></label></div><div class="chips" style="margin-top:8px"><span class="hint">'+l.length+' visits</span>'+csvBtn('vhist')+'</div></div>'
+   +(l.length?l.slice(0,200).map(vstAdmRow).join('')+(l.length>200?'<div class="hint" style="margin-top:8px">Showing the latest 200. Download the CSV for all.</div>':''):'<div class="hint" style="margin-top:10px">No visits in this period.</div>');
+}
+function vstPromises(w){
+  var l=vstCms(w,true).sort(function(a,b){return a.cm.date<b.cm.date?-1:1}),g={};
+  l.forEach(function(v){(g[v.cm.date]||(g[v.cm.date]=[])).push(v)});
+  var miss=l.filter(function(v){return vstCm(v).st==='missed'});
+  var h='<div class="grid g3">'+stat('Open promises',l.length,money(sum(l,function(v){return vstCm(v).rem}))+' promised')+stat('Missed',miss.length,money(sum(miss,function(v){return vstCm(v).rem}))+' not paid on time')+stat('Due today',l.filter(function(v){return v.cm.date===today()}).length,'visit already planned')+'</div>';
+  var ds2=Object.keys(g).sort();
+  h+=ds2.length?ds2.map(function(k){return '<div class="sec"><h2>'+esc(nice(k))+(k<today()?' <span class="pill bad">overdue</span>':k===today()?' <span class="pill warn">today</span>':'')+'</h2></div>'+g[k].map(function(v){var c=vstCm(v);return '<div class="card" style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(vstPN(v))+'</b> '+vstCmPill(c)+'<div class="hint">Promised <b>'+money(c.amt)+'</b>'+(c.rem<c.amt?' \u00b7 still to pay <b>'+money(c.rem)+'</b>':'')+' \u00b7 told to '+esc(v.emp.name)+' on '+esc(nice(v.date))+'</div></div><button class="btn sm" data-act="vcmvoid" data-v="'+v.id+'">Cancel promise</button></div></div>'}).join('')}).join(''):'<div class="hint" style="margin-top:10px">No open promises.</div>';
+  var done=vstCms(w,false).filter(function(v){var c=vstCm(v);return c.st==='met'||c.st==='void'}).sort(function(a,b){return (b.doneTs||0)-(a.doneTs||0)}).slice(0,15);
+  if(done.length)h+='<details style="margin-top:14px"><summary style="cursor:pointer"><b>Closed promises</b> <span class="hint">latest '+done.length+'</span></summary>'+done.map(function(v){var c=vstCm(v);return '<div class="hint" style="padding:6px 0;border-top:1px solid var(--line)">'+esc(vstPN(v))+' \u00b7 '+money(c.amt)+' for '+esc(nice(v.cm.date))+' \u00b7 '+vstCmPill(c)+(v.cm.cause?' \u00b7 '+esc(v.cm.cause):'')+'</div>'}).join('')+'</details>';
+  return h;
+}
+function vstPerfRows(w,from,to){
+  return vstEmps(w).map(function(u){
+    var vs=vsts().filter(function(v){return v.w===w&&v.emp.id===u.id&&v.date>=from&&v.date<=to&&v.status!=='cancel'}),dn=vs.filter(function(v){return v.status==='done'}),mi=vs.filter(function(v){return v.status==='sched'&&v.date<today()});
+    var uq={};dn.forEach(function(v){uq[v.party]=1});var pr=props().filter(function(p){return p.rep&&p.rep.id===u.id&&p.w===w&&p.date>=from&&p.date<=to&&p.status!=='rejected'});
+    var ord=pr.filter(function(p){return p.kind==='order'}),pay=pr.filter(function(p){return p.kind==='pay'&&!p.tpo}),apr=pay.filter(function(p){return p.status==='approved'});
+    var cms=dn.filter(function(v){return v.cm}),kept=0,prom=0,missed=0;cms.forEach(function(v){var c=vstCm(v);prom+=q(v.cm.amt);kept+=q(v.cm.amt)-(c.st==='met'?0:q(c.rem));if(c.st==='missed')missed++});
+    var rep=sum(pay,function(p){return q(p.amount)}),ok=dn.filter(function(v){return v.out==='paid'||v.out==='order'}).length;
+    return {u:u,role:vstRole(u),sch:vs.length,done:dn.length,pc:vs.length?Math.round(dn.length*1000/vs.length)/10:0,miss:mi.length,uniq:Object.keys(uq).length,rep:dn.length-Object.keys(uq).length,orders:ord.length,bags:sum(ord,function(p){return sum(p.lines||[],function(l){return q(l.q)})}),sales:sum(ord,propTotal),reported:rep,approved:sum(apr,function(p){return q(p.amount)}),perv:dn.length?Math.round(rep/dn.length):0,succ:dn.length?Math.round(ok*1000/dn.length)/10:0,cm:cms.length,prom:prom,kept:kept,cmiss:missed,nop:dn.filter(function(v){return ['nopay','refused','closed','unavail'].indexOf(v.out)>=0}).length};
+  });
+}
+function vstPerf(w){
+  var from=VS.pf||today().slice(0,8)+'01',to=VS.pt||today(),R=vstPerfRows(w,from,to);
+  var hd=['Employee','Role','Visits scheduled','Visits done','Completion %','Missed visits','Unique parties','Repeat visits','Orders','Bags ordered','Sales generated','Payment reported','Payment approved','Collection per visit','Successful visits %','Promises','Promised amount','Promise kept','Missed promises','No-payment visits'];
+  var row=function(r){return [r.u.name,r.role,r.sch,r.done,r.pc,r.miss,r.uniq,r.rep,r.orders,r.bags,r.sales,r.reported,r.approved,r.perv,r.succ,r.cm,r.prom,Math.round(r.kept),r.cmiss,r.nop]};
+  CV.vperf=function(){return {file:w+'-employee-performance-'+from+'-to-'+to+'.csv',rows:[hd].concat(R.map(row))}};
+  return '<div class="card"><div class="frow"><label class="fld"><span>From</span><input type="date" data-vf="pf" value="'+esc(from)+'"></label><label class="fld"><span>To</span><input type="date" data-vf="pt" value="'+esc(to)+'"></label></div><div class="hint" style="margin-top:6px">Reported money is what the employee sent for approval. Approved money is what Head Office has posted. Judge the results, not only the number of visits.</div><div class="chips" style="margin-top:8px">'+csvBtn('vperf')+'</div></div>'
+   +(R.length?'<div class="tw" style="margin-top:10px"><table><thead><tr>'+hd.map(function(x,i){return '<th'+(i>1?' class="r"':'')+'>'+esc(x)+'</th>'}).join('')+'</tr></thead><tbody>'+R.map(function(r){var a=row(r);return '<tr>'+a.map(function(x,i){return '<td'+(i>1?' class="num"':'')+'>'+(i===0||i===1?esc(String(x)):(i>=10&&i<=13||i===16||i===17?money(x):nfmt(x)))+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>':'<div class="hint" style="margin-top:10px">No employees yet.</div>');
+}
+function vstSet(w){
+  var ws=(S.W.wings||[]).filter(function(x){return colTypeOK(x)&&x.type!=='cement'});
+  return '<div class="card"><b>Use visits in other wings</b><div class="hint">Cement has Visits already. Tick another wing to give it a Visits tab. Collectors of that wing do the visits.</div>'
+   +(ws.length?ws.map(function(x){return '<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-vwing="'+esc(x.id)+'"'+(vstOn(x.id)?' checked':'')+'> '+esc(x.name)+'</label>'}).join(''):'<div class="hint" style="margin-top:8px">No other wing has parties.</div>')+'</div>';
+}
+/* ---- employee: my visits ---- */
+function vstMyEmp(){return S.user&&S.user.role==='rep'}
+function vstCard(v,co){
+  var w=v.w,m=null,rows=vstRowsC(w).filter(function(x){return x.p.id===v.party})[0],p=rows?rows.p:null,lim=ucosOf(S.user),st=vstState(v);
+  var h='<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div style="min-width:0"><b style="font-size:16px">'+esc(vstPN(v))+'</b> '+vstStPill(v)+(v.out?' <span class="pill '+VOK[v.out]+'">'+VOUT[v.out]+'</span>':'')+'<div class="hint">'+(p?(p.phone?'<a href="tel:'+esc(p.phone)+'">'+esc(p.phone)+'</a>':'no phone')+(p.phone2?' \u00b7 <a href="tel:'+esc(p.phone2)+'">'+esc(p.phone2)+'</a>':'')+' \u00b7 '+esc(p.addr||''):'')+'</div>'+(v.why?'<div class="hint">'+esc(v.why)+'</div>':'')+(st==='missed'?'<div class="hint" style="color:var(--bad)">Planned for '+esc(nice(v.date))+'</div>':'')+'</div></div>';
+  if(rows){h+='<div class="grid g2" style="margin-top:8px"><div><div class="hint"><b>Outstanding</b></div>'+vstBalTxt(rows,'',lim)+'</div><div><div class="hint"><b>Last 30 days</b></div>'+vstMonTxt(rows,'',lim)+'</div></div><div class="hint" style="margin-top:4px">Last visited: '+(rows.lv?esc(nice(rows.lv.date))+' by '+esc((rows.lv.doneBy||rows.lv.emp).name):'never')+' \u00b7 Last payment: '+(rows.lp?esc(nice(rows.lp.date))+' '+money(rows.lp.amt):'none')+'</div>'
+    +rows.cm.map(function(x){return '<div class="notice" style="margin-top:6px;border-color:'+(x.c.st==='missed'?'#dc2626':'#d97706')+'">Promised <b>'+money(x.c.rem)+'</b> for '+esc(nice(x.v.cm.date))+' '+vstCmPill(x.c)+'</div>'}).join('')}
+  var pr=(v.pids||[]).map(function(x){var q2=vstProp(x.id);return q2?'<div class="hint">'+(x.k==='paid'?'Payment ':'Order ')+esc(q2.vno||'')+' '+money(x.k==='paid'?q2.amount:propTotal(q2))+' \u00b7 '+(q2.status==='approved'?'approved':q2.status==='rejected'?'rejected':'waiting for approval')+'</div>':''}).join('');
+  if(pr)h+='<div style="margin-top:6px">'+pr+'</div>';
+  if(v.note)h+='<div class="hint" style="margin-top:4px">Remarks: '+esc(v.note)+'</div>';
+  if(v.cm)h+='<div class="hint" style="margin-top:4px">Promised <b>'+money(v.cm.amt)+'</b> for '+esc(nice(v.cm.date))+' '+vstCmPill(vstCm(v))+'</div>';
+  if(v.status!=='cancel'){var today0=v.status==='sched'||v.date===today();if(today0)h+='<div class="chips" style="margin-top:10px"><button class="btn sm pri" data-act="vpay" data-v="'+v.id+'">Collect payment</button>'+(isCol()?'':'<button class="btn sm pri" data-act="vord" data-v="'+v.id+'">Place order</button>')+(v.status==='sched'?'<button class="btn sm" data-act="vopen" data-v="'+v.id+'">Complete visit</button>':'')+'</div>'}
+  return h+'</div>';
+}
+function vstMy(){
+  if(!vstMyEmp())return '';
+  var u=S.user,td=today(),d=VS.myd||td,mine=vsts().filter(function(v){return v.emp.id===u.id&&v.status!=='cancel'}),dayL=mine.filter(function(v){return v.date===d}),late=d===td?mine.filter(function(v){return v.status==='sched'&&v.date<td}):[];
+  var cm=mine.filter(function(v){if(!v.cm)return false;var c=vstCm(v);return c.st==='due'||c.st==='missed'});
+  if(!mine.length)return '';
+  var nav='<div class="dnav" style="margin:6px 0"><button class="btn sm" data-act="vmd" data-v="-1">\u2039</button><b>'+esc(d===td?'Today':nice(d))+'</b><button class="btn sm" data-act="vmd" data-v="1">\u203a</button>'+(d!==td?'<button class="btn sm" data-act="vmd" data-v="0">Today</button>':'')+'</div>';
+  var done=dayL.filter(function(v){return v.status==='done'}).length;
+  return '<div class="sec"><h2>My visits</h2><span class="hint">'+done+' of '+dayL.length+' done'+(late.length?' \u00b7 '+late.length+' earlier pending':'')+'</span></div>'+nav
+   +(cm.length?'<div class="notice" style="border-color:#d97706"><b>Promises due or late:</b> '+cm.map(function(v){return esc(vstPN(v))+' '+money(vstCm(v).rem)+' ('+esc(nice(v.cm.date).replace(/ \d{4}$/,''))+')'}).join(' \u00b7 ')+'</div>':'')
+   +(late.length?'<div class="hint" style="margin-top:8px;color:var(--bad)"><b>Not done from earlier days</b></div>'+late.map(function(v){return vstCard(v)}).join(''):'')
+   +(dayL.length?dayL.sort(function(a,b){return (a.status==='done'?1:0)-(b.status==='done'?1:0)||vstPN(a).localeCompare(vstPN(b))}).map(function(v){return vstCard(v)}).join(''):'<div class="hint">No visits planned for this day.</div>');
+}
+/* outcome sheet */
+var VF=null;
+function vfRead(){if(!VF)return;var g=function(i){var e=$('#'+i);return e?e.value:null},v;if((v=g('vf-n'))!==null)VF.note=v;if((v=g('vf-cd'))!==null)VF.cd=v;if((v=g('vf-ca'))!==null)VF.ca=v;if((v=g('vf-nx'))!==null)VF.next=v;var e=$('#vf-g');if(e)VF.gps=e.checked}
+function vfOpen(id){
+  var v=vsts().filter(function(x){return x.id===id})[0];if(!v||v.status!=='sched')return;if(!isAdmin()&&(!S.user||v.emp.id!==S.user.id))return;
+  VF={id:id,out:'',note:'',cd:'',ca:'',next:'',gps:true};vfDraw();
+}
+function vfDraw(){
+  var v=vsts().filter(function(x){return x.id===VF.id})[0];if(!v)return;var out=VF.out,col=(function(){var u=S.users.filter(function(x){return x.id===v.emp.id})[0];return !!(u&&u.perm&&u.perm.col)})();
+  var keys=Object.keys(VOUT).filter(function(k){return !(k==='order'&&col)&&!((k==='order'||k==='paid')&&!isRep())});
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Visit outcome"><header><h2>Visit \u00b7 '+esc(vstPN(v))+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="hint">What happened during the visit?</div><div class="chips" style="margin:8px 0">'+keys.map(function(k){return '<button class="chip'+(out===k?' on':'')+'" data-act="vfout" data-v="'+k+'">'+VOUT[k]+'</button>'}).join('')+'</div>'
+   +(out==='paid'?'<div class="notice">Enter the amount in the payment form. It goes to Head Office for approval and this visit is completed when you send it.</div><button class="btn pri" data-act="vpay" data-v="'+v.id+'">Open payment form</button>':'')
+   +(out==='order'?'<div class="notice">Enter the order in the sales form. It goes to Head Office for approval and this visit is completed when you send it.</div><button class="btn pri" data-act="vord" data-v="'+v.id+'">Open order form</button>':'')
+   +(out==='commit'?'<div class="notice">A promise is only a promise. It does not change the party balance. A follow-up visit is booked for the promised date.</div><div class="frow"><label class="fld"><span>Promised payment date</span><input id="vf-cd" type="date" min="'+today()+'" value="'+esc(VF.cd)+'"></label><label class="fld"><span>Expected amount \u09f3</span><input id="vf-ca" type="number" min="0" inputmode="decimal" value="'+esc(VF.ca)+'"></label></div>':'')
+   +(out&&out!=='paid'&&out!=='order'?'<label class="fld"><span>Remarks (optional)</span><input id="vf-n" value="'+esc(VF.note)+'" autocomplete="off"></label>'+(out!=='commit'?'<label class="fld"><span>Visit again on (optional)</span><input id="vf-nx" type="date" min="'+today()+'" value="'+esc(VF.next)+'"></label>':'')+'<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="vf-g" type="checkbox"'+(VF.gps?' checked':'')+'> Add my location to this visit (if the phone allows it)</label>':'')
+   +'<div class="err" id="vf-e" role="alert"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button>'+(out&&out!=='paid'&&out!=='order'?'<button class="btn pri" data-act="vfsave">Save visit</button>':'')+'</div></footer></div></div>';
+}
+function vfSave(){
+  vfRead();var v=vsts().filter(function(x){return x.id===VF.id})[0],er=$('#vf-e');function bad(m){if(er)er.textContent=m}
+  if(!v||v.status!=='sched')return bad('This visit is already reported.');if(!VF.out)return bad('Choose what happened.');
+  if(VF.out==='commit'){if(!VF.cd)return bad('Choose the promised payment date.');if(VF.cd<today())return bad('The promised date cannot be in the past.');if(!(q(VF.ca)>0))return bad('Enter the expected amount.')}
+  if(VF.next&&VF.next<today())return bad('The next visit date cannot be in the past.');
+  var d={out:VF.out,note:(VF.note||'').trim(),cd:VF.cd,ca:VF.ca,next:VF.next};
+  var fin=function(g){var x=vsts().filter(function(y){return y.id===VF.id})[0];if(x&&x.status==='sched'){d.gps=g;vstFinish(x,d)}VF=null;closeSheet();toast('Visit saved');render()};
+  if(VF.gps){if(er)er.textContent='';vstGps(fin)}else fin(null);
+}
+function vstPayOpen(id,kind){
+  var v=vsts().filter(function(x){return x.id===id})[0];if(!v||v.status==='cancel')return;if(!S.user||(v.emp.id!==S.user.id&&!isAdmin()))return;if(!isRep()){toast('Open this from the sales rep or collector login');return}
+  S.vlink={vid:id,t:Date.now()};closeSheet();var u=S.user;
+  if(isCol()){clOpen('');if(CL){CL.w=v.w;CL.party=v.party;CL.co='';clDraw()}return}
+  var w=repWingOf(u);if(!w)return;
+  E=blankE(kind==='order'?'sale':'receipt',w.id,{co:repCo(u)||undefined,party:v.party});E.prop=true;E.propId='';drawE();
+}
+function vstReas(id){var v=vsts().filter(function(x){return x.id===id})[0];if(!v||!isAdmin())return;VS.rs={id:id,emp:v.emp.id,date:v.date};vstReasDraw()}
+function vstReasDraw(){
+  var v=vsts().filter(function(x){return x.id===VS.rs.id})[0];if(!v)return;
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Reassign visit"><header><h2>Reassign \u00b7 '+esc(vstPN(v))+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="frow"><label class="fld"><span>Employee</span><select id="vr-e">'+sOpts(vstEmps(v.w).map(function(u){return [u.id,u.name+' ('+vstRole(u)+')']}),VS.rs.emp)+'</select></label><label class="fld"><span>Date</span><input id="vr-d" type="date" min="'+today()+'" value="'+esc(VS.rs.date)+'"></label></div><div class="err" id="vr-x" role="alert"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="vreassave">Save</button></div></footer></div></div>';
+}
+function vstReasSave(){
+  var v=vsts().filter(function(x){return x.id===VS.rs.id})[0],e=($('#vr-e')||{}).value,d=($('#vr-d')||{}).value,er=$('#vr-x');if(!v||v.status!=='sched')return;
+  var u=vstEmps(v.w).filter(function(x){return x.id===e})[0];if(!u){if(er)er.textContent='Choose the employee.';return}if(!d||d<today()){if(er)er.textContent='Choose today or a later date.';return}
+  var ch=[];if(u.id!==v.emp.id){ch.push(v.emp.name+' \u2192 '+u.name);v.emp={id:u.id,name:u.name}}if(d!==v.date){ch.push(v.date+' \u2192 '+d);v.date=d}
+  if(ch.length){vstLog(v,'rescheduled',ch.join('; '));vstSave(v);logEvent('settings','Visit to '+vstPN(v)+' changed: '+ch.join('; '),null,null,v.w)}
+  VS.rs=null;closeSheet();render();
+}
+function vstCancel(id,kind){
+  var v=vsts().filter(function(x){return x.id===id})[0];if(!v||!isAdmin())return;VS.cx={id:id,kind:kind||'visit'};
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Cancel"><header><h2>Cancel '+(kind==='cm'?'promise':'visit')+' \u00b7 '+esc(vstPN(v))+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="notice">It stays on record as cancelled. Nothing is deleted.</div><label class="fld"><span>Reason</span><input id="vx-r" autocomplete="off"></label><div class="err" id="vx-e" role="alert"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Back</button><button class="btn pri" data-act="vcancsave">Cancel '+(kind==='cm'?'promise':'visit')+'</button></div></footer></div></div>';
+}
+function vstCancelSave(){
+  var c=VS.cx,v=c&&vsts().filter(function(x){return x.id===c.id})[0],r=(($('#vx-r')||{}).value||'').trim(),er=$('#vx-e');if(!v)return;if(!r){if(er)er.textContent='Write the reason.';return}
+  if(c.kind==='cm'){if(!v.cm)return;v.cm.st='void';v.cm.cause=r;vstLog(v,'promise cancelled',r);var f=vsts().filter(function(x){return x.id===v.fu})[0];if(f&&f.status==='sched'){f.status='cancel';f.cause='Promise cancelled: '+r;vstLog(f,'cancelled',r);vstSave(f)}}
+  else{if(v.status!=='sched')return;v.status='cancel';v.cause=r;vstLog(v,'cancelled',r)}
+  vstSave(v);logEvent('settings','Cancelled '+(c.kind==='cm'?'promise':'visit')+' for '+vstPN(v)+': '+r,null,null,v.w);VS.cx=null;closeSheet();render();
+}
+document.addEventListener('change',function(ev){
+  var el=ev.target;if(!el||!el.dataset)return;
+  if(el.dataset.vwing){if(!isOwnerAdm()){render();return}var l=(S.cfg.vstW||(S.cfg.vstW=[])),i=l.indexOf(el.dataset.vwing);if(el.checked&&i<0)l.push(el.dataset.vwing);if(!el.checked&&i>=0)l.splice(i,1);S.cfgDirty=true;persistCfg();render();return}
+  if(el.dataset.vsel){VS.sel[el.dataset.vsel]=el.checked;var n=Object.keys(VS.sel).filter(function(k){return VS.sel[k]}).length;render();return}
+  var k=el.dataset.vf;if(!k)return;var v=el.value;
+  if(k==='area'||k==='co'||k==='days'||k==='hi'||k==='sort'||k==='q')VS.f[k]=v;
+  else if(k==='only'){VS.f.od=v==='od'?'1':'';VS.f.cmd=v==='cmd'?'1':''}
+  else if(k==='emp'||k==='rdate'||k==='hf'||k==='ht'||k==='hemp'||k==='hout'||k==='hp'||k==='pf'||k==='pt')VS[k]=v;
+  else if(k==='date')VS.date=v||today();
+  render();
+});
+function vstActs(a,v,el){
+  if(a==='vsub'){VS.sub=v;render();return true}
+  if(a==='vdate'){VS.date=v==='0'?today():vstAdd(VS.date||today(),+v);render();return true}
+  if(a==='vmd'){VS.myd=v==='0'?'':vstAdd(VS.myd||today(),+v);render();return true}
+  if(a==='vsall'){var w=S.wing;vstFilter(w,vstRowsC(w)).slice(0,300).forEach(function(m){VS.sel[m.p.id]=true});render();return true}
+  if(a==='vsclr'){VS.sel={};render();return true}
+  if(a==='vgen'){vstGen();return true}
+  if(a==='vopen'){vfOpen(v);return true}
+  if(a==='vfout'){vfRead();VF.out=v;vfDraw();return true}
+  if(a==='vfsave'){vfSave();return true}
+  if(a==='vpay'){vstPayOpen(v,'pay');return true}
+  if(a==='vord'){vstPayOpen(v,'order');return true}
+  if(a==='vreas'){vstReas(v);return true}
+  if(a==='vreassave'){vstReasSave();return true}
+  if(a==='vcanc'){vstCancel(v,'visit');return true}
+  if(a==='vcmvoid'){vstCancel(v,'cm');return true}
+  if(a==='vcancsave'){vstCancelSave();return true}
+  return false;
+}
+
 function vHO(){
   var t=S.tab;
   if(!isAdmin()&&!hoTabOK(t)){var ft=hoFirstTab();if(hoTabOK(ft)){S.tab=t=ft}else return '<div class="empty"><b>No access</b><div class="hint">Ask the admin to give you Head Office access.</div></div>'}
@@ -7576,6 +7934,7 @@ function dbRawSheets(){
   out.push({name:'Company settings',rows:[['Company settings'],[],['Setting','Value']].concat(Object.keys(S.cfg).filter(function(k){return !Array.isArray(S.cfg[k])}).map(function(k){var v=S.cfg[k];return [k,v&&typeof v==='object'?rawJson(v):(v==null?'':v)]}))});
   if(S.vault){['fds','dps'].forEach(function(k){if(Array.isArray(S.vault[k])&&S.vault[k].length)add('Vault \u00b7 '+k,'Vault \u00b7 '+k,S.vault[k],['id','n','bank','acno'])})}
   add('Sales proposals','Sales proposals',S.props||[],['date','id']);
+  add('Field visits','Field visits',S.visits||[],['date','id']);
   add('Users','Users (passwords are never exported)',bkUsers().map(function(u){return {id:u.id,name:u.name,role:u.role,active:u.on,permissions:u.perm}}),['id','name','role','active']);
   add('Activity log (raw)','Activity log (history lines)',(S.audit||[]).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)}),['ts','at','kind','w','msg']);
   return out;
@@ -9227,6 +9586,7 @@ document.addEventListener('click',function(ev){
   else if(a==='repusersave'){repUserSave(v||'')}
   else if(a==='repbulksave'){repBulkSave()}
   else if(a==='repseed'){S.admBack=!!document.querySelector('[aria-label="Admin control"]');repSeed10()}
+  else if(vstActs(a,v,el)){}
   else if(a==='rpnew'){rpOpen(v)}
   else if(a==='colnew'){clOpen('')}
   else if(a==='coledit'){clOpen(v)}
@@ -10550,7 +10910,7 @@ function clSend(){
   var isE=!!CL.edit,o=isE?props().filter(function(x){return x.id===CL.edit})[0]:null;if(isE&&(!o||o.status!=='pending'))return bad('This proposal can no longer be edited.');
   var p={id:isE?o.id:uid(),kind:'pay',col:1,w:CL.w,co:CL.co||'',rep:{id:u.id,name:u.name},date:CL.date,time:CL.time||hm(),ts:isE?o.ts:Date.now(),party:CL.party,partyNew:'',note:(CL.note||'').trim(),amount:amt,how:'',status:'pending'};
   if(isE){var ch=[];if(q(o.amount)!==amt)ch.push('amount '+money(o.amount)+' \u2192 '+money(amt));if(o.party!==p.party)ch.push('party changed');if(o.date!==p.date)ch.push('date '+o.date+' \u2192 '+p.date);if((o.note||'')!==p.note)ch.push('note changed');p.vno=o.vno;p.hist=(o.hist||[]).slice();propLog(p,'edited',ch.join('; ')||'no visible change');propSave(p);logEvent('settings','Collector '+u.name+' edited '+p.vno+(ch.length?' ('+ch.join('; ')+')':''),null,null,p.w);toast('Updated '+p.vno)}
-  else{p.vno=propNo('pay');propLog(p,'sent','');propSave(p);logEvent('settings','Collector '+u.name+' collected '+money(amt)+' from '+((eparty(p.w,p.party)||{}).n||'')+' ('+p.vno+') for approval',null,null,p.w);toast('Sent for approval. Voucher '+p.vno)}
+  else{p.vno=propNo('pay');propLog(p,'sent','');propSave(p);vstAfterProp(p);logEvent('settings','Collector '+u.name+' collected '+money(amt)+' from '+((eparty(p.w,p.party)||{}).n||'')+' ('+p.vno+') for approval',null,null,p.w);toast('Sent for approval. Voucher '+p.vno)}
   closeSheet();CL=null;render();
 }
 function vCol(){
@@ -10561,6 +10921,7 @@ function vCol(){
   var edit=function(p){return '<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="coledit" data-v="'+p.id+'">Edit</button></div>'};
   return top('Collector','<b>'+esc(u.name)+'</b> \u00b7 '+esc(colWings().map(function(w){return w.name}).join(', ')||'no wing'),'<button class="btn pri" data-act="colnew">+ Collect cash</button>')
    +'<div class="notice" style="margin-top:10px">Everything you enter is a proposal. It is posted in the books only after Head Office approves it.</div>'
+   +vstMy()
    +'<div class="grid g3" style="margin-top:10px">'+stat('Collected today',money(todayAmt),Object.keys(byW).map(function(k){return esc((wing(k)||{}).name||'')+' '+money(byW[k])}).join(' \u00b7 ')||'nothing yet')+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return q(p.amount)}))+' to be approved')+stat('Approved',ok.length,'posted in the books')+'</div>'
    +'<div class="sec"><h2>Waiting for approval</h2></div>'+(pend.length?pend.map(function(p){return propCard(p,edit(p))}).join(''):'<div class="hint">Nothing waiting.</div>')
    +'<div class="sec"><h2>Rejected today</h2></div>'+(rej.filter(propToday).length?rej.filter(propToday).map(function(p){return propCard(p)}).join(''):'<div class="hint">None today.</div>')
@@ -10575,6 +10936,7 @@ function vRep(){
   return top('Sales representative','<b>'+esc(u.name)+'</b> · '+(co?esc(co):'all companies')+(w?' · '+esc(w.name):''),'<button class="btn pri" data-act="rpnew" data-v="order">+ Sales order</button><button class="btn pri" data-act="rpnew" data-v="pay">+ Payment received</button><button class="btn tpob" data-act="rpnew" data-v="tpo">+ Transport paid by customer</button><button class="btn" data-act="rpnew" data-v="party">+ New party</button>')
    +cch
    +'<div class="notice" style="margin-top:10px">Everything you enter is a proposal. It is posted in the books only after Head Office approves it. To sell to a new party, first send the party for approval.</div>'
+   +vstMy()
    +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
    +(w?rpPartyReports(w.id,co):'')
    +(w?rpReportHtml(w.id,co):'')
@@ -10608,7 +10970,7 @@ function rpSendE(t){
     p.vno=o.vno;p.hist=(o.hist||[]).slice();propLog(p,'edited',ch.join('; ')||'no visible change');propSave(p);
     logEvent('settings','Sales representative '+u.name+' edited '+p.vno+(ch.length?' ('+ch.join('; ')+')':''),null,null,w.id);toast('Updated '+p.vno);
   }else{
-    p.vno=propNo(p.kind);propLog(p,'sent','');propSave(p);
+    p.vno=propNo(p.kind);propLog(p,'sent','');propSave(p);vstAfterProp(p);
     logEvent('settings','Sales representative '+u.name+' sent '+(p.kind==='order'?'sales order ':'payment proposal ')+p.vno+' ('+money(propTotal(p))+') for approval',null,null,w.id);toast('Sent for approval. Voucher '+p.vno);
   }
   closeSheet();E=null;render();
@@ -10872,7 +11234,7 @@ async function doBackup(){
   toast('Preparing the full backup…');
   var audit=await bkAudit();
   var j={app:'ahakim-ledger',format:2,at:new Date().toISOString(),by:S.user?S.user.name:'',
-    config:clone(S.cfg),wings:clone(S.W),txns:clone(S.txns),ent:clone(S.ent),deleted:clone(S.trash),audit:audit,users:bkUsers(),props:clone(S.props||[])};
+    config:clone(S.cfg),wings:clone(S.W),txns:clone(S.txns),ent:clone(S.ent),deleted:clone(S.trash),audit:audit,users:bkUsers(),props:clone(S.props||[]),visits:clone(S.visits||[])};
   if(dumpAdm()&&S.vault)j.vault=clone(S.vault);
   j.counts=bkCounts(j);
   var txt=JSON.stringify(j),back=null;try{back=bkCounts(JSON.parse(txt))}catch(e){}
@@ -10944,6 +11306,7 @@ async function doRestore(){
   }
   var np=0;(r.props||[]).forEach(function(p0){if(!p0||!p0.id)return;np++;var k0=(S.props||[]).findIndex(function(x){return x.id===p0.id});if(k0>=0)S.props[k0]=clone(p0);else props().push(clone(p0))});
   if(np&&db){for(var pi=0;pi<(r.props||[]).length;pi++){try{await put('props',r.props[pi].id,r.props[pi])}catch(e){bad++}}}
+  if(db){for(var vi=0;vi<(r.visits||[]).length;vi++){var v0=r.visits[vi];if(!v0||!v0.id)continue;var kv=(S.visits||[]).findIndex(function(x){return x.id===v0.id});if(kv>=0)S.visits[kv]=clone(v0);else vsts().push(clone(v0));try{await put('visits',v0.id,v0)}catch(e){bad++}}}
   var nv=0;if(r.vault&&dumpAdm()){S.vault=clone(r.vault);nv=(r.vault.fds||[]).length;if(db){try{await db.doc('vault/dump').set(clone(r.vault))}catch(e){bad++}}}
   var na=0;
   if(doAud&&r.audit&&r.audit.length&&db){
@@ -12080,7 +12443,8 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({"Cylinder lending":"সিলিন্ডার ধার","Cylinder Lending":"সিলিন্ডার ধার","Cylinder lending (taken / given)":"সিলিন্ডার ধার (নেওয়া / দেওয়া)","Taken, given, returned":"নেওয়া, দেওয়া, ফেরত","Cylinders taken or given, with returns":"নেওয়া বা দেওয়া সিলিন্ডার ও ফেরত","We gave (lent out)":"আমরা দিয়েছি (ধার)","We took (borrowed)":"আমরা নিয়েছি (ধার)","They returned to us":"তারা আমাদের ফেরত দিয়েছে","We returned to them":"আমরা তাদের ফেরত দিয়েছি","What happened":"কী হয়েছে","Taken from / returned to":"যার কাছ থেকে নেওয়া / যাকে ফেরত","Given to / returned by":"যাকে দেওয়া / যে ফেরত দিয়েছে","Dealer, company or person":"ডিলার, কোম্পানি বা ব্যক্তি","Cylinders":"সিলিন্ডার","Cylinders you lend out. They leave your stock now.":"যে সিলিন্ডার ধার দিচ্ছেন। এখনই আপনার মজুত থেকে কমবে।","Cylinders you borrow. They are added to your stock now.":"যে সিলিন্ডার ধার নিচ্ছেন। এখনই আপনার মজুতে যোগ হবে।","Cylinders that come back to you. They are added to your stock.":"যে সিলিন্ডার আপনার কাছে ফেরত আসছে। মজুতে যোগ হবে।","Cylinders you give back. They leave your stock.":"যে সিলিন্ডার ফেরত দিচ্ছেন। মজুত থেকে কমবে।","Cylinders lent out or borrowed. Stock changes by itself when you record one.":"ধার দেওয়া বা নেওয়া সিলিন্ডার। এন্ট্রি করলে মজুত নিজে থেকে বদলায়।","Nothing is out on loan.":"কোনো সিলিন্ডার ধারে নেই।","Open balance":"খোলা ব্যালেন্স","With":"কার সাথে","Cylinder":"সিলিন্ডার","Type who the cylinders were lent to or borrowed from.":"কাকে ধার দেওয়া বা কার কাছ থেকে নেওয়া তা লিখুন।","Enter at least one quantity.":"অন্তত একটি পরিমাণ লিখুন।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"This entry is dated":"এই এন্ট্রির তারিখ"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Add a lending party":"ধারের পার্টি যোগ করুন","Save party":"পার্টি সংরক্ষণ","Lending parties":"ধারের পার্টি","No lending parties yet":"এখনো কোনো ধারের পার্টি নেই","Interchange":"আদান-প্রদান","cylinders, all time":"সিলিন্ডার, সর্বমোট","We gave":"আমরা দিয়েছি","We took":"আমরা নিয়েছি","They returned":"তারা ফেরত দিয়েছে","We returned":"আমরা ফেরত দিয়েছি","Balance":"ব্যালেন্স","‹ All lending parties":"‹ সব ধারের পার্টি","Open lending window":"ধারের উইন্ডো খুলুন","Settled":"নিষ্পত্তি","No lending recorded with this party yet.":"এই পার্টির সাথে এখনো কোনো ধার নেই।"});
-(function(o){for(var k in o)BN[k]=o[k]})({"Adjust Stock":"স্টক সমন্বয়","Only the admin can adjust stock":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন","Only the admin can adjust stock.":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Buy materials":"কাঁচামাল ক্রয়","Use / issue":"ব্যবহার / ইস্যু","Purchase items":"ক্রয়ের আইটেম","Add a purchase item":"ক্রয়ের আইটেম যোগ করুন","Opening balance":"ওপেনিং ব্যালেন্স","Materials used or issued":"ব্যবহৃত / ইস্যুকৃত মালামাল","Bought":"কেনা","Used":"ব্যবহৃত","Opening":"ওপেনিং"});(function(o){for(var k in o)BN[k]=o[k]})({"Company":"কোম্পানি","Cement companies (tick none = all companies)":"সিমেন্ট কোম্পানি (কোনোটি টিক না দিলে সব কোম্পানি)","The representative sees these companies and their products only.":"প্রতিনিধি শুধু এই কোম্পানি ও তাদের পণ্য দেখবেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Rejected today":"আজকের বাতিল","Approved today":"আজকের অনুমোদিত","None today.":"আজ কিছু নেই।","earlier entries":"আগের এন্ট্রি","approved and rejected before today":"আজকের আগে অনুমোদিত ও বাতিল","Logbook \u00b7 earlier entries":"লগবুক · আগের এন্ট্রি"});(function(o){for(var k in o)BN[k]=o[k]})({"Download party details":"পার্টির বিবরণ ডাউনলোড","Company-wise":"কোম্পানি অনুযায়ী","All companies together":"সব কোম্পানি একসাথে","Mobile number":"মোবাইল নম্বর","Name in Bangla":"বাংলা নাম"});(function(o){for(var k in o)BN[k]=o[k]})({"Second phone (optional)":"দ্বিতীয় ফোন (ঐচ্ছিক)","Second mobile number":"দ্বিতীয় মোবাইল নম্বর"});var BNRE=null;
+(function(o){for(var k in o)BN[k]=o[k]})({"Adjust Stock":"স্টক সমন্বয়","Only the admin can adjust stock":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন","Only the admin can adjust stock.":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Buy materials":"কাঁচামাল ক্রয়","Use / issue":"ব্যবহার / ইস্যু","Purchase items":"ক্রয়ের আইটেম","Add a purchase item":"ক্রয়ের আইটেম যোগ করুন","Opening balance":"ওপেনিং ব্যালেন্স","Materials used or issued":"ব্যবহৃত / ইস্যুকৃত মালামাল","Bought":"কেনা","Used":"ব্যবহৃত","Opening":"ওপেনিং"});(function(o){for(var k in o)BN[k]=o[k]})({"Company":"কোম্পানি","Cement companies (tick none = all companies)":"সিমেন্ট কোম্পানি (কোনোটি টিক না দিলে সব কোম্পানি)","The representative sees these companies and their products only.":"প্রতিনিধি শুধু এই কোম্পানি ও তাদের পণ্য দেখবেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Rejected today":"আজকের বাতিল","Approved today":"আজকের অনুমোদিত","None today.":"আজ কিছু নেই।","earlier entries":"আগের এন্ট্রি","approved and rejected before today":"আজকের আগে অনুমোদিত ও বাতিল","Logbook \u00b7 earlier entries":"লগবুক · আগের এন্ট্রি"});(function(o){for(var k in o)BN[k]=o[k]})({"Download party details":"পার্টির বিবরণ ডাউনলোড","Company-wise":"কোম্পানি অনুযায়ী","All companies together":"সব কোম্পানি একসাথে","Mobile number":"মোবাইল নম্বর","Name in Bangla":"বাংলা নাম"});(function(o){for(var k in o)BN[k]=o[k]})({"Second phone (optional)":"দ্বিতীয় ফোন (ঐচ্ছিক)","Second mobile number":"দ্বিতীয় মোবাইল নম্বর"});(function(o){for(var k in o)BN[k]=o[k]})({'My visits':'আমার ভিজিট','Visits & collection':'ভিজিট ও আদায়','Visits':'ভিজিট','Roster':'রোস্টার','Generate roster':'রোস্টার তৈরি করুন','Collect payment':'টাকা আদায়','Place order':'অর্ডার নিন','Complete visit':'ভিজিট সম্পন্ন করুন','Record visit':'ভিজিট লিখুন','Pending visit':'ভিজিট বাকি','Visited':'ভিজিট হয়েছে','Missed':'মিস হয়েছে','Promises':'প্রতিশ্রুতি','Payment commitment':'পেমেন্টের প্রতিশ্রুতি','Payment collected':'টাকা আদায় হয়েছে','Order received':'অর্ডার পাওয়া গেছে','No payment provided':'টাকা দেয়নি','Shop closed':'দোকান বন্ধ','Party unavailable':'পার্টি নেই','Refused payment':'টাকা দিতে অস্বীকার','Save visit':'ভিজিট সংরক্ষণ করুন','Promised payment date':'প্রতিশ্রুত তারিখ','Expected amount ৳':'প্রত্যাশিত টাকা ৳','Visit again on (optional)':'আবার ভিজিট (ঐচ্ছিক)','Employee performance':'কর্মী কার্যক্ষমতা','Cancel promise':'প্রতিশ্রুতি বাতিল','Open promises':'খোলা প্রতিশ্রুতি','Visits completed':'সম্পন্ন ভিজিট'});
+var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
   if(BNRE)return BNRE;
