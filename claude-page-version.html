@@ -3894,7 +3894,7 @@ function vEExp(w){
    +'<div class="card" style="margin-top:14px"><h3>By category</h3>'+hbars(Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]}).map(function(k){return {l:k,v:cats[k],t:money(cats[k])}}))+'</div>'
    +'<div class="sec"><h2>All expenses</h2></div>'+(all.length?all.map(function(t){return eCard(t,{date:true})}).join(''):'<div class="empty"><b>No expenses recorded for this month</b></div>');
 }
-function vERep(w){return rbCard(w)+vERep0(w)+partyCreditCard(w)}
+function vERep(w){return rbCard(w)+pdCard(w)+vERep0(w)+partyCreditCard(w)}
 function vERep0(w){
   var ty=wtype(w),p=S.xp||'month',rg=xrange(p),list=entsOf(w).filter(function(t){return t.date>=rg.from&&t.date<=rg.to}),r=engSummary(w,list,rg.from,rg.to),d=wdat(w);
   var ttl=xttl(p);
@@ -9232,6 +9232,7 @@ document.addEventListener('click',function(ev){
   else if(a==='coledit'){clOpen(v)}
   else if(a==='clsend'){clSend()}
   else if(a==='rpedit'){rpEdit(v)}
+  else if(a==='pdco'){S.pdco=v;render()}
   else if(a==='rprt'){S.rpt=v;render()}
   else if(a==='rpdet'){S.rpt='det';S.rppid=v;render()}
   else if(a==='rpco'){S.rpco=v;render()}
@@ -10399,6 +10400,25 @@ function rpPStat(w,co,from,to){
   return m;
 }
 function rpOpenOf(p,co){var op=p.open||{};return co?q(op[co]):sum(Object.keys(op),function(k){return q(op[k])})}
+function pdCos(w){var l=(wdat(w).cos||[]).map(function(c){return c.n});if(isRep())l=l.filter(ucoOk);return l}
+function pdRows(w,co){
+  var P={};wdat(w).parties.forEach(function(p){P[p.id]=p});
+  var head=['Company','Party','Name in Bangla','Mobile number','Address','Opening','Billed','Received','Balance owed to us','Credit (we owe)'],rows=[head],cos=pdCos(w);
+  function add(c,list){list.forEach(function(r){var p=P[r.id]||{};rows.push([c||'All companies',r.n,p.bn||'',r.ph,r.ad,r.op,r.billed,r.rcv,r.bal>0.004?r.bal:'',r.bal<-0.004?-r.bal:''])})}
+  if(co==='*'){
+    cos.forEach(function(c){add(c,rpBalData(w,c))});
+    if(!isRep()||!cos.length)add('All companies',pdAll(w));
+  }else if(co===''){add('All companies',pdAll(w))}
+  else add(co,rpBalData(w,co));
+  return rows}
+function pdAll(w){var l=rpBalData(w,''),seen={};l.forEach(function(r){seen[r.id]=1});engParties(w).forEach(function(x){if(!seen[x.p.id])l.push({id:x.p.id,n:x.p.n,ph:x.p.phone||'',ad:x.p.addr||'',op:0,billed:0,rcv:0,bal:0,last:''})});l.sort(function(a,b){return a.n.localeCompare(b.n)});return l}
+function pdSel(w){var cos=pdCos(w),v=S.pdco;if(v==null)v=cos.length?'*':'';if(v!=='*'&&v!==''&&cos.indexOf(v)<0)v=cos.length?'*':'';return v}
+function pdCard(w){
+  if(!engParties(w).length)return '';
+  var cos=pdCos(w),sel=pdSel(w);
+  CV.pdet=function(){var c=pdSel(w);return {file:w+'-party-details-'+(c==='*'?'company-wise':c===''?'all':c.replace(/[^A-Za-z0-9]+/g,'-'))+'-'+today()+'.csv',rows:pdRows(w,c)}};
+  var chips='<div class="chips" style="margin:8px 0">'+(cos.length?'<button class="chip '+(sel==='*'?'on':'')+'" data-act="pdco" data-v="*">Company-wise</button>':'')+cos.map(function(c){return '<button class="chip '+(sel===c?'on':'')+'" data-act="pdco" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'<button class="chip '+(sel===''?'on':'')+'" data-act="pdco" data-v="">All companies together</button></div>';
+  return '<div class="card" style="margin-bottom:14px"><h3>Download party details</h3><div class="hint">Party name, Bangla name, mobile number, address, opening, billed, received and balance. Choose a company, or company-wise to get every company one after another.</div>'+chips+'<div class="chips">'+csvBtn('pdet')+'</div></div>'}
 function rpBalData(w,co){
   var st=rpPStat(w,co,'',''),rows=[];
   engParties(w).forEach(function(x){
@@ -10434,7 +10454,7 @@ function rpPartyReports(w,co){
   var sbox='<label class="fld" style="max-width:420px"><span>Find a party (type to search)</span><input id="rp-pq" type="search" value="'+esc(S.rpp||'')+'" placeholder="Name, phone or address" autocomplete="off"></label>'+((!qs?'':RS.length?'<div class="tw rbt rpt" style="margin-top:8px"><table><thead><tr><th>Party</th><th class="r">Opening</th><th class="r">Billed</th><th class="r">Received</th><th class="r">Due (owes us)</th><th class="r">Credit (we owe)</th><th></th></tr></thead><tbody>'
        +RS.map(function(r){return '<tr><td><b>'+esc(r.n)+'</b>'+(r.ph?'<br><small>'+esc(r.ph)+'</small>':'')+'</td><td class="num">'+money(r.op)+'</td><td class="num">'+money(r.billed)+'</td><td class="num">'+money(r.rcv)+'</td><td class="num">'+(r.bal>0.004?'<b>'+money(r.bal)+'</b>':'')+'</td><td class="num">'+(r.bal<-0.004?'<b>'+money(-r.bal)+'</b>':'')+'</td><td><button class="btn sm" data-act="rpdet" data-v="'+esc(r.id)+'">Details</button></td></tr>'}).join('')
        +'</tbody></table></div>':'<div class="hint" style="margin-top:8px">No party matches that search.</div>'));
-  var h='<div class="sec" id="rp-reports"><h2>Party reports \u00b7 '+esc(rpRepLabel(w,co))+'</h2></div>'+sbox+tabs;
+  var h='<div class="sec" id="rp-reports"><h2>Party reports \u00b7 '+esc(rpRepLabel(w,co))+'</h2></div>'+sbox+tabs+(tab==='det'?pdCard(w):'');
   if(tab==='bal'){
     var R=rpBalData(w,co),due=sum(R,function(r){return Math.max(0,r.bal)}),cr=sum(R,function(r){return Math.max(0,-r.bal)});
     PR.rpbal=function(){return {title:'Party balance',file:'party-balance-'+today()+'.html',html:hdrW('Party Balance Report',nice(today())+' \u00b7 '+rpRepLabel(w,co)+' \u00b7 '+u.name,w)
@@ -12060,7 +12080,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({"Cylinder lending":"সিলিন্ডার ধার","Cylinder Lending":"সিলিন্ডার ধার","Cylinder lending (taken / given)":"সিলিন্ডার ধার (নেওয়া / দেওয়া)","Taken, given, returned":"নেওয়া, দেওয়া, ফেরত","Cylinders taken or given, with returns":"নেওয়া বা দেওয়া সিলিন্ডার ও ফেরত","We gave (lent out)":"আমরা দিয়েছি (ধার)","We took (borrowed)":"আমরা নিয়েছি (ধার)","They returned to us":"তারা আমাদের ফেরত দিয়েছে","We returned to them":"আমরা তাদের ফেরত দিয়েছি","What happened":"কী হয়েছে","Taken from / returned to":"যার কাছ থেকে নেওয়া / যাকে ফেরত","Given to / returned by":"যাকে দেওয়া / যে ফেরত দিয়েছে","Dealer, company or person":"ডিলার, কোম্পানি বা ব্যক্তি","Cylinders":"সিলিন্ডার","Cylinders you lend out. They leave your stock now.":"যে সিলিন্ডার ধার দিচ্ছেন। এখনই আপনার মজুত থেকে কমবে।","Cylinders you borrow. They are added to your stock now.":"যে সিলিন্ডার ধার নিচ্ছেন। এখনই আপনার মজুতে যোগ হবে।","Cylinders that come back to you. They are added to your stock.":"যে সিলিন্ডার আপনার কাছে ফেরত আসছে। মজুতে যোগ হবে।","Cylinders you give back. They leave your stock.":"যে সিলিন্ডার ফেরত দিচ্ছেন। মজুত থেকে কমবে।","Cylinders lent out or borrowed. Stock changes by itself when you record one.":"ধার দেওয়া বা নেওয়া সিলিন্ডার। এন্ট্রি করলে মজুত নিজে থেকে বদলায়।","Nothing is out on loan.":"কোনো সিলিন্ডার ধারে নেই।","Open balance":"খোলা ব্যালেন্স","With":"কার সাথে","Cylinder":"সিলিন্ডার","Type who the cylinders were lent to or borrowed from.":"কাকে ধার দেওয়া বা কার কাছ থেকে নেওয়া তা লিখুন।","Enter at least one quantity.":"অন্তত একটি পরিমাণ লিখুন।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"This entry is dated":"এই এন্ট্রির তারিখ"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Add a lending party":"ধারের পার্টি যোগ করুন","Save party":"পার্টি সংরক্ষণ","Lending parties":"ধারের পার্টি","No lending parties yet":"এখনো কোনো ধারের পার্টি নেই","Interchange":"আদান-প্রদান","cylinders, all time":"সিলিন্ডার, সর্বমোট","We gave":"আমরা দিয়েছি","We took":"আমরা নিয়েছি","They returned":"তারা ফেরত দিয়েছে","We returned":"আমরা ফেরত দিয়েছি","Balance":"ব্যালেন্স","‹ All lending parties":"‹ সব ধারের পার্টি","Open lending window":"ধারের উইন্ডো খুলুন","Settled":"নিষ্পত্তি","No lending recorded with this party yet.":"এই পার্টির সাথে এখনো কোনো ধার নেই।"});
-(function(o){for(var k in o)BN[k]=o[k]})({"Adjust Stock":"স্টক সমন্বয়","Only the admin can adjust stock":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন","Only the admin can adjust stock.":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Buy materials":"কাঁচামাল ক্রয়","Use / issue":"ব্যবহার / ইস্যু","Purchase items":"ক্রয়ের আইটেম","Add a purchase item":"ক্রয়ের আইটেম যোগ করুন","Opening balance":"ওপেনিং ব্যালেন্স","Materials used or issued":"ব্যবহৃত / ইস্যুকৃত মালামাল","Bought":"কেনা","Used":"ব্যবহৃত","Opening":"ওপেনিং"});(function(o){for(var k in o)BN[k]=o[k]})({"Company":"কোম্পানি","Cement companies (tick none = all companies)":"সিমেন্ট কোম্পানি (কোনোটি টিক না দিলে সব কোম্পানি)","The representative sees these companies and their products only.":"প্রতিনিধি শুধু এই কোম্পানি ও তাদের পণ্য দেখবেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Rejected today":"আজকের বাতিল","Approved today":"আজকের অনুমোদিত","None today.":"আজ কিছু নেই।","earlier entries":"আগের এন্ট্রি","approved and rejected before today":"আজকের আগে অনুমোদিত ও বাতিল","Logbook \u00b7 earlier entries":"লগবুক · আগের এন্ট্রি"});var BNRE=null;
+(function(o){for(var k in o)BN[k]=o[k]})({"Adjust Stock":"স্টক সমন্বয়","Only the admin can adjust stock":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন","Only the admin can adjust stock.":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Buy materials":"কাঁচামাল ক্রয়","Use / issue":"ব্যবহার / ইস্যু","Purchase items":"ক্রয়ের আইটেম","Add a purchase item":"ক্রয়ের আইটেম যোগ করুন","Opening balance":"ওপেনিং ব্যালেন্স","Materials used or issued":"ব্যবহৃত / ইস্যুকৃত মালামাল","Bought":"কেনা","Used":"ব্যবহৃত","Opening":"ওপেনিং"});(function(o){for(var k in o)BN[k]=o[k]})({"Company":"কোম্পানি","Cement companies (tick none = all companies)":"সিমেন্ট কোম্পানি (কোনোটি টিক না দিলে সব কোম্পানি)","The representative sees these companies and their products only.":"প্রতিনিধি শুধু এই কোম্পানি ও তাদের পণ্য দেখবেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Rejected today":"আজকের বাতিল","Approved today":"আজকের অনুমোদিত","None today.":"আজ কিছু নেই।","earlier entries":"আগের এন্ট্রি","approved and rejected before today":"আজকের আগে অনুমোদিত ও বাতিল","Logbook \u00b7 earlier entries":"লগবুক · আগের এন্ট্রি"});(function(o){for(var k in o)BN[k]=o[k]})({"Download party details":"পার্টির বিবরণ ডাউনলোড","Company-wise":"কোম্পানি অনুযায়ী","All companies together":"সব কোম্পানি একসাথে","Mobile number":"মোবাইল নম্বর","Name in Bangla":"বাংলা নাম"});var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
   if(BNRE)return BNRE;
