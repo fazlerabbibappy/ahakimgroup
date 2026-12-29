@@ -10588,8 +10588,8 @@ function rpLedger(w,co,pid){
 }
 function rpRepLabel(w,co){return (co?co:'All companies')}
 function rpPartyReports(w,co){
-  var tab=S.rpt||'bal',from=S.rpf||(rpMon()+'-01'),to=S.rpto||today();
-  var tabs='<div class="chips" style="margin:6px 0 10px">'+[['bal','Party balance'],['det','Party details'],['sal','Party sales']].map(function(x){return '<button class="chip '+(tab===x[0]?'on':'')+'" data-act="rprt" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+  var tab=S.rpt||'det',from=S.rpf||(rpMon()+'-01'),to=S.rpto||today();
+  var tabs='<div class="chips" style="margin:6px 0 10px">'+[['det','Party details'],['bal','Party balance'],['sal','Party sales']].map(function(x){return '<button class="chip '+(tab===x[0]?'on':'')+'" data-act="rprt" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   var u=S.user;
   var R0=rpBalData(w,co),qs=(S.rpp||'').trim().toLowerCase(),RS=qs?R0.filter(function(r){return (r.n+' '+r.ph+' '+r.ad).toLowerCase().indexOf(qs)>=0}):[];
   var sbox='<label class="fld" style="max-width:420px"><span>Find a party (type to search)</span><input id="rp-pq" type="search" value="'+esc(S.rpp||'')+'" placeholder="Name, phone or address" autocomplete="off"></label>'+((!qs?'':RS.length?'<div class="tw rbt rpt" style="margin-top:8px"><table><thead><tr><th>Party</th><th class="r">Opening</th><th class="r">Billed</th><th class="r">Received</th><th class="r">Due (owes us)</th><th class="r">Credit (we owe)</th><th></th></tr></thead><tbody>'
@@ -10716,9 +10716,9 @@ function vRep(){
    +cch
    +'<div class="notice" style="margin-top:10px">Everything you enter is a proposal. It is posted in the books only after Head Office approves it. To sell to a new party, first send the party for approval.</div>'
    +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
+   +(w?rpPartyReports(w.id,co):'')
    +(w?rpReportHtml(w.id,co):'')
    +(w?rpDayHtml(w.id,co):'')
-   +(w?rpPartyReports(w.id,co):'')
    +'<label class="fld" style="max-width:360px;margin-top:16px"><span>Search my vouchers</span><input id="rp-q" value="'+esc(S.rpq||'')+'" placeholder="Voucher number or party" autocomplete="off"></label>'
    +'<div class="sec"><h2>Waiting for approval</h2></div>'+(flt(pend).length?flt(pend).map(function(p){return propCard(p,edit(p))}).join(''):'<div class="hint">Nothing waiting.</div>')
    +'<div class="sec"><h2>Rejected (kept on record)</h2></div>'+(flt(rej).length?flt(rej).map(function(p){return propCard(p)}).join(''):'<div class="hint">No rejected proposals.</div>')
