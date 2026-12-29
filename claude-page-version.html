@@ -1572,6 +1572,7 @@ function wingTabs(){
   if(wHasProd(w)){var li=-1;t.forEach(function(x,i){if(x[0]==='log')li=i});t.splice(li+1,0,['prodh','Production'])}
   if(rvWing(w)){var lj=-1;t.forEach(function(x,i){if(x[0]==='log')lj=i});t.splice(lj+1,0,['incoming','Incoming'+(rvPending(w).length?' ('+rvPending(w).length+')':'')])}
   if(isAdmin()&&vstOn(w))t.push(['visits','Visits']);
+  if(cpAllowed()&&cpEng(w))t.push(['perf','Performance']);
   if(isAdmin())t.push(['wset','Setup']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   if(wpFlag(w,'h_log'))t=t.filter(function(x){return x[0]!=='log'});
   return t;
@@ -1955,6 +1956,7 @@ function vE(){
   if(isBuyer()&&wtype(w)==='rice'){if(t==='sups')return vBuySups(w);if(['log','incoming','prodh'].indexOf(t)<0)return vBuyHome(w)}
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
   if(t==='visits')return isAdmin()&&vstOn(w)?vVisits(w):'';
+  if(t==='perf')return cpAllowed()?vPerfTab(w):'';
   if(t==='log'&&wpFlag(w,'h_log'))return vEHome(w);
   if(t==='sups'&&wpFlag(w,'sup_bal'))return vBuySups(w);
   if(t==='home'&&wpFlag(w,'sup_bal')){var hh=vEHome(w),k=hh.indexOf('<div class="grid');return k>0?hh.slice(0,k)+supFindBox(w)+hh.slice(k):supFindBox(w)+hh}
@@ -2449,7 +2451,7 @@ function rbTypes(){
   if(ids.some(shiftable))t.push(['shift','Shifting']);
   if(ids.some(function(w){return wtype(w)==='cold'}))t.push(['agent','Agents']);
   if(isAdmin()||perm('profit'))t.push(['profit','Profit and loss']);
-  if(cpAllowed()&&ids.some(cpEng))t.push(['perf','Company performance']);
+  if(cpAllowed()&&ids.some(function(w){return cpEng(w)||w==='lpg'}))t.push(['perf','Company performance']);
   if((!S.rw||S.rw==='*')&&(isAdmin()||perm('ho_rep')||perm('ho_dash'))&&loans().length)t.push(['loans','Loan accounts']);
   t.push(['product','Product']);if(pr)t.push(['prod','Production']);t.push(['other','Other reports']);
   return t;
@@ -2460,7 +2462,7 @@ function rbGroups(m){
   if(m==='purchases')return [['product','Product wise'],['party','Supplier wise'],['day','Day wise'],['list','Every invoice']];
   if(m==='shift')return [['sum','Totals by product'],['list','Every shift']];
   if(m==='profit')return [['wing','Wing by wing, with month by month'],['month','Month by month']];
-  if(m==='perf')return [['ov','Wing overview'],['prof','Products \u00b7 most profitable first'],['low','Products \u00b7 least profitable first'],['marg','Products \u00b7 highest margin first'],['qty','Products \u00b7 most sold first'],['cost','Product cost (average acquisition)'],['price','Average selling price'],['exp','Expense per unit sold'],['co','Company profitability'],['cmp','Compared with the period before'],['src','Source entries (drill-down)']];
+  if(m==='perf')return [['ov','Wing overview'],['prof','Products \u00b7 most profitable first'],['low','Products \u00b7 least profitable first'],['marg','Products \u00b7 highest margin first'],['qty','Products \u00b7 most sold first'],['cost','Product cost (average acquisition)'],['price','Average selling price'],['exp','Expense per unit sold'],['co','Company profitability'],['cmp','Compared with the period before'],['src','Source entries (drill-down)']].filter(function(x){return (rbWings().length===1&&rbWings()[0]==='lpg')?['ov','cmp'].indexOf(x[0])>=0:true}).concat(rbWings().indexOf('lpg')>=0?[['lpg','LPG products \u00b7 prices and quantities']]:[]);
   if(m==='loans')return [['sum','All loan accounts: taken, instalments, service charge, remaining'],['stm','Loan statement (type the loan name above)']];
   if(m==='comp')return [['sum','Supplier summary (with monthly average)'],['sup','Supplier report: purchases, payments, commission'],['led','Company account by date'],['sales','Sales of the company'],['pbal','Sales party balances'],['cpb','Company-wise party balances'],['pdue','Party sales and due, serially']];
   if(m==='inv')return [['now','Present stock'],['sum','Opening, in, out, closing'],['move','In / out date wise']];
@@ -2934,9 +2936,9 @@ function rbCard(lockW){
   if(lockW){S.rw=lockW;if(S.hps&&S.hps.w!==lockW)S.hps=null}
   var m=rbMode(),p=S.hp||'month',wl=[['*','All wings']].concat(repWings().filter(function(w){return w.id!=='ho'}).map(function(w){return [w.id,w.name]}));
   var types=rbTypes(),groups=rbGroups(m),g=rbGroup(m);
-  var h='<div class="card rb" style="margin-top:12px"><h3>Make a report</h3><div class="hint" style="margin-bottom:10px">1. Pick the wing  ·  2. Pick the report  ·  3. Set the dates. The report appears below to print or download.</div>'
-   +(lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
-   +'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
+  var pt=S.tab==='perf'&&lockW,h='<div class="card rb" style="margin-top:12px"><h3>'+(pt?'Performance and profitability':'Make a report')+'</h3><div class="hint" style="margin-bottom:10px">'+(pt?'Pick a view and the dates. The report appears below to print or download.':'1. Pick the wing  ·  2. Pick the report  ·  3. Set the dates. The report appears below to print or download.')+'</div>'
+   +(pt?'':lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
+   +(pt?'':'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>')
    +(groups.length?'<div class="hint">Show it</div><div class="chips" style="margin:6px 0 10px">'+groups.map(function(x){return '<button class="chip '+(g===x[0]?'on':'')+'" data-act="rbg" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
    +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to search (e.g. fresh) \u2014 leave empty to show the whole report" value="'+esc(S.rbq||'')+'" autocomplete="off"></label>'+rbSugHtml()
    +((m==='inv'&&rbGroup('inv')==='now')?'':'<div class="hint">Dates</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div>');
@@ -5695,6 +5697,7 @@ function cpReport(){
   if(g==='exp')return cpRepExp(from,to,sub);
   if(g==='co')return cpRepCo(from,to,sub);
   if(g==='src')return cpRepSrc(from,to,sub);
+  if(g==='lpg')return cpRepLpg(from,to,sub);
   return cpRepProd(from,to,sub,g);
 }
 function cpRepOv(from,to,sub){
@@ -5832,6 +5835,18 @@ function cpActs(a,v,el){
   if(a==='cpret'){cpRetOpen(v,S.wing);return true}
   if(a==='cpretsave'){cpRetSave();return true}
   return false;
+}
+
+function cpRepLpg(from,to,sub){
+  var m={};
+  S.txns.forEach(function(t){if(t.date<from||t.date>to||(t.kind!=='sale'&&t.kind!=='purchase'))return;(t.lines||[]).forEach(function(l){var k=(l.b||'')+' '+(l.s||'')+'kg '+(l.t==='package'?'package':'refill'),o=m[k]||(m[k]={k:k,sq:0,sv:0,pq:0,pv:0});if(t.kind==='sale'){o.sq+=q(l.q);o.sv+=q(l.q)*q(l.p)}else{o.pq+=q(l.q);o.pv+=q(l.q)*q(l.p)}})});
+  var rows=Object.keys(m).sort().map(function(k){var o=m[k],as=o.sq?o.sv/o.sq:0,ab=o.pq?o.pv/o.pq:0;return [o.k,o.sq,cp2(o.sv),o.sq?cp2(as):'',o.pq,cp2(o.pv),o.pq?cp2(ab):'',o.sq&&o.pq?cp2(as-ab):'']});
+  return {title:'LPG products \u00b7 prices and quantities',sub:sub+' \u00b7 profit for LPG as a whole is in the Wing overview.',head:['Product','Sold qty','Sales value','Avg sell price','Bought qty','Purchase value','Avg buy price','Sell less buy, per unit'],num:[2,3,5,6,7],qty:[1,4],rows:rows,nofilter:true};
+}
+function vPerfTab(w){
+  S.rbm='perf';S.rw=w;
+  PR.perfnote=PR.perfnote||null;
+  return top('Performance',wname(w)+' \u00b7 profit, cost and price analysis','')+rbCard(w);
 }
 
 function vHO(){
@@ -8890,6 +8905,7 @@ function lpgTabs(){
   var t=[['home','Home']];
   if(isAdmin())t.push(['exec','Executive']);
   t.push(['log','Daily Log']);
+  if(cpAllowed())t.push(['perf','Performance']);
   t.push(['incoming','Incoming'+(rvPending('lpg').length?' ('+rvPending('lpg').length+')':'')]);
   if(perm('vParties'))t.push(['parties','Parties']);
   if(perm('vSuppliers'))t.push(['suppliers','Suppliers']);
@@ -9057,7 +9073,7 @@ function render(){
   else if(t==='activity')html=isAdmin()&&actOK()?vActivity('lpg'):'';
   else if(t==='home')html=vHome();else if(t==='log')html=vLog();else if(t==='parties')html=S.sub?vParty():vParties();
   else if(t==='suppliers')html=S.sub?vSupplier():vSuppliers();else if(t==='expenses')html=vExpenses();else if(t==='salesmen')html=vSalesmen();
-  else if(t==='incoming')html=vIncoming('lpg');else if(t==='exec')html=vExec();else if(t==='more')html=vReports()+rbCard('lpg');else if(t==='settings')html=vSettings();
+  else if(t==='incoming')html=vIncoming('lpg');else if(t==='perf')html=cpAllowed()?vPerfTab('lpg'):'';else if(t==='exec')html=vExec();else if(t==='more')html=vReports()+rbCard('lpg');else if(t==='settings')html=vSettings();
   }
   S._chipActs={};build();S._twShown=false;
   if(twOn()&&S._chipActs[S.tmw.v]){twRun(build);S._twShown=true}
