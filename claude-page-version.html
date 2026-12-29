@@ -5271,6 +5271,25 @@ function vstRoll(){
     var f=vstMake(w,v.party,dt,v.emp,{why:'Rolled over from '+nice(v.date).replace(/ \d{4}$/,'')});vstSave(f);made++});
   toast(made?made+' pending visit'+(made>1?'s':'')+' planned again for '+nice(dt):'Nothing to roll over');VS.date=dt;render();
 }
+function vstDutyDoc(w,d,empId){
+  var M={};vstRowsC(w).forEach(function(m){M[m.p.id]=m});
+  var vs=vsts().filter(function(v){return v.w===w&&v.date===d&&v.status!=='cancel'&&(!empId||v.emp.id===empId)}),by={};
+  vs.forEach(function(v){(by[v.emp.id]||(by[v.emp.id]=[])).push(v)});
+  var ids=Object.keys(by);
+  if(!ids.length)return hdrW('Duty sheet',esc(nice(d))+' \u00b7 no visits planned',w)+ftr();
+  return ids.map(function(id,ix){
+    var u=S.users.filter(function(x){return x.id===id})[0],lim=u&&u.perm&&!u.perm.col?ucosOf(u):[],L=by[id].sort(function(a,b){var pa=(M[a.party]||{p:{addr:''}}).p,pb=(M[b.party]||{p:{addr:''}}).p;return String(pa.addr||'').localeCompare(String(pb.addr||''))||vstPN(a).localeCompare(vstPN(b))}),tot=0;
+    var rows=L.map(function(v,i){var m=M[v.party],p=m?m.p:{},c=m?vstCoLines(m,'',lim).filter(function(x){return Math.abs(x.b)>0.004}):[];if(m)tot+=sum(c,function(x){return x.b});
+      var pr=m?m.cm.map(function(x){return 'Promise '+money(x.c.rem)+' for '+esc(nice(x.v.cm.date).replace(/ \d{4}$/,''))}).join('<br>'):'';
+      return [String(i+1),'<b>'+esc(vstPN(v))+'</b>'+(p.phone||p.phone2?'<br>'+esc([p.phone,p.phone2].filter(Boolean).join(' \u00b7 ')):'')+'<br>'+esc(p.addr||'')+(v.why?'<br><i>'+esc(v.why)+'</i>':''),
+        (c.length?c.map(function(x){return esc(x.c)+' <b>'+money(x.b)+'</b>'}).join('<br>'):'Settled')+(pr?'<br><b>'+pr+'</b>':''),
+        'Visit: '+(m&&m.lv?esc(nice(m.lv.date).replace(/ \d{4}$/,''))+' ('+esc((m.lv.doneBy||m.lv.emp).name)+')':'never')+'<br>Paid: '+(m&&m.lp?esc(nice(m.lp.date).replace(/ \d{4}$/,''))+' '+money(m.lp.amt):'none'),
+        '<div style="line-height:1.9">'+['Paid','Order','Promise','No pay','Closed','Other'].map(function(x){return '<span style="white-space:nowrap">\u2610 '+x+'</span>'}).join(' &nbsp;')+'</div>',
+        '<div style="line-height:2.2">\u09f3 ____________<br>Date ________<br>Note ________</div>']});
+    return (ix?'<div style="page-break-before:always;break-before:page"></div>':'')+hdrW('Duty sheet \u00b7 '+esc(by[id][0].emp.name),esc(nice(d))+' \u00b7 '+(u&&u.perm&&u.perm.col?'Collector':'Sales rep')+' \u00b7 '+L.length+' part'+(L.length===1?'y':'ies'),w)
+      +dtbl(['#','Party / contact','Outstanding','Last visit / payment','Result (tick)','Amount / promise'],rows,'',['','Total outstanding of these parties',money(tot),'','',''])
+      +'<div class="sign4"><div>Employee signature</div><div>Checked by</div></div>'+ftr()}).join('');
+}
 function vstGen(){
   if(!isAdmin())return;var w=S.wing,ids=Object.keys(VS.sel).filter(function(k){return VS.sel[k]}),emp=vstEmps(w).filter(function(x){return x.id===VS.emp})[0],dt=VS.rdate||today();
   if(!ids.length){toast('Tick the parties first');return}if(!emp){toast('Choose the employee');return}if(dt<today()){toast('Choose today or a later date');return}
@@ -5295,11 +5314,12 @@ function vstToday(w){
   var cash=0,ord=0;done.forEach(function(v){(v.pids||[]).forEach(function(x){var p=vstProp(x.id);if(!p||p.status==='rejected')return;if(x.k==='paid')cash+=q(p.amount);else ord+=propTotal(p)})});
   var cmd=vstCms(w,true).filter(function(v){return v.cm.date===d}).length,pc=l.length?Math.round(done.length*1000/l.length)/10:0;
   var late=d>=today()?vsts().filter(function(v){return v.w===w&&v.status==='sched'&&v.date<today()}):[];
+  PR.duty=function(){return {title:'Duty sheet',file:'duty-sheet-'+d+'.html',html:vstDutyDoc(w,d,'')}};
   var rowsOf=function(L){return L.sort(function(a,b){return (a.emp.name+vstPN(a)).localeCompare(b.emp.name+vstPN(b))}).map(vstAdmRow).join('')};
   return vstDateNav()+'<div class="grid g4">'+stat('Scheduled',l.length,pend.length+' pending')+stat('Visits completed',done.length,pc+'% complete')+stat('Cash reported',money(cash),'sent for approval or approved')+stat('Promises due',cmd,'on this date')+'</div>'
    +(ord?'<div class="hint" style="margin-top:6px">Orders reported on visits: <b>'+money(ord)+'</b></div>':'')
    +(late.length?'<div class="notice" style="margin-top:10px;border-color:#dc2626"><b>'+late.length+' visit'+(late.length>1?'s':'')+' from earlier days not done</b><div class="hint">'+late.slice(0,6).map(function(v){return esc(vstPN(v))+' ('+esc(v.emp.name)+', '+esc(nice(v.date).replace(/ \d{4}$/,''))+')'}).join(' \u00b7 ')+(late.length>6?' \u2026':'')+'</div></div>':'')
-   +'<div class="sec"><h2>Visits on '+esc(nice(d))+'</h2>'+(pend.length||late.length?'<button class="btn sm" data-act="vroll">Plan the '+(pend.length+late.length)+' pending again for tomorrow</button>':'')+'</div>'+(l.length?rowsOf(l):'<div class="hint">No visits are scheduled for this date. Open Roster to plan them.</div>');
+   +'<div class="sec"><h2>Visits on '+esc(nice(d))+'</h2>'+(pend.length||late.length?'<button class="btn sm" data-act="prt" data-v="duty">Print duty sheets</button> <button class="btn sm" data-act="vroll">Plan the '+(pend.length+late.length)+' pending again for tomorrow</button>':'')+'</div>'+(l.length?rowsOf(l):'<div class="hint">No visits are scheduled for this date. Open Roster to plan them.</div>');
 }
 function vstAdmRow(v){
   var m=null,o=v.out?'<span class="pill '+VOK[v.out]+'">'+VOUT[v.out]+'</span>':'';
@@ -5402,7 +5422,8 @@ function vstMy(){
   if(!mine.length)return '';
   var nav='<div class="dnav" style="margin:6px 0"><button class="btn sm" data-act="vmd" data-v="-1">\u2039</button><b>'+esc(d===td?'Today':nice(d))+'</b><button class="btn sm" data-act="vmd" data-v="1">\u203a</button>'+(d!==td?'<button class="btn sm" data-act="vmd" data-v="0">Today</button>':'')+'</div>';
   var done=dayL.filter(function(v){return v.status==='done'}).length;
-  return '<div class="sec"><h2>My visits</h2><span class="hint">'+done+' of '+dayL.length+' done'+(late.length?' \u00b7 '+late.length+' earlier pending':'')+'</span></div>'+nav
+  PR.myduty=function(){return {title:'Duty sheet',file:'my-duty-'+d+'.html',html:vstDutyDoc(mine[0].w,d,u.id)}};
+  return '<div class="sec"><h2>My visits</h2><span class="hint">'+done+' of '+dayL.length+' done'+(late.length?' \u00b7 '+late.length+' earlier pending':'')+'</span>'+(dayL.length?'<button class="btn sm" data-act="prt" data-v="myduty">Print my duty</button>':'')+'</div>'+nav
    +(cm.length?'<div class="notice" style="border-color:#d97706"><b>Promises due or late:</b> '+cm.map(function(v){return esc(vstPN(v))+' '+money(vstCm(v).rem)+' ('+esc(nice(v.cm.date).replace(/ \d{4}$/,''))+')'}).join(' \u00b7 ')+'</div>':'')
    +(late.length?'<div class="hint" style="margin-top:8px;color:var(--bad)"><b>Not done from earlier days</b></div>'+late.map(function(v){return vstCard(v)}).join(''):'')
    +(dayL.length?dayL.sort(function(a,b){return (a.status==='done'?1:0)-(b.status==='done'?1:0)||vstPN(a).localeCompare(vstPN(b))}).map(function(v){return vstCard(v)}).join(''):'<div class="hint">No visits planned for this day.</div>');
