@@ -1391,7 +1391,7 @@ function putEnt(t){
 }
 function shIn(t){var dd=wdat(t.toW);return {id:t.id+'~in',virt:1,kind:'shin',w:t.toW,fromW:t.w,date:t.date,time:t.time,ts:t.ts,by:t.by,note:t.note,lines:(t.lines||[]).filter(function(l){return l.toIt}).map(function(l){return {it:l.toIt,q:l.q,loc:l.toLoc||''}})}}
 function entsOf(w){var a=S.ent.filter(function(t){return t.w===w});S.ent.forEach(function(t){if(t.kind==='shift'&&t.toW===w)a.push(shIn(t))});return a}
-function ekn(t){var n=EK[t.kind];return (n&&(t.kind==='shift'||t.kind==='shin')&&isShop(t.w))?n.replace('Fuel','Stock'):n}
+function ekn(t){var n=EK[t.kind];if(t.ret&&t.kind==='sale')return 'Sales return';if(t.ret&&t.kind==='purchase')return 'Purchase return';return (n&&(t.kind==='shift'||t.kind==='shin')&&isShop(t.w))?n.replace('Fuel','Stock'):n}
 function isShop(w){return w!=='lpg'&&wtype(w)==='stockb'&&isRetail(w)}
 function shiftable(w){return w!=='lpg'&&(wtype(w)==='pump'||isShop(w))}
 function shWd(w){return isShop(w)?{u:'stock',a:'shop',as:'shops',t:'Stock shifting between shops'}:{u:'fuel',a:'pump',as:'pumps',t:'Fuel shifting between pumps'}}
@@ -1422,7 +1422,7 @@ function softDelete(src,id,reason){
   if(src==='ent')S.ent=S.ent.filter(function(x){return x.id!==id});else S.txns=S.txns.filter(function(x){return x.id!==id});
   var tsib=(src==='ent'&&t.tpo)?S.ent.filter(function(x){return x.tpo===t.tpo&&x.id!==t.id})[0]:null;
   S.trash.push(rec);
-  logEvent('delete','Deleted '+(src==='ent'?(EK[t.kind]||t.kind)+' ('+wname(t.w)+')':KINDS[t.kind])+' · '+reasonShort(reason),null,null,src==='ent'?t.w:'lpg');
+  logEvent('delete','Deleted '+(src==='ent'?(ekn(t)||t.kind)+' ('+wname(t.w)+')':KINDS[t.kind])+' · '+reasonShort(reason),null,null,src==='ent'?t.w:'lpg');
   render();
   if(db)db.collection(src).doc(id).set(snap).catch(function(e){toast('Could not delete: '+((e&&e.message)||'try again'))});
   if(tsib)softDelete('ent',tsib.id,reason+' (linked transport entry)');
@@ -1986,7 +1986,7 @@ function quick(w){
   if(ks.indexOf('payment')>=0){ks=ks.filter(function(k){return k!=='payment'});var pix=ks.indexOf('receipt');ks.splice(pix>=0?pix+1:Math.min(2,ks.length),0,'payment')}
   if(ty==='cold')ks=ks.filter(function(k){return k==='cin'}).concat(ks.filter(function(k){return k!=='cin'}));
   var tpoB=(ty==='cement'&&S.canWrite&&canK('receipt')&&canK('expense'))?'<button class="act tpo" data-act="tpo"><b>Transport paid by customer</b><span>Customer paid our truck fare</span></button>':'';
-  return ks.slice(0,9).map(function(k,i){return '<button class="'+kcc(k)+'" data-act="enew" data-v="'+k+'"><b>'+lab[k]+'</b><span>'+EK[k]+'</span></button>'+(ty==='cold'&&k==='cin'?siBtn:'')}).join('')+(ty==='cold'&&!ks.some(function(k){return k==='cin'})?siBtn:'')+tpoB+(ty==='logistics'&&S.canWrite?'<button class="act cc c-blue" data-act="qaopen" data-v="truck"><b>Add truck</b><span>Register a new truck</span></button>':'')+(ty==='cold'?'<button class="act cc c-pur" data-act="tab" data-v="lots"><b>SRs &amp; Dolil</b><span>Stock codes and agreements</span></button>':'')+shBtn+(WK[ty].indexOf('adjust')>=0&&isOwnerAdm()&&S.canWrite?'<button class="act cc c-amb" data-act="enew" data-v="adjust"><b>Stock adjustment</b><span>Fix a count: + add, \u2212 remove</span></button>':'');
+  return ks.slice(0,9).map(function(k,i){return '<button class="'+kcc(k)+'" data-act="enew" data-v="'+k+'"><b>'+lab[k]+'</b><span>'+EK[k]+'</span></button>'+(ty==='cold'&&k==='cin'?siBtn:'')}).join('')+(ty==='cold'&&!ks.some(function(k){return k==='cin'})?siBtn:'')+tpoB+cpRetBtns(w)+(ty==='logistics'&&S.canWrite?'<button class="act cc c-blue" data-act="qaopen" data-v="truck"><b>Add truck</b><span>Register a new truck</span></button>':'')+(ty==='cold'?'<button class="act cc c-pur" data-act="tab" data-v="lots"><b>SRs &amp; Dolil</b><span>Stock codes and agreements</span></button>':'')+shBtn+(WK[ty].indexOf('adjust')>=0&&isOwnerAdm()&&S.canWrite?'<button class="act cc c-amb" data-act="enew" data-v="adjust"><b>Stock adjustment</b><span>Fix a count: + add, \u2212 remove</span></button>':'');
 }
 function coSoldRows(w,from,to){
   var m={};bucketNames(w).forEach(function(c){m[c]={c:c,q:0,v:0,n:0}});
@@ -2449,6 +2449,7 @@ function rbTypes(){
   if(ids.some(shiftable))t.push(['shift','Shifting']);
   if(ids.some(function(w){return wtype(w)==='cold'}))t.push(['agent','Agents']);
   if(isAdmin()||perm('profit'))t.push(['profit','Profit and loss']);
+  if(cpAllowed()&&ids.some(cpEng))t.push(['perf','Company performance']);
   if((!S.rw||S.rw==='*')&&(isAdmin()||perm('ho_rep')||perm('ho_dash'))&&loans().length)t.push(['loans','Loan accounts']);
   t.push(['product','Product']);if(pr)t.push(['prod','Production']);t.push(['other','Other reports']);
   return t;
@@ -2459,6 +2460,7 @@ function rbGroups(m){
   if(m==='purchases')return [['product','Product wise'],['party','Supplier wise'],['day','Day wise'],['list','Every invoice']];
   if(m==='shift')return [['sum','Totals by product'],['list','Every shift']];
   if(m==='profit')return [['wing','Wing by wing, with month by month'],['month','Month by month']];
+  if(m==='perf')return [['ov','Wing overview'],['prof','Products \u00b7 most profitable first'],['low','Products \u00b7 least profitable first'],['marg','Products \u00b7 highest margin first'],['qty','Products \u00b7 most sold first'],['cost','Product cost (average acquisition)'],['price','Average selling price'],['exp','Expense per unit sold'],['co','Company profitability'],['cmp','Compared with the period before'],['src','Source entries (drill-down)']];
   if(m==='loans')return [['sum','All loan accounts: taken, instalments, service charge, remaining'],['stm','Loan statement (type the loan name above)']];
   if(m==='comp')return [['sum','Supplier summary (with monthly average)'],['sup','Supplier report: purchases, payments, commission'],['led','Company account by date'],['sales','Sales of the company'],['pbal','Sales party balances'],['cpb','Company-wise party balances'],['pdue','Party sales and due, serially']];
   if(m==='inv')return [['now','Present stock'],['sum','Opening, in, out, closing'],['move','In / out date wise']];
@@ -2638,7 +2640,7 @@ function rbComp(){
       var co=cl.filter(function(c){return c.n===n})[0]||{},due=q(co.open),cm=0,open=null,body=[],bg=0,b2=0,p2=0,ce2=0,cr2=0;
       var list=entsOf(w).filter(function(t){return t.sup===n&&(t.kind==='purchase'||t.kind==='payment'||t.kind==='commadj'||t.kind==='commrec'||t.kind==='badj')}).sort(function(a,b){return skey(a)>skey(b)?1:-1});
       list.forEach(function(t){
-        var tot=0,pd=0,ce=0,cr=0,bags='',ty=EK[t.kind]||t.kind,pr='';
+        var tot=0,pd=0,ce=0,cr=0,bags='',ty=ekn(t)||t.kind,pr='';
         if(t.kind==='purchase'){tot=eTotal(t);pd=q(t.paid);ce=q(t.commission);bags=eQty(t);pr=prodText(w,t);due+=tot-pd-cOffOf(t)}
         else if(t.kind==='payment'){pd=q(t.amount);due-=pd+cOffOf(t)}
         else if(t.kind==='badj'){due+=q(t.amount)}
@@ -2728,7 +2730,7 @@ function rbComp(){
         var ts=entsOf(w).filter(function(t){return t.party===p.id&&(!flt||flt.indexOf(t.co||'')>=0)&&['sale','receipt','badj','rent','trip','cout','loan'].indexOf(t.kind)>=0}).sort(function(a,b){return skey(a)>skey(b)?1:-1});
         var run=open,body=[],b2=0,p2=0,bq=0;
         ts.forEach(function(t){
-          var bil=0,pd=0,ty=EK[t.kind]||t.kind;
+          var bil=0,pd=0,ty=ekn(t)||t.kind;
           if(t.kind==='sale'){bil=eTotal(t);pd=q(t.paid)}else if(t.kind==='receipt')pd=q(t.amount);else if(t.kind==='badj'){bil=q(t.amount);ty='Balance adjustment'}else{bil=q(t.amount);pd=q(t.paid)}
           run+=bil-pd;
           if(t.date<rg.from||t.date>rg.to)return;
@@ -2906,6 +2908,7 @@ function rbData0(){
   if(m==='exp')return rbExp();
   if(m==='agent')return rbAgent();
   if(m==='profit')return rbProfit();
+  if(m==='perf')return cpAllowed()?cpReport():null;
   if(m==='loans')return rbLoans();
   if(m==='shift')return rbShift();
   if(m==='full')return rbFull();
@@ -3206,13 +3209,13 @@ function sysAlerts(wf){
       var st=engStock(w);Object.keys(st).forEach(function(i){if(st[i].tot<-0.005)add('bad',w,'Stock \u00b7 '+eiName(w,i),'Stock is negative: '+(Math.round(st[i].tot*100)/100)+' '+eiUnit(w,i),'stock')});
       engParties(w).forEach(function(p){if(p.total<-0.005)add('warn',w,'Party \u00b7 '+p.p.n,'Balance is negative ('+money(p.total)+'): paid more than billed','parties')});
       var sp=engSups(w);Object.keys(sp).forEach(function(k){if(sp[k].due<-0.005)add('warn',w,'Supplier \u00b7 '+k,'Balance is negative ('+money(sp[k].due)+'): we paid more than we owe','sups')});
-      var amts=[];entsOf(w).forEach(function(t){var tot=null,nm=EK[t.kind]||t.kind;
+      var amts=[];entsOf(w).forEach(function(t){var tot=null,nm=ekn(t)||t.kind;
         if(t.kind==='sale'||t.kind==='purchase')tot=eTotal(t);else if(t.kind==='cout'&&t.rentAmt!=null)tot=q(t.amount);else if(t.kind==='trip'||t.kind==='rent')tot=q(t.amount);
         if(tot!=null){amts.push(tot);if(q(t.paid)>tot+0.005)add('bad',w,nm+(t.no?' '+t.no:''),'Paid '+money(t.paid)+' is more than the bill '+money(tot)+' on '+nice(t.date),'log');
           if(tot<-0.005)add('bad',w,nm+(t.no?' '+t.no:''),'Bill amount is negative: '+money(tot),'log')}
         if(t.date>td)add('warn',w,nm,'Entry dated in the future: '+nice(t.date),'log');
         if(t.kind==='cout'&&cdatLotFeeMismatch(w,t))add('bad',w,'Store-out '+(t.no||''),'Transport billed is different from the cost recorded at store-in','log');if(t.kind==='cout'&&q(t.disc)>q(t.rate)+0.005)add('bad',w,'Store-out '+(t.no||''),'Discount per bag is more than the rent per bag','log')});
-      if(amts.length>=10){var av=sum(amts,function(x){return Math.abs(x)})/amts.length;entsOf(w).forEach(function(t){var tot=t.kind==='sale'||t.kind==='purchase'?eTotal(t):(t.kind==='cout'&&t.rentAmt!=null)?q(t.amount):null;if(tot!=null&&av>0&&tot>av*8)add('warn',w,(EK[t.kind]||t.kind)+(t.no?' '+t.no:''),'Unusually large bill '+money(tot)+' (average is '+money(av)+')','log')})}
+      if(amts.length>=10){var av=sum(amts,function(x){return Math.abs(x)})/amts.length;entsOf(w).forEach(function(t){var tot=t.kind==='sale'||t.kind==='purchase'?eTotal(t):(t.kind==='cout'&&t.rentAmt!=null)?q(t.amount):null;if(tot!=null&&av>0&&tot>av*8)add('warn',w,(ekn(t)||t.kind)+(t.no?' '+t.no:''),'Unusually large bill '+money(tot)+' (average is '+money(av)+')','log')})}
       if(ty==='cold')srDupes(w).forEach(function(n){add('bad',w,'SR '+n,'Two or more SRs have the same number '+n+' \u2014 this must never happen','create')});
       if(ty==='cold')lotsOf(w).list.forEach(function(o){var tt=o.t;if(tt.transport==='us'){if(o.siDone&&q(tt.transFee)<=0&&!o.transDone)add(o.rem>0?'warn':'bad',w,'SR '+o.code,'Our transport but no transport cost recorded'+(o.rem<=0?' \u2014 never billed':''),'lots');var tk=transCheck(w,tt.transFee,o.in,o.code);if(tk)add('warn',w,'SR '+o.code,tk.msg,'lots');if(o.rem<=0&&!o.transDone&&q(tt.transFee)>0)add('bad',w,'SR '+o.code,'Fully taken out but transport cost was never billed','lots');o.outs.forEach(function(x){})}if(o.rem<=0){var lo2=srLoanOf(w,o.code).out;if(lo2>0)add('warn',w,'SR '+o.code,'Fully taken out but a loan of \u09f3'+lo2+' is still unpaid','parties')}if(!o.siDone&&o.rem>0&&daysIn(o.date)>2)add('warn',w,'SR '+o.code,'SR created but Store in (cost allocation) is not completed','storein');0});
       if(ty==='cold')lotsOf(w).list.forEach(function(o){if(o.rem<0)add('bad',w,'SR '+o.code,'More bags taken out than stored (available '+o.rem+')','lots')});
@@ -3224,11 +3227,11 @@ function sysAlerts(wf){
     var cut=Date.now()-30*864e5;
     function role(t){var u=(S.users||[]).filter(function(x){return (t.editedUid&&x.id===t.editedUid)||x.name===t.editedBy})[0];return t.editedRole||(u&&u.role)||''}
     function chk(t,w){if(!t.editedAt||t.editedAt<cut)return;if(role(t)==='admin')return;
-      add('warn',w,'Edited by '+(t.editedBy||'staff')+' \u00b7 '+(t.inv||t.no||(EK[t.kind]||t.kind)),(role(t)==='moderator'?'Moderator ':'')+(t.editedBy||'Someone')+' edited this '+((EK[t.kind]||KINDS[t.kind]||t.kind)+'').toLowerCase()+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the invoice number to review it.','log')}
+      add('warn',w,'Edited by '+(t.editedBy||'staff')+' \u00b7 '+(t.inv||t.no||(ekn(t)||t.kind)),(role(t)==='moderator'?'Moderator ':'')+(t.editedBy||'Someone')+' edited this '+((EK[t.kind]||KINDS[t.kind]||t.kind)+'').toLowerCase()+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the invoice number to review it.','log')}
     S.ent.forEach(function(t){chk(t,t.w)});S.txns.forEach(function(t){chk(t,'lpg')});
     S.ent.forEach(function(t){if(!t.editedAt||t.editedAt<cut||!t.history||!t.history.length)return;var pv=t.history[t.history.length-1];if((pv.agentId||'')===(t.agentId||''))return;
       var ag=function(id,w){var a=id?cdat(w).agents.filter(function(x){return x.id===id})[0]:null;return a?a.code+' \u00b7 '+a.name:'no agent'};
-      add('bad',t.w,'Agent changed \u00b7 '+(t.no||t.inv||(EK[t.kind]||t.kind)),(t.editedBy||'Someone')+' changed the agent from '+ag(pv.agentId,t.w)+' to '+ag(t.agentId,t.w)+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the number to review it.','log')});
+      add('bad',t.w,'Agent changed \u00b7 '+(t.no||t.inv||(ekn(t)||t.kind)),(t.editedBy||'Someone')+' changed the agent from '+ag(pv.agentId,t.w)+' to '+ag(t.agentId,t.w)+' on '+new Date(t.editedAt).toLocaleString('en-GB')+'. Search the number to review it.','log')});
   })();
   if(isAdmin()&&!wf)terms().filter(function(t){return t.status==='pending'}).forEach(function(t){var e=emps().filter(function(x){return x.id===t.emp})[0];if(e)A.push({sev:'bad',w:'ho',sec:'HRM \u00b7 Termination approval',msg:(e.n+' ('+(e.desig||'staff')+', '+gname(grpOf(e))+') \u2014 last day '+nice(t.last)+', payable '+money(t.amt)+'. Reason: '+t.reason+'. Requested by '+t.by+'.'),tab:'home',key:'term|'+t.id,term:t.id})});
   S.W.wings.forEach(function(wi){if(!vstOn(wi.id)||!isAdmin())return;var ms=vstCms(wi.id,true).filter(function(v){return vstCm(v).st==='missed'});if(ms.length)add('warn',wi.id,'Field visits \u00b7 missed promises',ms.length+' payment promise'+(ms.length>1?'s':'')+' not paid on time ('+money(sum(ms,function(v){return vstCm(v).rem}))+'): '+ms.slice(0,4).map(function(v){return vstPN(v)}).join(', ')+(ms.length>4?' \u2026':'')+'.','visits')});
@@ -4834,7 +4837,7 @@ function entOc(t){
 }
 
 /* ================= HEAD OFFICE ================= */
-function anyKind(t,src){return src==='ent'?(EK[t.kind]||t.kind):(KINDS[t.kind]||t.kind)}
+function anyKind(t,src){return src==='ent'?(ekn(t)||t.kind):(KINDS[t.kind]||t.kind)}
 function anyTitle(t,src){return src==='ent'?eTitle(t):txnTitle(t)}
 function anyAmt(t,src){return src==='ent'?eAmt(t):txnAmount(t)}
 function anyWing(t,src){return src==='ent'?t.w:'lpg'}
@@ -5600,6 +5603,235 @@ function todayCard(){
     att=ag.length?'<div class="sec"><h2>Needs attention \u00b7 oldest unpaid</h2></div><div class="tw"><table><thead><tr><th>Party</th><th class="r">Over 90 days</th><th class="r">Total owed</th><th>Phone</th></tr></thead><tbody>'+ag.slice(0,6).map(function(r){return '<tr><td>'+esc(r.p.n)+'</td><td class="num neg">'+money(r.b[3])+'</td><td class="num">'+money(r.tot)+'</td><td>'+(r.p.phone?'<a href="tel:'+esc(r.p.phone)+'">'+esc(r.p.phone)+'</a>':'\u2013')+'</td></tr>'}).join('')+'</tbody></table></div>':''}
   return '<div class="sec"><h2>Today \u00b7 '+esc(nice(td))+'</h2></div><div class="grid g4">'+stat('Cash in wings',cashOK?money(tC):'\u2013',cashOK?'Head Office funds '+money(funds):'')+stat('Sales today',money(tS),'all wings')+stat('Collected today',money(tR),'cash and payments received')+stat('Approvals waiting',pend,'sales reps and collectors')+'</div>'+vt
    +'<div class="tw" style="margin-top:12px"><table><thead><tr><th>Wing</th><th class="r">Sales</th><th class="r">Collected</th><th class="r">Expenses</th><th class="r">Cash</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r.n)+'</td><td class="num">'+money(r.s)+'</td><td class="num">'+money(r.r)+'</td><td class="num">'+money(r.e)+'</td><td class="num">'+(cashOK?money(r.c):'\u2013')+'</td></tr>'}).join('')+'</tbody></table></div>'+att;
+}
+
+/* ===== Company performance & profitability (core) + sales/purchase returns ===== */
+var CR=null;
+function cpAllowed(){return !!S.user&&(isOwnerAdm()||(!isAdm(S.user)&&perm('profit')))}
+function cpEng(w){var t=wtype(w);return w!=='lpg'&&!!WK[t]&&WK[t].indexOf('sale')>=0&&WK[t].indexOf('purchase')>=0}
+function cpSet(w){var d=wdat(w),s=d.cpSet||{};return {alloc:s.alloc||'qty',direct:s.direct||null,man:s.man||{}}}
+var CPDIR=/transport|freight|delivery|labou?r|loading|unloading|carry|cartage|truck|fare/i;
+function cpIsDirect(w,cat){var s=cpSet(w);return s.direct?s.direct.indexOf(cat)>=0:CPDIR.test(cat||'')}
+var CPAL={qty:'Quantity sold',rev:'Sales revenue',pur:'Purchase value',man:'Manual percentages'};
+function cp2(n){return Math.round((n||0)*100)/100}
+function cpDiv(a,b){return b?cp2(a/b):''}
+/* ----- item values (same method as stockValue: average purchase price x stock on hand) ----- */
+function cpItemVal(w,upto){
+  var av={},o={};
+  entsOf(w).forEach(function(t){if(t.kind==='purchase'&&t.date<=upto)(t.lines||[]).forEach(function(l){var a=av[l.it]||(av[l.it]={a:0,q:0});a.a+=q(l.q)*q(l.p);a.q+=q(l.q)})});
+  var st=engStock(w,upto);
+  Object.keys(st).forEach(function(i){o[i]={stk:st[i].tot,avg:(av[i]&&av[i].q>0)?av[i].a/av[i].q:0};o[i].val=(av[i]&&av[i].q>0)?Math.max(0,st[i].tot)*o[i].avg:0});
+  return o;
+}
+/* ----- per product figures for one wing and period (single source for every report) ----- */
+function cpCalc(w,from,to){
+  var d=wdat(w),rows={};
+  function R(id){var r=rows[id];if(r)return r;var it=eitem(w,id);r=rows[id]={w:w,it:id,n:it?it.n:'(removed)',u:it?it.u:'',co:it?(it.co||''):'',sq:0,sv:0,sd:0,sc:0,rq:0,rv:0,pq:0,pv:0,pd:0,pc:0,prq:0,prv:0,pmin:null,pmax:null,smin:null,smax:null,slast:null,n1:0,n2:0,opv:0,clv:0,stk:0,avg:0};return r}
+  entsOf(w).forEach(function(t){
+    if(t.date<from||t.date>to)return;var ls=t.lines||[];if(!ls.length)return;
+    if(t.kind==='sale'){
+      var g=sum(ls,function(l){return q(l.q)*q(l.p)}),ch=q(t.trans)+q(t.other),dc=q(t.discount),ret=!!t.ret;
+      ls.forEach(function(l){var r=R(l.it),v=q(l.q)*q(l.p),sh=g?v/g:1/ls.length;r.sq+=q(l.q);r.sv+=v;r.sd+=dc*sh;r.sc+=ch*sh;if(ret){r.rq+=-q(l.q);r.rv+=-v}else if(q(l.p)>0){r.n1++;if(r.smin==null||q(l.p)<r.smin)r.smin=q(l.p);if(r.smax==null||q(l.p)>r.smax)r.smax=q(l.p);if(!r.slast||t.date+(t.time||'')>=r.slast.k)r.slast={k:t.date+(t.time||''),p:q(l.p)}}})
+    }else if(t.kind==='purchase'){
+      var g2=sum(ls,function(l){return q(l.q)*q(l.p)}),dc2=q(t.discount),ret2=!!t.ret,hasCr=ls.some(function(l){return q(l.cr)>0}),qt=sum(ls,function(l){return q(l.q)});
+      ls.forEach(function(l){var r=R(l.it),v=q(l.q)*q(l.p),sh=g2?v/g2:1/ls.length;r.pq+=q(l.q);r.pv+=v;r.pd+=dc2*sh;
+        r.pc+=hasCr?q(l.q)*q(l.cr):(qt?q(t.commission)*q(l.q)/qt:0);
+        if(ret2){r.prq+=-q(l.q);r.prv+=-v}else if(q(l.p)>0){r.n2++;if(r.pmin==null||q(l.p)<r.pmin)r.pmin=q(l.p);if(r.pmax==null||q(l.p)>r.pmax)r.pmax=q(l.p)}})
+    }
+  });
+  var a=cpItemVal(w,addDays(from,-1)),b=cpItemVal(w,to);
+  d.items.forEach(function(it){var o=a[it.id],c=b[it.id];if(!(o&&o.val)&&!(c&&c.val)&&!rows[it.id])return;var r=R(it.id);r.opv=o?o.val:0;r.clv=c?c.val:0;r.stk=c?c.stk:0;r.avg=c?c.avg:0});
+  var list=Object.keys(rows).map(function(k){var r=rows[k];
+    r.rev=r.sv-r.sd+r.sc;r.buy=r.pv-r.pd;r.cogs=r.opv+r.buy-r.clv;r.gross=r.rev-r.cogs;return r});
+  return list;
+}
+/* ----- expenses of a wing in the period, direct vs indirect ----- */
+function cpExp(w,from,to){
+  var m={},tot=0,dir=0;
+  entsOf(w).forEach(function(t){if(t.kind!=='expense'||t.date<from||t.date>to)return;var c=t.cat||'Other',a=q(t.amount),o=m[c]||(m[c]={c:c,a:0,dir:cpIsDirect(w,c),n:0});o.a+=a;o.n++;tot+=a;if(o.dir)dir+=a});
+  return {heads:Object.keys(m).map(function(k){return m[k]}).sort(function(x,y){return y.a-x.a}),tot:tot,dir:dir,ind:tot-dir};
+}
+function cpAlloc(w,list,tot){
+  var s=cpSet(w),bs={},sumB=0;
+  list.forEach(function(r){var b=s.alloc==='rev'?Math.max(0,r.rev):s.alloc==='pur'?Math.max(0,r.buy):s.alloc==='man'?Math.max(0,q(s.man[r.it])):Math.max(0,r.sq);bs[r.it]=b;sumB+=b});
+  if(!sumB&&s.alloc!=='qty'){list.forEach(function(r){var b=Math.max(0,r.sq);bs[r.it]=b;sumB+=b})}
+  list.forEach(function(r){r.exp=sumB?tot*bs[r.it]/sumB:0;r.net=r.gross-r.exp});
+  return sumB>0;
+}
+/* everything for one wing: product rows with allocated expenses */
+function cpWing(w,from,to){
+  var list=cpCalc(w,from,to),ex=cpExp(w,from,to),ok=cpAlloc(w,list,ex.tot);
+  return {w:w,list:list,ex:ex,alloc:ok};
+}
+function cpTot(list){
+  var T={sq:0,sv:0,sd:0,sc:0,rev:0,rq:0,rv:0,pq:0,pv:0,pd:0,pc:0,prq:0,prv:0,buy:0,cogs:0,gross:0,exp:0,net:0,stv:0};
+  list.forEach(function(r){Object.keys(T).forEach(function(k){T[k]+=(k==='stv'?r.clv:(r[k]||0))})});return T;
+}
+function cpWings(){return rbWings().filter(cpEng)}
+/* ----- overview ----- */
+function cpOverview(from,to){
+  var rows=[],A={sq:0,sv:0,pq:0,pv:0,rev:0,pur:0,comm:0,sd:0,exp:0,cogs:0,gross:0,net:0,stv:0,rec:0,pay:0,prq:0,rq:0,inc:0};
+  rbWings().forEach(function(w){
+    var pf=profitOf(w,from,to),o={w:w,sq:'',sv:'',pq:'',pv:'',sd:'',rq:'',prq:'',stv:'',rec:'',pay:''};
+    if(cpEng(w)){var l=cpCalc(w,from,to),T=cpTot(l);o.sq=T.sq;o.pq=T.pq;o.sd=T.sd;o.rq=T.rq;o.prq=T.prq;o.sv=T.sv-T.sd;o.pv=T.pv-T.pd;o.stv=stockValue(w,to);
+      o.rec=sum(engParties(w),function(x){return Math.max(0,x.total)});var sp=engSups(w);o.pay=sum(Object.keys(sp),function(k){return Math.max(0,sp[k].due)})}
+    else if(w==='lpg'){o.stv=stockValue('lpg',to)}
+    if(!(pf.sales||pf.pur||pf.exp||pf.other||pf.comm||o.sq||o.pq||q(o.stv)||q(o.rec)||q(o.pay)))return;
+    o.pf=pf;rows.push(o);
+    ['sq','sd','pq','prq','rq','stv','rec','pay'].forEach(function(k){A[k]+=q(o[k])});A.sv+=q(o.sv);A.pv+=q(o.pv);A.rev+=pf.sales;A.pur+=pf.pur;A.comm+=pf.comm;A.exp+=pf.exp;A.cogs+=pf.cogs;A.gross+=pf.gross;A.net+=pf.net;A.inc+=pf.inc;
+  });
+  return {rows:rows,A:A};
+}
+function cpPrev(from,to){var n=dayDiff(from,to)+1;return {from:addDays(from,-n),to:addDays(from,-1)}}
+function cpPct(a,b){return b?Math.round(a/b*1000)/10+'%':'\u2014'}
+/* ----- report builders ----- */
+function cpReport(){
+  var rg=rbRange(),to=rg.to>today()?today():rg.to,from=rg.from,g=rbGroup('perf');
+  var sub=rbSub()+' \u00b7 expenses spread '+(function(){var u={};cpWings().forEach(function(w){u[CPAL[cpSet(w).alloc]]=1});var k=Object.keys(u);return k.length?'by '+k.join(' / ').toLowerCase():'by quantity sold'})()+' \u00b7 returns reduce sales, purchases and stock. Type a product, company, party or invoice in the search box in the Source entries view to see the entries behind the figures.';
+  if(g==='ov')return cpRepOv(from,to,sub);
+  if(g==='cmp')return cpRepCmp(from,to,sub);
+  if(g==='cost')return cpRepCost(from,to,sub);
+  if(g==='price')return cpRepPrice(from,to,sub);
+  if(g==='exp')return cpRepExp(from,to,sub);
+  if(g==='co')return cpRepCo(from,to,sub);
+  if(g==='src')return cpRepSrc(from,to,sub);
+  return cpRepProd(from,to,sub,g);
+}
+function cpRepOv(from,to,sub){
+  var o=cpOverview(from,to),A=o.A,mx=o.rows.filter(function(x){return x.sq!==''}).length>1;
+  var head=['Wing','Purchase qty','Purchase value (after discount)','Avg buy price','Sales qty','Sales value (after discount)','Avg sell price','Discounts given','Returns in (qty)','Returns out (qty)','Commission received','Expenses','Cost of goods sold','Gross profit','Net profit','Net margin','Net profit / unit','Stock value','Customers owe','We owe suppliers'];
+  var rows=o.rows.map(function(x){var p=x.pf;return [wname(x.w),x.pq,x.pv,x.pq?cpDiv(x.pv,x.pq):'',x.sq,x.sv,x.sq?cpDiv(x.sv,x.sq):'',x.sd,x.rq,x.prq,p.comm,p.exp,p.cogs,p.gross,p.net,cpPct(p.net,p.sales+p.other),x.sq?cpDiv(p.net,x.sq):'',x.stv,x.rec,x.pay]});
+  return {title:'Company performance \u00b7 wing overview',sub:sub+' \u00b7 profit figures match the Profit and loss report.',head:head,num:[2,3,5,6,7,10,11,12,13,14,16,17,18,19],qty:[1,4,8,9],rows:rows,foot:['Total',mx?'':A.pq,A.pv,mx||!A.pq?'':cpDiv(A.pv,A.pq),mx?'':A.sq,A.sv,mx||!A.sq?'':cpDiv(A.sv,A.sq),A.sd,mx?'':A.rq,mx?'':A.prq,A.comm,A.exp,A.cogs,A.gross,A.net,cpPct(A.net,A.rev+(A.inc-A.rev-A.comm)),mx||!A.sq?'':cpDiv(A.net,A.sq),A.stv,A.rec,A.pay],nofilter:true};
+}
+function cpRepCmp(from,to,sub){
+  var pv=cpPrev(from,to),c=cpOverview(from,to).A,p=cpOverview(pv.from,pv.to).A;
+  var ms=[['Sales value',c.sv,p.sv],['Sales quantity',c.sq,p.sq],['Purchase value',c.pv,p.pv],['Purchase quantity',c.pq,p.pq],['Commission received',c.comm,p.comm],['Expenses',c.exp,p.exp],['Cost of goods sold',c.cogs,p.cogs],['Gross profit',c.gross,p.gross],['Net profit',c.net,p.net]];
+  var rows=ms.map(function(m){var ch=m[1]-m[2];return [m[0],m[1],m[2],ch,m[2]?(Math.round(ch/Math.abs(m[2])*1000)/10)+'%':'\u2014']});
+  return {title:'Compared with the period before',sub:sub+' \u00b7 this period '+nice(from)+' to '+nice(to)+' \u00b7 before: '+nice(pv.from)+' to '+nice(pv.to),head:['Measure','This period','Period before','Change','Change %'],num:[1,2,3],rows:rows,nofilter:true};
+}
+function cpProdRows(from,to){
+  var out=[];
+  cpWings().forEach(function(w){var o=cpWing(w,from,to);o.list.forEach(function(r){if(r.sq||r.pq||r.rev||r.buy||r.opv||r.clv||r.stk)out.push(r)})});
+  return out;
+}
+function cpLine(r,multi){return [(multi?wname(r.w)+' \u00b7 ':'')+r.n,r.co||'',r.u,r.sq,cp2(r.rev),r.sq?cpDiv(r.sv-r.sd,r.sq):'',r.pq,r.pq?cpDiv(r.buy,r.pq):'',cp2(r.cogs),cp2(r.gross),cpPct(r.gross,r.rev),r.sq?cpDiv(r.gross,r.sq):'',cp2(r.exp),cp2(r.net),r.sq?cpDiv(r.net,r.sq):'',r.stk,cp2(r.clv)]}
+var CPH=['Product','Company','Unit','Sold qty','Net sales','Avg sell price','Bought qty','Avg buy price','Cost of goods sold','Gross profit','Gross margin','Gross profit / unit','Expenses (share)','Net profit','Net profit / unit','Stock qty','Stock value'];
+var CPN=[4,5,7,8,9,10,12,13,14,16],CPQ=[3,6,15];
+function cpFoot(rs){var T=cpTot(rs),mu=cpMixed(rs);return ['Total','','',mu?'':T.sq,cp2(T.rev),!mu&&T.sq?cpDiv(T.sv-T.sd,T.sq):'',mu?'':T.pq,!mu&&T.pq?cpDiv(T.buy,T.pq):'',cp2(T.cogs),cp2(T.gross),cpPct(T.gross,T.rev),!mu&&T.sq?cpDiv(T.gross,T.sq):'',cp2(T.exp),cp2(T.net),!mu&&T.sq?cpDiv(T.net,T.sq):'','',cp2(T.stv)]}
+function cpMixed(rs){var u={};rs.forEach(function(r){u[r.u+'|'+r.n]=1;});var k={};rs.forEach(function(r){k[r.u]=1});return Object.keys(k).length>1||rs.length>1&&false}
+function cpRepProd(from,to,sub,g){
+  var rs=cpProdRows(from,to),multi=cpWings().length>1;
+  var key={prof:function(r){return -r.net},low:function(r){return r.net},marg:function(r){return r.rev>0?-(r.gross/r.rev):1e9},qty:function(r){return -r.sq}}[g]||function(r){return -r.net};
+  rs.sort(function(a,b){return key(a)-key(b)});
+  var tl={prof:'most profitable first',low:'least profitable first',marg:'highest margin first',qty:'most sold first'}[g]||'most profitable first';
+  var wl=cpWings();var note=wl.length?'':' \u00b7 No stock wing is selected.';
+  return {title:'Product profitability \u00b7 '+tl,sub:sub+note,head:CPH,num:CPN,qty:CPQ,rows:rs.map(function(r){return cpLine(r,multi)}),foot:rs.length?cpFoot(rs):null,nofilter:true};
+}
+function cpRepCo(from,to,sub){
+  var m={};
+  cpProdRows(from,to).forEach(function(r){var k=wname(r.w)+'|'+(r.co||'(no company)'),o=m[k]||(m[k]={w:r.w,co:r.co||'(no company)',l:[]});o.l.push(r)});
+  var rows=[],all=[];
+  Object.keys(m).forEach(function(k){var o=m[k],T=cpTot(o.l);all.push(T);o.l.forEach(function(r){all.push(0)});
+    rows.push({k:T.net,r:[wname(o.w)+' \u00b7 '+o.co,T.sq,cp2(T.rev),T.sq?cpDiv(T.sv-T.sd,T.sq):'',T.pq,T.pq?cpDiv(T.buy,T.pq):'',T.pc?cp2(T.pc):'',cp2(T.cogs),cp2(T.gross),cpPct(T.gross,T.rev),cp2(T.exp),cp2(T.net),cpPct(T.net,T.rev),T.sq?cpDiv(T.net,T.sq):'',cp2(T.stv)],T:T})});
+  rows.sort(function(a,b){return b.k-a.k});
+  var TT=cpTot(Object.keys(m).reduce(function(a,k){return a.concat(m[k].l)},[]));
+  return {title:'Company profitability',sub:sub+' \u00b7 a product belongs to the company set on the product.',head:['Company','Sold qty','Net sales','Avg sell price','Bought qty','Avg buy price','Commission accrued on purchases','Cost of goods sold','Gross profit','Gross margin','Expenses (share)','Net profit','Net margin','Net profit / unit','Stock value'],num:[2,3,5,6,7,8,10,11,13,14],qty:[1,4],rows:rows.map(function(x){return x.r}),foot:rows.length?['Total',TT.sq,cp2(TT.rev),TT.sq?cpDiv(TT.sv-TT.sd,TT.sq):'',TT.pq,TT.pq?cpDiv(TT.buy,TT.pq):'',cp2(TT.pc),cp2(TT.cogs),cp2(TT.gross),cpPct(TT.gross,TT.rev),cp2(TT.exp),cp2(TT.net),cpPct(TT.net,TT.rev),TT.sq?cpDiv(TT.net,TT.sq):'',cp2(TT.stv)]:null,nofilter:true};
+}
+function cpRepCost(from,to,sub){
+  var rs=cpProdRows(from,to).filter(function(r){return r.pq||r.opv||r.clv}),multi=cpWings().length>1;
+  var rows=rs.map(function(r){var net=r.buy-r.pc;return [(multi?wname(r.w)+' \u00b7 ':'')+r.n,r.co||'',r.u,r.pq,cp2(r.pv),cp2(r.pd),cp2(r.pc),cp2(net),r.pq?cpDiv(r.pv,r.pq):'',r.pq?cpDiv(net,r.pq):'',r.pmin==null?'':r.pmin,r.pmax==null?'':r.pmax,r.avg?cp2(r.avg):'',r.prq||'']});
+  var T=cpTot(rs);
+  return {title:'Product cost \u00b7 average acquisition cost',sub:sub+' \u00b7 net acquisition cost = purchase value \u2212 discount \u2212 commission accrued (bills for goods sent back are counted as negative). Weighted average cost is over all purchases to the end of the period. Direct expenses (transport, labour) are shown in the Expense view and are not added again here, so nothing is counted twice.',head:['Product','Company','Unit','Bought qty','Gross purchase','Discount','Commission','Net acquisition cost','Avg price (gross)','Avg cost / unit (net)','Lowest price paid','Highest price paid','Weighted avg cost, all time','Returned to supplier (qty)'],num:[4,5,6,7,8,9,10,11,12],qty:[3,13],rows:rows,foot:rows.length?['Total','','',T.pq,cp2(T.pv),cp2(T.pd),cp2(T.pc),cp2(T.pv-T.pd-T.pc),'','','','','','']:null,nofilter:true};
+}
+function cpRepPrice(from,to,sub){
+  var pv=cpPrev(from,to),multi=cpWings().length>1,prev={};
+  cpWings().forEach(function(w){cpCalc(w,pv.from,pv.to).forEach(function(r){prev[w+'|'+r.it]=r})});
+  var rs=cpProdRows(from,to).filter(function(r){return r.sq||r.n1});
+  var rows=rs.map(function(r){var a=r.sq?(r.sv-r.sd)/r.sq:0,p=prev[r.w+'|'+r.it],pa=p&&p.sq?(p.sv-p.sd)/p.sq:0,ch=pa?Math.round((a-pa)/pa*1000)/10:null;
+    return [(multi?wname(r.w)+' \u00b7 ':'')+r.n,r.co||'',r.u,r.sq,cp2(a),r.smin==null?'':r.smin,r.smax==null?'':r.smax,r.slast?r.slast.p:'',pa?cp2(pa):'',ch==null?'\u2014':(ch>0?'+':'')+ch+'%',r.n1,r.rq||'']});
+  var cu=[];
+  cpWings().forEach(function(w){var by={};entsOf(w).forEach(function(t){if(t.kind!=='sale'||t.ret||t.date<from||t.date>to||!t.party)return;var ls=t.lines||[],g=sum(ls,function(l){return q(l.q)*q(l.p)}),dc=q(t.discount);ls.forEach(function(l){if(!(q(l.q)>0))return;var k=t.party+'|'+l.it,o=by[k]||(by[k]={a:0,q:0,p:t.party,it:l.it});o.a+=q(l.q)*q(l.p)-(g?dc*q(l.q)*q(l.p)/g:0);o.q+=q(l.q)})});
+    Object.keys(by).forEach(function(k){var o=by[k],p=eparty(w,o.p);cu.push([(multi?wname(w)+' \u00b7 ':'')+eiName(w,o.it),p?p.n:'(removed)',o.q,cp2(o.a/o.q)])})});
+  cu.sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:b[2]-a[2]});
+  return {title:'Average selling price',sub:sub+' \u00b7 average is after discount; the period before is '+nice(pv.from)+' to '+nice(pv.to)+'.',head:['Product','Company','Unit','Sold qty','Avg sell price','Lowest price','Highest price','Latest price','Avg in period before','Trend','Invoices','Returned by customers (qty)'],num:[4,5,6,7,8],qty:[3,10,11],rows:rows,more:[{title:'Price by customer',head:['Product','Customer','Qty','Avg price'],num:[3],qty:[2],rows:cu.slice(0,400)}],nofilter:true};
+}
+function cpRepExp(from,to,sub){
+  var rows=[],heads=[],T={dir:0,ind:0,tot:0,sq:0};
+  cpWings().forEach(function(w){var ex=cpExp(w,from,to),l=cpCalc(w,from,to),sq=cpTot(l).sq;
+    rows.push([wname(w),cp2(ex.dir),cp2(ex.ind),cp2(ex.tot),sq,sq?cpDiv(ex.dir,sq):'',sq?cpDiv(ex.ind,sq):'',sq?cpDiv(ex.tot,sq):'',CPAL[cpSet(w).alloc]]);
+    T.dir+=ex.dir;T.ind+=ex.ind;T.tot+=ex.tot;T.sq+=sq;
+    ex.heads.forEach(function(h){heads.push([wname(w),h.c,h.dir?'Direct':'Indirect',cp2(h.a),h.n,sq?cpDiv(h.a,sq):'',cpPct(h.a,ex.tot)])})});
+  return {title:'Average expense per unit sold',sub:sub+' \u00b7 direct = transport, labour and similar costs of moving goods; change which heads are direct, and how expenses are spread, in Central Settings \u2192 Business.',head:['Wing','Direct expenses','Indirect expenses','Total expenses','Qty sold','Direct / unit','Indirect / unit','Total / unit','Spread by'],num:[1,2,3,5,6,7],qty:[4],rows:rows,foot:rows.length?['Total',cp2(T.dir),cp2(T.ind),cp2(T.tot),T.sq,T.sq?cpDiv(T.dir,T.sq):'',T.sq?cpDiv(T.ind,T.sq):'',T.sq?cpDiv(T.tot,T.sq):'','']:null,more:[{title:'By expense head',head:['Wing','Head','Type','Amount','Entries','Per unit sold','Share of expenses'],num:[3,5],qty:[4],rows:heads}],nofilter:true};
+}
+function cpRepSrc(from,to,sub){
+  var qs=(S.rbq||'').toLowerCase().split(/\s+/).filter(Boolean),rows=[],multi=cpWings().length>1;
+  cpWings().forEach(function(w){entsOf(w).forEach(function(t){
+    if(t.date<from||t.date>to||['sale','purchase','expense','commrec','commadj'].indexOf(t.kind)<0)return;
+    var ls=t.lines||[],who=t.kind==='sale'?((eparty(w,t.party)||{}).n||'Walk-in'):(t.sup||'');
+    if(t.kind==='expense'||t.kind==='commrec'||t.kind==='commadj'){var r=[t.date+(t.time?' '+t.time:''),wname(w),t.inv||t.no||'',ekn(t),who||t.cat||'',t.cat||'','','',q(t.amount)];rows.push({r:r,t:t})}
+    else ls.forEach(function(l){var r=[t.date+(t.time?' '+t.time:''),wname(w),t.inv||t.no||'',ekn(t),who,eiName(w,l.it)+((eitem(w,l.it)||{}).co?' \u00b7 '+eitem(w,l.it).co:''),q(l.q),q(l.p),cp2(q(l.q)*q(l.p))];rows.push({r:r,t:t})})
+  })});
+  rows=rows.filter(function(x){var h=(x.r.join(' ')+' '+(x.t.note||'')).toLowerCase();return qs.every(function(s){return h.indexOf(s)>=0})});
+  rows.sort(function(a,b){return a.r[0]<b.r[0]?1:-1});
+  return {title:'Source entries behind the figures',sub:sub,head:['Date','Wing','Invoice','Type','Party / supplier / head','Product','Qty','Rate','Amount'],num:[7,8],qty:[6],rows:rows.slice(0,2000).map(function(x){return x.r}),nofilter:false};
+}
+/* ----- returns ----- */
+function cpRetKinds(w){var o=[];if(!cpEng(w)||isRep()||!S.canWrite)return o;if(canK('sale'))o.push('sale');if(canK('purchase'))o.push('purchase');return o}
+function cpRetBtns(w){
+  return cpRetKinds(w).map(function(k){return '<button class="act cc c-amb" data-act="cpret" data-v="'+k+'"><b>'+(k==='sale'?'Sales return':'Purchase return')+'</b><span>'+(k==='sale'?'Goods a customer sent back':'Goods we sent back to a supplier')+'</span></button>'}).join('');
+}
+function cpRetOpen(kind,w,pre){
+  if(!S.canWrite){toast('You have view-only access');return}
+  w=w||S.wing;if(!cpEng(w)){return}
+  var d=wdat(w);CR={kind:kind,w:w,date:today(),party:'',sup:'',it:d.items[0]?d.items[0].id:'',q:'',p:'',note:'',reason:''};cpRetDraw();
+}
+function cpRetDraw(){
+  var c=CR,w=c.w,d=wdat(w),sale=c.kind==='sale';
+  var who=sale?'<label class="fld"><span>Customer</span><select id="cr-who">'+sOpts(d.parties.map(function(p){return [p.id,p.n]}),c.party,'Choose customer')+'</select></label>'
+    :'<label class="fld"><span>Supplier</span><select id="cr-who">'+sOpts((isDist(wtype(w))?d.cos.map(function(x){return [x.n,x.n]}):(d.sups||[]).map(function(x){return [x.n,x.n]})),c.sup,'Choose supplier')+'</select></label>';
+  var itm=d.items.map(function(i){return [i.id,i.n+(i.co?' \u00b7 '+i.co:'')]});
+  var lp=c.p===''&&c.it?lastEPrice(w,c.kind,c.it):'';
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Return"><header><h2>'+(sale?'Sales return':'Purchase return')+' \u00b7 '+esc(wname(w))+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="notice">'+(sale?'The customer\u2019s balance goes down by the value, the goods come back into stock, and sales fall.':'What we owe the supplier goes down by the value, the goods leave stock, and purchases fall.')+' Nothing is deleted. It shows in the log as a return.</div>'
+   +'<div class="frow"><label class="fld"><span>Date</span><input type="date" id="cr-d" value="'+esc(c.date)+'"></label>'+who+'</div>'
+   +'<div class="frow"><label class="fld"><span>Product</span><select id="cr-it">'+sOpts(itm,c.it)+'</select></label><label class="fld"><span>Quantity returned</span><input id="cr-q" inputmode="decimal" value="'+esc(c.q)+'" autocomplete="off"></label><label class="fld"><span>Rate \u09f3'+(lp?' (last '+esc(lp)+')':'')+'</span><input id="cr-p" inputmode="decimal" value="'+esc(c.p!==''?c.p:lp)+'" autocomplete="off"></label></div>'
+   +'<label class="fld"><span>Reason (required)</span><input id="cr-r" value="'+esc(c.reason)+'" autocomplete="off" placeholder="Damaged, wrong item, cancelled order\u2026"></label>'
+   +'<div class="err" id="cr-e"></div><div class="actions"><button class="btn pri" data-act="cpretsave">Save return</button></div></div></div></div>';
+}
+function cpRetSave(){
+  var c=CR;if(!c)return;var w=c.w,d=wdat(w),sale=c.kind==='sale',er=$('#cr-e');
+  var dt=($('#cr-d')||{}).value,who=($('#cr-who')||{}).value,it=($('#cr-it')||{}).value,qq=q(($('#cr-q')||{}).value),pp=q(($('#cr-p')||{}).value),rs=(($('#cr-r')||{}).value||'').trim();
+  c.date=dt;c.it=it;c.q=($('#cr-q')||{}).value;c.p=($('#cr-p')||{}).value;c.reason=rs;if(sale)c.party=who;else c.sup=who;
+  var err='';if(!dt)err='Choose the date.';else if(!who)err=sale?'Choose the customer.':'Choose the supplier.';else if(!it)err='Choose the product.';else if(!(qq>0))err='Enter the quantity returned.';else if(!(pp>0))err='Enter the rate.';else if(!rs)err='Write the reason.';
+  if(!err){var st=engStock(w);var have=((st[it]||{tot:0}).tot);if(!sale&&qq>have+1e-9)err='Only '+nfmt(have)+' '+eiUnit(w,it)+' of '+eiName(w,it)+' in stock.'}
+  if(err){if(er)er.textContent=err;return}
+  var item=eitem(w,it),t={kind:sale?'sale':'purchase',w:w,date:dt,time:hm(),ret:1,lines:[{it:it,q:-qq,p:pp}],discount:0,paid:0,note:'Return \u00b7 '+rs,id:uid(),ts:Date.now(),by:{id:S.user.id,name:S.user.name},fund:'',proj:''};
+  if(sale){t.party=who;t.co=isDist(wtype(w))&&item?item.co||'':'';t.trans=0;t.other=0;t.partyName=''}else{t.sup=who;t.commOff=0;t.commission=0;t.commBasis='lines';t.commRate=0}
+  t.no=nextNo(w,t.kind);t.inv=nextInvCode(w,t.kind);
+  putEnt(t);logEvent('post',(sale?'Sales return':'Purchase return')+' \u00b7 '+eiName(w,it)+' \u00d7'+nfmt(qq)+' \u00b7 '+money(qq*pp)+' \u00b7 '+rs,null,null,w);
+  CR=null;closeSheet();toast((sale?'Sales return':'Purchase return')+' saved \u00b7 '+(t.inv||''));render();
+}
+/* ----- settings (owner only) ----- */
+function cpSetCard(){
+  if(!isOwnerAdm())return '';
+  var ws=(S.W.wings||[]).filter(function(x){return cpEng(x.id)});if(!ws.length)return '';
+  return '<div class="card" style="margin-top:12px"><h3>Company performance \u00b7 how expenses are spread</h3><div class="hint" style="margin-bottom:8px">Used by the Company performance report. Choose how each wing\u2019s expenses are shared between products, and which expense heads are direct (cost of moving goods) or indirect. Every change is written to the activity log.</div>'
+   +ws.map(function(x){var w=x.id,s=cpSet(w),cats=wcats(w),d=wdat(w);
+    return '<div class="blk"><div class="bh"><b>'+esc(wname(w))+'</b></div><label class="fld"><span>Spread expenses by</span><select data-cpal="'+esc(w)+'">'+sOpts(Object.keys(CPAL).map(function(k){return [k,CPAL[k]]}),s.alloc)+'</select></label>'
+     +'<div class="hint" style="margin:6px 0">Direct expense heads (tick)</div><div style="display:flex;flex-wrap:wrap;gap:6px 14px">'+cats.map(function(c){return '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" style="width:auto;min-height:0" data-cpdir="'+esc(w)+'" data-cat="'+esc(c)+'" '+(cpIsDirect(w,c)?'checked':'')+'>'+esc(c)+'</label>'}).join('')+'</div>'
+     +(s.alloc==='man'?'<div class="hint" style="margin:8px 0 4px">Manual percentage per product (should add up to 100)</div><div class="frow">'+d.items.map(function(i){return '<label class="fld"><span>'+esc(i.n+(i.co?' \u00b7 '+i.co:''))+' %</span><input inputmode="decimal" data-cpman="'+esc(w)+'" data-it="'+esc(i.id)+'" value="'+esc(s.man[i.id]!=null?s.man[i.id]:'')+'" autocomplete="off"></label>'}).join('')+'</div>':'')+'</div>'}).join('')+'</div>';
+}
+function cpSetSave(w,fn,msg){var d=wdat(w);d.cpSet=d.cpSet||{};fn(d.cpSet);persistW();logEvent('settings','Company performance setting \u00b7 '+wname(w)+': '+msg,null,null,w);render()}
+document.addEventListener('change',function(ev){
+  var el=ev.target;if(!el||!el.dataset)return;
+  if(el.dataset.cpal!=null){if(!isOwnerAdm()){render();return}var w=el.dataset.cpal,v=el.value||'qty';cpSetSave(w,function(s){s.alloc=v},'expenses now spread by '+CPAL[v].toLowerCase());return}
+  if(el.dataset.cpdir!=null){if(!isOwnerAdm()){render();return}var w2=el.dataset.cpdir,c=el.dataset.cat,on=el.checked;cpSetSave(w2,function(s){var l=(s.direct||wcats(w2).filter(function(x){return CPDIR.test(x)})).slice(),i=l.indexOf(c);if(on&&i<0)l.push(c);if(!on&&i>=0)l.splice(i,1);s.direct=l},'\u201c'+c+'\u201d marked '+(on?'direct':'indirect'));return}
+  if(el.dataset.cpman!=null){if(!isOwnerAdm()){render();return}var w3=el.dataset.cpman,it=el.dataset.it,v3=String(el.value||'').trim();cpSetSave(w3,function(s){s.man=s.man||{};if(v3==='')delete s.man[it];else s.man[it]=q(v3)},'manual share of '+eiName(w3,it)+' = '+(v3||'none')+'%');return}
+});
+function cpActs(a,v,el){
+  if(a==='cpret'){cpRetOpen(v,S.wing);return true}
+  if(a==='cpretsave'){cpRetSave();return true}
+  return false;
 }
 
 function vHO(){
@@ -8352,7 +8584,7 @@ function wingClick(a,v,el,ev){
   case 'trucksave':truckSave(v);return true;
   case 'truckdel':truckDel(v);return true;
   case 'emenu':openEMenu();return true;
-  case 'eedit':{var t=findEntry('ent',v);if(t&&t.kind==='bkadj'){bkSheet(t.id,'');return true}if(t&&(t.kind==='hpin'||t.kind==='hpout')){if(!canEditEnt(t)||!hoCan('ho_e_hp')){toast('You cannot edit this entry');return true}hpTxSheet(t.kind,t.hp,t.id);return true}if(t&&(t.kind==='ivin'||t.kind==='ivpay')){if(!canEditEnt(t)||!hoCan('ho_e_inv')){toast('You cannot edit this entry');return true}invTxSheet(t.kind,t.inv,t.id);return true}if(t&&(t.kind==='lnin'||t.kind==='lnpay')){if(!canEditEnt(t)||!hoCan('ho_e_loan')){toast('You cannot edit this entry');return true}loanTxSheet(t.kind,t.loan,t.id);return true}if(t&&!canEditEnt(t)){toast('You cannot edit this entry');return true}if(t){E=formFromEnt(t);E.err='';drawE()}return true}
+  case 'eedit':{var t=findEntry('ent',v);if(t&&t.ret){toast('A return cannot be edited. Delete it with a reason and enter it again.');return true}if(t&&t.kind==='bkadj'){bkSheet(t.id,'');return true}if(t&&(t.kind==='hpin'||t.kind==='hpout')){if(!canEditEnt(t)||!hoCan('ho_e_hp')){toast('You cannot edit this entry');return true}hpTxSheet(t.kind,t.hp,t.id);return true}if(t&&(t.kind==='ivin'||t.kind==='ivpay')){if(!canEditEnt(t)||!hoCan('ho_e_inv')){toast('You cannot edit this entry');return true}invTxSheet(t.kind,t.inv,t.id);return true}if(t&&(t.kind==='lnin'||t.kind==='lnpay')){if(!canEditEnt(t)||!hoCan('ho_e_loan')){toast('You cannot edit this entry');return true}loanTxSheet(t.kind,t.loan,t.id);return true}if(t&&!canEditEnt(t)){toast('You cannot edit this entry');return true}if(t){E=formFromEnt(t);E.err='';drawE()}return true}
   case 'esave':saveE();return true;
   case 'lotfindgo':{readE();var fr2=findLotCode(E.w,E.lotfind,true);if(fr2.code){E.lot=fr2.code;E.lotMsg='';applyLot(E)}else E.lotMsg=fr2.err;drawE();return true}
   case 'echg':{readE();E.charges.push({n:v,a:''});drawE();return true}
@@ -9171,7 +9403,7 @@ function vSettings(){
     +'<li>At night, open <b>Daily Log → Daily sales report</b> and download it for printing.</li></ol></div>'
     +'<div class="card"><h3>Commission from companies</h3><div class="hint">Commission is saved on each purchase and is never deducted from what you owe until it is settled. When the company pays it, or you set it off against your dues, record it under <b>Commission received</b> on the supplier page. Use <b>Adjust commission</b> to add a bonus or fix a mistake.</div></div>';
   else if(sec==='disc')body=discCfgCard('lpg');
-  else if(sec==='biz')body='<div class="card"><h3>Business details (printed on invoices and reports)</h3><div class="frow"><label class="fld"><span>Business name</span><input data-cfg="company" value="'+esc(c.company)+'"></label><label class="fld"><span>Group line (shown below the name)</span><input data-cfg="group" value="'+esc(grp())+'"></label><label class="fld"><span>Contact number</span><input type="tel" data-cfg="phone" value="'+esc(c.phone||'')+'" placeholder="01XXXXXXXXX"></label></div><div class="frow" style="margin-top:10px"><label class="fld"><span>Address</span><input data-cfg="address" value="'+esc(c.address||'')+'"></label><label class="fld"><span>Invoice footer note</span><input data-cfg="invNote" value="'+esc(c.invNote||'')+'"></label></div><div class="frow" style="margin-top:10px"><label class="fld"><span>Invoice number prefix</span><input data-cfg="invPrefix" value="'+esc(c.invPrefix||'INV-')+'"></label></div></div>'+vstSetCard()+limSetCard()
+  else if(sec==='biz')body='<div class="card"><h3>Business details (printed on invoices and reports)</h3><div class="frow"><label class="fld"><span>Business name</span><input data-cfg="company" value="'+esc(c.company)+'"></label><label class="fld"><span>Group line (shown below the name)</span><input data-cfg="group" value="'+esc(grp())+'"></label><label class="fld"><span>Contact number</span><input type="tel" data-cfg="phone" value="'+esc(c.phone||'')+'" placeholder="01XXXXXXXXX"></label></div><div class="frow" style="margin-top:10px"><label class="fld"><span>Address</span><input data-cfg="address" value="'+esc(c.address||'')+'"></label><label class="fld"><span>Invoice footer note</span><input data-cfg="invNote" value="'+esc(c.invNote||'')+'"></label></div><div class="frow" style="margin-top:10px"><label class="fld"><span>Invoice number prefix</span><input data-cfg="invPrefix" value="'+esc(c.invPrefix||'INV-')+'"></label></div></div>'+vstSetCard()+limSetCard()+cpSetCard()
     +'<div class="card" style="margin-top:14px"><h3>About</h3><div class="hint">'+(creditOn()?'This software was created by <b>'+esc(creditName())+'</b>.':'')+'</div></div>';
   else if(sec==='users')body=vUsers();
   else if(sec==='whs')body='<div class="card"><h3>LPG warehouses</h3><div class="hint" style="margin-bottom:10px">Every sale, purchase, empties entry and stock correction is recorded against a warehouse, and stock is tracked separately for each. Move cylinders between warehouses with <b>New entry → Move stock between warehouses</b>.</div>'
@@ -9204,7 +9436,7 @@ function activityEvents(scope){
   var ev=[];
   (S.audit||[]).forEach(function(e){ev.push({ts:e.ts,uid:e.uid,name:e.name,action:e.action,detail:e.detail,snap:e.snap,w:e.w||''})});
   function post(t,src){var w=src==='txns'?'lpg':t.w;if(!t.ts&&!t.by)return;var a=src==='txns'?txnAmount(t):eAmt(t);
-    ev.push({ts:t.ts||0,uid:t.by&&t.by.id,name:t.by?t.by.name:'\u2014',action:'post',w:w,detail:(src==='txns'?KINDS[t.kind]+' \u00b7 '+txnTitle(t):(EK[t.kind]||t.kind)+(t.no?' '+t.no:'')+' \u00b7 '+eTitle(t))+(a==null?'':' \u00b7 '+money(a))})}
+    ev.push({ts:t.ts||0,uid:t.by&&t.by.id,name:t.by?t.by.name:'\u2014',action:'post',w:w,detail:(src==='txns'?KINDS[t.kind]+' \u00b7 '+txnTitle(t):(ekn(t)||t.kind)+(t.no?' '+t.no:'')+' \u00b7 '+eTitle(t))+(a==null?'':' \u00b7 '+money(a))})}
   S.txns.forEach(function(t){post(t,'txns')});S.ent.forEach(function(t){post(t,'ent')});
   S.trash.forEach(function(t){post(t,t.src==='ent'?'ent':'txns')});
   return ev.filter(function(e){return scope==='all'||e.w===scope});
@@ -9707,6 +9939,7 @@ document.addEventListener('click',function(ev){
   else if(a==='repbulksave'){repBulkSave()}
   else if(a==='repseed'){S.admBack=!!document.querySelector('[aria-label="Admin control"]');repSeed10()}
   else if(vstActs(a,v,el)){}
+  else if(cpActs(a,v,el)){}
   else if(a==='rpnew'){rpOpen(v)}
   else if(a==='colnew'){clOpen('')}
   else if(a==='coledit'){clOpen(v)}
@@ -10680,7 +10913,7 @@ function bpMine(w){var me=S.user?S.user.id:'';return props().filter(function(p){
 function eApprMine(w){var me=S.user?S.user.id:'';return props().filter(function(p){return p.kind==='eent'&&(!w||p.w===w)&&(isAdmin()||(p.rep&&p.rep.id===me))}).sort(function(a,b){return (b.ts||0)-(a.ts||0)})}
 function eApprSend(t){
   var w=t.w,p={id:uid(),kind:'eent',w:w,ek:t.kind,date:t.date,time:t.time||hm(),ent:clone(t),status:'pending',rep:{id:S.user.id,name:S.user.name},vno:propNo('eent'),ts:Date.now(),hist:[]};
-  propLog(p,'sent','');propSave(p);logEvent('settings','Entry sent for approval: '+(EK[t.kind]||t.kind)+' ('+p.vno+') by '+S.user.name+' \u00b7 '+money(q(eAmt(t))),null,null,w);
+  propLog(p,'sent','');propSave(p);logEvent('settings','Entry sent for approval: '+(ekn(t)||t.kind)+' ('+p.vno+') by '+S.user.name+' \u00b7 '+money(q(eAmt(t))),null,null,w);
   closeSheet();E=null;toast('Sent for approval by the moderator or admin \u00b7 '+p.vno);render();
 }
 function eentCard(p,open){
