@@ -5264,6 +5264,13 @@ function vstAfterProp(p){
     else{(v.pids||(v.pids=[])).push({id:p.id,k:k,amt:amt});vstLog(v,'linked',(k==='paid'?'Payment ':'Order ')+(p.vno||'')+' '+money(amt));vstSave(v)}
   }catch(e){}
 }
+function vstRoll(){
+  if(!isAdmin())return;var w=S.wing,src=VS.date||today(),dt=vstAdd(src<today()?today():src,1),made=0;
+  vsts().filter(function(v){return v.w===w&&v.date<=(VS.date||today())&&v.status==='sched'&&(v.date===(VS.date||today())||v.date<today())}).forEach(function(v){
+    if(vsts().some(function(x){return x.w===w&&x.party===v.party&&x.date===dt&&x.status==='sched'&&x.emp.id===v.emp.id}))return;
+    var f=vstMake(w,v.party,dt,v.emp,{why:'Rolled over from '+nice(v.date).replace(/ \d{4}$/,'')});vstSave(f);made++});
+  toast(made?made+' pending visit'+(made>1?'s':'')+' planned again for '+nice(dt):'Nothing to roll over');VS.date=dt;render();
+}
 function vstGen(){
   if(!isAdmin())return;var w=S.wing,ids=Object.keys(VS.sel).filter(function(k){return VS.sel[k]}),emp=vstEmps(w).filter(function(x){return x.id===VS.emp})[0],dt=VS.rdate||today();
   if(!ids.length){toast('Tick the parties first');return}if(!emp){toast('Choose the employee');return}if(dt<today()){toast('Choose today or a later date');return}
@@ -5292,7 +5299,7 @@ function vstToday(w){
   return vstDateNav()+'<div class="grid g4">'+stat('Scheduled',l.length,pend.length+' pending')+stat('Visits completed',done.length,pc+'% complete')+stat('Cash reported',money(cash),'sent for approval or approved')+stat('Promises due',cmd,'on this date')+'</div>'
    +(ord?'<div class="hint" style="margin-top:6px">Orders reported on visits: <b>'+money(ord)+'</b></div>':'')
    +(late.length?'<div class="notice" style="margin-top:10px;border-color:#dc2626"><b>'+late.length+' visit'+(late.length>1?'s':'')+' from earlier days not done</b><div class="hint">'+late.slice(0,6).map(function(v){return esc(vstPN(v))+' ('+esc(v.emp.name)+', '+esc(nice(v.date).replace(/ \d{4}$/,''))+')'}).join(' \u00b7 ')+(late.length>6?' \u2026':'')+'</div></div>':'')
-   +'<div class="sec"><h2>Visits on '+esc(nice(d))+'</h2></div>'+(l.length?rowsOf(l):'<div class="hint">No visits are scheduled for this date. Open Roster to plan them.</div>');
+   +'<div class="sec"><h2>Visits on '+esc(nice(d))+'</h2>'+(pend.length||late.length?'<button class="btn sm" data-act="vroll">Plan the '+(pend.length+late.length)+' pending again for tomorrow</button>':'')+'</div>'+(l.length?rowsOf(l):'<div class="hint">No visits are scheduled for this date. Open Roster to plan them.</div>');
 }
 function vstAdmRow(v){
   var m=null,o=v.out?'<span class="pill '+VOK[v.out]+'">'+VOUT[v.out]+'</span>':'';
@@ -5307,7 +5314,8 @@ function vstCmPill(c){return c.st==='met'?'<span class="pill ok">Paid'+(c.pend?'
 function vstRoster(w){
   var rows=vstRowsC(w),L=vstFilter(w,rows),f=VS.f,emps=vstEmps(w),dt=VS.rdate||today(),cos=(wdat(w).cos||[]).map(function(c){return c.n}),ar=vstAreas(w).slice(0,120),nSel=Object.keys(VS.sel).filter(function(k){return VS.sel[k]}).length;
   var sel=function(k,opts,cur,ph){return '<select data-vf="'+k+'" style="min-width:0;max-width:100%">'+sOpts(opts,cur,ph)+'</select>'};
-  var h='<div class="card"><div class="grid g3">'
+  var h='<div class="card"><b>Roster date</b> <span class="hint">The visits you generate below are planned for this day.</span><div class="chips" style="margin-top:8px;align-items:center"><input type="date" data-vf="rdate" min="'+today()+'" value="'+esc(dt)+'" style="max-width:190px"><button class="chip'+(dt===today()?' on':'')+'" data-act="vrd" data-v="0">Today</button><button class="chip'+(dt===vstAdd(today(),1)?' on':'')+'" data-act="vrd" data-v="1">Tomorrow</button><button class="chip'+(dt===vstAdd(today(),2)?' on':'')+'" data-act="vrd" data-v="2">Day after</button><b>'+esc(nice(dt))+'</b></div></div>'
+   +'<div class="card" style="margin-top:10px"><div class="grid g3">'
    +'<label class="fld"><span>Area / bazar / village</span>'+sel('area',ar.map(function(a){return [a.n,a.n+' ('+a.c+')']}),f.area,'All areas')+'</label>'
    +'<label class="fld"><span>Company</span>'+sel('co',cos.map(function(c){return [c,c]}),f.co,'All companies')+'</label>'
    +'<label class="fld"><span>Not visited in</span>'+sel('days',[['7','7 days'],['15','15 days'],['30','30 days'],['60','60 days']],f.days,'Any time')+'</label>'
@@ -5318,7 +5326,7 @@ function vstRoster(w){
   CV.vroster=function(){var hd=['Party','Phone','Second phone','Address','Outstanding (company-wise)','Last 30 days (company-wise)','Last visit','Last visited by','Last payment'];return {file:w+'-visit-roster-'+today()+'.csv',rows:[hd].concat(L.map(function(m){return [m.p.n,m.p.phone||'',m.p.phone2||'',m.p.addr||'',vstCoLines(m,f.co).filter(function(x){return Math.abs(x.b)>0.004}).map(function(x){return x.c+' '+x.b}).join('; '),vstCoLines(m,f.co).filter(function(x){return x.o.bags||x.o.bill||x.o.rcv}).map(function(x){return x.c+': '+x.o.bags+' bags, billed '+x.o.bill+', paid '+x.o.rcv}).join('; '),m.lv?m.lv.date:'',m.lv?(m.lv.doneBy||m.lv.emp).name:'',m.lp?m.lp.date+' '+m.lp.amt:'']}))}};
   var clash=[];if(nSel&&VS.emp){Object.keys(VS.sel).forEach(function(k){if(!VS.sel[k])return;vsts().filter(function(v){return v.w===w&&v.party===k&&v.date===dt&&v.status==='sched'&&v.emp.id!==VS.emp}).forEach(function(v){clash.push(vstPN(v)+' ('+v.emp.name+')')})})}
   h+='<div class="card" style="margin-top:10px;position:sticky;top:0;z-index:5"><div class="chips"><b>'+nSel+' selected</b><button class="btn sm" data-act="vsall">Select all '+Math.min(L.length,300)+' shown</button><button class="btn sm" data-act="vsclr">Clear</button><span class="hint">'+L.length+' of '+rows.length+' parties</span>'+csvBtn('vroster')+'</div>'
-   +'<div class="frow" style="margin-top:8px"><label class="fld"><span>Assign to</span><select data-vf="emp">'+sOpts(emps.map(function(u){return [u.id,u.name+' ('+vstRole(u)+')']}),VS.emp,'Choose employee')+'</select></label><label class="fld"><span>Visit date</span><input type="date" data-vf="rdate" min="'+today()+'" value="'+esc(dt)+'"></label><div style="align-self:end"><button class="btn pri" data-act="vgen">Generate roster</button></div></div>'
+   +'<div class="frow" style="margin-top:8px"><label class="fld"><span>Assign to</span><select data-vf="emp">'+sOpts(emps.map(function(u){return [u.id,u.name+' ('+vstRole(u)+')']}),VS.emp,'Choose employee')+'</select></label><div style="align-self:end"><button class="btn pri" data-act="vgen">Generate roster for '+esc(nice(dt).replace(/ \d{4}$/,''))+'</button></div></div>'
    +(clash.length?'<div class="notice" style="margin-top:8px;border-color:#d97706"><b>Warning:</b> already booked for another employee on '+esc(nice(dt))+': '+clash.slice(0,8).map(esc).join(', ')+(clash.length>8?' \u2026':'')+'. You can still schedule them.</div>':'')+'</div>';
   var lim=f.co?[f.co]:null;
   h+='<div style="margin-top:10px">'+(L.length?L.slice(0,300).map(function(m){var p=m.p;
@@ -5470,6 +5478,8 @@ document.addEventListener('change',function(ev){
 });
 function vstActs(a,v,el){
   if(a==='agco'){S.agco=v;render();return true}
+  if(a==='vrd'){VS.rdate=vstAdd(today(),+v);render();return true}
+  if(a==='vroll'){vstRoll();return true}
   if(a==='vsub'){VS.sub=v;render();return true}
   if(a==='vdate'){VS.date=v==='0'?today():vstAdd(VS.date||today(),+v);render();return true}
   if(a==='vmd'){VS.myd=v==='0'?'':vstAdd(VS.myd||today(),+v);render();return true}
