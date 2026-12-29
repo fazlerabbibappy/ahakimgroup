@@ -4566,8 +4566,8 @@ function drawE(){
   var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),b='',title=(E.prop?(E.propId?'Edit ':'New ')+(k==='sale'?'sales order':E.tpoRep?'transport paid by customer':'payment received')+' (needs approval)':(E.id?'Edit ':'New ')+(k==='prod'&&E.pm?(E.pm==='in'?'production input':'production output'):(EK[k]||k).toLowerCase()));
   var dateF=ef('date','Date',E.date,'date')+ef('time','Time',E.time,'time');
   var partyF='<div class="fld pfld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,(isRep()?{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a party name…':'Type party name or address…'}:{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'}))+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"')+((ty==='cold'&&k==='cin')?'':ef('partyPhone','Phone',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Address',E.partyAddr,'','autocomplete="off"')):'')+((ty==='rice'&&k==='sale')?ef('partyName','Reference name <span class="hint">(optional)</span>',E.partyName,'','autocomplete="off" placeholder="Name of the person buying / taking out"'):'');
-  var bk=bucketed(ty),bl=bucketNames(w).filter(function(n){return !isRep()||!ucoOf(S.user)||n===ucoOf(S.user)}).map(function(n){return [n,n]}),CL=ty==='stockb'?'Item':'Company';
-  var coF=dist?'<label class="fld"><span>Company</span><select data-e="co" data-redraw="1">'+sOpts(d.cos.filter(function(c){return !isRep()||!ucoOf(S.user)||c.n===ucoOf(S.user)}).map(function(c){return [c.n,c.n]}),E.co)+((k==='sale'&&!E.id&&!isRep())?'<option value="__new" '+(E.co==='__new'?'selected':'')+'>\uff0b New company\u2026</option>':'')+'</select></label>'+(E.co==='__new'?ef('coNew','New company name',E.coNew,'','autocomplete="off"'):''):'';
+  var bk=bucketed(ty),bl=bucketNames(w).filter(function(n){return !isRep()||ucoOk(n)}).map(function(n){return [n,n]}),CL=ty==='stockb'?'Item':'Company';
+  var coF=dist?'<label class="fld"><span>Company</span><select data-e="co" data-redraw="1">'+sOpts(d.cos.filter(function(c){return !isRep()||ucoOk(c.n)}).map(function(c){return [c.n,c.n]}),E.co)+((k==='sale'&&!E.id&&!isRep())?'<option value="__new" '+(E.co==='__new'?'selected':'')+'>\uff0b New company\u2026</option>':'')+'</select></label>'+(E.co==='__new'?ef('coNew','New company name',E.coNew,'','autocomplete="off"'):''):'';
   var coAllF=bk?'<label class="fld"><span>'+CL+'</span><select data-e="co">'+sOpts(bl,E.co,'Not item-specific')+'</select></label>':'';
   var supSel=dist?'<label class="fld"><span>Company</span><select data-e="sup" data-redraw="1">'+sOpts(d.cos.map(function(c){return [c.n,c.n]}),E.sup)+((k==='purchase'&&!E.id)?'<option value="__new" '+(E.sup==='__new'?'selected':'')+'>\uff0b New company\u2026</option>':'')+'</select></label>'+(E.sup==='__new'?ef('supNew','New company name',E.supNew,'','autocomplete="off"'):''):'<div class="fld pfld"><span>Supplier</span>'+pk('data-e="sup" data-redraw="1"',d.sups.map(function(s){return {v:s.n,n:s.n,a:'',p:''}}),E.sup,{ph:'Type supplier name…',newKey:'supNew',newWord:'supplier'})+'</div>'+(E.sup==='__new'?ef('supNew','New supplier name',E.supNew,'','autocomplete="off"'):'');
   var noteF=E.hoPre?'<div class="blk" style="padding:8px 10px"><b>'+esc(E.hoPre)+'</b> <span class="hint">\u00b7 fixed, cannot be changed</span></div>'+ef('note','Extra note (optional)',E.note,'','autocomplete="off"'):ef('note','Note (optional)',E.note,'','autocomplete="off"');
@@ -9395,6 +9395,7 @@ document.addEventListener('click',function(ev){
   else if(a==='rpedit'){rpEdit(v)}
   else if(a==='rprt'){S.rpt=v;render()}
   else if(a==='rpdet'){S.rpt='det';S.rppid=v;render()}
+  else if(a==='rpco'){S.rpco=v;render()}
   else if(a==='rpmon'){var mm=rpMon().split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1);S.rpm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);render()}
   else if(a==='plog'){S.plog=v;render()}
   else if(a==='rbqsel'){S.rbq=v;S.rbgs=0;render()}
@@ -9612,7 +9613,7 @@ function isAdmin(){return isAdm(S.user)}
 function isOwnerAdm(){return !!S.user&&S.user.role==='admin'}
 function mainAdminId(){var l=(S.users||[]).filter(function(u){return u.role==='admin'})[0];return l?l.id:null}
 function isMain(){return isAdmin()&&!!S.user&&S.user.id===mainAdminId()}
-function uref(u){return {id:u.id,name:u.name,role:u.role,co:ucoOf(u),w:uwOf(u),perm:u.role==='ceo'?(u.perm&&u.perm.dumpView?{dumpView:1}:null):isAdm(u)?null:(u.perm||defPerm())}}
+function uref(u){return {id:u.id,name:u.name,role:u.role,co:ucoOf(u),cos:ucosOf(u),w:uwOf(u),perm:u.role==='ceo'?(u.perm&&u.perm.dumpView?{dumpView:1}:null):isAdm(u)?null:(u.perm||defPerm())}}
 function persistUsers(){
   if(!db)return Promise.resolve(true);
   return db.doc('auth/users').set({users:clone(S.users)}).then(function(){S.perr='';return true},function(e){S.perr=((e&&e.code)?e.code+': ':'')+((e&&e.message)||'');toast('Could not save accounts: '+(S.perr||'only the artifact owner can change accounts'));return false});
@@ -9699,7 +9700,7 @@ function openAdminPop(){
   var act=S.users.filter(function(u){return u.on!==false}).length;
   var rows=S.users.map(function(u){
     var g=isAdm(u)?null:permSum(u),me=u.id===S.user.id;
-    var sub=u.role==='rep'?(u.perm&&u.perm.col?'Collector \u00b7 can only send cash collection proposals':'Sales representative \u00b7 '+(ucoOf(u)||'no company')+' \u00b7 can only send sales orders and payment proposals'):u.role==='ceo'?'View and print everything, no entries':isAdm(u)?(u.role==='moderator'?'Full access except users':'Full access'):((g&&g.Wings&&g.Wings.length)?g.Wings.length+' wing'+(g.Wings.length>1?'s':'')+': '+g.Wings.join(', '):'No wing access')+((g&&g['Head Office']&&g['Head Office'].length)?' · Head Office':'');
+    var sub=u.role==='rep'?(u.perm&&u.perm.col?'Collector \u00b7 can only send cash collection proposals':'Sales representative \u00b7 '+(ucosOf(u).join(' + ')||'no company')+' \u00b7 can only send sales orders and payment proposals'):u.role==='ceo'?'View and print everything, no entries':isAdm(u)?(u.role==='moderator'?'Full access except users':'Full access'):((g&&g.Wings&&g.Wings.length)?g.Wings.length+' wing'+(g.Wings.length>1?'s':'')+': '+g.Wings.join(', '):'No wing access')+((g&&g['Head Office']&&g['Head Office'].length)?' · Head Office':'');
     return '<div class="admrow"><div class="admn"><b>'+esc(u.name)+'</b>'+(me?' <span class="hint">(you)</span>':'')+' <span class="pill '+(u.role==='staff'?'mute':'')+'">'+(u.role==='admin'?'Admin':u.role==='moderator'?'Moderator':u.role==='ceo'?'Owner':u.role==='rep'?(u.perm&&u.perm.col?'Collector':'Sales rep'):'Staff')+'</span>'+(u.on===false?' <span class="pill bad">Off</span>':'')+'<div class="hint">'+esc(sub)+'</div></div><div class="chips">'
       +(me?'':'<button class="btn sm" type="button" data-act="admtog" data-v="'+u.id+'">'+(u.on===false?'Turn on':'Turn off')+'</button>')
       +'<button class="btn sm pri" type="button" data-act="'+(u.role==='rep'?'repuser':'admedit')+'" data-v="'+u.id+'">Edit</button></div></div>';
@@ -10282,7 +10283,10 @@ function presetMatch(u){if(isAdm(u)||u.role==='ceo'||u.role==='rep')return null;
 var HOT=[['home','ho_dash'],['update','ho_upd'],['hlog','ho_dash'],['funds','ho_cash'],['investors','ho_cash'],['income','ho_inc'],['projects','ho_proj'],['pay','ho_pay'],['hrm','ho_pay'],['hrep','ho_rep']];
 var HOE=['ho_e_hp','ho_e_inc','ho_e_exp','ho_e_cash','ho_e_fx','ho_e_pay','ho_e_proj','ho_e_loan','ho_e_inv'],HOK={bkadj:'__admin',hpin:'ho_e_hp',hpout:'ho_e_hp',income:'ho_e_inc',expense:'ho_e_exp',fundx:'ho_e_fx',agact:'ho_e_fx',ivin:'ho_e_inv',ivpay:'ho_e_inv'};
 /* ===== Sales representatives: proposals (sales order / payment) approved in Head Office ===== */
-function ucoOf(u){return (u&&(u.co||(u.perm&&u.perm.co)))||''}
+function ucosOf(u){var a=u&&u.perm&&u.perm.cos;if(a&&a.length)return a.slice();var c=u&&(u.co||(u.perm&&u.perm.co));return c?[c]:[]}
+function ucoOf(u){return ucosOf(u)[0]||''}
+function repCo(u){var c=ucosOf(u);if(c.length<2)return c[0]||'';return c.indexOf(S.rpco)>=0?S.rpco:c[0]}
+function ucoOk(n){var c=ucosOf(S.user);return !c.length||c.indexOf(n)>=0}
 function uwOf(u){return (u&&(u.w||(u.perm&&u.perm.w)))||''}
 function isRep(){return !!(S.user&&S.user.role==='rep')}
 function props(){return S.props||(S.props=[])}
@@ -10701,11 +10705,12 @@ function vCol(){
    +'<div class="sec"><h2>Approved</h2></div>'+(ok.length?ok.slice(0,30).map(function(p){return propCard(p)}).join(''):'<div class="hint">None yet.</div>');
 }
 function vRep(){
-  var u=S.user,w=repWingOf(u),co=ucoOf(u),mine=props().filter(function(p){return p.rep&&p.rep.id===u.id}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  var u=S.user,w=repWingOf(u),co=repCo(u),cch=ucosOf(u).length>1?'<div class="chips" style="margin:8px 0"><span class="hint" style="align-self:center">Company</span>'+ucosOf(u).map(function(c){return '<button class="btn sm'+(c===co?' pri':'')+'" data-act="rpco" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div>':'',mine=props().filter(function(p){return p.rep&&p.rep.id===u.id}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
   var pend=mine.filter(function(p){return p.status==='pending'}),rej=mine.filter(function(p){return p.status==='rejected'}),ok=mine.filter(function(p){return p.status==='approved'});
   var qs=(S.rpq||'').trim().toLowerCase(),flt=function(l){return qs?l.filter(function(p){return (String(p.vno)+' '+propParty(p)).toLowerCase().indexOf(qs)>=0}):l};
   var edit=function(p){return '<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="rpedit" data-v="'+p.id+'">Edit</button></div>'};
   return top('Sales representative','<b>'+esc(u.name)+'</b> · '+(co?esc(co):'all companies')+(w?' · '+esc(w.name):''),'<button class="btn pri" data-act="rpnew" data-v="order">+ Sales order</button><button class="btn pri" data-act="rpnew" data-v="pay">+ Payment received</button><button class="btn tpob" data-act="rpnew" data-v="tpo">+ Transport paid by customer</button><button class="btn" data-act="rpnew" data-v="party">+ New party</button>')
+   +cch
    +'<div class="notice" style="margin-top:10px">Everything you enter is a proposal. It is posted in the books only after Head Office approves it. To sell to a new party, first send the party for approval.</div>'
    +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
    +(w?rpReportHtml(w.id,co):'')
@@ -10719,8 +10724,8 @@ function vRep(){
 /* real sales / receipt form in proposal mode */
 function rpOpen(kind){
   var u=S.user,w=repWingOf(u);if(!w){toast('No cement distribution is set up yet');return}
-  if(kind==='party'){RD={kind:'party',w:w.id,co:ucoOf(u),name:'',phone:'',addr:'',open:''};rpPartyDraw();return}
-  E=blankE(kind==='order'?'sale':'receipt',w.id,{co:ucoOf(u)||undefined});E.prop=true;E.propId='';if(kind==='tpo')E.tpoRep=true;drawE();
+  if(kind==='party'){RD={kind:'party',w:w.id,co:repCo(u),name:'',phone:'',addr:'',open:''};rpPartyDraw();return}
+  E=blankE(kind==='order'?'sale':'receipt',w.id,{co:repCo(u)||undefined});E.prop=true;E.propId='';if(kind==='tpo')E.tpoRep=true;drawE();
 }
 function rpEdit(id){
   var p=props().filter(function(x){return x.id===id})[0],u=S.user;if(!p||!u||!p.rep||p.rep.id!==u.id)return;if(p.status!=='pending'){toast('Only a proposal that is still waiting can be edited.');return}
@@ -10732,7 +10737,7 @@ function rpSendE(t){
   var u=S.user,w=repWingOf(u),k=E.kind,isE=!!E.propId,o=isE?props().filter(function(x){return x.id===E.propId})[0]:null;
   if(isE&&(!o||o.status!=='pending')){E.err='This proposal can no longer be edited.';var e0=$('#e-err');if(e0)e0.textContent=E.err;return}
   if(!t.party&&k==='receipt'){E.err='Choose the party. A new party must be approved first.';var e1=$('#e-err');if(e1)e1.textContent=E.err;return}
-  var p={id:isE?o.id:uid(),kind:k==='sale'?'order':'pay',w:w.id,co:t.co||ucoOf(u)||'',rep:{id:u.id,name:u.name},date:t.date,time:isE?o.time:hm(),ts:isE?o.ts:Date.now(),party:t.party,partyNew:'',note:t.note||'',status:'pending'};
+  var p={id:isE?o.id:uid(),kind:k==='sale'?'order':'pay',w:w.id,co:t.co||repCo(u)||'',rep:{id:u.id,name:u.name},date:t.date,time:isE?o.time:hm(),ts:isE?o.ts:Date.now(),party:t.party,partyNew:'',note:t.note||'',status:'pending'};
   if(k==='sale'){p.lines=t.lines;p.discount=q(t.discount);p.paid=q(t.paid);p.partyName=t.partyName||'';if(q(E.tpoAmt)>0){p.tpoAmt=q(E.tpoAmt);p.tpoNote=(E.tpoNote||'').trim()}}else{p.amount=q(t.amount);p.how='';if(E.tpoRep)p.tpo=1}
   if(isE){
     var ch=[];if(o.date!==p.date)ch.push('date '+o.date+' → '+p.date);if(propTotal(o)!==propTotal(p))ch.push('total '+money(propTotal(o))+' → '+money(propTotal(p)));if(o.party!==p.party)ch.push('party changed');if(JSON.stringify(o.lines||[])!==JSON.stringify(p.lines||[])&&propTotal(o)===propTotal(p))ch.push('items changed');if(q(o.paid)!==q(p.paid))ch.push('cash received '+money(o.paid)+' → '+money(p.paid));if((o.note||'')!==p.note)ch.push('note changed');
@@ -10789,20 +10794,21 @@ function repUserSheet(id,kind){
    +'<label class="fld"><span>Sign-in name</span><input id="ru-n" value="'+esc(u.name)+'" autocomplete="off"></label>'
    +'<input type="hidden" id="ru-k" value="'+(isC?'col':'rep')+'">'
    +(isC?'<div class="fld"><span>Wings this collector can collect for</span>'+S.W.wings.filter(colTypeOK).map(function(x){var pm=u.perm||{},has=Object.keys(pm).some(function(k){return k.indexOf('wg:')===0&&pm[k]});return '<label style="display:flex;gap:10px;align-items:center;padding:5px 0"><input type="checkbox" style="width:auto;min-height:0" data-cw="'+esc(x.id)+'" '+((!has||pm['wg:'+x.id])?'checked':'')+'> '+esc(x.name)+'</label>'}).join('')+'</div>':'')
-   +'<div class="frow">'+(isC?'':'<label class="fld"><span>Cement company</span><select id="ru-c">'+repCoOpts(w&&w.id,ucoOf(u))+'</select></label>')+'<label class="fld"><span>Status</span><select id="ru-a"><option value="1" '+(u.on!==false?'selected':'')+'>Active</option><option value="0" '+(u.on===false?'selected':'')+'>Turned off</option></select></label></div>'
+   +'<div class="frow">'+(isC?'':'<div class="fld"><span>Cement companies (tick none = all companies)</span>'+((w?wdat(w.id).cos:[])||[]).map(function(c){return '<label style="display:flex;gap:10px;align-items:center;padding:5px 0"><input type="checkbox" style="width:auto;min-height:0" data-rco="'+esc(c.n)+'" '+(ucosOf(u).indexOf(c.n)>=0?'checked':'')+'> '+esc(c.n)+'</label>'}).join('')+'<div class="hint">The representative sees these companies and their products only.</div></div>')+'<label class="fld"><span>Status</span><select id="ru-a"><option value="1" '+(u.on!==false?'selected':'')+'>Active</option><option value="0" '+(u.on===false?'selected':'')+'>Turned off</option></select></label></div>'
    +'<label class="fld"><span>'+(id?'New password (leave blank to keep the current one)':'Password')+'</span><input id="ru-p" type="text" autocomplete="off"></label><div class="err" id="ru-e" role="alert"></div></div>'
    +'<footer><div>'+(id?'<button class="btn danger" data-act="userdel" data-v="'+id+'">Delete</button>':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="repusersave" data-v="'+id+'">Save</button></div></footer></div></div>';
 }
 function repUserSave(id){
-  var isC=($('#ru-k')||{}).value==='col',n=$('#ru-n').value.trim(),co=isC?'':$('#ru-c').value,on=$('#ru-a').value==='1',pw=$('#ru-p').value,er=$('#ru-e'),w=repWingOf(null);function bad(m){er.textContent=m;toast(m)}
+  var isC=($('#ru-k')||{}).value==='col',n=$('#ru-n').value.trim(),cosA=[],on=$('#ru-a').value==='1',pw=$('#ru-p').value,er=$('#ru-e'),w=repWingOf(null);function bad(m){er.textContent=m;toast(m)}
+  if(!isC)$$('#sheetroot [data-rco]').forEach(function(c){if(c.checked)cosA.push(c.dataset.rco)});var co=cosA[0]||'';
   if(!n)return bad('Enter the sign-in name.');
   if(S.users.some(function(x){return x.id!==id&&x.name.toLowerCase()===n.toLowerCase()}))return bad('Another user already has this name.');
   var u=id?S.users.filter(function(x){return x.id===id})[0]:null;if((!u||pw)&&pw.length<4)return bad('Use at least 4 characters for the password.');
   var old=clone(S.users);
   var cpm=null;if(isC){cpm={col:1};var cws=[];$$('#sheetroot [data-cw]').forEach(function(c){if(c.checked)cws.push(c.dataset.cw)});if(!cws.length)return bad('Tick at least one wing.');cws.forEach(function(x){cpm['wg:'+x]=1})}
-  if(!u){u=isC?{id:uid(),name:n,role:'rep',on:on,perm:cpm,co:'',w:''}:{id:uid(),name:n,role:'rep',on:on,perm:{co:co,w:w?w.id:''},co:co,w:w?w.id:''};S.users.push(u)}else{u.name=n;u.on=on;u.role='rep';if(isC){u.perm=cpm;u.co='';u.w=''}else{u.co=co;u.w=uwOf(u)||(w?w.id:'');u.perm={co:co,w:u.w}}}
+  if(!u){u=isC?{id:uid(),name:n,role:'rep',on:on,perm:cpm,co:'',w:''}:{id:uid(),name:n,role:'rep',on:on,perm:{co:co,cos:cosA,w:w?w.id:''},co:co,w:w?w.id:''};S.users.push(u)}else{u.name=n;u.on=on;u.role='rep';if(isC){u.perm=cpm;u.co='';u.w=''}else{u.co=co;u.w=uwOf(u)||(w?w.id:'');u.perm={co:co,cos:cosA,w:u.w}}}
   if(pw){u.salt=uid()+uid();u.hash=hashPw(u.salt,pw)}
-  acctPersist([{u:u,pw:pw,id:id}]).then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+(isC?' collector ':' sales representative ')+n+(isC?'':' ('+co+')'));closeSheet();render();toast('Saved');admBackIf()});
+  acctPersist([{u:u,pw:pw,id:id}]).then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+(isC?' collector ':' sales representative ')+n+(isC?'':' ('+(cosA.join(' + ')||'all companies')+')'));closeSheet();render();toast('Saved');admBackIf()});
 }
 function repSeed10(){
   var w=repWingOf(null),cos=w?wdat(w.id).cos:[],co=cos[0]?cos[0].n:'',old=clone(S.users),made=[];
@@ -12211,7 +12217,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({"Cylinder lending":"সিলিন্ডার ধার","Cylinder Lending":"সিলিন্ডার ধার","Cylinder lending (taken / given)":"সিলিন্ডার ধার (নেওয়া / দেওয়া)","Taken, given, returned":"নেওয়া, দেওয়া, ফেরত","Cylinders taken or given, with returns":"নেওয়া বা দেওয়া সিলিন্ডার ও ফেরত","We gave (lent out)":"আমরা দিয়েছি (ধার)","We took (borrowed)":"আমরা নিয়েছি (ধার)","They returned to us":"তারা আমাদের ফেরত দিয়েছে","We returned to them":"আমরা তাদের ফেরত দিয়েছি","What happened":"কী হয়েছে","Taken from / returned to":"যার কাছ থেকে নেওয়া / যাকে ফেরত","Given to / returned by":"যাকে দেওয়া / যে ফেরত দিয়েছে","Dealer, company or person":"ডিলার, কোম্পানি বা ব্যক্তি","Cylinders":"সিলিন্ডার","Cylinders you lend out. They leave your stock now.":"যে সিলিন্ডার ধার দিচ্ছেন। এখনই আপনার মজুত থেকে কমবে।","Cylinders you borrow. They are added to your stock now.":"যে সিলিন্ডার ধার নিচ্ছেন। এখনই আপনার মজুতে যোগ হবে।","Cylinders that come back to you. They are added to your stock.":"যে সিলিন্ডার আপনার কাছে ফেরত আসছে। মজুতে যোগ হবে।","Cylinders you give back. They leave your stock.":"যে সিলিন্ডার ফেরত দিচ্ছেন। মজুত থেকে কমবে।","Cylinders lent out or borrowed. Stock changes by itself when you record one.":"ধার দেওয়া বা নেওয়া সিলিন্ডার। এন্ট্রি করলে মজুত নিজে থেকে বদলায়।","Nothing is out on loan.":"কোনো সিলিন্ডার ধারে নেই।","Open balance":"খোলা ব্যালেন্স","With":"কার সাথে","Cylinder":"সিলিন্ডার","Type who the cylinders were lent to or borrowed from.":"কাকে ধার দেওয়া বা কার কাছ থেকে নেওয়া তা লিখুন।","Enter at least one quantity.":"অন্তত একটি পরিমাণ লিখুন।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"This entry is dated":"এই এন্ট্রির তারিখ"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Add a lending party":"ধারের পার্টি যোগ করুন","Save party":"পার্টি সংরক্ষণ","Lending parties":"ধারের পার্টি","No lending parties yet":"এখনো কোনো ধারের পার্টি নেই","Interchange":"আদান-প্রদান","cylinders, all time":"সিলিন্ডার, সর্বমোট","We gave":"আমরা দিয়েছি","We took":"আমরা নিয়েছি","They returned":"তারা ফেরত দিয়েছে","We returned":"আমরা ফেরত দিয়েছি","Balance":"ব্যালেন্স","‹ All lending parties":"‹ সব ধারের পার্টি","Open lending window":"ধারের উইন্ডো খুলুন","Settled":"নিষ্পত্তি","No lending recorded with this party yet.":"এই পার্টির সাথে এখনো কোনো ধার নেই।"});
-(function(o){for(var k in o)BN[k]=o[k]})({"Adjust Stock":"স্টক সমন্বয়","Only the admin can adjust stock":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন","Only the admin can adjust stock.":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Buy materials":"কাঁচামাল ক্রয়","Use / issue":"ব্যবহার / ইস্যু","Purchase items":"ক্রয়ের আইটেম","Add a purchase item":"ক্রয়ের আইটেম যোগ করুন","Opening balance":"ওপেনিং ব্যালেন্স","Materials used or issued":"ব্যবহৃত / ইস্যুকৃত মালামাল","Bought":"কেনা","Used":"ব্যবহৃত","Opening":"ওপেনিং"});var BNRE=null;
+(function(o){for(var k in o)BN[k]=o[k]})({"Adjust Stock":"স্টক সমন্বয়","Only the admin can adjust stock":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন","Only the admin can adjust stock.":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Buy materials":"কাঁচামাল ক্রয়","Use / issue":"ব্যবহার / ইস্যু","Purchase items":"ক্রয়ের আইটেম","Add a purchase item":"ক্রয়ের আইটেম যোগ করুন","Opening balance":"ওপেনিং ব্যালেন্স","Materials used or issued":"ব্যবহৃত / ইস্যুকৃত মালামাল","Bought":"কেনা","Used":"ব্যবহৃত","Opening":"ওপেনিং"});(function(o){for(var k in o)BN[k]=o[k]})({"Company":"কোম্পানি","Cement companies (tick none = all companies)":"সিমেন্ট কোম্পানি (কোনোটি টিক না দিলে সব কোম্পানি)","The representative sees these companies and their products only.":"প্রতিনিধি শুধু এই কোম্পানি ও তাদের পণ্য দেখবেন।"});var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
   if(BNRE)return BNRE;
