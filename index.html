@@ -3098,12 +3098,13 @@ function rbCard(lockW){
   rcReg();
   if(lockW){S.rw=lockW;if(S.hps&&S.hps.w!==lockW)S.hps=null}
   var m=rbMode(),p=S.hp||'month',wl=[['*','All wings']].concat(repWings().filter(function(w){return w.id!=='ho'}).map(function(w){return [w.id,w.name]}));
-  var types=rbTypes(),groups=rbGroups(m),g=rbGroup(m);
+  var types=rbTypes(),groups=rbGroups(m),g=rbGroup(m);if(m==='perf'&&cpAllowed())PR.perfdash=function(){return {title:'Performance dashboard',file:'performance-dashboard-'+today()+'.html',html:cpDashDoc()}};
   var pt=S.tab==='perf'&&lockW,h='<div class="card rb" style="margin-top:12px"><h3>'+(pt?'Performance and profitability':'Make a report')+'</h3><div class="hint" style="margin-bottom:10px">'+(pt?'Pick a view and the dates. The report appears below to print or download.':'1. Pick the wing  ·  2. Pick the report  ·  3. Set the dates. The report appears below to print or download.')+'</div>'
    +(pt?'':lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
    +(pt?'':'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>')
    +(groups.length?'<div class="hint">Show it</div><div class="chips" style="margin:6px 0 10px">'+groups.map(function(x){return '<button class="chip '+(g===x[0]?'on':'')+'" data-act="rbg" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
    +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to search (e.g. fresh) \u2014 leave empty to show the whole report" value="'+esc(S.rbq||'')+'" autocomplete="off"></label>'+rbSugHtml()
+   +(m==='perf'?'<div style="margin:6px 0 10px"><button class="btn pri" data-act="prt" data-v="perfdash">Print dashboard (one page)</button></div>':'')
    +((m==='inv'&&rbGroup('inv')==='now')?'':'<div class="hint">Dates</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div>');
   if(m==='cparty'){
     var cw=(S.rw&&S.rw!=='*')?S.rw:'';
@@ -5882,7 +5883,7 @@ function cpProdRows(from,to){
 }
 function cpLine(r,multi){return [(multi?wname(r.w)+' \u00b7 ':'')+r.n,r.co||'',r.u,r.sq,cp2(r.rev),r.sq?cpDiv(r.sv-r.sd,r.sq):'',r.pq,r.pq?cpDiv(r.buy,r.pq):'',cp2(r.cogs),cp2(r.gross),cpPct(r.gross,r.rev),r.sq?cpDiv(r.gross,r.sq):'',cp2(r.exp),cp2(r.net),r.sq?cpDiv(r.net,r.sq):'',r.stk,cp2(r.clv)]}
 var CPH=['Product','Company','Unit','Sold qty','Net sales','Avg sell price','Bought qty','Avg buy price','Cost of goods sold','Gross profit','Gross margin','Gross profit / unit','Expenses (share)','Net profit','Net profit / unit','Stock qty','Stock value'];
-var CPN=[4,5,7,8,9,10,12,13,14,16],CPQ=[3,6,15];
+var CPN=[4,5,7,8,9,11,12,13,14,16],CPQ=[3,6,15];
 function cpFoot(rs){var T=cpTot(rs),mu=cpMixed(rs);return ['Total','','',mu?'':T.sq,cp2(T.rev),!mu&&T.sq?cpDiv(T.sv-T.sd,T.sq):'',mu?'':T.pq,!mu&&T.pq?cpDiv(T.buy,T.pq):'',cp2(T.cogs),cp2(T.gross),cpPct(T.gross,T.rev),!mu&&T.sq?cpDiv(T.gross,T.sq):'',cp2(T.exp),cp2(T.net),!mu&&T.sq?cpDiv(T.net,T.sq):'','',cp2(T.stv)]}
 function cpMixed(rs){var u={};rs.forEach(function(r){u[r.u+'|'+r.n]=1;});var k={};rs.forEach(function(r){k[r.u]=1});return Object.keys(k).length>1||rs.length>1&&false}
 function cpRepProd(from,to,sub,g){
@@ -6005,6 +6006,50 @@ function cpRepLpg(from,to,sub){
   S.txns.forEach(function(t){if(t.date<from||t.date>to||(t.kind!=='sale'&&t.kind!=='purchase'))return;(t.lines||[]).forEach(function(l){var k=(l.b||'')+' '+(l.s||'')+'kg '+(l.t==='package'?'package':'refill'),o=m[k]||(m[k]={k:k,sq:0,sv:0,pq:0,pv:0});if(t.kind==='sale'){o.sq+=q(l.q);o.sv+=q(l.q)*q(l.p)}else{o.pq+=q(l.q);o.pv+=q(l.q)*q(l.p)}})});
   var rows=Object.keys(m).sort().map(function(k){var o=m[k],as=o.sq?o.sv/o.sq:0,ab=o.pq?o.pv/o.pq:0;return [o.k,o.sq,cp2(o.sv),o.sq?cp2(as):'',o.pq,cp2(o.pv),o.pq?cp2(ab):'',o.sq&&o.pq?cp2(as-ab):'']});
   return {title:'LPG products \u00b7 prices and quantities',sub:sub+' \u00b7 profit for LPG as a whole is in the Wing overview.',head:['Product','Sold qty','Sales value','Avg sell price','Bought qty','Purchase value','Avg buy price','Sell less buy, per unit'],num:[2,3,5,6,7],qty:[1,4],rows:rows,nofilter:true};
+}
+function cpBars(title,items,fmt){
+  var mx=Math.max.apply(null,[1].concat(items.map(function(x){return Math.abs(x.v)})));
+  return '<div style="border:1px solid #cfd8d2;border-radius:8px;padding:8px 10px;break-inside:avoid"><div style="font-weight:700;font-size:11px;margin-bottom:6px;color:#12382b">'+esc(title)+'</div>'
+   +(items.length?items.map(function(x){var wd=Math.max(1,Math.round(Math.abs(x.v)/mx*100));return '<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:9.5px"><div style="width:30%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.l)+'</div><div style="flex:1;background:#eef2ef;border-radius:3px;height:11px"><div style="width:'+wd+'%;height:11px;border-radius:3px;background:'+(x.c||(x.v<0?'#b3261e':'#1f7a52'))+'"></div></div><div style="width:24%;text-align:right;font-variant-numeric:tabular-nums">'+(fmt?fmt(x.v):money(x.v))+'</div></div>'}).join(''):'<div style="font-size:10px;color:#777">No data in this period.</div>')+'</div>';
+}
+function cpTile(label,val,sub,ch,c){
+  var chh='';if(ch!=null&&isFinite(ch)){var up=ch>=0;chh='<span style="font-size:9px;font-weight:700;color:'+(up?'#1f7a52':'#b3261e')+'">'+(up?'\u25b2 ':'\u25bc ')+Math.abs(Math.round(ch*10)/10)+'%</span>'}
+  return '<div style="border:1px solid #cfd8d2;border-top:4px solid '+(c||'#12382b')+';border-radius:8px;padding:8px 10px;break-inside:avoid"><div style="font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#5a6b62">'+esc(label)+'</div><div style="font-size:19px;font-weight:800;margin:2px 0;color:#12382b">'+val+'</div><div style="font-size:9.5px;color:#5a6b62">'+(sub||'')+' '+chh+'</div></div>';
+}
+function cpDashDoc(){
+  var rg=rbRange(),to=rg.to>today()?today():rg.to,from=rg.from,pv=cpPrev(from,to),ws=rbWings(),one=ws.length===1?ws[0]:'ho';
+  var o=cpOverview(from,to),A=o.A,P=cpOverview(pv.from,pv.to).A;
+  var chg=function(a,b){return b?(a-b)/Math.abs(b)*100:null};
+  var net=A.sv,mix=o.rows.filter(function(x){return x.sq!==''}).length>1;
+  var tiles=cpTile('Sales (after discount)',money(A.sv),mix?'':nfmt(A.sq)+' sold',chg(A.sv,P.sv),'#1f7a52')
+   +cpTile('Gross profit',money(A.gross),'Margin '+cpPct(A.gross,A.rev),chg(A.gross,P.gross),'#2d6cdf')
+   +cpTile('Net profit',money(A.net),'Margin '+cpPct(A.net,A.inc-A.comm),chg(A.net,P.net),A.net<0?'#b3261e':'#1f7a52')
+   +cpTile('Expenses',money(A.exp),(!mix&&A.sq?cpDiv(A.exp,A.sq)+' per unit sold':''),chg(A.exp,P.exp),'#c77d0a')
+   +cpTile('Purchases',money(A.pv),mix?'':nfmt(A.pq)+' bought',chg(A.pv,P.pv),'#6b4fbb')
+   +cpTile('Stock value',money(A.stv),'at average cost',null,'#0f766e')
+   +cpTile('Customers owe',money(A.rec),'on credit now',null,'#c77d0a')
+   +cpTile('We owe suppliers',money(A.pay),'payable now',null,'#6b4fbb');
+  var prods=cpProdRows(from,to);
+  var topP=prods.slice().sort(function(a,b){return b.net-a.net}).slice(0,8).map(function(r){return {l:(ws.length>1?wname(r.w)+' \u00b7 ':'')+r.n+(r.co?' ('+r.co+')':''),v:cp2(r.net)}});
+  var cm={};prods.forEach(function(r){var k=(ws.length>1?wname(r.w)+' \u00b7 ':'')+(r.co||r.n);cm[k]=(cm[k]||0)+r.net});
+  var coB=Object.keys(cm).map(function(k){return {l:k,v:cp2(cm[k])}}).sort(function(a,b){return b.v-a.v}).slice(0,8);
+  var exr=[],dir=0,ind=0;cpWings().forEach(function(w){var ex=cpExp(w,from,to);dir+=ex.dir;ind+=ex.ind;ex.heads.forEach(function(h){exr.push({l:h.c,v:h.a,c:h.dir?'#c77d0a':'#8a94a0'})})});
+  var em={};exr.forEach(function(x){em[x.l]=em[x.l]||{l:x.l,v:0,c:x.c};em[x.l].v+=x.v});
+  var exB=Object.keys(em).map(function(k){return em[k]}).sort(function(a,b){return b.v-a.v}).slice(0,8);
+  var ml=monthList(from,to).slice(-12),mser=ml.map(function(mo){var a={sales:0,pur:0,exp:0,net:0};ws.forEach(function(w){var r=profitOf(w,mo.from,mo.to);a.sales+=r.sales;a.net+=r.net;a.exp+=r.exp});return {m:mo.m,s:a.sales,n:a.net}});
+  var mxm=Math.max.apply(null,[1].concat(mser.map(function(x){return Math.max(Math.abs(x.s),Math.abs(x.n))})));
+  var trend='<div style="border:1px solid #cfd8d2;border-radius:8px;padding:8px 10px;break-inside:avoid"><div style="font-weight:700;font-size:11px;margin-bottom:6px;color:#12382b">Month by month \u00b7 sales <span style="color:#1f7a52">\u25a0</span> and net profit <span style="color:#2d6cdf">\u25a0</span></div><div style="display:flex;align-items:flex-end;gap:6px;height:90px">'
+   +mser.map(function(x){var hs=Math.max(1,Math.round(Math.abs(x.s)/mxm*80)),hn=Math.max(1,Math.round(Math.abs(x.n)/mxm*80));return '<div style="flex:1;text-align:center;font-size:8px"><div style="display:flex;align-items:flex-end;justify-content:center;gap:2px;height:80px"><div style="width:42%;height:'+hs+'px;background:#1f7a52;border-radius:2px 2px 0 0"></div><div style="width:42%;height:'+hn+'px;background:'+(x.n<0?'#b3261e':'#2d6cdf')+';border-radius:2px 2px 0 0"></div></div>'+esc(x.m.slice(2))+'</div>'}).join('')+'</div></div>';
+  var tb=dtbl(['Wing','Sales','Purchases','Expenses','Gross profit','Net profit','Margin','Stock value'],o.rows.map(function(x){var p=x.pf;return [esc(wname(x.w)),money(x.sv===''?p.sales:x.sv),money(x.pv===''?p.pur:x.pv),money(p.exp),money(p.gross),money(p.net),cpPct(p.net,p.sales+p.other),x.stv===''?'':money(x.stv)]}),'lrrrrrrr',['Total',money(A.sv||A.rev),money(A.pv||A.pur),money(A.exp),money(A.gross),money(A.net),cpPct(A.net,A.inc-A.comm),money(A.stv)]);
+  var pt=prods.slice().sort(function(a,b){return b.net-a.net}).slice(0,10);
+  var ptb=pt.length?dtbl(['Product','Sold','Avg sell','Avg buy','Gross profit','Margin','Net profit'],pt.map(function(r){return [esc((ws.length>1?wname(r.w)+' \u00b7 ':'')+r.n+(r.co?' \u00b7 '+r.co:'')),nfmt(r.sq)+' '+esc(r.u),r.sq?money(cpDiv(r.sv-r.sd,r.sq)):'',r.pq?money(cpDiv(r.buy,r.pq)):'',money(r.gross),cpPct(r.gross,r.rev),money(r.net)]}),'lrrrrrr'):'';
+  var G='<div style="display:grid;gap:8px;margin:8px 0;grid-template-columns:1fr 1fr">';
+  return '<style>@page{size:A4 landscape;margin:8mm}</style><div style="font-size:10px">'+hdrW('Performance dashboard',esc(nice(from)+' to '+nice(to))+' \u00b7 '+esc(ws.length===1?wname(ws[0]):'All wings')+' \u00b7 compared with '+esc(nice(pv.from)+' to '+nice(pv.to)),one)
+   +'<div style="display:grid;gap:8px;margin:8px 0;grid-template-columns:repeat(4,1fr)">'+tiles+'</div>'
+   +G+trend+cpBars('Net profit by company / product group',coB)+'</div>'
+   +G+cpBars('Top products by net profit',topP)+cpBars('Expenses by head ('+'direct '+money(dir)+' \u00b7 indirect '+money(ind)+')',exB)+'</div>'
+   +'<div style="margin-top:6px;break-inside:avoid">'+tb+'</div>'+(ptb?'<div style="margin-top:8px;break-inside:avoid"><b style="font-size:11px">Top products</b>'+ptb+'</div>':'')
+   +'<div class="dmeta" style="margin-top:6px">Net profit follows the Profit and loss report. Expenses are spread by the rule set in Central Settings. Stock is valued at average purchase price. \u25b2\u25bc compare with the period before.</div>'+ftr()+'</div>';
 }
 function vPerfTab(w){
   S.rbm='perf';S.rw=w;
