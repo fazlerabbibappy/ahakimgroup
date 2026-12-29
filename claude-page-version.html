@@ -4224,9 +4224,11 @@ function pkPos(){
   var r=a.inp.getBoundingClientRect(),vh=window.innerHeight,vv=window.visualViewport,bot=vv?vv.height+vv.offsetTop:vh;
   var below=bot-r.bottom-8,above=r.top-8,up=below<190&&above>below,mh=Math.max(120,Math.min(330,up?above:below));
   var vw=document.documentElement.clientWidth,pw=Math.min(vw-16,Math.max(r.width,Math.min(520,vw-16))),pl=Math.max(8,Math.min(r.left,vw-pw-8));l.style.left=pl+'px';l.style.width=pw+'px';l.style.maxHeight=mh+'px';
-  if(up){l.style.top='auto';l.style.bottom=(vh-r.top+4)+'px'}else{l.style.bottom='auto';l.style.top=(r.bottom+4)+'px'}
+  l.style.bottom='auto';
+  if(up){l.style.top='0px';var lh=Math.min(l.offsetHeight||mh,mh);l.style.top=Math.max(4,r.top-lh-4)+'px'}else{l.style.top=(r.bottom+4)+'px'}
   try{var zm=parseFloat(document.documentElement.style.zoom)||1;if(zm!==1){var r2=l.getBoundingClientRect();if(r2.width>0){var k=pw/r2.width;l.style.left=(pl+(pl-r2.left)*k)+'px';l.style.width=(pw*k)+'px';if(!up)l.style.top=((r.bottom+4)+((r.bottom+4)-r2.top)*k)+'px'}}}catch(e){}
 }
+(function(){function re(){if(pkA)pkPos()}try{if(window.visualViewport){visualViewport.addEventListener('resize',re);visualViewport.addEventListener('scroll',re)}window.addEventListener('scroll',re,true);window.addEventListener('resize',re)}catch(e){}})();
 function pkDraw(){
   var a=pkA;if(!a)return;var l=pkEnsure(),reg=PKL[a.id];if(!reg){pkClose();return}
   var rows=pkRows(),qs=a.dirty?a.inp.value.trim():'',t=qs.toLowerCase().split(/\s+/).filter(Boolean),word=reg.o.newWord||'party',h2='';
@@ -4277,6 +4279,7 @@ function pkOpen(inp){
   inp.setAttribute('aria-expanded','true');
   var rows=pkRows(),cur=pkA.hid?pkA.hid.value:null;rows.forEach(function(r,i){if(r.t==='item'&&String(r.x.v)===String(cur))pkA.act=i});
   pkDraw();
+  [120,350,700].forEach(function(ms){setTimeout(function(){if(pkA&&pkA.inp===inp)pkPos()},ms)});
   pkT=setInterval(function(){if(!pkA||!document.body.contains(pkA.inp))pkClose()},400);
 }
 function pkLabel(a){var reg=PKL[a.id],v=a.hid.value,sel=null;if(reg)reg.items.forEach(function(x){if(String(x.v)===String(v))sel=x});return sel?sel.n:(v==='__new'?'＋ New '+((reg&&reg.o.newWord)||'party')+'…':'')}
