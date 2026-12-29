@@ -5325,7 +5325,7 @@ function vstToday(w){
   return vstDateNav()+'<div class="grid g4">'+stat('Scheduled',l.length,pend.length+' pending')+stat('Visits completed',done.length,pc+'% complete')+stat('Cash reported',money(cash),'sent for approval or approved')+stat('Promises due',cmd,'on this date')+'</div>'
    +(ord?'<div class="hint" style="margin-top:6px">Orders reported on visits: <b>'+money(ord)+'</b></div>':'')
    +(late.length?'<div class="notice" style="margin-top:10px;border-color:#dc2626"><b>'+late.length+' visit'+(late.length>1?'s':'')+' from earlier days not done</b><div class="hint">'+late.slice(0,6).map(function(v){return esc(vstPN(v))+' ('+esc(v.emp.name)+', '+esc(nice(v.date).replace(/ \d{4}$/,''))+')'}).join(' \u00b7 ')+(late.length>6?' \u2026':'')+'</div></div>':'')
-   +'<div class="sec"><h2>Visits on '+esc(nice(d))+'</h2>'+(pend.length||late.length?'<button class="btn sm" data-act="prt" data-v="duty">Print duty sheets</button> <button class="btn sm" data-act="vroll">Plan the '+(pend.length+late.length)+' pending again for tomorrow</button>':'')+'</div>'+(l.length?rowsOf(l):'<div class="hint">No visits are scheduled for this date. Open Roster to plan them.</div>');
+   +'<div class="sec"><h2>Visits on '+esc(nice(d))+'</h2>'+(pend.length||late.length?'<button class="btn sm" data-act="prt" data-v="duty">Print duty sheets</button>':'')+'</div>'+(l.length?rowsOf(l):'<div class="hint">No visits are scheduled for this date. Open Roster to plan them.</div>');
 }
 function vstAdmRow(v){
   var m=null,o=v.out?'<span class="pill '+VOK[v.out]+'">'+VOUT[v.out]+'</span>':'';
