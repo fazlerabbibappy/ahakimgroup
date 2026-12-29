@@ -5313,7 +5313,7 @@ function vVisits(w){
 }
 function vstDateNav(){
   var d=VS.date||today();
-  return '<div class="dnav" style="margin-bottom:10px"><button class="btn sm" data-act="vdate" data-v="-1">\u2039</button><input type="date" data-vf="date" value="'+esc(d)+'"><button class="btn sm" data-act="vdate" data-v="1">\u203a</button><button class="btn sm" data-act="vdate" data-v="0">Today</button></div>';
+  return '<div class="dnav" style="margin-bottom:10px;flex-wrap:nowrap"><button class="btn sm" data-act="vdate" data-v="-1">\u2039</button><input type="date" data-vf="date" value="'+esc(d)+'"><button class="btn sm" data-act="vdate" data-v="1">\u203a</button><button class="btn sm" data-act="vdate" data-v="0">Today</button></div>';
 }
 function vstToday(w){
   var d=VS.date||today(),l=vsts().filter(function(v){return v.w===w&&v.date===d&&v.status!=='cancel'}),done=l.filter(function(v){return v.status==='done'}),pend=l.filter(function(v){return v.status==='sched'});
