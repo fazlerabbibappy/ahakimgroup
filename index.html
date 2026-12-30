@@ -448,6 +448,24 @@ html:not([data-theme=light]) .pkf-ac{color:#f8fafc!important;background:#0f172a!
 html:not([data-theme=light]) .paybox .fld>span{color:color-mix(in srgb,var(--accent) 55%,#fff)!important}
 }
 .pk-b{display:block;font-size:13px;font-weight:600;color:var(--muted)}.bnm{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:1px}
+.cmd-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 14px}
+.cmd-k{border-radius:16px;padding:13px 15px;color:#fff;background:linear-gradient(135deg,#0b5ed7,#4f8df5);box-shadow:0 10px 22px -16px rgba(11,60,140,.8)}
+.cmd-k.g{background:linear-gradient(135deg,#0d7a4d,#2fb67e)}.cmd-k.o{background:linear-gradient(135deg,#b84a0b,#f08a3c)}.cmd-k.b{background:linear-gradient(135deg,#334155,#64748b)}
+.cmd-k i{display:block;font-style:normal;font-size:11.5px;opacity:.88;letter-spacing:.02em}.cmd-k b{font-size:21px;font-weight:800;display:block;margin-top:2px}
+.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.cmd-c{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:15px;display:flex;flex-direction:column;gap:11px;box-shadow:var(--shadow2)}
+.cmd-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.cmd-h b{font-size:16.5px}
+.cmd-chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.cmd-chip.flat{background:#dcf3e7;color:#0d7a4d}.cmd-chip.slab{background:#e3ecfb;color:#1457d2}.cmd-chip.special{background:#f3e8ff;color:#7c3aed}
+.cmd-n{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.cmd-n>div{background:var(--surface2);border-radius:12px;padding:9px 11px;min-width:0}.cmd-n i{display:block;font-style:normal;font-size:11px;color:var(--muted)}.cmd-n b{font-size:15.5px;display:block}.cmd-n em{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:1px}
+.cmd-n b.neg{color:var(--bad)}.cmd-n b.pos{color:var(--ok)}
+.cmd-bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.cmd-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0d7a4d,#34d399)}
+.cmd-a{display:flex;gap:8px;flex-wrap:wrap}
+.cmstrip{border:1.5px solid var(--accent-soft);background:linear-gradient(135deg,var(--accent-soft),var(--surface));border-radius:14px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:5px}
+.cmstrip .cmh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cmstrip .cmrow{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.cma-p{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--surface2)}.cma-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.cma-sum{margin:10px 0}.cma-sum>div{background:var(--accent-soft)}
 </style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
@@ -1736,6 +1754,7 @@ function wingTabs(){
   if(rvWing(w)){var lj=-1;t.forEach(function(x,i){if(x[0]==='log')lj=i});t.splice(lj+1,0,['incoming','Incoming'+(rvPending(w).length?' ('+rvPending(w).length+')':'')])}
   if(isAdmin()&&vstOn(w))t.push(['visits','Visits']);
   if(cpAllowed()&&cpEng(w))t.push(['perf','Performance']);
+  if(hasComm(ty)&&cpEng(w)&&(isAdmin()||canK('commrec')))t.push(['comm','Commission']);
   if(isAdmin())t.push(['wset','Setup']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   if(wpFlag(w,'h_log'))t=t.filter(function(x){return x[0]!=='log'});
   return t;
@@ -2120,6 +2139,7 @@ function vE(){
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
   if(t==='visits')return isAdmin()&&vstOn(w)?vVisits(w):'';
   if(t==='perf')return cpAllowed()?vPerfTab(w):'';
+  if(t==='comm')return (hasComm(wtype(w))&&(isAdmin()||canK('commrec')))?vCommTab(w):'';
   if(t==='log'&&wpFlag(w,'h_log'))return vEHome(w);
   if(t==='sups'&&wpFlag(w,'sup_bal'))return vBuySups(w);
   if(t==='home'&&wpFlag(w,'sup_bal')){var hh=vEHome(w),k=hh.indexOf('<div class="grid');return k>0?hh.slice(0,k)+supFindBox(w)+hh.slice(k):supFindBox(w)+hh}
@@ -4310,7 +4330,7 @@ function itemsFor(w,kind,co){
 function blankE(kind,w,pre){
   pre=pre||{};
   var ty=wtype(w),d=wdat(w),co=pre.co||(d.cos[0]?d.cos[0].n:'');
-  var e={trans:'',other:'',otherLbl:'',fromWay:(kind==='sale'&&wtype(w)==='cement'&&rvWing(w))?'1':'',later:(kind==='purchase'&&rvWing(w))?'1':'',toW:'',kind:kind,w:w,id:'',ts:0,date:S.day&&S.tab==='log'?S.day:today(),time:hm(),party:pre.party||'',partyNew:'',partyName:'',co:isDist(ty)?co:'',sup:pre.sup||(isDist(ty)&&(kind==='purchase'||kind==='commrec'||kind==='commadj'||kind==='payment')?co:(d.sups[0]?d.sups[0].n:'')),supNew:'',lines:[],use:[],discount:'',paid:'',paidTouched:false,amount:'',commission:'',commBasis:'amt',commRate:'',method:'cash',cat:wcats(w)[0]||'',paidTo:'',note:'',fund:defFund(),proj:'',qty:'',days:'1',rate:d.rent?String(d.rent):'',from:'',to:'',err:'',who:'party',dir:'inc',truck:pre.truck!=null?pre.truck:(kind==='trip'&&d.trucks&&d.trucks[0]?d.trucks[0].id:''),truckNew:'',rt:'',ld:'',lot:'',sea:'',mark:'',basis:'day',rateSrc:'',charges:[],serial:'',agent:'',empty:'',partyPhone:'',partyAddr:'',lch:'',lfl:'',lpk:'',transport:'own',transFee:'',truckNo:'',disc:'',bagFee:null,rentTotal:''};
+  var e={trans:'',other:'',otherLbl:'',fromWay:(kind==='sale'&&wtype(w)==='cement'&&rvWing(w))?'1':'',later:(kind==='purchase'&&rvWing(w))?'1':'',toW:'',kind:kind,w:w,id:'',ts:0,date:S.day&&S.tab==='log'?S.day:today(),time:hm(),party:pre.party||'',partyNew:'',partyName:'',co:isDist(ty)?co:'',sup:pre.sup||(isDist(ty)&&(kind==='purchase'||kind==='commrec'||kind==='commadj'||kind==='payment')?co:(d.sups[0]?d.sups[0].n:'')),supNew:'',lines:[],use:[],discount:'',paid:'',paidTouched:false,amount:(pre.amount!=null&&pre.amount!==''?String(pre.amount):''),commission:'',commBasis:'amt',commRate:'',method:'cash',cat:wcats(w)[0]||'',paidTo:'',note:'',fund:defFund(),proj:'',qty:'',days:'1',rate:d.rent?String(d.rent):'',from:'',to:'',err:'',who:'party',dir:'inc',truck:pre.truck!=null?pre.truck:(kind==='trip'&&d.trucks&&d.trucks[0]?d.trucks[0].id:''),truckNew:'',rt:'',ld:'',lot:'',sea:'',mark:'',basis:'day',rateSrc:'',charges:[],serial:'',agent:'',empty:'',partyPhone:'',partyAddr:'',lch:'',lfl:'',lpk:'',transport:'own',transFee:'',truckNo:'',disc:'',bagFee:null,rentTotal:''};
   if(ty==='cold'&&kind==='cin'){e.terms=termsText(w);e.agentId='';e.disc=q(cdat(w).discBag)?String(q(cdat(w).discBag)):'';e.sea=seasonNow(w);var rc=rateFor(w,d.items[0]?d.items[0].id:'','',e.sea,null);e.rate=rc.rate?String(rc.rate):''}
   if(kind==='sale'||kind==='purchase'||kind==='use'||kind==='cin'||kind==='cout'||kind==='adjust'||kind==='kacha'||kind==='prod'||kind==='shift')e.lines.push(newERow(kind,kind==='purchase'?e.sup:e.co));
   if(kind==='prod'&&ty==='rice'&&e.lines[0]){var f0=d.items.filter(function(i){return i.kind==='fin'})[0];if(f0)e.lines[0].it=f0.id}if(kind==='prod'&&pre.pm){e.pm=pre.pm;e.memo=pre.memo||''}if(kind==='prod'&&pre.pm==='in')e.lines=[];
@@ -4329,7 +4349,7 @@ function formFromEnt(t){
   var e=blankE(t.kind,t.w,{});e.fund=t.fund||'';if(t.kind==='cin'&&t.rentOverride)e.rentTotal=String(t.rentDue);if(t.charges)e.charges=t.charges.map(function(c){return {n:c.n,a:c.a,auto:c.auto,cnt:c.cnt,lc:c.lc}});e.time=t.time||clock(t.ts)||hm();
   ['id','ts','date','time','inv','party','partyName','co','sup','discount','paid','amount','commission','commOff','commBasis','commRate','method','cat','paidTo','note','fund','proj','qty','days','rate','from','to','no','by','history','truck','rt','ld','lot','sea','mark','basis','agent','empty','transport','transFee','truckNo','disc','bagFee','terms','agentId','agRate','ebPrice','ebQty','ebuy','emptyGiven'].forEach(function(k){if(t[k]!=null)e[k]=t[k]});
   e.lines=clone(t.lines||[]);e.lines.forEach(function(l){if(t.kind==='purchase'&&wtype(t.w)==='rice'&&q(l.kg)>0&&q(l.p)>0&&q(l.q)>0&&!(q(l.rate)>0))l.rate=String(Math.round(q(l.p)*q(l.q)/q(l.kg)*1e10)/1e10)});e.use=clone(t.use||[]);if(t.pm)e.pm=t.pm;if(t.memo)e.memo=t.memo;e.fromWay=t.fromWay||'';e.trans=t.trans||'';e.other=t.other||'';e.otherLbl=t.otherLbl||'';e.paidTouched=true;if((t.kind==='sale'||t.kind==='purchase')&&Math.abs(q(t.paid)-eTotal(t))<0.005){e.paidTouched=false;e.paidFollow=true}if(t.viaHO){var hs=hoSplit(t.note);e.hoPre=hs.pre||('Entry from Head Office by '+(t.by?t.by.name:''));e.note=hs.extra;e.viaHO=true}if(t.kind==='cin'){e.emptyOn=!!t.emptyGiven||q(t.empty)>0;e.transUs=t.transport==='us';e.toW=t.toW||'';e.loanPay=t.loanPay!=null?String(t.loanPay):'';e.loanTouched=t.kind==='cout';e.agentCode=t.agent||'';e.agHide=t.agHide?'1':'';if(t.no){var lo0=lotsOf(t.w).map[t.no];e.transLocked=!!(lo0&&lo0.transDone)}}
-  if(t.kind==='purchase'&&hasComm(wtype(t.w))){if(t.commBasis==='unit'){e.lines.forEach(function(l){if(!q(l.cr))l.cr=t.commRate})}else if(q(t.commission)>0&&!(t.lines||[]).some(function(l){return q(l.cr)>0}))e.commLegacy=t.commission}
+  if(t.kind==='purchase'&&hasComm(wtype(t.w))){if(t.commBasis==='unit'){e.lines.forEach(function(l){if(!q(l.cr))l.cr=t.commRate})}e.lines.forEach(function(l){if(q(l.cr)>0)l.crT=1});if(t.commBasis!=='unit'&&q(t.commission)>0&&!(t.lines||[]).some(function(l){return q(l.cr)>0}))e.commLegacy=t.commission}
   if(t.kind==='badj'){e.who=t.party?'party':'sup';e.dir=q(t.amount)<0?'dec':'inc';e.amount=Math.abs(q(t.amount))}
   return e;
 }
@@ -4340,7 +4360,7 @@ function cpendE(){
   return Math.max(0,Math.round((s.cOut+(old?cOffOf(old):0)-(old&&old.kind==='purchase'?q(old.commission):0))*100)/100)}
 function cadjBlk(){
   if(!E||!hasComm(wtype(E.w))||!E.sup||E.sup==='__new')return '';
-  return '<div class="blk cadj"><div class="bh"><b>Adjust commission</b><span class="hint" id="e-cpend"></span></div>'+ef('commOff',E.kind==='purchase'?'Adjust \u09f3 \u2014 set off from previous + this purchase commission against this bill':'Set off pending commission with this payment \u09f3',E.commOff,'number')+'<div class="chips"><button type="button" class="btn sm" data-act="ecomall">Use all pending</button><button type="button" class="btn sm" data-act="ecomclr">None</button></div><div id="e-csug" class="hint"></div></div>'}
+  return cmStrip()+'<div class="blk cadj"><div class="bh"><b>Adjust commission</b><span class="hint" id="e-cpend"></span></div>'+ef('commOff',E.kind==='purchase'?'Adjust \u09f3 \u2014 set off from previous + this purchase commission against this bill':'Set off pending commission with this payment \u09f3',E.commOff,'number')+'<div class="chips"><button type="button" class="btn sm" data-act="ecomall">Use all pending</button><button type="button" class="btn sm" data-act="ecomclr">None</button></div><div id="e-csug" class="hint"></div></div>'}
 function eChgE(){return E&&E.kind==='sale'?q(E.trans)+q(E.other):0}
 function eTotE(){return Math.round((sum(E.lines,function(l){return q(l.q)*q(l.p)})-q(E.discount)+eChgE())*100)/100}
 
@@ -4490,6 +4510,7 @@ document.addEventListener('focusout',function(ev){var el=ev.target;if(!(el.class
 document.addEventListener('input',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var fr=el.classList.contains('pk-fr');if(!fr)ev.stopPropagation();
   if(!ev.isTrusted&&fr)return;
   if(!pkA||pkA.inp!==el)pkOpen(el);if(!pkA)return;pkA.dirty=1;pkA.act=fr?-1:0;pkDraw()},true);
+document.addEventListener('input',function(ev){var el=ev.target;if(!(CMA&&el&&el.dataset&&el.dataset.cma!=null))return;var f=el.dataset.cma,i=+el.dataset.i;if(f==='date'||f==='note'){CMA[f]=el.value;return}var p=CMA.por[i];if(!p)return;if(f==='s'){p.q=el.value;var ip=$('#sheetroot [data-cma="q"][data-i="'+i+'"]');if(ip)ip.value=el.value}else{p[f]=el.value;if(f==='q'){var sl=$('#sheetroot [data-cma="s"][data-i="'+i+'"]');if(sl)sl.value=q(el.value)}}cmAdjPrev()});
 document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id==='hp-q'){var v=el.value.trim().toLowerCase();document.querySelectorAll('.hprow').forEach(function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'':'none'})}});
 document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id==='dt-q'){var v=el.value.trim().toLowerCase();document.querySelectorAll('.dtrow').forEach(function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'flex':'none'})}});
 document.addEventListener('change',function(ev){var el=ev.target;if(el.classList&&el.classList.contains('pk-in')&&!el.classList.contains('pk-fr'))ev.stopPropagation()},true);
@@ -4570,13 +4591,14 @@ function eRowHTML(n,r,i){
   if(RICEL){var KG=kgFields(i,r);
     return h+KG.kg+KG.rate+'<label class="fld"><span>Total \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):(q(r.kg)>0&&q(r.rate)>0?String(Math.round(q(r.kg)*q(r.rate)*100)/100):''))+'"></label><label class="fld"><span>Bags <span class="hint">(information \u00b7 '+riceAvgLbl(r)+')</span></span><input type="number" inputmode="decimal" min="0" data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label><input type="hidden" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'">'+locH+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">\u00d7</button></div>'}
   h+='<label class="fld qfld"><span>'+(adj?'Quantity ± ':'Quantity')+(ty==='rice'&&!isAgro(w)?' (bags)':'')+'</span><input type="number" inputmode="decimal" '+(adj?'':'min="0"')+' data-er="'+n+'" data-i="'+i+'" data-k="q" value="'+esc(r.q)+'"></label>';
-  if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+((ty==='rice'||ty==='fert'||ty==='cement')?'per bag':'each'):'Cost ৳ '+((ty==='rice'||ty==='fert'||ty==='cement')?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>'+((n==='lines'&&(k==='sale'||k==='purchase'))?'<label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>':'')+((n==='lines'&&k==='purchase'&&hasComm(ty))?'<label class="fld"><span>Commission \u09f3 each</span><input type="number" min="0" inputmode="decimal" data-er="lines" data-i="'+i+'" data-k="cr" value="'+esc(r.cr||'')+'"></label>':'');
+  if(priced)h+='<label class="fld"><span>'+(k==='sale'?'Price ৳ '+((ty==='rice'||ty==='fert'||ty==='cement')?'per bag':'each'):'Cost ৳ '+((ty==='rice'||ty==='fert'||ty==='cement')?'per bag':'each'))+'</span><input type="number" min="0" inputmode="decimal" data-er="'+n+'" data-i="'+i+'" data-k="p" value="'+esc(r.p)+'"></label>'+((n==='lines'&&(k==='sale'||k==='purchase'))?'<label class="fld"><span>Amount \u09f3</span><input type="number" min="0" inputmode="decimal" data-la="'+i+'" value="'+(q(r.q)*q(r.p)>0?String(Math.round(q(r.q)*q(r.p)*100)/100):'')+'"></label>':'')+((n==='lines'&&k==='purchase'&&hasComm(ty))?'<label class="fld"><span>Commission \u09f3 each</span><input type="number" min="0" inputmode="decimal" data-er="lines" data-i="'+i+'" data-k="cr" value="'+esc(r.cr||'')+'"'+(cmLock()?' disabled':'')+'></label>':'');
   return h+'<button type="button" class="x" data-act="edelrow" data-n="'+n+'" data-i="'+i+'" aria-label="Remove row">×</button></div>';
 }
 function eBlk(title,n,add,hint,extra){
   return '<div class="blk"><div class="bh"><b>'+title+'</b><button type="button" class="btn sm" data-act="eaddrow" data-n="'+n+'">'+add+'</button></div>'+(hint?'<div class="hint">'+hint+'</div>':'')+E[n].map(function(r,i){return eRowHTML(n,r,i)}).join('')+(extra||'')+'</div>';
 }
 function drawE(){
+  cmAuto();
   var k=E.kind,w=E.w,ty=wtype(w),d=wdat(w),dist=isDist(ty),b='',title=(E.prop?(E.propId?'Edit ':'New ')+(k==='sale'?'sales order':E.tpoRep?'transport paid by customer':'payment received')+' (needs approval)':(E.id?'Edit ':'New ')+(k==='prod'&&E.pm?(E.pm==='in'?'production input':'production output'):(EK[k]||k).toLowerCase()));
   var dateF=ef('date','Date',E.date,'date')+ef('time','Time',E.time,'time');
   var partyF='<div class="fld pfld"><span>'+(ty==='rice'?'Buyer':'Party')+'</span>'+pk('data-e="party" data-redraw="1"',pkParties(d.parties),E.party,(isRep()?{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a party name…':'Type party name or address…'}:{blank:k==='sale'?'Walk-in / cash customer':'',ph:k==='sale'?'Walk-in, or type a name / address…':'Type party name or address…',newKey:'partyNew',newWord:'party'}))+'</div>'+(E.party==='__new'?ef('partyNew','New party name',E.partyNew,'','autocomplete="off"')+((ty==='cold'&&k==='cin')?'':ef('partyPhone','Phone',E.partyPhone,'tel','autocomplete="off"')+ef('partyAddr','Address',E.partyAddr,'','autocomplete="off"')):'')+((ty==='rice'&&k==='sale')?ef('partyName','Reference name <span class="hint">(optional)</span>',E.partyName,'','autocomplete="off" placeholder="Name of the person buying / taking out"'):'');
@@ -4687,7 +4709,7 @@ function readE(){
   if(!E)return;
   $$('#sheetroot [data-e]').forEach(function(el){E[el.dataset.e]=el.value});
   $$('#sheetroot [data-et]').forEach(function(el){E[el.dataset.et]=el.checked});
-  $$('#sheetroot [data-er]').forEach(function(el){var r=E[el.dataset.er][+el.dataset.i];if(!r)return;if(el.dataset.k==='kgb'&&el.dataset.kfor!==r.it){r.kgb='';return}r[el.dataset.k]=el.value});
+  $$('#sheetroot [data-er]').forEach(function(el){var r=E[el.dataset.er][+el.dataset.i];if(!r)return;if(el.dataset.k==='cr'&&String(r.cr||'')!==el.value)r.crT=1;if(el.dataset.k==='kgb'&&el.dataset.kfor!==r.it){r.kgb='';return}r[el.dataset.k]=el.value});
 }
 function entBefore(t,fn){var keep=S.ent;if(t)S.ent=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.ent=keep}}
 function txnBefore(t,fn){var keep=S.txns;if(t)S.txns=keep.filter(function(x){return x.id!==t.id&&skey(x)<skey(t)});try{return fn()}finally{S.txns=keep}}
@@ -4732,7 +4754,7 @@ function eDue(){
   return '';
 }
 function updE(){
-  if(!E)return;var k=E.kind,pb=$('#pbal');if(pb)pb.innerHTML=eDue();
+  if(!E)return;var cmn=$('#e-cmnow');if(cmn)cmn.textContent=money(commCurE());var k=E.kind,pb=$('#pbal');if(pb)pb.innerHTML=eDue();
   (function(){var rm=$('#e-rem');if(!rm)return;var tt=null,lb='Total cost';
     if(k==='sale'||k==='purchase'){tt=eTotE();lb=k==='sale'?'Total to collect':'Total to pay'}
     else if(k==='trip')tt=q(E.amount),lb='Freight total';
@@ -6015,6 +6037,12 @@ document.addEventListener('change',function(ev){
   if(el.dataset.cpman!=null){if(!isOwnerAdm()){render();return}var w3=el.dataset.cpman,it=el.dataset.it,v3=String(el.value||'').trim();cpSetSave(w3,function(s){s.man=s.man||{};if(v3==='')delete s.man[it];else s.man[it]=q(v3)},'manual share of '+eiName(w3,it)+' = '+(v3||'none')+'%');return}
 });
 function cpActs(a,v,el){
+  var A=(el&&el.dataset)||{};
+  if(a==='cmadj'){cmAdjOpen(A.co);return true}
+  if(a==='cmasave'){cmAdjSave();return true}
+  if(a==='cmaadd'){if(CMA){CMA.por.push({q:'',r:''});cmAdjDraw()}return true}
+  if(a==='cmarm'){if(CMA&&CMA.por.length>1){CMA.por.splice(+A.i,1);cmAdjDraw()}return true}
+  if(a==='cmaq'){if(CMA){var cu=cmCalc(),pi=CMA.por[+A.i],lf=CMA.bags-cu.used+q(pi.q);pi.q=String(Math.floor(lf*parseFloat(A.f)));cmAdjDraw()}return true}
   if(a==='cpret'){cpRetOpen(v,S.wing);return true}
   if(a==='cpretsave'){cpRetSave();return true}
   if(a==='cpco'){S.cpco=v||'';render();return true}
@@ -6259,6 +6287,93 @@ function vPerfDash(w){
   var srep='<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div style="font-weight:800;font-size:17px">Sales and order report'+(co?' \u00b7 '+esc(co):'')+'</div><div class="chips">'+prtBtn('srep','Print this report')+'</div></div><div class="hint">Bags ordered and sold with values, the items sold per company, average selling and cost price, expenses, and an optional commission to see how profit would look.</div>'+cpSalesBlock(w,from,to,co,false)+'</div>';
   return top('Performance',wname(w)+' \u00b7 profit, cost and price analysis','')+hero+ctl+tiles+cards+srep+charts+tabs;
 }
+/* ---- commission: automatic rule on purchases + commission desk ---- */
+var CMN={none:'No rule',flat:'Flat',slab:'Slab',special:'Special'},CMA=null;
+function cmMonthBags(w,co,date,exId){var m=String(date||today()).slice(0,7);return sum(entsOf(w).filter(function(t){return t.kind==='purchase'&&!t.del&&t.sup===co&&t.id!==exId&&String(t.date).slice(0,7)===m}),function(t){return sum(t.lines||[],function(l){return q(l.q)})})}
+function cmRate(w,co,it,qty,bef){
+  var ru=cpCmRule(w,co);if(ru.type==='none')return 0;
+  if(ru.type==='flat')return ru.flat;
+  if(ru.type==='special')return q(ru.sp[it]);
+  var n=q(qty)>0?q(qty):1,lo=bef,hi=bef+n,cm=0;
+  ru.slabs.forEach(function(t){if(!(t.r>0))return;var a=Math.max(t.a-1,0),b=t.b>0?t.b:Infinity;cm+=Math.max(0,Math.min(hi,b)-Math.max(lo,a))*t.r});
+  return Math.round(cm/n*100)/100}
+function cmDesc(w,co){var ru=cpCmRule(w,co);
+  if(ru.type==='flat')return money(ru.flat)+' on every bag';
+  if(ru.type==='special'){var n=Object.keys(ru.sp).length;return 'Own rate for each product ('+n+' set)'}
+  if(ru.type==='slab'){var s=ru.slabs.filter(function(t){return t.r>0});return s.length?s.map(function(t){return (t.a||1)+(t.b?'\u2013'+t.b:'+')+' bags: '+money(t.r)}).join(' \u00b7 '):'No slab rates set'}
+  return 'No automatic rule \u2014 type the amount by hand'}
+function cmAuto(){
+  if(!E||E.kind!=='purchase'||!hasComm(wtype(E.w))||!E.sup||E.sup==='__new')return;
+  if(cpCmRule(E.w,E.sup).type==='none')return;
+  var bef=cmMonthBags(E.w,E.sup,E.date,E.id);
+  E.lines.forEach(function(l){if(!l.it||l.it==='__new')return;var n=q(l.q);if(!l.crT){var r=cmRate(E.w,E.sup,l.it,n,bef);l.cr=r>0?String(r):''}bef+=n})}
+function cmLock(){return !!(E&&E.kind==='purchase'&&E.sup&&!isAdmin()&&cpCmRule(E.w,E.sup).type!=='none')}
+function cmStrip(){
+  if(!E||E.kind!=='purchase'||!hasComm(wtype(E.w))||!E.sup||E.sup==='__new')return '';
+  var ru=cpCmRule(E.w,E.sup);
+  return '<div class="cmstrip"><div class="cmh"><span class="cmd-chip '+ru.type+'">'+CMN[ru.type]+' commission</span><b>'+esc(E.sup)+'</b></div><div class="hint">'+esc(cmDesc(E.w,E.sup))+'</div>'
+   +'<div class="cmrow"><span>Commission on this purchase</span><b id="e-cmnow">'+money(commCurE())+'</b></div>'
+   +'<div class="hint">'+(ru.type==='none'?'Type the commission for each line below.':isAdmin()?'Filled in from the rule. As admin or moderator you can change the amount on any line.':'Filled in from the rule. Only an admin or moderator can change it.')+'</div></div>'}
+function cmData(w){
+  var sp=engSups(w),L=entsOf(w).filter(function(t){return !t.del}),cos={},out=[],mo=today().slice(0,7);
+  wdat(w).cos.forEach(function(c){cos[c.n]=1});Object.keys(sp).forEach(function(k){cos[k]=1});
+  Object.keys(cos).forEach(function(n){var s=sp[n]||{},bags=0,mb=0;
+    L.forEach(function(t){if(t.kind==='purchase'&&t.sup===n){var b=sum(t.lines||[],function(l){return q(l.q)});bags+=b;if(String(t.date).slice(0,7)===mo)mb+=b}});
+    out.push({co:n,bags:bags,mb:mb,earn:q(s.cAcc),rec:q(s.cRec),out:q(s.cOut),due:q(s.due)})});
+  return out.sort(function(a,b){return b.out-a.out})}
+function vCommTab(w){
+  var D=cmData(w),T={earn:sum(D,function(x){return x.earn}),rec:sum(D,function(x){return x.rec}),out:sum(D,function(x){return x.out}),bags:sum(D,function(x){return x.bags})};
+  var adm=isAdmin(),can=S.canWrite;
+  var h='<div class="sec"><h2>Commission desk</h2></div><div class="cmd-top">'
+   +'<div class="cmd-k"><i>Commission earned</i><b>'+money(T.earn)+'</b></div><div class="cmd-k g"><i>Received / settled</i><b>'+money(T.rec)+'</b></div><div class="cmd-k '+(T.out>0.5?'o':'g')+'"><i>Still to receive</i><b>'+money(T.out)+'</b></div><div class="cmd-k b"><i>Bags bought</i><b>'+nfmt(T.bags)+'</b></div></div>';
+  h+='<div class="cmd-grid">'+D.map(function(x){
+    var pc=x.earn>0?Math.max(0,Math.min(100,x.rec/x.earn*100)):0,ru=cpCmRule(w,x.co);
+    return '<div class="cmd-c"><div class="cmd-h"><div><b>'+esc(x.co)+'</b><div class="hint">'+esc(cmDesc(w,x.co))+'</div></div><span class="cmd-chip '+ru.type+'">'+CMN[ru.type]+'</span></div>'
+     +'<div class="cmd-n"><div><i>Bags bought</i><b>'+nfmt(x.bags)+'</b><em>'+nfmt(x.mb)+' this month</em></div><div><i>Earned</i><b>'+money(x.earn)+'</b><em>'+(x.bags>0?money(x.earn/x.bags)+' / bag':'\u2014')+'</em></div><div><i>To receive</i><b class="'+(x.out>0.5?'neg':'pos')+'">'+money(x.out)+'</b><em>'+money(x.rec)+' settled</em></div></div>'
+     +'<div class="cmd-bar" title="Settled share"><span style="width:'+pc.toFixed(0)+'%"></span></div>'
+     +'<div class="cmd-a">'+(can&&(adm||canK('commrec'))?'<button class="btn pri sm" data-act="enew" data-v="commrec" data-sup="'+esc(x.co)+'" data-amount="'+(x.out>0?Math.round(x.out*100)/100:'')+'">Settle'+(x.out>0.5?' '+esc(money(x.out)):'')+'</button>':'')+(can&&adm?'<button class="btn sm" data-act="cmadj" data-co="'+esc(x.co)+'">Adjust commission</button>':'')+'</div></div>'}).join('')+'</div>';
+  var L=entsOf(w).filter(function(t){return !t.del&&((t.kind==='purchase'&&q(t.commission)!==0)||t.kind==='commadj'||t.kind==='commrec')}).sort(function(a,b){return skey(a)<skey(b)?1:-1}).slice(0,80);
+  h+='<div class="sec" style="margin-top:18px"><h2>Commission log</h2></div>'+(L.length?'<div class="tw"><table><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">Company</th><th style="text-align:left">What</th><th class="num">Amount</th><th style="text-align:left">By</th><th style="text-align:left">Note</th></tr></thead><tbody>'+L.map(function(t){
+    var ty,a;if(t.kind==='purchase'){ty='Earned on purchase'+(t.inv?' '+t.inv:'');a=q(t.commission)}else if(t.kind==='commadj'){ty=t.cmPor?'Portion adjustment':'Adjustment';a=q(t.amount)}else{ty='Settled \u00b7 '+(t.method==='offset'?'set off against dues':'cash / bank');a=-q(t.amount)}
+    return '<tr><td style="text-align:left">'+esc(nice(t.date))+(t.time?'<div class="hint">'+esc(t.time)+'</div>':'')+'</td><td style="text-align:left">'+esc(t.sup||'')+'</td><td style="text-align:left">'+esc(ty)+'</td><td class="num '+(a<0?'neg':'')+'">'+(a>0?'+ ':a<0?'\u2212 ':'')+money(Math.abs(a))+'</td><td style="text-align:left">'+esc((t.by&&t.by.name)||'')+'</td><td style="text-align:left">'+esc(t.note||'')+'</td></tr>'}).join('')+'</tbody></table></div><div class="hint" style="margin-top:6px">+ adds to what the company owes us in commission, \u2212 is money received or set off.</div>':'<div class="hint">Nothing yet.</div>');
+  return h}
+function cmAdjOpen(co){
+  if(!S.canWrite||!isAdmin()){toast('Only an admin or moderator can adjust commission');return}
+  var d=cmData(S.wing).filter(function(x){return x.co===co})[0];if(!d)return;
+  CMA={w:S.wing,co:co,date:today(),note:'',por:[{q:'',r:''}],bags:d.bags,earn:d.earn,out:d.out};cmAdjDraw()}
+function cmCalc(){var c=CMA,avg=c.bags>0?c.earn/c.bags:0,used=0,diff=0,rows=[];
+  c.por.forEach(function(p){var n=q(p.q),has=String(p.r).trim()!=='',r=q(p.r);if(n>0&&has){used+=n;var d=n*(r-avg);diff+=d;rows.push({n:n,r:r,d:d})}else if(n>0)used+=n});
+  return {avg:avg,used:used,left:c.bags-used,diff:Math.round(diff*100)/100,rows:rows}}
+function cmAdjPrev(){var el=$('#cma-prev');if(!el||!CMA)return;var k=cmCalc(),c=CMA;
+  el.innerHTML='<div><i>Bags in portions</i><b>'+nfmt(k.used)+'</b></div><div><i>Left at current rate</i><b class="'+(k.left<-1e-9?'neg':'')+'">'+nfmt(k.left)+'</b></div><div><i>Change</i><b class="'+(k.diff<0?'neg':k.diff>0?'pos':'')+'">'+(k.diff>0?'+ ':k.diff<0?'\u2212 ':'')+money(Math.abs(k.diff))+'</b></div><div><i>Commission after</i><b>'+money(c.earn+k.diff)+'</b></div>';
+  $$('#sheetroot [data-cmrow]').forEach(function(r){var i=+r.dataset.cmrow,p=c.por[i],n=q(p.q),has=String(p.r).trim()!=='';r.textContent=(n>0&&has)?n+' bags \u00d7 '+money(q(p.r))+' = '+money(n*q(p.r))+'  (was '+money(n*k.avg)+', change '+(n*(q(p.r)-k.avg)>=0?'+ ':'\u2212 ')+money(Math.abs(n*(q(p.r)-k.avg)))+')':'Enter the bags and the new rate'})}
+function cmAdjDraw(){
+  var c=CMA,k=cmCalc();
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Adjust commission"><header><h2>Adjust commission \u00b7 '+esc(c.co)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="cmd-top" style="margin-top:0"><div class="cmd-k b"><i>Total bags bought</i><b>'+nfmt(c.bags)+'</b></div><div class="cmd-k"><i>Commission earned</i><b>'+money(c.earn)+'</b></div><div class="cmd-k g"><i>Average per bag now</i><b>'+money(k.avg)+'</b></div></div>'
+   +'<div class="notice">Pick how many bags get a different commission and the rate for them. The difference from the current average is added (or taken off) as one adjustment. Nothing is deleted.</div>'
+   +c.por.map(function(p,i){var mx=Math.max(0,c.bags);
+     return '<div class="cma-p"><div class="cma-t"><b>Portion '+(i+1)+'</b>'+(c.por.length>1?'<button class="btn sm" data-act="cmarm" data-i="'+i+'">Remove</button>':'')+'</div>'
+      +'<div class="frow"><label class="fld"><span>Bags</span><input inputmode="decimal" data-cma="q" data-i="'+i+'" value="'+esc(p.q)+'" autocomplete="off"></label><label class="fld"><span>Commission \u09f3 per bag</span><input inputmode="decimal" data-cma="r" data-i="'+i+'" value="'+esc(p.r)+'" autocomplete="off"></label></div>'
+      +'<input type="range" min="0" max="'+mx+'" step="1" value="'+(q(p.q)||0)+'" data-cma="s" data-i="'+i+'" style="width:100%">'
+      +'<div class="chips"><button type="button" class="btn sm" data-act="cmaq" data-i="'+i+'" data-f="0.25">\u00bc</button><button type="button" class="btn sm" data-act="cmaq" data-i="'+i+'" data-f="0.5">\u00bd</button><button type="button" class="btn sm" data-act="cmaq" data-i="'+i+'" data-f="1">All left</button></div>'
+      +'<div class="hint" data-cmrow="'+i+'"></div></div>'}).join('')
+   +'<button type="button" class="btn" data-act="cmaadd" style="margin:6px 0">\uff0b Add another portion</button>'
+   +'<div class="cmd-n cma-sum" id="cma-prev"></div>'
+   +'<div class="frow"><label class="fld"><span>Date</span><input type="date" data-cma="date" value="'+esc(c.date)+'"></label></div>'
+   +'<label class="fld"><span>Reason (required)</span><input data-cma="note" value="'+esc(c.note)+'" autocomplete="off" placeholder="e.g. special deal on 200 bags"></label>'
+   +'<div class="err" id="cma-e"></div><div class="actions"><button class="btn pri" data-act="cmasave">Save adjustment</button></div></div></div></div>';
+  cmAdjPrev()}
+function cmAdjSave(){
+  var c=CMA;if(!c)return;var k=cmCalc(),er=$('#cma-e'),err='';
+  if(!c.date)err='Choose the date.';else if(!k.rows.length)err='Enter the bags and the new rate for at least one portion.';else if(k.left<-1e-9)err='The portions use '+nfmt(k.used)+' bags but only '+nfmt(c.bags)+' were bought.';else if(!(c.note||'').trim())err='Write the reason.';else if(Math.abs(k.diff)<0.005)err='This makes no change to the commission.';
+  if(err){if(er)er.textContent=err;return}
+  var txt=k.rows.map(function(r){return nfmt(r.n)+' bags @ '+money(r.r)}).join(', ');
+  var t={kind:'commadj',w:c.w,date:c.date,time:hm(),sup:c.co,amount:k.diff,note:'Portion: '+txt+' (average was '+money(k.avg)+') \u00b7 '+c.note.trim(),cmPor:k.rows.map(function(r){return {q:r.n,r:r.r,avg:Math.round(k.avg*100)/100}}),id:uid(),ts:Date.now(),by:{id:S.user.id,name:S.user.name},fund:'',proj:''};
+  t.no=nextNo(c.w,'commadj');t.inv=nextInvCode(c.w,'commadj');putEnt(t);
+  logEvent('post','Commission adjusted \u00b7 '+c.co+' \u00b7 '+(k.diff>0?'+':'\u2212')+money(Math.abs(k.diff))+' \u00b7 '+txt+' \u00b7 '+c.note.trim(),null,null,c.w);
+  CMA=null;closeSheet();toast('Commission adjusted');render()}
+
 function vPerfTab(w){
   if(cpEng(w))return vPerfDash(w);
   S.rbm='perf';S.rw=w;
@@ -8913,13 +9028,14 @@ function wingChange(el){
   if(E&&el.closest('#sheetroot')){
     readE();
     if(ds.e==='co'&&E.kind==='sale'){E.lines.forEach(function(l){var its=itemsFor(E.w,'sale',E.co);l.it=its[0]?its[0].id:'';l.p=lastEPrice(E.w,'sale',l.it)});drawE();return true}
-    if(ds.e==='sup'&&E.kind==='purchase'&&isDist(wtype(E.w))){E.lines.forEach(function(l){var its=itemsFor(E.w,'purchase',E.sup);l.it=its[0]?its[0].id:'';l.p=lastEPrice(E.w,'purchase',l.it)});drawE();return true}
+    if(ds.e==='sup'&&E.kind==='purchase'&&isDist(wtype(E.w))){E.lines.forEach(function(l){var its=itemsFor(E.w,'purchase',E.sup);l.it=its[0]?its[0].id:'';l.p=lastEPrice(E.w,'purchase',l.it);l.crT=0});drawE();return true}
     if(ds.e==='lotfind'){var fr=findLotCode(E.w,E.lotfind,true);if(fr.code){E.lot=fr.code;E.lotMsg='';applyLot(E)}else E.lotMsg=fr.err;drawE();return true}
     if(ds.e==='lot'){E.lotfind='';E.lotMsg='';applyLot(E);drawE();return true}
     if(ds.e==='ebPrice'){var bc=(E.charges||[]).filter(function(c){return c.auto==='bag'})[0];if(bc){var cn=q(bc.cnt),pr=q(E.ebPrice);bc.a=pr>0?String(Math.round(cn*pr*100)/100):'';bc.n='Empty bag fare ('+cn+' bags \u00d7 '+(pr||'?')+')';var ix=E.charges.indexOf(bc),ia=$('#sheetroot [data-er="charges"][data-k="a"][data-i="'+ix+'"]'),in_=$('#sheetroot [data-er="charges"][data-k="n"][data-i="'+ix+'"]');if(ia)ia.value=bc.a;if(in_)in_.value=bc.n}updE();return true}
     if(ds.et){drawE();return true}
     if(ds.redraw){drawE();return true}
-    if(ds.reprice){var r=E[ds.er][+ds.i];if(r&&(E.kind==='sale'||E.kind==='purchase'))r.p=lastEPrice(E.w,E.kind,r.it);drawE();return true}
+    if(ds.er==='lines'&&ds.k==='q'&&E.kind==='purchase'&&hasComm(wtype(E.w))){cmAuto();E.lines.forEach(function(l,i){var ip=$('#sheetroot [data-er="lines"][data-k="cr"][data-i="'+i+'"]');if(ip&&document.activeElement!==ip)ip.value=l.cr||''})}
+    if(ds.reprice){var r=E[ds.er][+ds.i];if(r&&(E.kind==='sale'||E.kind==='purchase'))r.p=lastEPrice(E.w,E.kind,r.it);if(r&&E.kind==='purchase')r.crT=0;drawE();return true}
     updE();return true;
   }
   return false;
@@ -9010,7 +9126,7 @@ function wingClick(a,v,el,ev){
   case 'agexp':{var cax=agbCashAcct(S.wing);openE('expense',S.wing,{});if(E&&cax){E.fund=cax.id;drawE()}return true}
   case 'prodnew':{openE('prod',S.wing,{pm:v||'',memo:(A&&A.memo)||''});return true}
   case 'prodk':S.pdk=v;render();return true;
-  case 'enew':{if(v==='adjust'&&!isOwnerAdm()){toast('Only the admin can adjust stock');return true}var tw=A.w||S.wing;if(v==='prod'&&tw&&tw!=='ho'&&wtype(tw)==='rice'&&!A.pm){S.wing=tw;S.tab='prodh';S.sub=null;closeSheet();render();window.scrollTo(0,0);return true}if(tw==='lpgp'&&!S.swapped){toast('Open the LPG PATGRAM wing to enter this');return true}var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to,bm:A.bm||''});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hfk(v)){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
+  case 'enew':{if(v==='adjust'&&!isOwnerAdm()){toast('Only the admin can adjust stock');return true}var tw=A.w||S.wing;if(v==='prod'&&tw&&tw!=='ho'&&wtype(tw)==='rice'&&!A.pm){S.wing=tw;S.tab='prodh';S.sub=null;closeSheet();render();window.scrollTo(0,0);return true}if(tw==='lpgp'&&!S.swapped){toast('Open the LPG PATGRAM wing to enter this');return true}var tw=A.w||S.wing,vho=(S.wing==='ho'||isOff(S.wing))&&tw!==S.wing;if(isOff(S.wing)&&v==='fundx'){openE('fundx',S.wing,{from:A.from,to:A.to,bm:A.bm||''});return true}if(tw==='lpg'){if(!vho)return false;if(!wingOpen('lpg')){toast('LPG is closed. Reopen it from Head Office.');return true}if(!S.canWrite){toast('You have view-only access');return true}if(!hfk(v)){toast('You do not have access to record this');return true}openForm(v,{viaHO:1});return true}openE(v,tw,{amount:A.amount,party:A.party,sup:A.sup,truck:A.truck,lot:A.lot,bm:A.bm,aa:A.aa,agb:A.agb,dps:A.dps,viaHO:vho});return true}
   case 'etruck':S.sub=v||null;S.tab='trucks';render();window.scrollTo(0,0);return true;
   case 'truckedit':truckSheet(v);return true;
   case 'trucksave':truckSave(v);return true;
@@ -13239,6 +13355,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({"This entry is dated":"এই এন্ট্রির তারিখ"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Add a lending party":"ধারের পার্টি যোগ করুন","Save party":"পার্টি সংরক্ষণ","Lending parties":"ধারের পার্টি","No lending parties yet":"এখনো কোনো ধারের পার্টি নেই","Interchange":"আদান-প্রদান","cylinders, all time":"সিলিন্ডার, সর্বমোট","We gave":"আমরা দিয়েছি","We took":"আমরা নিয়েছি","They returned":"তারা ফেরত দিয়েছে","We returned":"আমরা ফেরত দিয়েছি","Balance":"ব্যালেন্স","‹ All lending parties":"‹ সব ধারের পার্টি","Open lending window":"ধারের উইন্ডো খুলুন","Settled":"নিষ্পত্তি","No lending recorded with this party yet.":"এই পার্টির সাথে এখনো কোনো ধার নেই।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Adjust Stock":"স্টক সমন্বয়","Only the admin can adjust stock":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন","Only the admin can adjust stock.":"শুধু অ্যাডমিন স্টক সমন্বয় করতে পারেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Buy materials":"কাঁচামাল ক্রয়","Use / issue":"ব্যবহার / ইস্যু","Purchase items":"ক্রয়ের আইটেম","Add a purchase item":"ক্রয়ের আইটেম যোগ করুন","Opening balance":"ওপেনিং ব্যালেন্স","Materials used or issued":"ব্যবহৃত / ইস্যুকৃত মালামাল","Bought":"কেনা","Used":"ব্যবহৃত","Opening":"ওপেনিং"});(function(o){for(var k in o)BN[k]=o[k]})({"Company":"কোম্পানি","Cement companies (tick none = all companies)":"সিমেন্ট কোম্পানি (কোনোটি টিক না দিলে সব কোম্পানি)","The representative sees these companies and their products only.":"প্রতিনিধি শুধু এই কোম্পানি ও তাদের পণ্য দেখবেন।"});(function(o){for(var k in o)BN[k]=o[k]})({"Rejected today":"আজকের বাতিল","Approved today":"আজকের অনুমোদিত","None today.":"আজ কিছু নেই।","earlier entries":"আগের এন্ট্রি","approved and rejected before today":"আজকের আগে অনুমোদিত ও বাতিল","Logbook \u00b7 earlier entries":"লগবুক · আগের এন্ট্রি"});(function(o){for(var k in o)BN[k]=o[k]})({"Download party details":"পার্টির বিবরণ ডাউনলোড","Company-wise":"কোম্পানি অনুযায়ী","All companies together":"সব কোম্পানি একসাথে","Mobile number":"মোবাইল নম্বর","Name in Bangla":"বাংলা নাম"});(function(o){for(var k in o)BN[k]=o[k]})({"Second phone (optional)":"দ্বিতীয় ফোন (ঐচ্ছিক)","Second mobile number":"দ্বিতীয় মোবাইল নম্বর"});(function(o){for(var k in o)BN[k]=o[k]})({'My visits':'আমার ভিজিট','Credit limits':'ক্রেডিট লিমিট','Aging of balances':'বকেয়ার বয়স','Over credit limit':'ক্রেডিট লিমিটের বেশি','Needs attention':'নজর দিন','Approvals waiting':'অনুমোদনের অপেক্ষায়','Sales today':'আজকের বিক্রি','Collected today':'আজ আদায়','Visits & collection':'ভিজিট ও আদায়','Visits':'ভিজিট','Roster':'রোস্টার','Generate roster':'রোস্টার তৈরি করুন','Collect payment':'টাকা আদায়','Place order':'অর্ডার নিন','Complete visit':'ভিজিট সম্পন্ন করুন','Record visit':'ভিজিট লিখুন','Pending visit':'ভিজিট বাকি','Visited':'ভিজিট হয়েছে','Missed':'মিস হয়েছে','Promises':'প্রতিশ্রুতি','Payment commitment':'পেমেন্টের প্রতিশ্রুতি','Payment collected':'টাকা আদায় হয়েছে','Order received':'অর্ডার পাওয়া গেছে','No payment provided':'টাকা দেয়নি','Shop closed':'দোকান বন্ধ','Party unavailable':'পার্টি নেই','Refused payment':'টাকা দিতে অস্বীকার','Save visit':'ভিজিট সংরক্ষণ করুন','Promised payment date':'প্রতিশ্রুত তারিখ','Expected amount ৳':'প্রত্যাশিত টাকা ৳','Visit again on (optional)':'আবার ভিজিট (ঐচ্ছিক)','Employee performance':'কর্মী কার্যক্ষমতা','Cancel promise':'প্রতিশ্রুতি বাতিল','Open promises':'খোলা প্রতিশ্রুতি','Visits completed':'সম্পন্ন ভিজিট'});
+(function(o){for(var k in o)BN[k]=o[k]})({'Commission desk':'কমিশন ডেস্ক','Commission log':'কমিশন লগ','Adjust commission':'কমিশন সমন্বয়','Commission earned':'অর্জিত কমিশন','Received / settled':'প্রাপ্ত / নিষ্পত্তি','Still to receive':'এখনও পাওনা','Bags bought':'কেনা বস্তা','Add another portion':'আরেকটি অংশ যোগ করুন','Save adjustment':'সমন্বয় সংরক্ষণ','Commission':'কমিশন'});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
