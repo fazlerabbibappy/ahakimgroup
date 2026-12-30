@@ -5823,7 +5823,12 @@ function cpSetCard(){
   if(!isOwnerAdm())return '';
   var taxF='<div class="card" style="margin-top:12px"><h3>Company performance \u00b7 income tax</h3><label class="fld"><span>Income tax % used to work out EAT (profit after tax). Leave 0 if not needed.</span><input inputmode="decimal" data-cptax value="'+esc(S.cfg.cpTax!=null?S.cfg.cpTax:'')+'" autocomplete="off"></label></div>';
   var ws=(S.W.wings||[]).filter(function(x){return cpEng(x.id)});if(!ws.length)return '';
-  return taxF+'<div class="card" style="margin-top:12px"><h3>Company performance \u00b7 how expenses are spread</h3><div class="hint" style="margin-bottom:8px">Used by the Company performance report. Choose how each wing\u2019s expenses are shared between products, and which expense heads are direct (cost of moving goods) or indirect. Every change is written to the activity log.</div>'
+  var cmF='<div class="card" style="margin-top:12px"><h3>Commission rules \u00b7 added automatically in the performance report</h3><div class="hint" style="margin-bottom:8px">Pick one rule for each company. <b>Flat</b>: a fixed \u09f3 on every bag sold. <b>Slab</b>: the rate rises as more bags are sold in the report period (each bag is paid at the rate of the slab it falls in). <b>Special</b>: a separate \u09f3 rate for each product. Used for reporting only; nothing is posted to the accounts.</div>'+ws.map(function(x){var cs={};wdat(x.id).items.forEach(function(i){if(i.co)cs[i.co]=1});var l=Object.keys(cs);if(!l.length)return '';return '<div class="blk"><div class="bh"><b>'+esc(wname(x.id))+'</b></div>'+l.map(function(c){var ru=cpCmRule(x.id,c),k=esc(x.id+'|'+c),sl=ru.slabs.length?ru.slabs:[{a:1,b:1000,r:0},{a:1001,b:5000,r:0},{a:5001,b:0,r:0},{a:0,b:0,r:0}];
+      var body=ru.type==='flat'?'<label class="fld"><span>\u09f3 per bag</span><input inputmode="decimal" data-cpcmf="'+k+'" value="'+(ru.flat||'')+'" autocomplete="off"></label>'
+       :ru.type==='slab'?'<div class="hint">From bag \u00b7 To bag (blank = no limit) \u00b7 \u09f3 per bag</div>'+sl.map(function(t,i){return '<div class="frow"><label class="fld"><span>From</span><input inputmode="numeric" data-cpcms="'+k+'" data-i="'+i+'" data-f="a" value="'+(t.a||'')+'" autocomplete="off"></label><label class="fld"><span>To</span><input inputmode="numeric" data-cpcms="'+k+'" data-i="'+i+'" data-f="b" value="'+(t.b||'')+'" autocomplete="off"></label><label class="fld"><span>\u09f3 per bag</span><input inputmode="decimal" data-cpcms="'+k+'" data-i="'+i+'" data-f="r" value="'+(t.r||'')+'" autocomplete="off"></label></div>'}).join('')
+       :ru.type==='special'?'<div class="frow">'+wdat(x.id).items.filter(function(i){return i.co===c}).map(function(i){return '<label class="fld"><span>'+esc(i.n)+' \u09f3 per '+esc(i.u||'bag')+'</span><input inputmode="decimal" data-cpcmp="'+k+'" data-it="'+esc(i.id)+'" value="'+(q(ru.sp[i.id])||'')+'" autocomplete="off"></label>'}).join('')+'</div>':'';
+      return '<div style="margin:8px 0;padding:8px;border:1px solid #cfd8d2;border-radius:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:110px">'+esc(c)+'</b><select data-cpcmt="'+k+'">'+sOpts(Object.keys(CPCT).map(function(t){return [t,CPCT[t]]}),ru.type)+'</select></div>'+body+'</div>'}).join('')+'</div>'}).join('')+'</div>';
+  return taxF+cmF+'<div class="card" style="margin-top:12px"><h3>Company performance \u00b7 how expenses are spread</h3><div class="hint" style="margin-bottom:8px">Used by the Company performance report. Choose how each wing\u2019s expenses are shared between products, and which expense heads are direct (cost of moving goods) or indirect. Every change is written to the activity log.</div>'
    +ws.map(function(x){var w=x.id,s=cpSet(w),cats=wcats(w),d=wdat(w);
     return '<div class="blk"><div class="bh"><b>'+esc(wname(w))+'</b></div><label class="fld"><span>Spread expenses by</span><select data-cpal="'+esc(w)+'">'+sOpts(Object.keys(CPAL).map(function(k){return [k,CPAL[k]]}),s.alloc)+'</select></label>'
      +'<div class="hint" style="margin:6px 0">Direct expense heads (tick)</div><div style="display:flex;flex-wrap:wrap;gap:6px 14px">'+cats.map(function(c){return '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" style="width:auto;min-height:0" data-cpdir="'+esc(w)+'" data-cat="'+esc(c)+'" '+(cpIsDirect(w,c)?'checked':'')+'>'+esc(c)+'</label>'}).join('')+'</div>'
@@ -5833,6 +5838,15 @@ function cpSetSave(w,fn,msg){var d=wdat(w);d.cpSet=d.cpSet||{};fn(d.cpSet);persi
 document.addEventListener('change',function(ev){
   var el=ev.target;if(!el||!el.dataset)return;
   if(el.dataset.cptax!=null){if(!isOwnerAdm()){render();return}var tv=q(el.value);S.cfg.cpTax=tv>0?tv:0;S.cfgDirty=true;persistCfg();logEvent('settings','Company performance income tax set to '+S.cfg.cpTax+'%',null,null,null);render();return}
+  if(el.dataset.cpcm!=null){S.cpcm=S.cpcm||{};var cv=q(el.value);S.cpcm[el.dataset.cpcm]=cv>0?cv:0;render();return}
+  if(el.dataset.cpcmt!=null||el.dataset.cpcmf!=null||el.dataset.cpcms!=null||el.dataset.cpcmp!=null){
+    if(!isOwnerAdm()){render();return}
+    var key=el.dataset.cpcmt||el.dataset.cpcmf||el.dataset.cpcms||el.dataset.cpcmp;S.cfg.cpCm=S.cfg.cpCm||{};var cr=S.cfg.cpCm[key]||(S.cfg.cpCm[key]={}),msg='';
+    if(el.dataset.cpcmt!=null){cr.type=el.value;msg='rule set to '+el.value}
+    else if(el.dataset.cpcmf!=null){cr.flat=q(el.value);msg='flat '+cr.flat+' per bag'}
+    else if(el.dataset.cpcms!=null){var ru0=cpCmRule(key.split('|')[0],key.split('|')[1]);cr.slabs=(ru0.slabs.length?ru0.slabs:[{a:1,b:1000,r:0},{a:1001,b:5000,r:0},{a:5001,b:0,r:0},{a:0,b:0,r:0}]).map(function(t){return {a:t.a,b:t.b,r:t.r}});cr.slabs[+el.dataset.i][el.dataset.f]=q(el.value);msg='slab '+(+el.dataset.i+1)+' '+el.dataset.f+' = '+q(el.value)}
+    else{cr.sp=cr.sp||{};var pv=q(el.value);if(pv>0)cr.sp[el.dataset.it]=pv;else delete cr.sp[el.dataset.it];msg='special rate for '+eiName(key.split('|')[0],el.dataset.it)+' = '+pv}
+    S.cfgDirty=true;persistCfg();logEvent('settings','Commission rule '+key.replace('|',' \u00b7 ')+': '+msg,null,null,null);render();return}
   if(el.dataset.cpal!=null){if(!isOwnerAdm()){render();return}var w=el.dataset.cpal,v=el.value||'qty';cpSetSave(w,function(s){s.alloc=v},'expenses now spread by '+CPAL[v].toLowerCase());return}
   if(el.dataset.cpdir!=null){if(!isOwnerAdm()){render();return}var w2=el.dataset.cpdir,c=el.dataset.cat,on=el.checked;cpSetSave(w2,function(s){var l=(s.direct||wcats(w2).filter(function(x){return CPDIR.test(x)})).slice(),i=l.indexOf(c);if(on&&i<0)l.push(c);if(!on&&i>=0)l.splice(i,1);s.direct=l},'\u201c'+c+'\u201d marked '+(on?'direct':'indirect'));return}
   if(el.dataset.cpman!=null){if(!isOwnerAdm()){render();return}var w3=el.dataset.cpman,it=el.dataset.it,v3=String(el.value||'').trim();cpSetSave(w3,function(s){s.man=s.man||{};if(v3==='')delete s.man[it];else s.man[it]=q(v3)},'manual share of '+eiName(w3,it)+' = '+(v3||'none')+'%');return}
@@ -6001,6 +6015,61 @@ function cpDashDocW(w,from,to,co){
 function cpDashAll(w,from,to){
   var v=cpView(w,from,to);return '<style>@page{size:A4 landscape;margin:8mm}</style>'+cpDashDocW(w,from,to,'')+v.groups.map(function(g){return cpDashDocW(w,from,to,g.co)}).join('');
 }
+var CPCT={none:'No rule (type by hand in the report)',flat:'Flat \u00b7 \u09f3 per bag',slab:'Slab \u00b7 rate rises with bags sold',special:'Special \u00b7 own rate per product'};
+function cpCmRule(w,co){var x=(S.cfg.cpCm||{})[w+'|'+co]||{};return {type:x.type||'none',flat:q(x.flat),slabs:(x.slabs||[]).map(function(a){return {a:q(a&&a.a),b:q(a&&a.b),r:q(a&&a.r)}}),sp:x.sp||{}}}
+function cpCmCalc(w,co,g){
+  var ru=cpCmRule(w,co),sq=g?g.T.sq:0;if(ru.type==='none'||!g)return {type:'none',cm:0,eff:0};
+  var cm=0;
+  if(ru.type==='flat')cm=ru.flat*sq;
+  else if(ru.type==='slab'){var done=0;ru.slabs.filter(function(t){return t.r>0}).sort(function(x,y){return x.a-y.a}).forEach(function(t){var lo=Math.max(t.a-1,0),hi=t.b>0?t.b:Infinity,n=Math.max(0,Math.min(sq,hi)-Math.max(lo,0));cm+=n*t.r});}
+  else if(ru.type==='special')cm=sum(g.rows,function(r){return Math.max(0,r.sq)*q(ru.sp[r.it])});
+  return {type:ru.type,cm:cm,eff:sq?cm/sq:0};
+}
+
+function cpCoOf(w,l){var it=eitem(w,l.it);return it&&it.co?it.co:'(no company)'}
+function cpOrders(w,from,to){
+  var m={};
+  props().forEach(function(p){if(p.kind!=='order'||p.w!==w||(p.date||'')<from||(p.date||'')>to)return;
+    var ls=p.lines||[],g=sum(ls,function(l){return q(l.q)*q(l.p)}),dc=q(p.discount);
+    ls.forEach(function(l){var c=cpCoOf(w,l),o=m[c]||(m[c]={q:0,v:0,aq:0,av:0,pq:0,pv:0,rq:0,rv:0,n:0}),v=q(l.q)*q(l.p)-(g?dc*q(l.q)*q(l.p)/g:0);
+      o.q+=q(l.q);o.v+=v;var k=p.status==='approved'?'a':p.status==='rejected'?'r':'p';o[k+'q']+=q(l.q);o[k+'v']+=v;o.n++})});
+  return m;
+}
+function cpSalesData(w,from,to,co){
+  var v=cpView(w,from,to),od=cpOrders(w,from,to),rows=[],names={};
+  v.groups.forEach(function(g){names[g.co]=1});Object.keys(od).forEach(function(c){names[c]=1});
+  Object.keys(names).forEach(function(c){if(co&&c!==co)return;var g=v.groups.filter(function(x){return x.co===c})[0],T=g?g.T:{sq:0,sv:0,sd:0,rev:0,buy:0,pc:0,pq:0,cogs:0,gross:0,exp:0},o=od[c]||{q:0,v:0,aq:0,av:0,pq:0,pv:0,rq:0,rv:0,n:0},sv=T.sv-T.sd,acn=T.pq?(T.buy-T.pc)/T.pq:0,asl=T.sq?sv/T.sq:0,auto=cpCmCalc(w,c,g),rate=auto.type!=='none'?auto.eff:q((S.cpcm||{})[c]),cm=auto.type!=='none'?auto.cm:rate*T.sq;
+    rows.push({co:c,g:g,oq:o.q,ov:o.v,o:o,sq:T.sq,sv:sv,asl:asl,acn:acn,gross:T.gross,exp:T.exp,cogs:T.cogs,rate:rate,auto:auto.type,cm:cm,net:(g?g.net:0),netcm:(g?g.net:0)+cm,comm:g?g.comm:0,c:g?g.c:'#8a94a0'})});
+  rows.sort(function(a,b){return b.sv-a.sv});
+  return {v:v,rows:rows,ex:v.ex};
+}
+function cpSalesBlock(w,from,to,co,print){
+  var D=cpSalesData(w,from,to,co),R=D.rows,u=(eitem(w,(wdat(w).items[0]||{}).id)||{}).u||'bag';
+  var T={oq:sum(R,function(r){return r.oq}),ov:sum(R,function(r){return r.ov}),sq:sum(R,function(r){return r.sq}),sv:sum(R,function(r){return r.sv}),cogs:sum(R,function(r){return r.cogs}),gross:sum(R,function(r){return r.gross}),exp:sum(R,function(r){return r.exp}),cm:sum(R,function(r){return r.cm}),net:sum(R,function(r){return r.net}),comm:sum(R,function(r){return r.comm})};
+  T.netcm=T.net+T.cm;var ful=T.oq?Math.round(T.sq/T.oq*1000)/10:null;
+  var tile=function(l,vv,sub,c){return cpTile(l,vv,sub,null,c)};
+  var tiles='<div style="display:grid;gap:8px;margin:8px 0;grid-template-columns:repeat(auto-fit,minmax('+(print?'120':'150')+'px,1fr))">'
+   +tile('Bags ordered',nfmt(T.oq),esc(u)+'s in orders','#6b4fbb')+tile('Ordered value',money(cp2(T.ov)),'before delivery','#6b4fbb')
+   +tile('Bags sold',nfmt(T.sq),'invoiced','#1f7a52')+tile('Sold value',money(cp2(T.sv)),'after discount','#1f7a52')
+   +tile('Sold vs ordered',ful==null?'\u2014':ful+'%',T.oq?'of ordered bags invoiced':'no orders in period','#2d6cdf')+tile('Total expense',money(cp2(T.exp)),T.sq?money(cp2(T.exp/T.sq))+' per '+esc(u):'','#c77d0a')+'</div>';
+  // paired bars ordered vs sold
+  var mx=Math.max.apply(null,[1].concat(R.map(function(r){return Math.max(r.oq,r.sq)})));
+  var pair='<div style="border:1px solid #cfd8d2;border-radius:8px;padding:8px 10px"><div style="font-weight:700;font-size:11px;margin-bottom:6px;color:#12382b">Ordered <span style="color:#6b4fbb">\u25a0</span> and sold <span style="color:#1f7a52">\u25a0</span> by company ('+esc(u)+'s)</div>'+R.map(function(r){var a=Math.max(1,Math.round(r.oq/mx*100)),b=Math.max(1,Math.round(r.sq/mx*100));return '<div style="margin:5px 0;font-size:10.5px"><div style="display:flex;justify-content:space-between"><b>'+esc(r.co)+'</b><span>'+nfmt(r.oq)+' ordered \u00b7 '+nfmt(r.sq)+' sold</span></div><div style="height:8px;background:#eef2ef;border-radius:4px;margin-top:2px"><div title="Ordered" style="height:8px;width:'+a+'%;background:#6b4fbb;border-radius:4px"></div></div><div style="height:8px;background:#eef2ef;border-radius:4px;margin-top:2px"><div title="Sold" style="height:8px;width:'+b+'%;background:#1f7a52;border-radius:4px"></div></div></div>'}).join('')+'</div>';
+  var wf=cpBars('From sales to profit'+(T.cm?' (commission is a what-if, not in the books)':''),[{l:'Net sales',v:T.sv,c:'#1f7a52'},{l:'Goods cost',v:-T.cogs,c:'#b3261e'},{l:'Gross profit',v:T.gross,c:'#2d6cdf'},{l:'Commission',v:T.comm,c:'#0f766e'}].concat(T.cm?[{l:'What-if comm.',v:T.cm,c:'#8bc4a8'}]:[]).concat([{l:'Expenses',v:-T.exp,c:'#c77d0a'},{l:(T.cm?'Net + what-if':'Net profit'),v:T.netcm,c:T.netcm<0?'#b3261e':'#12382b'}]));
+  // company table
+  var inp=function(r){if(r.auto&&r.auto!=='none')return (r.rate?money(cp2(r.rate)):'\u2014')+' <span class="hint">auto \u00b7 '+esc(r.auto)+'</span>';return print?(r.rate?money(r.rate):'\u2014'):'<input inputmode="decimal" style="width:80px;min-height:30px;padding:2px 6px" data-cpcm="'+esc(r.co)+'" value="'+(r.rate||'')+'" placeholder="0" aria-label="Commission per bag for '+esc(r.co)+'" autocomplete="off">'};
+  var ctab=dtbl(['Company','Ordered','Ordered value','Sold','Sold value','Sold / ordered','Avg sell price','Avg cost price','Spread','Commission / '+u+' (rule or what-if)','Commission value','Expenses','Net profit','Net incl. commission'],R.map(function(r){return [esc(r.co),nfmt(r.oq),money(cp2(r.ov)),nfmt(r.sq),money(cp2(r.sv)),r.oq?Math.round(r.sq/r.oq*1000)/10+'%':'\u2014',r.sq?money(cp2(r.asl)):'\u2014',r.acn?money(cp2(r.acn)):'\u2014',r.sq&&r.acn?money(cp2(r.asl-r.acn)):'\u2014',inp(r),r.cm?money(cp2(r.cm)):'\u2014',money(cp2(r.exp)),money(cp2(r.net)),money(cp2(r.netcm))]}),'lrrrrrrrrrrrrr',['Total',nfmt(T.oq),money(cp2(T.ov)),nfmt(T.sq),money(cp2(T.sv)),ful==null?'':ful+'%','','','','',T.cm?money(cp2(T.cm)):'',money(cp2(T.exp)),money(cp2(T.net)),money(cp2(T.netcm))]);
+  // sold items by company
+  var items=R.filter(function(r){return r.g}).map(function(r){var rows=r.g.rows.filter(function(x){return x.sq||x.pq}).sort(function(a,b){return b.sq-a.sq});
+    return '<div style="margin-top:10px;break-inside:avoid"><div style="font-weight:700;font-size:'+(print?'11':'14')+'px;border-left:5px solid '+r.c+';padding-left:8px;margin-bottom:4px">'+esc(r.co)+' \u00b7 items sold</div>'+(rows.length?dtbl(['Item','Sold','Sold value','Avg sell price','Avg cost price','Spread','Expense / '+u,'Net profit / '+u],rows.map(function(x){var as=x.sq?(x.sv-x.sd)/x.sq:0,ac=x.pq?(x.buy-x.pc)/x.pq:(x.avg||0);return [esc(x.n),nfmt(x.sq)+' '+esc(x.u),money(cp2(x.sv-x.sd)),x.sq?money(cp2(as)):'\u2014',ac?money(cp2(ac)):'\u2014',x.sq&&ac?money(cp2(as-ac)):'\u2014',x.sq?money(cp2(x.exp/x.sq)):'\u2014',x.sq?money(cp2(x.net/x.sq)):'\u2014']}),'lrrrrrrr'):'<div class="hint">Nothing sold in this period.</div>')+'</div>'}).join('');
+  // expense
+  var ex=D.ex,heads=ex.heads.slice(0,8).map(function(h){return {l:h.c,v:h.a,c:h.dir?'#c77d0a':'#8a94a0'}});
+  var exb=cpBars('Total expense '+money(cp2(ex.tot))+' \u00b7 direct '+money(cp2(ex.dir))+' \u00b7 indirect '+money(cp2(ex.ind)),heads);
+  var G='<div style="display:grid;gap:8px;margin:8px 0;grid-template-columns:'+(print?'1fr 1fr':'repeat(auto-fit,minmax(280px,1fr))')+'">';
+  return tiles+G+pair+wf+exb+'<div style="border:1px solid #cfd8d2;border-radius:8px;padding:8px 10px;font-size:10.5px;line-height:1.5"><b style="color:#12382b">How to read this</b><br>Ordered = sales orders sent by reps in the period (waiting, approved or rejected). Sold = invoices. Commission is added automatically when a commission rule (flat, slab or special) is set for the company in Central Settings \u2192 Business; otherwise type a per-bag amount in the box. It is for reporting only and is not posted to the accounts.</div></div>'
+   +'<div style="margin-top:8px"><b style="font-size:'+(print?'11':'14')+'px">Company-wise report</b>'+ctab+'</div>'+items;
+}
+
 function vPerfDash(w){
   S.rbm='perf';S.rw=w;
   var rg=rbRange(),to=rg.to>today()?today():rg.to,from=rg.from,co=S.cpco||'';
@@ -6008,6 +6077,7 @@ function vPerfDash(w){
   var d=co?cpDashBody(w,from,to,co):d0,v=d.v,p=S.hp||'month';
   PR.perfdash=function(){return {title:'Performance dashboard',file:'performance-'+w+'-'+(co||'all')+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+cpDashDocW(w,from,to,co)}};
   PR.perfall=function(){return {title:'Performance dashboard \u00b7 every company',file:'performance-'+w+'-companies-'+today()+'.html',html:cpDashAll(w,from,to)}};
+  PR.srep=function(){return {title:'Sales and order report',file:'sales-order-report-'+w+'-'+(co||'all')+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style><div style="font-size:10px">'+hdrW('Sales and order report'+(co?' \u00b7 '+co:''),esc(nice(from)+' to '+nice(to))+' \u00b7 '+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies'),w)+cpSalesBlock(w,from,to,co,true)+ftr()+'</div>'}};
   var chips='<button class="chip '+(co?'':'on')+'" data-act="cpco" data-v="">All companies</button>'+v.groups.map(function(g){return '<button class="chip '+(co===g.co?'on':'')+'" data-act="cpco" data-v="'+esc(g.co)+'"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:'+g.c+';margin-right:5px"></i>'+esc(g.co)+'</button>'}).join('');
   var hero='<div class="card" style="margin-top:12px;background:linear-gradient(135deg,#0f3b2c,#1f7a52);color:#fff;border:0"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><div><div style="font-size:12px;opacity:.8;letter-spacing:.08em;text-transform:uppercase">'+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies')+'</div><div style="font-size:30px;font-weight:800;margin:2px 0">'+money(d.k.net)+'</div><div style="opacity:.85;font-size:13px">Net profit \u00b7 '+esc(xttl(p))+' \u00b7 margin '+cpPct(d.k.net,d.k.rev)+'</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:#fff;color:#12382b" data-act="prt" data-v="perfdash">Print dashboard</button><button class="btn" style="background:#fff;color:#12382b" data-act="prt" data-v="perfall">Print every company (1 page each)</button></div></div></div>';
   var ctl='<div class="card" style="margin-top:12px"><div class="hint">Period</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div><div class="hint">Company (tap to separate everything below)</div><div class="chips" style="margin:6px 0 0">'+chips+'</div></div>';
@@ -6023,7 +6093,8 @@ function vPerfDash(w){
   var tabs='<div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">Calculation tables</div><div class="chips" style="margin:6px 0 10px">'+T.map(function(x){return '<button class="chip '+(tb===x[0]?'on':'')+'" data-act="cpt" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
    +(tb==='src'?'<label class="fld" style="margin-bottom:8px"><span>Search the entries</span><input type="search" id="rbq" value="'+esc(S.rbq||'')+'" placeholder="product, party, invoice, note\u2026" autocomplete="off"></label>':'')
    +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><b>'+esc(rep.title)+'</b><div class="hint">'+esc(rep.sub)+'</div></div><div class="chips">'+prtBtn('rb','Print this table')+csvBtn('rb')+'</div></div>'+rbScreen(rep)+'</div>';
-  return top('Performance',wname(w)+' \u00b7 profit, cost and price analysis','')+hero+ctl+tiles+cards+charts+tabs;
+  var srep='<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div style="font-weight:800;font-size:17px">Sales and order report'+(co?' \u00b7 '+esc(co):'')+'</div><div class="chips">'+prtBtn('srep','Print this report')+'</div></div><div class="hint">Bags ordered and sold with values, the items sold per company, average selling and cost price, expenses, and an optional commission to see how profit would look.</div>'+cpSalesBlock(w,from,to,co,false)+'</div>';
+  return top('Performance',wname(w)+' \u00b7 profit, cost and price analysis','')+hero+ctl+tiles+cards+srep+charts+tabs;
 }
 function vPerfTab(w){
   if(cpEng(w))return vPerfDash(w);
