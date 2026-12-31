@@ -1593,7 +1593,7 @@ function wingTabs(){
   if(rvWing(w)){var lj=-1;t.forEach(function(x,i){if(x[0]==='log')lj=i});t.splice(lj+1,0,['incoming','Incoming'+(rvPending(w).length?' ('+rvPending(w).length+')':'')])}
   if(isAdmin()&&vstOn(w))t.push(['visits','Visits']);
   if(cpAllowed()&&cpEng(w))t.push(['perf','Performance']);
-  if(hasComm(ty)&&cpEng(w)&&(isAdmin()||canK('commrec')))t.push(['comm','Commission']);
+  if(CMUI&&hasComm(ty)&&cpEng(w)&&(isAdmin()||canK('commrec')))t.push(['comm','Commission']);
   if(isAdmin())t.push(['wset','Setup']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   if(wpFlag(w,'h_log'))t=t.filter(function(x){return x[0]!=='log'});
   return t;
@@ -1978,7 +1978,7 @@ function vE(){
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
   if(t==='visits')return isAdmin()&&vstOn(w)?vVisits(w):'';
   if(t==='perf')return cpAllowed()?vPerfTab(w):'';
-  if(t==='comm')return (hasComm(wtype(w))&&(isAdmin()||canK('commrec')))?vCommTab(w):'';
+  if(t==='comm')return (CMUI&&hasComm(wtype(w))&&(isAdmin()||canK('commrec')))?vCommTab(w):'';
   if(t==='log'&&wpFlag(w,'h_log'))return vEHome(w);
   if(t==='sups'&&wpFlag(w,'sup_bal'))return vBuySups(w);
   if(t==='home'&&wpFlag(w,'sup_bal')){var hh=vEHome(w),k=hh.indexOf('<div class="grid');return k>0?hh.slice(0,k)+supFindBox(w)+hh.slice(k):supFindBox(w)+hh}
@@ -6087,7 +6087,7 @@ function cpSumData(w,from,to,co){
   entsOf(w).forEach(function(t){if(t.del||(co&&t.co!==co))return;
     if(t.kind==='sale'&&!t.ret&&t.date>=from&&t.date<=to){cc+=Math.max(0,eTotal(t)-q(t.paid));cpd+=q(t.paid)}
     if(t.kind==='receipt'){if(t.date>=from&&t.date<=to)coll+=q(t.amount);if(String(t.date).slice(0,7)===mo)cmo+=q(t.amount)}});
-  var sch=cmSchAll().filter(function(x){return x.w===w&&x.status!=='draft'&&(!co||x.co===co)}).map(function(x){return {s:x,k:cmsCalc(x,to)}});
+  var sch=!CMUI?[]:cmSchAll().filter(function(x){return x.w===w&&x.status!=='draft'&&(!co||x.co===co)}).map(function(x){return {s:x,k:cmsCalc(x,to)}});
   var S_=function(f){return sum(G,f)},T={open:0,pq:S_(function(g){return g.T.pq}),sq:S_(function(g){return g.T.sq}),stk:S_(function(g){return sum(g.rows,function(r){return r.stk})}),stv:S_(function(g){return g.T.stv}),buy:S_(function(g){return g.T.pv-g.T.pd}),sell:S_(function(g){return g.T.sv-g.T.sd}),exp:co?S_(function(g){return g.T.exp}):(v.pf?v.pf.exp:S_(function(g){return g.T.exp})),comm:S_(function(g){return g.comm}),net:S_(function(g){return g.net})};
   G.forEach(function(g){T.open+=opq[g.co]||0});
   T.avail=T.open+T.pq;
@@ -6110,6 +6110,7 @@ function cpSumDoc(w,from,to,co,scr){
   var SR=D.sch.slice().sort(function(a,b){return a.s.co<b.s.co?-1:a.s.co>b.s.co?1:0}),mx=6;
   var sl=SR.length?SR.slice(0,mx).map(function(x){return '<div style="display:flex;gap:8px;justify-content:space-between;border-bottom:1px dotted #d5ddd8;padding:3px 0"><span><b>'+esc(x.s.co)+'</b> \u00b7 '+esc(x.s.name)+' <span style="color:#5a6b62">\u2014 '+esc(cmsRuleText(x.s))+' \u00b7 '+nfmt(x.k.qty)+' bags counted \u00b7 '+({earned:'Earned',pending:'Pending',missed:'Not eligible'})[x.k.state]+' ('+CMSTT[x.s.status]+')</span></span><span style="white-space:nowrap"><b>'+money(x.k.amt)+'</b> <span style="color:#5a6b62">of '+money(x.k.pot||x.k.amt)+'</span></span></div>'}).join('')+(SR.length>mx?'<div class="dmeta">+ '+(SR.length-mx)+' more \u2014 see the Commission statement.</div>':''):'<div class="hint">No commission schemes for this selection.</div>';
   var C='<div style="border:1px solid #cfd8d2;border-top:3px solid #6b4fbb;border-radius:8px;padding:7px 10px;margin-top:8px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><div style="font-weight:700;font-size:11px;color:#6b4fbb;text-transform:uppercase;letter-spacing:.04em">Commission schemes</div><div style="font-size:10px"><span>Commission in the books for the period (used in profit):</span> <b>'+money(T.comm)+'</b> \u00b7 <span>earned by schemes:</span> <b>'+money(schm)+'</b> \u00b7 <span>earned, not yet posted:</span> <b>'+money(unp)+'</b></div></div>'+sl+'</div>';
+  if(!CMUI)C='';
   var sub=esc(nice(from)+(S.lang==='bn'?' \u09a5\u09c7\u0995\u09c7 ':' to ')+nice(to))+' \u00b7 '+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies'),g3=scr?'repeat(auto-fit,minmax(250px,1fr))':'repeat(3,1fr)';
   return '<div style="font-size:10px">'+(scr?'<div class="hint" style="margin-bottom:6px">'+sub+'</div>':hdrW('Performance summary report',sub,w))
    +'<div style="display:grid;gap:8px;margin:6px 0 8px;grid-template-columns:'+(scr?'repeat(auto-fit,minmax(150px,1fr))':'repeat(4,1fr)')+'">'+K.join('')+'</div>'
@@ -6137,7 +6138,7 @@ function psmDraw(){
 function psmPrev(){var el=$('#psm-prev');if(!el||!PSM)return;var r=psmRange();el.innerHTML=cpSumDoc(PSM.w,r.from,r.to,PSM.co,true)}
 document.addEventListener('change',function(ev){var el=ev.target;if(!(PSM&&el&&el.dataset&&el.dataset.psm!=null))return;var f=el.dataset.psm;PSM[f]=el.value;if(f==='mode')psmDraw();else psmPrev()});
 var CPCT={none:'No rule (type by hand in the report)',flat:'Flat \u00b7 \u09f3 per bag',slab:'Slab \u00b7 rate rises with bags sold',special:'Special \u00b7 own rate per product'};
-function cpCmCalc(w,co,g,from,to){var cm=0,n=0;cmSchAll().forEach(function(x){if(x.w!==w||x.co!==co)return;var k=cmsAuto(x)?cmsCalc(x,to,from,to):cmsCalc(x,to);cm+=k.amt;n++});var sq=g?g.T.sq:0;return {type:n?'auto':'none',cm:cm,eff:sq?cm/sq:0}}
+function cpCmCalc(w,co,g,from,to){if(!CMUI)return {type:'none',cm:0,eff:0};var cm=0,n=0;cmSchAll().forEach(function(x){if(x.w!==w||x.co!==co)return;var k=cmsAuto(x)?cmsCalc(x,to,from,to):cmsCalc(x,to);cm+=k.amt;n++});var sq=g?g.T.sq:0;return {type:n?'auto':'none',cm:cm,eff:sq?cm/sq:0}}
 
 function cpCoOf(w,l){var it=eitem(w,l.it);return it&&it.co?it.co:'(no company)'}
 function cpOrders(w,from,to){
@@ -6228,6 +6229,7 @@ function cmAuto(){
   E.lines.forEach(function(l){if(!l.it||l.it==='__new')return;var n=q(l.q);if(!l.crT){var r=cmRate(E.w,E.sup,l.it,n,bef,E.date);l.cr=r>0?String(r):''}bef+=n})}
 function cmLock(){return !!(E&&E.kind==='purchase'&&E.sup&&!isAdmin()&&cpCmRule(E.w,E.sup).type!=='none')}
 function cmStrip(){
+  if(!CMUI)return '';
   if(!E||E.kind!=='purchase'||!hasComm(wtype(E.w))||!E.sup||E.sup==='__new')return '';
   var L=cmSchAll().filter(function(x){return x.w===E.w&&x.co===E.sup&&x.status==='active'&&!((x.from&&E.date<x.from)||(x.to&&E.date>x.to))}),ru=cpCmRule(E.w,E.sup,E.date);
   return '<div class="cmstrip"><div class="cmh"><span class="cmd-chip '+ru.type+'">Commission schemes</span><b>'+esc(E.sup)+'</b></div>'
@@ -6347,7 +6349,9 @@ function cmSchAll(){var c=S.cfg;if(!c.cmMig){c.cmMig=1;c.cmSch=c.cmSch||[];Objec
     else if(x.type==='special')Object.keys(x.sp||{}).forEach(function(it){if(q(x.sp[it])>0)mk('mig_'+k+'|'+it,[it],q(x.sp[it]))})})}
   return c.cmSch||(c.cmSch=[])}
 function cmsAuto(s){return s.type==='flat'&&s.basis!=='sale'&&s.calc==='perbag'&&!q(s.minQty)&&s.status==='active'}
-function cpCmRule(w,co,date){var ru={type:'none',flat:0,slabs:[],sp:{}};
+/* The old commission schemes screen is switched off (data is kept). Set CMUI=true to bring it back. */
+var CMUI=false;
+function cpCmRule(w,co,date){var ru={type:'none',flat:0,slabs:[],sp:{}};if(!CMUI)return ru;
   cmSchAll().forEach(function(s){if(s.w!==w||s.co!==co||!cmsAuto(s))return;if(date&&((s.from&&date<s.from)||(s.to&&date>s.to)))return;
     if(s.items&&s.items.length)s.items.forEach(function(it){ru.sp[it]=q(ru.sp[it])+q(s.rate)});else ru.flat+=q(s.rate)});
   ru.type=Object.keys(ru.sp).length?'special':ru.flat>0?'flat':'none';return ru}
