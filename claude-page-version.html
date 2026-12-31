@@ -466,6 +466,7 @@ html:not([data-theme=light]) .paybox .fld>span{color:color-mix(in srgb,var(--acc
 .cmstrip .cmh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cmstrip .cmrow{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
 .cma-p{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--surface2)}.cma-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .cma-sum{margin:10px 0}.cma-sum>div{background:var(--accent-soft)}
+.skgrp td{background:var(--accent-soft);padding:8px 12px;border-top:2px solid var(--line)}.skgrp td b{font-size:14.5px}
 </style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
@@ -3910,7 +3911,7 @@ function vEStock(w){
   var sbp=ty==='cold'?storeByParty(w):null;
   return eTop(ty==='cold'?'Stored goods':'Inventory',ty==='cold'?'Total products currently in store':'Stock on hand'+(hasLoc?' by location':''),prtBtn('estock','Print stock')+(S.canWrite?'<button class="btn" data-act="qaopen" data-v="item">+ Add product</button>'+(ty==='brick'||ty==='pump'?'':'<button class="btn" data-act="qaopen" data-v="loc">+ Add warehouse</button>'):'')+(isOwnerAdm()&&S.canWrite&&ty!=='cold'?'<button class="btn" data-act="enew" data-v="adjust">Adjust stock</button>':''))
    +(ty==='cold'?coldMap(w,st):'')+(ty==='rice'?riceStockHtml(w,st):'')+(ty==='brick'?brickRawHtml(w,st):'')+(isMatW(ty)?matStockHtml(w,st):'')
-   +'<div class="tw"'+(ty==='rice'?' hidden':'')+'><table><thead><tr><th>Item</th><th>Unit</th>'+(hasLoc?d.locs.map(function(l){return '<th>'+esc(l.n)+'</th>'}).join('')+'<th>Unassigned</th>':'')+'<th>Total</th>'+(hasKg?'<th>Total kg</th>':'')+'</tr></thead><tbody>'+(rowsS.length?rowsS.map(function(r){return '<tr><td>'+esc(r.i.n)+(r.i.co?' <span class="hint">'+esc(r.i.co)+'</span>':'')+'</td><td>'+esc(r.i.u)+'</td>'+(hasLoc?d.locs.map(function(l){return '<td class="num">'+(r.o.loc[l.id]||0)+'</td>'}).join('')+'<td class="num">'+(r.o.loc['']||0)+'</td>':'')+'<td class="num"><b class="'+(r.o.tot<0?'neg':'')+'">'+r.o.tot+'</b></td>'+(hasKg?'<td class="num">'+(q(r.i.kgb)>0?nfmt(Math.round(r.o.tot*q(r.i.kgb)*100)/100):'')+'</td>':'')+'</tr>'}).join(''):'<tr><td colspan="9" class="hint">No items yet. Add products in Setup.</td></tr>')+'</tbody></table></div>'
+   +'<div class="tw"'+(ty==='rice'?' hidden':'')+'><table><thead><tr><th>Item</th><th>Unit</th>'+(hasLoc?d.locs.map(function(l){return '<th>'+esc(l.n)+'</th>'}).join('')+'<th>Unassigned</th>':'')+'<th>Total</th>'+(hasKg?'<th>Total kg</th>':'')+(isOwnerAdm()&&S.canWrite&&ty!=='cold'?'<th></th>':'')+'</tr></thead><tbody>'+(rowsS.length?skRows(w,rowsS,hasLoc,hasKg,d):'<tr><td colspan="9" class="hint">No items yet. Add products in Setup.</td></tr>')+'</tbody></table></div>'
    +(sbp?'<div class="sec"><h2>Stored by party</h2></div><div class="tw"><table><thead><tr><th>Party</th><th>Product</th><th>In store</th></tr></thead><tbody>'+Object.keys(sbp).filter(function(k){return sbp[k]!==0}).map(function(k){var a=k.split('|'),p=eparty(w,a[0]);return '<tr><td>'+esc(p?p.n:'Walk-in')+'</td><td>'+esc(eiName(w,a[1]))+'</td><td class="num">'+sbp[k]+' '+esc(eiUnit(w,a[1]))+'</td></tr>'}).join('')+'</tbody></table></div>':'');
 }
 function vEExp(w){
@@ -4347,6 +4348,7 @@ document.addEventListener('focusout',function(ev){var el=ev.target;if(!(el.class
 document.addEventListener('input',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var fr=el.classList.contains('pk-fr');if(!fr)ev.stopPropagation();
   if(!ev.isTrusted&&fr)return;
   if(!pkA||pkA.inp!==el)pkOpen(el);if(!pkA)return;pkA.dirty=1;pkA.act=fr?-1:0;pkDraw()},true);
+document.addEventListener('input',function(ev){var el=ev.target;if(SK&&el&&el.dataset&&el.dataset.sk!=null){var f=el.dataset.sk;if(f==='v')SK.vals[el.dataset.loc]=el.value;else SK[f]=el.value;skPrev();return}});
 document.addEventListener('input',function(ev){var el=ev.target;if(!(CMA&&el&&el.dataset&&el.dataset.cma!=null))return;var f=el.dataset.cma,i=+el.dataset.i;if(f==='date'||f==='note'){CMA[f]=el.value;return}var p=CMA.por[i];if(!p)return;if(f==='s'){p.q=el.value;var ip=$('#sheetroot [data-cma="q"][data-i="'+i+'"]');if(ip)ip.value=el.value}else{p[f]=el.value;if(f==='q'){var sl=$('#sheetroot [data-cma="s"][data-i="'+i+'"]');if(sl)sl.value=q(el.value)}}cmAdjPrev()});
 document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id==='hp-q'){var v=el.value.trim().toLowerCase();document.querySelectorAll('.hprow').forEach(function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'':'none'})}});
 document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id==='dt-q'){var v=el.value.trim().toLowerCase();document.querySelectorAll('.dtrow').forEach(function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'flex':'none'})}});
@@ -5875,6 +5877,8 @@ document.addEventListener('change',function(ev){
 });
 function cpActs(a,v,el){
   var A=(el&&el.dataset)||{};
+  if(a==='skedit'){skOpen(A.it);return true}
+  if(a==='sksave'){skSave();return true}
   if(a==='cmadj'){cmAdjOpen(A.co);return true}
   if(a==='cmasave'){cmAdjSave();return true}
   if(a==='cmaadd'){if(CMA){CMA.por.push({q:'',r:''});cmAdjDraw()}return true}
@@ -6210,6 +6214,43 @@ function cmAdjSave(){
   t.no=nextNo(c.w,'commadj');t.inv=nextInvCode(c.w,'commadj');putEnt(t);
   logEvent('post','Commission adjusted \u00b7 '+c.co+' \u00b7 '+(k.diff>0?'+':'\u2212')+money(Math.abs(k.diff))+' \u00b7 '+txt+' \u00b7 '+c.note.trim(),null,null,c.w);
   CMA=null;closeSheet();toast('Commission adjusted');render()}
+
+
+/* ---- stock page: company grouping + admin stock edit ---- */
+var SK=null;
+function skRows(w,rows,hasLoc,hasKg,d){
+  var ty=wtype(w),ed=isOwnerAdm()&&S.canWrite&&ty!=='cold',nc=2+(hasLoc?d.locs.length+1:0)+1+(hasKg?1:0)+(ed?1:0),g={},ks=[];
+  rows.forEach(function(x){var c=(x.i.co||'').trim()||'Other products';if(!g[c]){g[c]=[];ks.push(c)}g[c].push(x)});
+  ks.sort(function(a,b){return a==='Other products'?1:b==='Other products'?-1:a.toLowerCase()<b.toLowerCase()?-1:1});
+  return ks.map(function(c){var L=g[c],tt=sum(L,function(x){return x.o.tot});
+    return '<tr class="skgrp"><td colspan="'+nc+'"><b>'+esc(c)+'</b> <span class="hint">\u00b7 '+L.length+' product'+(L.length>1?'s':'')+' \u00b7 total '+nfmt(tt)+'</span></td></tr>'
+    +L.map(function(r){return '<tr><td>'+esc(r.i.n)+'</td><td>'+esc(r.i.u)+'</td>'+(hasLoc?d.locs.map(function(l){return '<td class="num">'+(r.o.loc[l.id]||0)+'</td>'}).join('')+'<td class="num">'+(r.o.loc['']||0)+'</td>':'')+'<td class="num"><b class="'+(r.o.tot<0?'neg':'')+'">'+r.o.tot+'</b></td>'+(hasKg?'<td class="num">'+(q(r.i.kgb)>0?nfmt(Math.round(r.o.tot*q(r.i.kgb)*100)/100):'')+'</td>':'')+(ed?'<td class="num"><button class="btn sm" data-act="skedit" data-it="'+esc(r.i.id)+'">Edit stock</button></td>':'')+'</tr>'}).join('')}).join('')}
+function skOpen(it){
+  if(!isOwnerAdm()||!S.canWrite){toast('Only the main admin can edit stock numbers');return}
+  var w=S.wing,d=wdat(w),i=d.items.filter(function(x){return x.id===it})[0];if(!i)return;
+  var o=engStock(w)[it]||{tot:0,loc:{}},cols=d.locs.length&&wtype(w)!=='brick'&&wtype(w)!=='pump'?d.locs.map(function(l){return {id:l.id,n:l.n}}).concat([{id:'',n:'Unassigned'}]):[{id:'',n:'Stock'}];
+  var vals={};cols.forEach(function(c){vals[c.id]=String(o.loc[c.id]||0)});
+  if(cols.length===1)vals['']=String(o.tot);
+  SK={w:w,it:it,name:i.n+(i.co?' \u00b7 '+i.co:''),unit:i.u,cur:o.tot,cols:cols,old:JSON.parse(JSON.stringify(vals)),vals:vals,date:today(),reason:''};skDraw()}
+function skDelta(){var t=0,L=[];SK.cols.forEach(function(c){var n=String(SK.vals[c.id]).trim()===''?NaN:q(SK.vals[c.id]),o=q(SK.old[c.id]);if(!isNaN(n)&&Math.abs(n-o)>1e-9){L.push({it:SK.it,loc:c.id,q:Math.round((n-o)*1000)/1000});t+=n-o}});return {L:L,d:Math.round(t*1000)/1000}}
+function skPrev(){var el=$('#sk-prev');if(!el||!SK)return;var k=skDelta(),now=SK.cur+k.d;el.innerHTML='<div><i>Stock now</i><b>'+nfmt(SK.cur)+'</b></div><div><i>Change</i><b class="'+(k.d<0?'neg':k.d>0?'pos':'')+'">'+(k.d>0?'+ ':k.d<0?'\u2212 ':'')+nfmt(Math.abs(k.d))+'</b></div><div><i>New stock</i><b>'+nfmt(now)+'</b></div>'}
+function skDraw(){
+  var c=SK;$('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Edit stock"><header><h2>Edit stock \u00b7 '+esc(c.name)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="notice">Type the correct stock number. The difference is saved as a stock adjustment with your name, the date and the reason, and appears in the Activity log. Nothing is deleted.</div>'
+   +'<div class="frow">'+c.cols.map(function(k){return '<label class="fld"><span>'+esc(k.n)+' ('+esc(c.unit||'')+')</span><input inputmode="decimal" data-sk="v" data-loc="'+esc(k.id)+'" value="'+esc(c.vals[k.id])+'" autocomplete="off"></label>'}).join('')+'</div>'
+   +'<div class="cmd-n cma-sum" id="sk-prev"></div>'
+   +'<div class="frow"><label class="fld"><span>Date</span><input type="date" data-sk="date" value="'+esc(c.date)+'"></label></div>'
+   +'<label class="fld"><span>Reason (required)</span><input data-sk="reason" value="'+esc(c.reason)+'" autocomplete="off" placeholder="e.g. physical count on 31 Dec"></label>'
+   +'<div class="err" id="sk-e"></div><div class="actions"><button class="btn pri" data-act="sksave">Save stock</button></div></div></div></div>';skPrev()}
+function skSave(){
+  var c=SK;if(!c||!isOwnerAdm())return;var k=skDelta(),er=$('#sk-e'),err='';
+  if(!c.date)err='Choose the date.';else if(!k.L.length)err='The number is the same as the current stock.';else if(!(c.reason||'').trim())err='Write the reason.';
+  if(err){if(er)er.textContent=err;return}
+  var before=c.cur,after=c.cur+k.d,note='Stock edited: '+nfmt(before)+' \u2192 '+nfmt(after)+' ('+(k.d>0?'+':'\u2212')+nfmt(Math.abs(k.d))+') \u00b7 '+c.reason.trim();
+  var t={id:uid(),kind:'adjust',w:c.w,date:c.date,time:hm(),lines:k.L.map(function(l){return {it:l.it,loc:l.loc,q:l.q}}),note:note,skEdit:{before:before,after:after},ts:Date.now(),by:{id:S.user.id,name:S.user.name},fund:'',proj:''};
+  t.no=nextNo(c.w,'adjust');t.inv=nextInvCode(c.w,'adjust');putEnt(t);
+  logEvent('post','Stock edited \u00b7 '+c.name+' \u00b7 '+nfmt(before)+' \u2192 '+nfmt(after)+' \u00b7 '+c.reason.trim(),null,null,c.w);
+  SK=null;closeSheet();toast('Stock updated');render()}
 
 function vPerfTab(w){
   if(cpEng(w))return vPerfDash(w);
