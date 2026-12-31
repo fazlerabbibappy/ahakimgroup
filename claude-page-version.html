@@ -4351,7 +4351,7 @@ document.addEventListener('input',function(ev){var el=ev.target;if(!(el.classLis
   if(!ev.isTrusted&&fr)return;
   if(!pkA||pkA.inp!==el)pkOpen(el);if(!pkA)return;pkA.dirty=1;pkA.act=fr?-1:0;pkDraw()},true);
 document.addEventListener('input',function(ev){var el=ev.target;if(CMS&&el&&el.dataset){if(el.dataset.cms!=null){CMS[el.dataset.cms]=el.value;return}if(el.dataset.cmst!=null){CMS.tiers[+el.dataset.i][el.dataset.cmst]=el.value;return}}});
-document.addEventListener('input',function(ev){var el=ev.target;if(SB&&el&&el.dataset&&el.dataset.sb!=null){SB[el.dataset.sb]=el.value;if(el.dataset.sb==='val')sbPrev();return}});
+document.addEventListener('input',function(ev){var el=ev.target;if(SBE&&el&&el.dataset&&el.dataset.sb!=null){SBE[el.dataset.sb]=el.value;if(el.dataset.sb==='val')sbPrev();return}});
 document.addEventListener('input',function(ev){var el=ev.target;if(SK&&el&&el.dataset&&el.dataset.sk!=null){var f=el.dataset.sk;if(f==='v')SK.vals[el.dataset.loc]=el.value;else SK[f]=el.value;skPrev();return}});
 document.addEventListener('input',function(ev){var el=ev.target;if(!(CMA&&el&&el.dataset&&el.dataset.cma!=null))return;var f=el.dataset.cma,i=+el.dataset.i;if(f==='date'||f==='note'){CMA[f]=el.value;return}var p=CMA.por[i];if(!p)return;if(f==='s'){p.q=el.value;var ip=$('#sheetroot [data-cma="q"][data-i="'+i+'"]');if(ip)ip.value=el.value}else{p[f]=el.value;if(f==='q'){var sl=$('#sheetroot [data-cma="s"][data-i="'+i+'"]');if(sl)sl.value=q(el.value)}}cmAdjPrev()});
 document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id==='hp-q'){var v=el.value.trim().toLowerCase();document.querySelectorAll('.hprow').forEach(function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'':'none'})}});
@@ -6375,27 +6375,27 @@ function cmsStatement(w,co){
 
 
 /* ---- admin: edit company / supplier balance ---- */
-var SB=null;
+var SBE=null;
 function sbRec(w,n){var d=wdat(w);return (isDist(wtype(w))?d.cos:d.sups).filter(function(x){return x.n===n})[0]}
 function sbOpen(n){
   if(!isOwnerAdm()||!S.canWrite){toast('Only the main admin can edit a balance');return}
   var w=S.wing,s=engSups(w)[n];if(!s||!sbRec(w,n))return;
-  SB={w:w,n:n,cur:Math.round(s.due*100)/100,val:String(Math.round(s.due*100)/100),reason:''};sbDraw()}
-function sbPrev(){var el=$('#sb-prev');if(!el||!SB)return;var v=String(SB.val).trim()===''?SB.cur:q(SB.val),d=Math.round((v-SB.cur)*100)/100;
-  el.innerHTML='<div><i>Balance now</i><b>'+money(SB.cur)+'</b></div><div><i>Change</i><b class="'+(d<0?'pos':d>0?'neg':'')+'">'+(d>0?'+ ':d<0?'\u2212 ':'')+money(Math.abs(d))+'</b></div><div><i>New balance</i><b>'+money(v)+'</b></div>'}
-function sbDraw(){var c=SB;$('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Edit balance"><header><h2>Edit balance \u00b7 '+esc(c.n)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+  SBE={w:w,n:n,cur:Math.round(s.due*100)/100,val:String(Math.round(s.due*100)/100),reason:''};sbDraw()}
+function sbPrev(){var el=$('#sb-prev');if(!el||!SBE)return;var v=String(SBE.val).trim()===''?SBE.cur:q(SBE.val),d=Math.round((v-SBE.cur)*100)/100;
+  el.innerHTML='<div><i>Balance now</i><b>'+money(SBE.cur)+'</b></div><div><i>Change</i><b class="'+(d<0?'pos':d>0?'neg':'')+'">'+(d>0?'+ ':d<0?'\u2212 ':'')+money(Math.abs(d))+'</b></div><div><i>New balance</i><b>'+money(v)+'</b></div>'}
+function sbDraw(){var c=SBE;$('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Edit balance"><header><h2>Edit balance \u00b7 '+esc(c.n)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
   +'<div class="notice">Positive means you owe the company; negative means the company owes you. The difference is added to the opening balance, with your name, the date and the reason in the Activity log. Invoices and payments are not touched.</div>'
   +'<label class="fld"><span>Correct balance (\u09f3)</span><input inputmode="decimal" data-sb="val" value="'+esc(c.val)+'" autocomplete="off"></label><div class="cmd-n cma-sum" id="sb-prev"></div>'
   +'<label class="fld"><span>Reason (required)</span><input data-sb="reason" value="'+esc(c.reason)+'" autocomplete="off" placeholder="e.g. agreed with the company on 31 Dec"></label>'
   +'<div class="err" id="sb-e"></div><div class="actions"><button class="btn pri" data-act="sbsave">Save balance</button></div></div></div></div>';sbPrev()}
 function sbSave(){
-  var c=SB;if(!c||!isOwnerAdm())return;var v=String(c.val).trim()===''?NaN:q(c.val),er=$('#sb-e'),err='';
+  var c=SBE;if(!c||!isOwnerAdm())return;var v=String(c.val).trim()===''?NaN:q(c.val),er=$('#sb-e'),err='';
   if(isNaN(v))err='Enter the balance.';else if(Math.abs(v-c.cur)<0.005)err='This is the same as the current balance.';else if(!(c.reason||'').trim())err='Write the reason.';
   if(err){if(er)er.textContent=err;return}
   var o=sbRec(c.w,c.n),d=Math.round((v-c.cur)*100)/100,bf=q(o.open);o.open=Math.round((bf+d)*100)/100;
   (o.balLog=o.balLog||[]).push({id:uid(),ts:Date.now(),date:today(),time:hm(),by:S.user.name,before:c.cur,after:v,reason:c.reason.trim()});
   persistW();logEvent('settings','Balance edited \u00b7 '+c.n+' \u00b7 '+money(c.cur)+' \u2192 '+money(v)+' \u00b7 '+c.reason.trim(),null,null,c.w);
-  SB=null;closeSheet();toast('Balance updated');render()}
+  SBE=null;closeSheet();toast('Balance updated');render()}
 
 function vPerfTab(w){
   if(cpEng(w))return vPerfDash(w);
