@@ -6229,34 +6229,66 @@ function cpDashDocW(w,from,to,co){
 function cpDashAll(w,from,to){
   var v=cpView(w,from,to);return '<style>@page{size:A4 landscape;margin:8mm}</style>'+cpDashDocW(w,from,to,'')+v.groups.map(function(g){return cpDashDocW(w,from,to,g.co)}).join('');
 }
-/* ===== One-page performance summary report (company wise) ===== */
-function cpSumData(w,from,to){
-  var v=cpView(w,from,to),d=wdat(w),op=cpItemVal(w,addDays(from,-1)),opq={},sp=engSups(w),pa=engParties(w),cr={},un=0;
+/* ===== One-page performance summary report (period + company chosen on the report) ===== */
+var PSM=null;
+function psmRange(){
+  var c=PSM,td=today(),f,t;
+  if(c.mode==='month'){f=td.slice(0,7)+'-01';t=td}
+  else if(c.mode==='pmonth'){var m=c.month||td.slice(0,7),ld=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();f=m+'-01';t=m+'-'+('0'+ld).slice(-2);if(t>td)t=td}
+  else if(c.mode==='year'){var y=String(c.year||td.slice(0,4));f=y+'-01-01';t=y+'-12-31';if(t>td)t=td}
+  else if(c.mode==='all'){f='2000-01-01';t=td}
+  else{f=c.from||td.slice(0,7)+'-01';t=c.to||td;if(t<f){var x=f;f=t;t=x}}
+  return {from:f,to:t}
+}
+function cpSumData(w,from,to,co){
+  var v=cpView(w,from,to),d=wdat(w),op=cpItemVal(w,addDays(from,-1)),opq={},sp=engSups(w),pa=engParties(w),td=today(),mo=td.slice(0,7);
+  var G=v.groups.filter(function(g){return !co||g.co===co});
   d.items.forEach(function(it){var o=op[it.id],k=it.co||'(no company)';opq[k]=(opq[k]||0)+(o?Math.max(0,o.stk):0)});
-  pa.forEach(function(x){un+=x.un;Object.keys(x.by).forEach(function(k){cr[k]=(cr[k]||0)+x.by[k]})});
-  var cred=0;entsOf(w).forEach(function(t){if(t.kind==='sale'&&!t.del&&t.date>=from&&t.date<=to&&!t.ret)cred+=Math.max(0,eTotal(t)-q(t.paid))});
-  var sch=cmSchAll().filter(function(x){return x.w===w&&x.status!=='draft'}).map(function(x){return {s:x,k:cmsCalc(x,to)}});
-  var rows=v.groups.map(function(g){var T=g.T,av=opq[g.co]||0,sd=sp[g.co]||{},sc=sch.filter(function(x){return x.s.co===g.co});
-    return {co:g.co,open:av,pq:T.pq,avail:av+T.pq,sq:T.sq,stk:sum(g.rows,function(r){return r.stk}),stv:T.stv,buy:T.pv-T.pd,sell:T.sv-T.sd,ab:T.pq?(T.pv-T.pd)/T.pq:0,as:T.sq?(T.sv-T.sd)/T.sq:0,cred:q(cr[g.co]),pay:q(sd.due),exp:T.exp,comm:g.comm,schm:sum(sc,function(x){return x.k.amt}),net:g.net,rev:T.rev}});
-  return {v:v,rows:rows,un:un,cred:cred,sch:sch,ex:v.ex}
+  var cr=0,adv=0;pa.forEach(function(x){var val=co?q(x.by[co]):x.total;if(val>0.005)cr+=val;else if(val<-0.005)adv+=-val});
+  var pay=0,padv=0;Object.keys(sp).forEach(function(k){if(co&&k!==co)return;var dv=q(sp[k].due);if(dv>0)pay+=dv;else padv+=-dv});
+  var cc=0,coll=0,cpd=0,cmo=0;
+  entsOf(w).forEach(function(t){if(t.del||(co&&t.co!==co))return;
+    if(t.kind==='sale'&&!t.ret&&t.date>=from&&t.date<=to){cc+=Math.max(0,eTotal(t)-q(t.paid));cpd+=q(t.paid)}
+    if(t.kind==='receipt'){if(t.date>=from&&t.date<=to)coll+=q(t.amount);if(String(t.date).slice(0,7)===mo)cmo+=q(t.amount)}});
+  var sch=cmSchAll().filter(function(x){return x.w===w&&x.status!=='draft'&&(!co||x.co===co)}).map(function(x){return {s:x,k:cmsCalc(x,to)}});
+  var S_=function(f){return sum(G,f)},T={open:0,pq:S_(function(g){return g.T.pq}),sq:S_(function(g){return g.T.sq}),stk:S_(function(g){return sum(g.rows,function(r){return r.stk})}),stv:S_(function(g){return g.T.stv}),buy:S_(function(g){return g.T.pv-g.T.pd}),sell:S_(function(g){return g.T.sv-g.T.sd}),exp:co?S_(function(g){return g.T.exp}):(v.pf?v.pf.exp:S_(function(g){return g.T.exp})),comm:S_(function(g){return g.comm}),net:S_(function(g){return g.net})};
+  G.forEach(function(g){T.open+=opq[g.co]||0});
+  T.avail=T.open+T.pq;
+  return {T:T,cr:cr,adv:adv,pay:pay,padv:padv,cc:cc,coll:coll,cpd:cpd,cmo:cmo,sch:sch}
 }
-function cpSumDoc(w,from,to){
-  var D=cpSumData(w,from,to),R=D.rows,u=(eitem(w,(wdat(w).items[0]||{}).id)||{}).u||'bag',S_=function(k){return sum(R,function(x){return x[k]})};
-  var T={open:S_('open'),pq:S_('pq'),avail:S_('avail'),sq:S_('sq'),stk:S_('stk'),stv:S_('stv'),buy:S_('buy'),sell:S_('sell'),cred:S_('cred'),pay:S_('pay'),exp:S_('exp'),comm:S_('comm'),schm:S_('schm'),net:S_('net')};
-  var ab=T.pq?T.buy/T.pq:0,as=T.sq?T.sell/T.sq:0,exT=D.v.pf?D.v.pf.exp:T.exp;
-  var tiles=[cpTile('Total bought',money(T.buy),nfmt(T.pq)+' '+esc(u)+' bought',null,'#6b4fbb'),cpTile('Total sold',money(T.sell),nfmt(T.sq)+' '+esc(u)+' sold',null,'#1f7a52'),cpTile('Average buying price',T.pq?money(cp2(ab)):'\u2014','per '+esc(u),null,'#6b4fbb'),cpTile('Average selling price',T.sq?money(cp2(as)):'\u2014',T.pq&&T.sq?'spread '+money(cp2(as-ab))+' per '+esc(u):'per '+esc(u),null,'#1f7a52'),cpTile('Expenses',money(exT),T.sq?money(cp2(exT/T.sq))+' per '+esc(u)+' sold':'',null,'#c77d0a'),cpTile('Commission earned',money(T.schm),'by schemes \u00b7 '+money(T.comm)+' in the books',null,'#2d6cdf'),cpTile('Credit given',money(T.cred),'customers owe us \u00b7 '+money(cp2(D.cred))+' sold on credit this period',null,'#b3261e'),cpTile('Credit taken',money(T.pay),'we owe the companies',null,'#0f766e')];
-  var body=R.map(function(x){return [esc(x.co),nfmt(x.avail),nfmt(x.sq),'<b>'+nfmt(x.stk)+'</b>',money(x.stv),money(x.buy),x.pq?money(cp2(x.ab)):'',money(x.sell),x.sq?money(cp2(x.as)):'',money(x.cred),money(x.pay),money(x.exp),money(x.schm),money(x.net)]});
-  var hu=Math.abs(D.un)>0.5;
-  if(hu)body.push(['(customer credit not tied to a company)','','','','','','','','',money(D.un),'','','','']);
-  var ctab=dtbl(['Company','Available','Sold','Pending delivery (in stock)','Stock value','Bought','Avg buy','Sold value','Avg sell','Credit given','Credit taken','Expenses','Commission','Net profit'],body,'lrrrrrrrrrrrrr',['Total',nfmt(T.avail),nfmt(T.sq),nfmt(T.stk),money(T.stv),money(T.buy),T.pq?money(cp2(ab)):'',money(T.sell),T.sq?money(cp2(as)):'',money(T.cred+(hu?D.un:0)),money(T.pay),money(T.exp),money(T.schm),money(T.net)]);
-  var SR=D.sch.slice().sort(function(a,b){return a.s.co<b.s.co?-1:a.s.co>b.s.co?1:0}),mx=9,srows=SR.slice(0,mx).map(function(x){return [esc(x.s.co),esc(x.s.name),esc(cmsRuleText(x.s)),nfmt(x.k.qty),({earned:'Earned',pending:'Pending',missed:'Not eligible'})[x.k.state]+' \u00b7 '+CMSTT[x.s.status],money(x.k.amt),money(x.k.pot)]});
-  var stab=srows.length?dtbl(['Company','Commission scheme','Terms','Bags counted','Status','Earned','Potential'],srows,'lllrlrr',['Total','','','','',money(sum(SR,function(x){return x.k.amt})),money(sum(SR,function(x){return x.k.pot}))])+(SR.length>mx?'<div class="dmeta">+ '+(SR.length-mx)+' more scheme'+(SR.length-mx===1?'':'s')+' \u2014 see the Commission statement.</div>':''):'<div class="hint">No commission schemes set up for this wing.</div>';
-  return '<div style="font-size:10px">'+hdrW('Performance summary report',esc(nice(from)+' to '+nice(to))+' \u00b7 '+esc(wname(w))+' \u00b7 company wise',w)
-   +'<div style="display:grid;gap:8px;margin:8px 0;grid-template-columns:repeat(4,1fr)">'+tiles.join('')+'</div>'
-   +'<div style="margin-top:6px"><b style="font-size:11px">Company-wise summary</b>'+ctab+'</div>'
-   +'<div style="margin-top:8px"><b style="font-size:11px">Commission and schemes</b>'+stab+'</div>'
-   +'<div class="dmeta" style="margin-top:6px">Available = opening stock + bought in the period. Pending delivery = goods still in stock, valued at average cost. Credit given = what customers still owe (all time). Credit taken = what we still owe the company. Commission = earned by schemes. Expenses are shared by company as set in Performance settings. Net profit = gross profit + commission received \u2212 expenses.</div>'+ftr()+'</div>';
+function cpSumDoc(w,from,to,co,scr){
+  var D=cpSumData(w,from,to,co),T=D.T,u=(eitem(w,(wdat(w).items[0]||{}).id)||{}).u||'bag',ab=T.pq?T.buy/T.pq:0,as=T.sq?T.sell/T.sq:0,schm=sum(D.sch,function(x){return x.k.amt});
+  var cols=scr?'repeat(auto-fit,minmax(150px,1fr))':'repeat(4,1fr)',G=function(a){return '<div style="display:grid;gap:8px;margin:6px 0 10px;grid-template-columns:'+cols+'">'+a.join('')+'</div>'},H=function(t){return '<div style="font-weight:700;font-size:11px;color:#12382b;margin-top:6px">'+t+'</div>'};
+  var A=G([cpTile('Total bought',money(T.buy),nfmt(T.pq)+' '+esc(u)+' bought',null,'#6b4fbb'),cpTile('Total sold',money(T.sell),nfmt(T.sq)+' '+esc(u)+' sold',null,'#1f7a52'),cpTile('Average buying price',T.pq?money(cp2(ab)):'\u2014','per '+esc(u),null,'#6b4fbb'),cpTile('Average selling price',T.sq?money(cp2(as)):'\u2014',T.pq&&T.sq?'spread '+money(cp2(as-ab))+' per '+esc(u):'per '+esc(u),null,'#1f7a52')]);
+  var B=G([cpTile('Available',nfmt(T.avail),'opening '+nfmt(T.open)+' + bought '+nfmt(T.pq),null,'#6b4fbb'),cpTile('Sold',nfmt(T.sq),esc(u)+' delivered to customers',null,'#1f7a52'),cpTile('Pending delivery (in stock)',nfmt(T.stk),esc(u)+' still in stock',null,'#c77d0a'),cpTile('Pending delivery value',money(T.stv),'at average cost',null,'#0f766e')]);
+  var C=G([cpTile('Expenses',money(T.exp),T.sq?money(cp2(T.exp/T.sq))+' per '+esc(u)+' sold':'',null,'#c77d0a'),cpTile('Commission earned',money(schm),'by schemes \u00b7 '+money(T.comm)+' in the books',null,'#2d6cdf'),cpTile('Net profit',money(T.net),'gross profit + commission \u2212 expenses',null,T.net<0?'#b3261e':'#1f7a52')]);
+  var E=G([cpTile('Total credit given',money(D.cr),'customers still owe us'+(D.adv>0.5?' \u00b7 '+money(D.adv)+' paid in advance':''),null,'#b3261e'),cpTile('Credit given in this period',money(cp2(D.cc)),'sold on credit \u00b7 '+money(cp2(D.cpd))+' paid at time of sale',null,'#b3261e'),cpTile('Collection made',money(cp2(D.coll)),'receipts in this period',null,'#1f7a52'),cpTile('Collected this month',money(cp2(D.cmo)),'receipts in '+esc(nice(today().slice(0,7)+'-01').replace(/^\w+, 1 /,'')),null,'#1f7a52'),cpTile('Credit taken',money(D.pay),'we owe the companies'+(D.padv>0.5?' \u00b7 '+money(D.padv)+' advance with them':''),null,'#0f766e')]);
+  var SR=D.sch.slice().sort(function(a,b){return a.s.co<b.s.co?-1:a.s.co>b.s.co?1:0}),mx=8;
+  var sl=SR.length?SR.slice(0,mx).map(function(x){return '<div style="display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #e3e9e5;padding:3px 0"><span><b>'+esc(x.s.co)+'</b> \u00b7 '+esc(x.s.name)+' <span style="color:#5a6b62">\u2014 '+esc(cmsRuleText(x.s))+' \u00b7 '+nfmt(x.k.qty)+' bags counted \u00b7 '+({earned:'Earned',pending:'Pending',missed:'Not eligible'})[x.k.state]+' ('+CMSTT[x.s.status]+')</span></span><span style="white-space:nowrap"><b>'+money(x.k.amt)+'</b> <span style="color:#5a6b62">of '+money(x.k.pot||x.k.amt)+'</span></span></div>'}).join('')+(SR.length>mx?'<div class="dmeta">+ '+(SR.length-mx)+' more \u2014 see the Commission statement.</div>':''):'<div class="hint">No commission schemes for this selection.</div>';
+  return '<div style="font-size:10px">'+(scr?'':hdrW('Performance summary report',esc(nice(from)+' to '+nice(to))+' \u00b7 '+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies'),w))
+   +(scr?'<div class="hint" style="margin-bottom:4px">'+esc(nice(from)+' to '+nice(to))+' \u00b7 '+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies')+'</div>':'')
+   +H('Buying and selling')+A+H('Stock')+B+H('Expenses and profit')+C+H('Credit and collection')+E+H('Commission schemes')+'<div style="margin:4px 0 8px">'+sl+'</div>'
+   +'<div class="dmeta">Available = opening stock + bought in the period. Pending delivery = goods still in stock, valued at average cost. Total credit given = what customers still owe (all time). Credit taken = what we still owe the company. Collection = money received from customers as receipts.</div>'+(scr?'':ftr())+'</div>';
 }
+function psmOpen(){
+  var w=S.wing,td=today();
+  if(!PSM||PSM.w!==w)PSM={w:w,mode:'month',month:td.slice(0,7),year:td.slice(0,4),from:td.slice(0,7)+'-01',to:td,co:S.cpco||''};
+  psmDraw();
+}
+function psmDraw(){
+  var c=PSM,w=c.w,cos=cpView(w,'2000-01-01',today()).groups.map(function(g){return g.co}),yrs=[],y0=+today().slice(0,4);for(var y=y0;y>=y0-6;y--)yrs.push(String(y));
+  var M=[['month','This month'],['pmonth','Pick a month'],['year','Pick a year'],['range','Date to date'],['all','All time']];
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Summary report"><header><h2>Summary report \u00b7 '+esc(wname(w))+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="frow"><label class="fld"><span>Period</span><select data-psm="mode">'+M.map(function(m){return '<option value="'+m[0]+'"'+(c.mode===m[0]?' selected':'')+'>'+m[1]+'</option>'}).join('')+'</select></label>'
+   +(c.mode==='pmonth'?'<label class="fld"><span>Month</span><input type="month" data-psm="month" value="'+esc(c.month)+'"></label>':'')
+   +(c.mode==='year'?'<label class="fld"><span>Year</span><select data-psm="year">'+yrs.map(function(y){return '<option'+(String(c.year)===y?' selected':'')+'>'+y+'</option>'}).join('')+'</select></label>':'')
+   +(c.mode==='range'?'<label class="fld"><span>From</span><input type="date" data-psm="from" value="'+esc(c.from)+'"></label><label class="fld"><span>To</span><input type="date" data-psm="to" value="'+esc(c.to)+'"></label>':'')
+   +'<label class="fld"><span>Company</span><select data-psm="co"><option value="">All companies</option>'+cos.map(function(n){return '<option value="'+esc(n)+'"'+(c.co===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label></div>'
+   +'<div id="psm-prev" style="margin-top:8px"></div><div class="actions"><button class="btn" data-act="close">Close</button><button class="btn pri" data-act="prt" data-v="psum">Print / Save as PDF</button></div></div></div></div>';
+  psmPrev();
+}
+function psmPrev(){var el=$('#psm-prev');if(!el||!PSM)return;var r=psmRange();el.innerHTML=cpSumDoc(PSM.w,r.from,r.to,PSM.co,true)}
+document.addEventListener('change',function(ev){var el=ev.target;if(!(PSM&&el&&el.dataset&&el.dataset.psm!=null))return;var f=el.dataset.psm;PSM[f]=el.value;if(f==='mode')psmDraw();else psmPrev()});
 var CPCT={none:'No rule (type by hand in the report)',flat:'Flat \u00b7 \u09f3 per bag',slab:'Slab \u00b7 rate rises with bags sold',special:'Special \u00b7 own rate per product'};
 function cpCmCalc(w,co,g,from,to){var cm=0,n=0;cmSchAll().forEach(function(x){if(x.w!==w||x.co!==co)return;var k=cmsAuto(x)?cmsCalc(x,to,from,to):cmsCalc(x,to);cm+=k.amt;n++});var sq=g?g.T.sq:0;return {type:n?'auto':'none',cm:cm,eff:sq?cm/sq:0}}
 
@@ -6310,11 +6342,11 @@ function vPerfDash(w){
   var d0=cpDashBody(w,from,to,'');if(co&&!d0.v.groups.some(function(g){return g.co===co}))co=S.cpco='';
   var d=co?cpDashBody(w,from,to,co):d0,v=d.v,p=S.hp||'month';
   PR.perfdash=function(){return {title:'Performance dashboard',file:'performance-'+w+'-'+(co||'all')+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+cpDashDocW(w,from,to,co)}};
-  PR.psum=function(){return {title:'Performance summary report',file:'performance-summary-'+w+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+cpSumDoc(w,from,to)}};
+  PR.psum=function(){if(!PSM||PSM.w!==w)(function(){var td=today();PSM={w:w,mode:'month',month:td.slice(0,7),year:td.slice(0,4),from:td.slice(0,7)+'-01',to:td,co:''}})();var r=psmRange();return {title:'Performance summary report',file:'performance-summary-'+w+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+cpSumDoc(w,r.from,r.to,PSM.co,false)}};
   PR.perfall=function(){return {title:'Performance dashboard \u00b7 every company',file:'performance-'+w+'-companies-'+today()+'.html',html:cpDashAll(w,from,to)}};
   PR.srep=function(){return {title:'Sales and order report',file:'sales-order-report-'+w+'-'+(co||'all')+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style><div style="font-size:10px">'+hdrW('Sales and order report'+(co?' \u00b7 '+co:''),esc(nice(from)+' to '+nice(to))+' \u00b7 '+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies'),w)+cpSalesBlock(w,from,to,co,true)+ftr()+'</div>'}};
   var chips='<button class="chip '+(co?'':'on')+'" data-act="cpco" data-v="">All companies</button>'+v.groups.map(function(g){return '<button class="chip '+(co===g.co?'on':'')+'" data-act="cpco" data-v="'+esc(g.co)+'"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:'+g.c+';margin-right:5px"></i>'+esc(g.co)+'</button>'}).join('');
-  var hero='<div class="card" style="margin-top:12px;background:linear-gradient(135deg,#0f3b2c,#1f7a52);color:#fff;border:0"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><div><div style="font-size:12px;opacity:.8;letter-spacing:.08em;text-transform:uppercase">'+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies')+'</div><div style="font-size:30px;font-weight:800;margin:2px 0">'+money(d.k.net)+'</div><div style="opacity:.85;font-size:13px">Net profit \u00b7 '+esc(xttl(p))+' \u00b7 margin '+cpPct(d.k.net,d.k.rev)+'</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:#fff;color:#12382b" data-act="prt" data-v="psum">Summary report (1 page)</button><button class="btn" style="background:#fff;color:#12382b" data-act="prt" data-v="perfdash">Print dashboard</button><button class="btn" style="background:#fff;color:#12382b" data-act="prt" data-v="perfall">Print every company (1 page each)</button></div></div></div>';
+  var hero='<div class="card" style="margin-top:12px;background:linear-gradient(135deg,#0f3b2c,#1f7a52);color:#fff;border:0"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><div><div style="font-size:12px;opacity:.8;letter-spacing:.08em;text-transform:uppercase">'+esc(wname(w))+(co?' \u00b7 '+esc(co):' \u00b7 all companies')+'</div><div style="font-size:30px;font-weight:800;margin:2px 0">'+money(d.k.net)+'</div><div style="opacity:.85;font-size:13px">Net profit \u00b7 '+esc(xttl(p))+' \u00b7 margin '+cpPct(d.k.net,d.k.rev)+'</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:#fff;color:#12382b" data-act="psmopen">Summary report (1 page)</button><button class="btn" style="background:#fff;color:#12382b" data-act="prt" data-v="perfdash">Print dashboard</button><button class="btn" style="background:#fff;color:#12382b" data-act="prt" data-v="perfall">Print every company (1 page each)</button></div></div></div>';
   var ctl='<div class="card" style="margin-top:12px"><div class="hint">Period</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div><div class="hint">Company (tap to separate everything below)</div><div class="chips" style="margin:6px 0 0">'+chips+'</div></div>';
   var tiles='<div class="grid g3" style="margin-top:12px;gap:10px">'+d.tiles.map(function(t){return t.replace(/font-size:10px;color:#5a6b62/,'')}).join('')+'</div>';
   var cards='<div class="grid g3" style="margin-top:12px;gap:10px'+(co?';grid-template-columns:1fr':'')+'">'+v.groups.filter(function(g){return !co||g.co===co}).map(function(g){var on=co===g.co,mxs=Math.max(1,v.groups[0].T.rev);return '<button class="act" data-act="cpco" data-v="'+(on?'':esc(g.co))+'" style="text-align:left;display:block;border:2px solid '+(on?g.c:'transparent')+';border-left:6px solid '+g.c+';border-radius:12px;padding:12px;background:var(--card,#fff);transition:transform .15s" onmouseover="this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.transform=\'\'"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">'+esc(g.co)+'</b><span class="pill '+(g.net<0?'bad':'ok')+'">'+cpPct(g.net,g.T.rev)+'</span></div><div class="hint">'+nfmt(g.T.sq)+' sold \u00b7 '+cpPct(g.T.rev,sum(v.groups,function(x){return x.T.rev}))+' of sales</div><div style="height:7px;background:#e6ece8;border-radius:4px;margin:8px 0"><div style="height:7px;width:'+Math.max(2,Math.round(g.T.rev/mxs*100))+'%;background:'+g.c+';border-radius:4px;transition:width .5s"></div></div><div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px"><span>Sales<br><b>'+money(g.T.rev)+'</b></span><span>Gross<br><b>'+money(g.T.gross)+'</b></span><span style="text-align:right">Net<br><b style="color:'+(g.net<0?'#b3261e':'#1f7a52')+'">'+money(g.net)+'</b></span></div><div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;margin-top:6px;padding-top:6px;border-top:1px dashed #cfd8d2"><span>Avg cost<br><b>'+(g.T.pq?money(cp2((g.T.buy-g.T.pc)/g.T.pq)):'\u2014')+'</b></span><span>Avg sell<br><b>'+(g.T.sq?money(cp2((g.T.sv-g.T.sd)/g.T.sq)):'\u2014')+'</b></span><span>Avg expense<br><b>'+(g.T.sq?money(cp2(g.T.exp/g.T.sq)):'\u2014')+'</b></span><span style="text-align:right">Spread<br><b>'+(g.T.sq&&g.T.pq?money(cp2((g.T.sv-g.T.sd)/g.T.sq-(g.T.buy-g.T.pc)/g.T.pq)):'\u2014')+'</b></span></div></button>'}).join('')+'</div>';
@@ -9333,6 +9365,7 @@ function wingClick(a,v,el,ev){
   case 'hp':S.hp=v;if(v==='custom'){S.xf=S.xf||today().slice(0,7)+'-01';S.xt=S.xt||today()}render();return true;
   case 'wrep':S.wing=v;S.tab=v==='lpg'?'more':'rep';S.sub=null;render();window.scrollTo(0,0);return true;
   case 'twclear':S.tmw=null;render();return true;
+  case 'psmopen':psmOpen();return true;
   case 'prt':{var o=null;if(PR[v]){if(S._twShown&&twOn())o=twRun(PR[v]);else o=PR[v]()}if(o){if(S._twShown&&twOn())o.html+='<div class="dsub">Time window: '+esc(twLabel())+' (each day in the period)</div>';showDoc(o.title,o.html,o.file,null,o.editable)}return true}
   case 'del':if(!canDelAny()){toast('You do not have permission to delete entries');return true}S.confirm=v;render();return true;
   case 'delno':S.confirm=null;render();return true;
