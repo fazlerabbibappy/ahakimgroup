@@ -176,12 +176,12 @@ rep("try{if(window.claude&&window.claude.use)db=await window.claude.use('db')}ca
 rep("try{var u=window.claude&&await window.claude.use('user');","try{var u=SB?null:window.claude&&await window.claude.use('user');")
 rep("    if(S.users===null)return;\n    if(S.user){","    if(S.users===null||SB)return;\n    if(S.user){")
 rep("""  db.doc('auth/users').onSnapshot(function(s){
-    gotU=true;S.users=s.exists?(s.data().users||[]):[];sync();ready();S.authDrawn='';render();
-  },function(){gotU=true;if(S.users===null)S.users=[];ready();render()});""","""  if(SB){SB.boot(function(){gotU=true;ready();S.authDrawn='';render()})}else
+    gotU=true;S.uerr=false;S.users=s.exists?(s.data().users||[]):[];sync();ready();S.authDrawn='';render();
+  },function(){gotU=true;S.uerr=true;if(S.users===null)S.users=[];ready();S.authDrawn='';render()});""","""  if(SB){SB.boot(function(){gotU=true;ready();S.authDrawn='';render()})}else
   db.doc('auth/users').onSnapshot(function(s){
-    gotU=true;S.users=s.exists?(s.data().users||[]):[];sync();ready();S.authDrawn='';render();
-  },function(){gotU=true;if(S.users===null)S.users=[];ready();render()});""")
-rep("function authKey(){return S.users===null?'wait':S.users.length?'login':'setup'}","function authKey(){if(SB)return (S.users===null||!SB.ready)?'wait':SB.hasAdmin?'login':'setup';return S.users===null?'wait':S.users.length?'login':'setup'}")
+    gotU=true;S.uerr=false;S.users=s.exists?(s.data().users||[]):[];sync();ready();S.authDrawn='';render();
+  },function(){gotU=true;S.uerr=true;if(S.users===null)S.users=[];ready();S.authDrawn='';render()});""")
+rep("function authKey(){return S.users===null?'wait':S.users.length?'login':(S.uerr&&!S.mem)?'err':'setup'}","function authKey(){if(SB)return (S.users===null||!SB.ready)?'wait':SB.hasAdmin?'login':'setup';return S.users===null?'wait':S.users.length?'login':'setup'}")
 rep("""+'<label class="fld"><span>Your name</span><input id="su-n" autocomplete="off"></label><label class="fld"><span>Password</span>""","""+(SB?SB.setupFields():'<label class="fld"><span>Your name</span><input id="su-n" autocomplete="off"></label>')+'<label class="fld"><span>Password</span>""")
 rep("+((!S.mem&&!S.canAdmin)?'<div class=\"notice\">Only the artifact owner can create the first account. Open this page as the owner.</div>':'')","+((!S.mem&&!S.canAdmin&&!SB)?'<div class=\"notice\">Only the artifact owner can create the first account. Open this page as the owner.</div>':'')")
 rep("function doSetup(){\n","function doSetup(){\n  if(SB)return SB.doSetup();\n")

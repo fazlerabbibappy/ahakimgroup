@@ -1201,8 +1201,8 @@ async function boot(){
     ready();S.authDrawn='';render();
   },function(){gotC=true;ready();render()});
   db.doc('auth/users').onSnapshot(function(s){
-    gotU=true;S.users=s.exists?(s.data().users||[]):[];sync();ready();S.authDrawn='';render();
-  },function(){gotU=true;if(S.users===null)S.users=[];ready();render()});
+    gotU=true;S.uerr=false;S.users=s.exists?(s.data().users||[]):[];sync();ready();S.authDrawn='';render();
+  },function(){gotU=true;S.uerr=true;if(S.users===null)S.users=[];ready();S.authDrawn='';render()});
   db.collection('txns').onSnapshot(function(snap){
     gotT=true;var all=snap.docs.map(function(d){var x=d.data();x.id=d.id;return x});lpgFresh(function(){var live=all.filter(function(x){return !x.deleted});S.txns=live.filter(function(x){return x.inst!=='p'});S.txnsP=live.filter(function(x){return x.inst==='p'})});S.trash=S.trash.filter(function(x){return x.src!=='txns'}).concat(all.filter(function(x){return x.deleted}).map(function(x){x.src='txns';return x}));ready();render();
   },function(){gotT=true;ready();render()});
@@ -10743,10 +10743,11 @@ function persistUsers(){
   if(!db)return Promise.resolve(true);
   return db.doc('auth/users').set({users:clone(S.users)}).then(function(){S.perr='';return true},function(e){S.perr=((e&&e.code)?e.code+': ':'')+((e&&e.message)||'');toast('Could not save accounts: '+(S.perr||'only the artifact owner can change accounts'));return false});
 }
-function authKey(){return S.users===null?'wait':S.users.length?'login':'setup'}
+function authKey(){return S.users===null?'wait':S.users.length?'login':(S.uerr&&!S.mem)?'err':'setup'}
 function vAuth(){
   var k=authKey(),h='<div class="auth"><div class="authcard"><h1>'+esc(brandName())+'</h1>'+'<div class="sub">'+esc(S.cfg.address)+'</div>';
-  if(k==='wait'){h+='<div class="hint" style="text-align:center">'+(S.lag?'Still trying to reach saved data…':'Loading…')+'</div>'}
+  if(k==='err'){h+='<div class="notice"><b>Could not reach the saved accounts.</b><br>Your accounts and data are safe. This is a connection problem. Do not create a new account. Check the internet and tap Reload.</div><div class="actions"><button class="btn pri" data-act="refresh">Reload</button></div>'}
+  else if(k==='wait'){h+='<div class="hint" style="text-align:center">'+(S.lag?'Still trying to reach saved data…':'Loading…')+'</div>'}
   else if(k==='setup'){
     h+='<form id="setupform" style="display:flex;flex-direction:column;gap:12px"><div><b>Create the main admin account</b><div class="hint">The main admin can edit or delete posted entries, change settings, see the activity history and add other users.</div></div>'
     +((!S.mem&&!S.canAdmin)?'<div class="notice">Only the artifact owner can create the first account. Open this page as the owner.</div>':'')
@@ -10762,8 +10763,11 @@ function doSetup(){
   if(p.length<4){e.textContent='Use at least 4 characters for the password.';return}
   if(p!==p2){e.textContent='The two passwords do not match.';return}
   var salt=uid()+uid(),u={id:uid(),name:n,role:'admin',salt:salt,hash:hashPw(salt,p),on:true},key=setRecovery(u);
-  S.users=[u];
-  persistUsers().then(function(ok){if(!ok){S.users=[];S.authDrawn='';render();return}S.user=uref(u);ssSet(u.id);S.tab='home';logEvent('user','Main admin account created');render();showKey(u.name,key)});
+  var go=function(){S.users=[u];
+  persistUsers().then(function(ok){if(!ok){S.users=[];S.authDrawn='';render();return}S.user=uref(u);ssSet(u.id);S.tab='home';logEvent('user','Main admin account created');render();showKey(u.name,key)})};
+  if(!db){go();return}
+  e.textContent='Checking saved accounts\u2026';
+  db.doc('auth/users').get().then(function(sn){if(sn&&sn.exists&&((sn.data().users||[]).length>0)){S.users=sn.data().users;S.authDrawn='';render();toast('Accounts already exist. Sign in with your own account.');return}go()},function(){e.textContent='Could not reach the saved accounts. Nothing was created. Check the internet and try again.'});
 }
 function doLogin(){
   var id=$('#li-u').value,pw=$('#li-p').value;S.loginUser=id;var u=S.users.filter(function(x){return x.id===id})[0];
