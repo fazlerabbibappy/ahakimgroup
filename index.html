@@ -448,6 +448,7 @@ html:not([data-theme=light]) .pkf-ac{color:#f8fafc!important;background:#0f172a!
 html:not([data-theme=light]) .paybox .fld>span{color:color-mix(in srgb,var(--accent) 55%,#fff)!important}
 }
 .pk-b{display:block;font-size:13px;font-weight:600;color:var(--muted)}.bnm{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:1px}
+.c2g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:10px 0 4px}.c2c i{display:block;font-style:normal;font-size:11px;color:var(--mut,#5a6b62);text-transform:uppercase;letter-spacing:.04em}.c2c b{font-size:15px}
 .cmd-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 14px}
 .cmd-k{border-radius:16px;padding:13px 15px;color:#fff;background:linear-gradient(135deg,#0b5ed7,#4f8df5);box-shadow:0 10px 22px -16px rgba(11,60,140,.8)}
 .cmd-k.g{background:linear-gradient(135deg,#0d7a4d,#2fb67e)}.cmd-k.o{background:linear-gradient(135deg,#b84a0b,#f08a3c)}.cmd-k.b{background:linear-gradient(135deg,#334155,#64748b)}
@@ -1574,7 +1575,7 @@ function putEnt(t){
 }
 function shIn(t){var dd=wdat(t.toW);return {id:t.id+'~in',virt:1,kind:'shin',w:t.toW,fromW:t.w,date:t.date,time:t.time,ts:t.ts,by:t.by,note:t.note,lines:(t.lines||[]).filter(function(l){return l.toIt}).map(function(l){return {it:l.toIt,q:l.q,loc:l.toLoc||''}})}}
 function entsOf(w){var a=S.ent.filter(function(t){return t.w===w});S.ent.forEach(function(t){if(t.kind==='shift'&&t.toW===w)a.push(shIn(t))});return a}
-function ekn(t){var n=EK[t.kind];if(t.ret&&t.kind==='sale')return 'Sales return';if(t.ret&&t.kind==='purchase')return 'Purchase return';return (n&&(t.kind==='shift'||t.kind==='shin')&&isShop(t.w))?n.replace('Fuel','Stock'):n}
+function ekn(t){var n=EK[t.kind];if(t.kind==='commrec'&&t.cm2)return c2Lbl(t);if(t.ret&&t.kind==='sale')return 'Sales return';if(t.ret&&t.kind==='purchase')return 'Purchase return';return (n&&(t.kind==='shift'||t.kind==='shin')&&isShop(t.w))?n.replace('Fuel','Stock'):n}
 function isShop(w){return w!=='lpg'&&wtype(w)==='stockb'&&isRetail(w)}
 function shiftable(w){return w!=='lpg'&&(wtype(w)==='pump'||isShop(w))}
 function shWd(w){return isShop(w)?{u:'stock',a:'shop',as:'shops',t:'Stock shifting between shops'}:{u:'fuel',a:'pump',as:'pumps',t:'Fuel shifting between pumps'}}
@@ -1756,7 +1757,7 @@ function wingTabs(){
   if(rvWing(w)){var lj=-1;t.forEach(function(x,i){if(x[0]==='log')lj=i});t.splice(lj+1,0,['incoming','Incoming'+(rvPending(w).length?' ('+rvPending(w).length+')':'')])}
   if(isAdmin()&&vstOn(w))t.push(['visits','Visits']);
   if(cpAllowed()&&cpEng(w))t.push(['perf','Performance']);
-  if(CMUI&&hasComm(ty)&&cpEng(w)&&(isAdmin()||canK('commrec')))t.push(['comm','Commission']);
+  if(hasComm(ty)&&cpEng(w)&&(isAdmin()||canK('commrec')))t.push(['comm','Commission']);
   if(isAdmin())t.push(['wset','Setup']);if(isAdmin()&&actOK())t.push(['activity','Activity']);
   if(wpFlag(w,'h_log'))t=t.filter(function(x){return x[0]!=='log'});
   return t;
@@ -1972,7 +1973,7 @@ function engSups(w){
     else if(t.kind==='payment'){var co2=cOffOf(t);s.due-=q(t.amount)+co2;s.paid+=q(t.amount);s.cRec+=co2;s.cOff+=co2}
     else if(t.kind==='commadj')s.cAcc+=q(t.amount);
     else if(t.kind==='badj')s.due+=q(t.amount);
-    else if(t.kind==='commrec'){s.cRec+=q(t.amount);if(t.method==='offset'){s.due-=q(t.amount);s.cOff+=q(t.amount)}}
+    else if(t.kind==='commrec'){if(t.cm2){if(t.method==='offset')s.due-=q(t.amount)}else{s.cRec+=q(t.amount);if(t.method==='offset'){s.due-=q(t.amount);s.cOff+=q(t.amount)}}}
   });
   Object.keys(m).forEach(function(k){m[k].cOut=m[k].cAcc-m[k].cRec});
   return m;
@@ -2141,7 +2142,7 @@ function vE(){
   if(t==='activity')return isAdmin()&&actOK()?vActivity(w):'';
   if(t==='visits')return isAdmin()&&vstOn(w)?vVisits(w):'';
   if(t==='perf')return cpAllowed()?vPerfTab(w):'';
-  if(t==='comm')return (CMUI&&hasComm(wtype(w))&&(isAdmin()||canK('commrec')))?vCommTab(w):'';
+  if(t==='comm')return (hasComm(wtype(w))&&(isAdmin()||canK('commrec')))?vComm2(w):'';
   if(t==='log'&&wpFlag(w,'h_log'))return vEHome(w);
   if(t==='sups'&&wpFlag(w,'sup_bal'))return vBuySups(w);
   if(t==='home'&&wpFlag(w,'sup_bal')){var hh=vEHome(w),k=hh.indexOf('<div class="grid');return k>0?hh.slice(0,k)+supFindBox(w)+hh.slice(k):supFindBox(w)+hh}
@@ -2832,7 +2833,7 @@ function rbComp(){
         else if(t.kind==='payment'){pd=q(t.amount);due-=pd+cOffOf(t)}
         else if(t.kind==='badj'){due+=q(t.amount)}
         else if(t.kind==='commadj'){ce=q(t.amount);ty='Commission adjustment'}
-        else if(t.kind==='commrec'){cr=q(t.amount);ty='Commission received'+(t.method==='offset'?' (offset against due)':'');pr=t.method==='offset'?'Settled against the loan / due':'';if(t.method==='offset')due-=cr}
+        else if(t.kind==='commrec'){cr=q(t.amount);ty=t.cm2?(c2Lbl(t)+' \u00b7 '+(t.cmName||'')):'Commission received'+(t.method==='offset'?' (offset against due)':'');pr=t.method==='offset'?'Settled against the loan / due':'';if(t.method==='offset')due-=cr}
         if(cOffOf(t)){cr+=cOffOf(t);pr+=(pr?' \u00b7 ':'')+'Commission '+money(cOffOf(t))+' set off on this '+(t.kind==='purchase'?'bill':'payment')}
         cm+=ce-cr;
         if(t.date<rg.from){return}
@@ -6048,6 +6049,13 @@ document.addEventListener('change',function(ev){
 });
 function cpActs(a,v,el){
   var A=(el&&el.dataset)||{};
+  if(a==='c2new'){c2Open(v,'');return true}
+  if(a==='c2edit'){c2Open('',A.id);return true}
+  if(a==='c2save'){c2Save();return true}
+  if(a==='c2set'){c2sOpen('set',A.co,A.id);return true}
+  if(a==='c2recv'){c2sOpen('rec',A.co,A.id);return true}
+  if(a==='c2ssave'){c2sSave();return true}
+  if(a==='c2co'){S.c2co=v||'';render();return true}
   if(a==='cmsnew'){cmsOpen('');return true}
   if(a==='cmsedit'){cmsOpen(A.id);return true}
   if(a==='cmspost'){cmsPost(A.id);return true}
@@ -6253,6 +6261,7 @@ function cpSumData(w,from,to,co){
   var sch=!CMUI?[]:cmSchAll().filter(function(x){return x.w===w&&x.status!=='draft'&&(!co||x.co===co)}).map(function(x){return {s:x,k:cmsCalc(x,to)}});
   var S_=function(f){return sum(G,f)},T={open:0,pq:S_(function(g){return g.T.pq}),sq:S_(function(g){return g.T.sq}),stk:S_(function(g){return sum(g.rows,function(r){return r.stk})}),stv:S_(function(g){return g.T.stv}),buy:S_(function(g){return g.T.pv-g.T.pd}),sell:S_(function(g){return g.T.sv-g.T.sd}),exp:co?S_(function(g){return g.T.exp}):(v.pf?v.pf.exp:S_(function(g){return g.T.exp})),comm:S_(function(g){return g.comm}),net:S_(function(g){return g.net})};
   G.forEach(function(g){T.open+=opq[g.co]||0});
+  var c2p=c2Period(w,co,from,to);if(c2p.n>0)T.comm=c2p.amt;
   T.avail=T.open+T.pq;
   return {T:T,cr:cr,adv:adv,pay:pay,padv:padv,cc:cc,coll:coll,cpd:cpd,cmo:cmo,sch:sch}
 }
@@ -6300,6 +6309,119 @@ function psmDraw(){
 }
 function psmPrev(){var el=$('#psm-prev');if(!el||!PSM)return;var r=psmRange();el.innerHTML=cpSumDoc(PSM.w,r.from,r.to,PSM.co,true)}
 document.addEventListener('change',function(ev){var el=ev.target;if(!(PSM&&el&&el.dataset&&el.dataset.psm!=null))return;var f=el.dataset.psm;PSM[f]=el.value;if(f==='mode')psmDraw();else psmPrev()});
+/* ===== Simple Commission: Commission + Additional commission, settle against the company balance, received directly ===== */
+var C2F=null,C2S=null;
+function c2Data(){var c=S.cfg;if(!c.cm2)c.cm2={items:[],notes:{}};if(!c.cm2.items)c.cm2.items=[];if(!c.cm2.notes)c.cm2.notes={};return c.cm2}
+function c2Persist(){persistCfg();S.cfgDirty=true}
+function c2Cos(w){var d=wdat(w);return (isDist(wtype(w))?d.cos:d.sups).map(function(c){return c.n})}
+function c2Rate(x,d){var r=null;(x.rates||[]).forEach(function(v){if(!v.from||v.from<=d)r=q(v.rate)});return r}
+function c2Lines(w,co){var o=[];entsOf(w).forEach(function(t){if(t.del||t.kind!=='purchase'||t.sup!==co)return;var sg=t.ret?-1:1,k=(t.date||'')+(t.time||'');(t.lines||[]).forEach(function(l){var n=q(l.q);if(n)o.push({d:t.date||'',k:k,q:sg*n})})});return o.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0})}
+function c2Calc(x,from,to){var cap=q(x.qty),used=0,bags=0,amt=0;
+  c2Lines(x.w,x.co).forEach(function(l){if(x.to&&l.d>x.to)return;var r=c2Rate(x,l.d);if(r==null)return;var e=l.q;if(e>0&&cap>0)e=Math.min(e,Math.max(0,cap-used));used+=e;if((!from||l.d>=from)&&(!to||l.d<=to)){bags+=e;amt+=e*r}});
+  return {bags:bags,amt:Math.round(amt*100)/100}}
+function c2Paid(x){var s=0,r=0;entsOf(x.w).forEach(function(t){if(t.del||t.kind!=='commrec'||t.cm2!==x.id)return;if(t.method==='offset')s+=q(t.amount);else r+=q(t.amount)});return {set:Math.round(s*100)/100,rec:Math.round(r*100)/100}}
+function c2Rows(w,co){return c2Data().items.filter(function(x){return x.w===w&&(!co||x.co===co)}).map(function(x){var k=c2Calc(x),p=c2Paid(x),cur=c2Rate(x,today());if(cur==null){var f=(x.rates||[])[0];cur=f?q(f.rate):0}return {x:x,k:k,p:p,cur:cur,out:Math.round((k.amt-p.set-p.rec)*100)/100}}).sort(function(a,b){return a.x.co<b.x.co?-1:a.x.co>b.x.co?1:(a.x.kind<b.x.kind?-1:a.x.kind>b.x.kind?1:0)})}
+function c2Bags(w,co){var n=0;(co?[co]:c2Cos(w)).forEach(function(c){c2Lines(w,c).forEach(function(l){n+=l.q})});return n}
+function c2Sum(w,co){var R=c2Rows(w,co),T={bags:c2Bags(w,co),reg:0,add:0,set:0,rec:0,n:R.length};R.forEach(function(r){if(r.x.kind==='add')T.add+=r.k.amt;else T.reg+=r.k.amt;T.set+=r.p.set;T.rec+=r.p.rec});T.tot=Math.round((T.reg+T.add)*100)/100;T.out=Math.round((T.tot-T.set-T.rec)*100)/100;return T}
+function c2Period(w,co,from,to){var n=0,a=0;c2Data().items.forEach(function(x){if(x.w!==w||(co&&x.co!==co))return;n++;a+=c2Calc(x,from,to).amt});return {n:n,amt:Math.round(a*100)/100}}
+function c2Hist(w,co){return entsOf(w).filter(function(t){return !t.del&&t.kind==='commrec'&&t.cm2&&(!co||t.sup===co)}).sort(function(a,b){return skey(a)<skey(b)?1:-1})}
+function c2Lbl(t){return t.method==='offset'?'Commission Adjustment':'Commission Received'}
+function c2Hint(x){var h=(x.rates||[]).map(function(v){return money(q(v.rate))+(v.from?' from '+nice(v.from):' from the start')});return h.length>1?h.join(' \u00b7 '):''}
+function c2Card(r,adm,can,canS){
+  var x=r.x,k=r.k,cap=q(x.qty),add=x.kind==='add',c=add?'#6b4fbb':'#1f7a52',hi=c2Hint(x);
+  var cell=function(l,v,b){return '<div class="c2c"><i>'+l+'</i><b'+(b?' style="color:'+b+'"':'')+'>'+v+'</b></div>'};
+  return '<div class="card c2card" style="margin-top:10px;border-left:5px solid '+c+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div><b style="font-size:15px">'+esc(x.name)+'</b><div class="hint">'+esc(x.co)+' \u00b7 '+(add?'Additional commission':'Commission')+(x.from||(x.rates&&x.rates[0]&&x.rates[0].from)?' \u00b7 from '+esc(nice(x.rates[0].from||x.from)):'')+(x.to?' \u00b7 until '+esc(nice(x.to)):'')+'</div></div><span class="pill '+(r.out>0.5?'warn':'ok')+'">'+(r.out>0.5?'To settle '+money(r.out):'Cleared')+'</span></div>'
+   +'<div class="c2g">'+cell('Rate',money(r.cur)+' per bag')+cell('Eligible quantity',nfmt(k.bags)+' bags'+(cap>0?' of '+nfmt(cap):''))+cell('Calculated',money(k.amt),c)+cell('Settled against balance',money(r.p.set))+cell('Received directly',money(r.p.rec))+cell('Outstanding',money(r.out),r.out>0.5?'#b3261e':'')+'</div>'
+   +(hi?'<div class="hint">Rate history: '+esc(hi)+'</div>':'')+(x.note?'<div class="hint">'+esc(x.note)+'</div>':'')
+   +'<div class="chips" style="margin-top:8px">'+(canS&&r.out>0.5?'<button class="btn pri sm" data-act="c2set" data-co="'+esc(x.co)+'" data-id="'+esc(x.id)+'">Settle commission</button><button class="btn sm" data-act="c2recv" data-co="'+esc(x.co)+'" data-id="'+esc(x.id)+'">Commission received</button>':'')+(adm&&can?'<button class="btn sm" data-act="c2edit" data-id="'+esc(x.id)+'">Edit</button>':'')+'</div></div>'}
+function vComm2(w){
+  var adm=isAdmin(),can=S.canWrite,canS=can&&(adm||canK('commrec')),cos=c2Cos(w),co=cos.indexOf(S.c2co)>=0?S.c2co:'',R=c2Rows(w,co),T=c2Sum(w,co),H=c2Hist(w,co);
+  PR.c2stmt=function(){return {title:'Commission summary',file:'commission-summary-'+w+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+c2Doc(w,co)}};
+  var h='<div class="sec"><h2>Commission</h2><div class="chips">'+prtBtn('c2stmt','Print summary')+(adm&&can?'<button class="btn pri" data-act="c2new" data-v="reg">\uff0b Commission</button><button class="btn" data-act="c2new" data-v="add">\uff0b Additional commission</button>':'')+(canS?'<button class="btn" data-act="c2set" data-co="'+esc(co)+'">Settle commission</button><button class="btn" data-act="c2recv" data-co="'+esc(co)+'">Commission received</button>':'')+'</div></div>';
+  h+='<div class="chips" style="margin:6px 0"><button class="chip '+(co?'':'on')+'" data-act="c2co" data-v="">All manufacturers</button>'+cos.map(function(n){return '<button class="chip '+(co===n?'on':'')+'" data-act="c2co" data-v="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</div>';
+  h+='<div class="cmd-top"><div class="cmd-k"><i>Total bags purchased</i><b>'+nfmt(T.bags)+'</b></div><div class="cmd-k g"><i>Regular commission</i><b>'+money(T.reg)+'</b></div><div class="cmd-k b"><i>Additional commission</i><b>'+money(T.add)+'</b></div><div class="cmd-k g"><i>Total commission available</i><b>'+money(T.tot)+'</b></div><div class="cmd-k"><i>Settled against balance</i><b>'+money(T.set)+'</b></div><div class="cmd-k"><i>Received directly</i><b>'+money(T.rec)+'</b></div><div class="cmd-k '+(T.out>0.5?'o':'g')+'"><i>Outstanding commission</i><b>'+money(T.out)+'</b></div></div>';
+  h+='<div class="hint">Outstanding = total commission \u2212 settled against the company balance \u2212 received directly. The same commission is never counted twice.</div>';
+  h+=R.length?R.map(function(r){return c2Card(r,adm,can,canS)}).join(''):'<div class="card" style="margin-top:10px"><div class="hint">No commission set up yet.'+(adm&&can?' Tap \uff0b Commission to add the rate per bag for a manufacturer.':'')+'</div></div>';
+  h+='<div class="card" style="margin-top:12px"><h3>Settlements and receipts</h3>'+(H.length?H.slice(0,60).map(function(t){var off=t.method==='offset';return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#e3e9e5)"><div><b>'+c2Lbl(t)+'</b> \u00b7 '+esc(t.cmName||'')+'<div class="hint">'+esc(nice(t.date))+' \u00b7 '+esc(t.sup||'')+(t.ref?' \u00b7 Ref '+esc(t.ref):'')+(t.inv?' \u00b7 '+esc(t.inv):'')+'</div></div><b style="white-space:nowrap" class="'+(off?'':'pos')+'">'+money(q(t.amount))+'</b></div>'}).join(''):'<div class="hint">No settlements or receipts yet.</div>')+'</div>';
+  var nk=w+'|'+(co||'*'),nt=c2Data().notes[nk]||'';
+  h+='<div class="card" style="margin-top:12px"><h3>Notes'+(co?' \u00b7 '+esc(co):' \u00b7 general')+'</h3><div class="hint">Special agreements, manufacturer announcements and other commission details.</div><textarea data-c2n="'+esc(nk)+'" rows="4" style="width:100%;margin-top:6px"'+(can?'':' disabled')+' placeholder="Write a note\u2026">'+esc(nt)+'</textarea>'+(co?'':Object.keys(c2Data().notes).filter(function(k){return k.indexOf(w+'|')===0&&k!==nk&&String(c2Data().notes[k]).trim()}).map(function(k){return '<div class="hint" style="margin-top:6px"><b>'+esc(k.split('|')[1])+':</b> '+esc(c2Data().notes[k])+'</div>'}).join(''))+'</div>';
+  return h}
+function c2Doc(w,co){
+  var T=c2Sum(w,co),R=c2Rows(w,co),H=c2Hist(w,co);
+  var tiles='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0">'+[cpTile('Total bags purchased',nfmt(T.bags),'',null,'#6b4fbb'),cpTile('Regular commission',money(T.reg),'',null,'#1f7a52'),cpTile('Additional commission',money(T.add),'',null,'#6b4fbb'),cpTile('Total commission available',money(T.tot),'',null,'#2d6cdf'),cpTile('Settled against balance',money(T.set),'',null,'#0f766e'),cpTile('Received directly',money(T.rec),'',null,'#0f766e'),cpTile('Outstanding commission',money(T.out),'',null,T.out>0.5?'#b3261e':'#1f7a52')].join('')+'</div>';
+  var tb=dtbl(['Commission','Manufacturer','Type','Rate per bag','Eligible bags','Calculated','Settled','Received','Outstanding'],R.map(function(r){return [esc(r.x.name),esc(r.x.co),r.x.kind==='add'?'Additional':'Regular',money(r.cur),nfmt(r.k.bags)+(q(r.x.qty)>0?' of '+nfmt(q(r.x.qty)):''),money(r.k.amt),money(r.p.set),money(r.p.rec),money(r.out)]}),'lllrrrrrr',['Total','','','',nfmt(sum(R,function(r){return r.k.bags})),money(T.tot),money(T.set),money(T.rec),money(T.out)]);
+  var hb=H.length?dtbl(['Date','Type','Manufacturer','Commission','Reference','Amount'],H.slice(0,40).map(function(t){return [esc(nice(t.date)),c2Lbl(t),esc(t.sup||''),esc(t.cmName||''),esc(t.ref||t.inv||''),money(q(t.amount))]}),'lllllr'):'<div class="hint">No settlements or receipts yet.</div>';
+  var nt=c2Data().notes,nk=w+'|'+(co||'*'),notes=co?(nt[nk]||''):Object.keys(nt).filter(function(k){return k.indexOf(w+'|')===0&&String(nt[k]).trim()}).map(function(k){return (k.split('|')[1]==='*'?'General':k.split('|')[1])+': '+nt[k]}).join('\n');
+  return '<div style="font-size:10px">'+hdrW('Commission summary','As of '+nice(today())+' \u00b7 '+wname(w)+(co?' \u00b7 '+co:' \u00b7 all manufacturers'),w)+tiles+'<div style="margin-top:6px"><b style="font-size:11px">Commission breakdown</b>'+tb+'</div><div style="margin-top:8px"><b style="font-size:11px">Settlements and receipts</b>'+hb+'</div>'+(notes.trim()?'<div style="margin-top:8px"><b style="font-size:11px">Notes</b><div style="white-space:pre-wrap">'+esc(notes)+'</div></div>':'')+ftr()+'</div>'}
+/* ---- add / edit a commission ---- */
+function c2Open(kind,id){
+  if(!isAdmin()||!S.canWrite){toast('Only the admin or moderator can set up commission');return}
+  var w=S.wing,x=id?c2Data().items.filter(function(i){return i.id===id})[0]:null,cos=c2Cos(w);
+  if(id&&!x)return;
+  C2F=x?{id:x.id,w:w,kind:x.kind,co:x.co,name:x.name,rate:String(c2Rate(x,today())==null?q((x.rates[0]||{}).rate):c2Rate(x,today())),cur:c2Rate(x,today())==null?q((x.rates[0]||{}).rate):c2Rate(x,today()),from:'',rdate:today(),qty:q(x.qty)>0?String(q(x.qty)):'',to:x.to||'',note:x.note||''}
+   :{id:'',w:w,kind:kind,co:(S.c2co&&cos.indexOf(S.c2co)>=0)?S.c2co:(cos[0]||''),name:kind==='add'?'':'Regular commission',rate:'',cur:0,from:'',rdate:today(),qty:'',to:'',note:''};
+  c2Draw()}
+function c2Draw(){
+  var c=C2F,w=c.w,cos=c2Cos(w),add=c.kind==='add',ed=!!c.id,rc=ed&&Math.abs(q(c.rate)-q(c.cur))>1e-9;
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Commission"><header><h2>'+(ed?'Edit ':'New ')+(add?'additional commission':'commission')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<label class="fld"><span>Name</span><input data-c2f="name" value="'+esc(c.name)+'" autocomplete="off" placeholder="'+(add?'e.g. Special Incentive':'e.g. Regular Commission, Monthly Commission, Purchase Incentive')+'"></label>'
+   +'<div class="frow"><label class="fld"><span>Manufacturer</span><select data-c2f="co"'+(ed?' disabled':'')+'>'+cos.map(function(n){return '<option value="'+esc(n)+'"'+(c.co===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>'
+   +'<label class="fld"><span>Rate per bag (\u09f3)</span><input inputmode="decimal" data-c2f="rate" value="'+esc(c.rate)+'" autocomplete="off"></label></div>'
+   +(ed?(rc?'<label class="fld"><span>New rate applies from</span><input type="date" data-c2f="rdate" value="'+esc(c.rdate)+'"></label><div class="hint">Purchases before this date keep the old rate ('+esc(money(q(c.cur)))+'). Past commission does not change.</div>':'')
+     :'<label class="fld"><span>Effective from (optional)</span><input type="date" data-c2f="from" value="'+esc(c.from)+'"></label><div class="hint">'+(add?'Only purchases from this date count.':'Leave blank to count every purchase. The rate applies automatically to future purchases.')+'</div>')
+   +'<div class="frow">'+(add?'<label class="fld"><span>Eligible quantity (bags, optional)</span><input inputmode="decimal" data-c2f="qty" value="'+esc(c.qty)+'" autocomplete="off" placeholder="e.g. 10000"></label>':'')+'<label class="fld"><span>Valid until (optional)</span><input type="date" data-c2f="to" value="'+esc(c.to)+'"></label></div>'
+   +'<label class="fld"><span>Note (optional)</span><input data-c2f="note" value="'+esc(c.note)+'" autocomplete="off"></label>'
+   +'<div class="cmd-n cma-sum" id="c2-prev"></div><div class="err" id="c2-e"></div><div class="actions"><button class="btn pri" data-act="c2save">Save</button></div></div></div></div>';c2Prev()}
+function c2Tmp(){var c=C2F,x={id:c.id||'_',w:c.w,co:c.co,kind:c.kind,qty:q(c.qty),to:c.to,rates:[]};var old=c.id?c2Data().items.filter(function(i){return i.id===c.id})[0]:null;if(old)x.rates=old.rates.slice();
+  var nr=q(c.rate);if(c.id){if(Math.abs(nr-q(c.cur))>1e-9)x.rates=c2Merge(x.rates,c.rdate||today(),nr)}else x.rates=[{from:c.from||'',rate:nr}];return x}
+function c2Merge(rates,from,rate){var o=rates.filter(function(v){return (v.from||'')!==from});o.push({from:from,rate:rate});return o.sort(function(a,b){return (a.from||'')<(b.from||'')?-1:(a.from||'')>(b.from||'')?1:0})}
+function c2Prev(){var el=$('#c2-prev');if(!el||!C2F)return;var x=c2Tmp(),k=c2Calc(x);el.innerHTML='<div><i>Eligible bags so far</i><b>'+nfmt(k.bags)+'</b></div><div><i>Commission calculated now</i><b>'+money(k.amt)+'</b></div>'}
+function c2Save(){
+  var c=C2F;if(!c)return;var er=$('#c2-e'),err='',nr=q(c.rate);
+  if(!String(c.name||'').trim())err='Give the commission a name.';else if(!c.co)err='Choose the manufacturer.';else if(!(nr>0))err='Enter the rate per bag.';else if(c.kind==='add'&&String(c.qty).trim()!==''&&!(q(c.qty)>0))err='Enter the eligible quantity in bags, or leave it blank.';else if(c.to&&c.from&&c.to<c.from)err='The end date is before the start date.';
+  if(err){if(er)er.textContent=err;return}
+  var d=c2Data(),x=c.id?d.items.filter(function(i){return i.id===c.id})[0]:null,nm=c.name.trim(),msg;
+  if(!x){x={id:uid(),w:c.w,co:c.co,kind:c.kind,created:Date.now(),by:S.user.name};d.items.push(x);x.rates=[{from:c.from||'',rate:nr}];msg='Commission added \u00b7 '+c.co+' \u00b7 '+nm+' \u00b7 '+money(nr)+' per bag'+(c.kind==='add'?' (additional)':'')}
+  else{msg='Commission edited \u00b7 '+c.co+' \u00b7 '+nm;if(Math.abs(nr-q(c.cur))>1e-9){x.rates=c2Merge(x.rates||[],c.rdate||today(),nr);msg+=' \u00b7 new rate '+money(nr)+' from '+(c.rdate||today())}}
+  x.name=nm;x.qty=c.kind==='add'?(q(c.qty)>0?q(c.qty):0):0;x.to=c.to||'';x.note=(c.note||'').trim();
+  c2Persist();logEvent('settings',msg,null,null,c.w);C2F=null;closeSheet();toast('Commission saved');render()}
+/* ---- settle against the company balance / received directly ---- */
+function c2sOpen(mode,co,id){
+  if(!S.canWrite||!(isAdmin()||canK('commrec'))){toast('You cannot settle commission');return}
+  var w=S.wing,R=c2Rows(w,'').filter(function(r){return r.out>0.005}),it=id?R.filter(function(r){return r.x.id===id})[0]:null;
+  if(!R.length){toast('No outstanding commission to '+(mode==='set'?'settle':'receive'));return}
+  if(!it&&co)it=R.filter(function(r){return r.x.co===co})[0];if(!it)it=R[0];
+  C2S={mode:mode,w:w,co:it.x.co,id:it.x.id,amount:String(it.out),date:today(),ref:''};c2sDraw()}
+function c2sDraw(){
+  var c=C2S,w=c.w,set=c.mode==='set',R=c2Rows(w,'').filter(function(r){return r.out>0.005}),cos=[];R.forEach(function(r){if(cos.indexOf(r.x.co)<0)cos.push(r.x.co)});
+  var its=R.filter(function(r){return r.x.co===c.co});
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Commission"><header><h2>'+(set?'Settle commission':'Commission received')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="notice">'+(set?'The amount is added to the company ledger as a <b>Commission Adjustment</b>, in our favour. It reduces what we owe the manufacturer.':'Use this when the manufacturer actually pays us the commission in cash or bank. It is recorded as <b>Commission Received</b> in the company ledger. It does not change what we owe.')+'</div>'
+   +'<div class="frow"><label class="fld"><span>Manufacturer</span><select data-c2s="co">'+cos.map(function(n){return '<option value="'+esc(n)+'"'+(c.co===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>'
+   +'<label class="fld"><span>Commission</span><select data-c2s="id">'+its.map(function(r){return '<option value="'+esc(r.x.id)+'"'+(c.id===r.x.id?' selected':'')+'>'+esc(r.x.name)+' \u00b7 '+esc(money(r.out))+'</option>'}).join('')+'</select></label></div>'
+   +'<div class="frow"><label class="fld"><span>Amount (\u09f3)</span><input inputmode="decimal" data-c2s="amount" value="'+esc(c.amount)+'" autocomplete="off"></label><label class="fld"><span>Date</span><input type="date" data-c2s="date" value="'+esc(c.date)+'"></label></div>'
+   +'<label class="fld"><span>Reference</span><input data-c2s="ref" value="'+esc(c.ref)+'" autocomplete="off" placeholder="e.g. voucher, cheque or message no."></label>'
+   +'<div class="cmd-n cma-sum" id="c2s-prev"></div><div class="err" id="c2s-e"></div><div class="actions"><button class="btn pri" data-act="c2ssave">'+(set?'Settle commission':'Save receipt')+'</button></div></div></div></div>';c2sPrev()}
+function c2sPrev(){var el=$('#c2s-prev');if(!el||!C2S)return;var c=C2S,r=c2Rows(c.w,'').filter(function(x){return x.x.id===c.id})[0];if(!r){el.innerHTML='';return}
+  var a=q(c.amount),sp=engSups(c.w)[c.co]||{due:0},html='<div><i>Commission outstanding</i><b>'+money(r.out)+'</b></div><div><i>After this</i><b>'+money(Math.round((r.out-a)*100)/100)+'</b></div>';
+  if(c.mode==='set')html+='<div><i>Company balance payable now</i><b>'+money(q(sp.due))+'</b></div><div><i>After settlement</i><b>'+money(Math.round((q(sp.due)-a)*100)/100)+'</b></div>';
+  el.innerHTML=html}
+function c2sSave(){
+  var c=C2S;if(!c)return;var er=$('#c2s-e'),err='',r=c2Rows(c.w,'').filter(function(x){return x.x.id===c.id})[0],a=Math.round(q(c.amount)*100)/100;
+  if(!r)err='Choose a commission.';else if(!(a>0))err='Enter the amount.';else if(!c.date)err='Choose the date.';else if(a>r.out+0.005)err='The amount is more than the outstanding commission ('+money(r.out)+'). The same commission cannot be settled twice.';
+  if(err){if(er)er.textContent=err;return}
+  var set=c.mode==='set',lab=set?'Commission Adjustment':'Commission Received',ref=(c.ref||'').trim();
+  var t={kind:'commrec',w:c.w,date:c.date,time:hm(),sup:c.co,amount:a,method:set?'offset':'cash',cm2:r.x.id,cmName:r.x.name,ref:ref,note:lab+' \u00b7 '+r.x.name+(ref?' \u00b7 Ref '+ref:''),id:uid(),ts:Date.now(),by:{id:S.user.id,name:S.user.name},fund:'',proj:''};
+  t.no=nextNo(c.w,'commrec');t.inv=nextInvCode(c.w,'commrec');putEnt(t);
+  logEvent('post',lab+' \u00b7 '+c.co+' \u00b7 '+r.x.name+' \u00b7 '+money(a)+(ref?' \u00b7 Ref '+ref:''),null,null,c.w);
+  C2S=null;closeSheet();toast(lab+' saved');render()}
+document.addEventListener('input',function(ev){var el=ev.target;if(C2F&&el&&el.dataset&&el.dataset.c2f!=null){C2F[el.dataset.c2f]=el.value;c2Prev()}});
+document.addEventListener('change',function(ev){var el=ev.target;if(C2F&&el&&el.dataset&&el.dataset.c2f!=null){C2F[el.dataset.c2f]=el.value;if(C2F.id&&el.dataset.c2f==='rate')c2Draw();else c2Prev()}});
+document.addEventListener('input',function(ev){var el=ev.target;if(C2S&&el&&el.dataset&&el.dataset.c2s!=null&&el.dataset.c2s!=='co'&&el.dataset.c2s!=='id'){C2S[el.dataset.c2s]=el.value;c2sPrev()}});
+document.addEventListener('change',function(ev){var el=ev.target;if(!(C2S&&el&&el.dataset&&el.dataset.c2s!=null))return;var f=el.dataset.c2s;C2S[f]=el.value;
+  if(f==='co'){var R=c2Rows(C2S.w,'').filter(function(r){return r.out>0.005&&r.x.co===el.value});C2S.id=R[0]?R[0].x.id:'';C2S.amount=R[0]?String(R[0].out):'';c2sDraw()}
+  else if(f==='id'){var r2=c2Rows(C2S.w,'').filter(function(r){return r.x.id===el.value})[0];C2S.amount=r2?String(r2.out):'';c2sDraw()}else c2sPrev()});
+document.addEventListener('change',function(ev){var el=ev.target;if(el&&el.dataset&&el.dataset.c2n!=null){if(!S.canWrite)return;c2Data().notes[el.dataset.c2n]=el.value;c2Persist();toast('Note saved')}});
 var CPCT={none:'No rule (type by hand in the report)',flat:'Flat \u00b7 \u09f3 per bag',slab:'Slab \u00b7 rate rises with bags sold',special:'Special \u00b7 own rate per product'};
 function cpCmCalc(w,co,g,from,to){if(!CMUI)return {type:'none',cm:0,eff:0};var cm=0,n=0;cmSchAll().forEach(function(x){if(x.w!==w||x.co!==co)return;var k=cmsAuto(x)?cmsCalc(x,to,from,to):cmsCalc(x,to);cm+=k.amt;n++});var sq=g?g.T.sq:0;return {type:n?'auto':'none',cm:cm,eff:sq?cm/sq:0}}
 
@@ -9985,7 +10107,7 @@ function lineText(t){
     if(cylQty(t))parts.push(cylQty(t)+' filled in');if(emptyQty(t))parts.push(emptyQty(t)+' empties sent back');
     if(q(t.commission))parts.push('commission '+money(t.commission)+(t.commMode==='later'?' (due later)':''));
   }else if(t.kind==='empties'){if(emptyQty(t))parts.push(emptyQty(t)+(hasEPrice(t)?' empties bought':' empties in'));if(outQty(t))parts.push(outQty(t)+' empties given out');if(q(t.exch))parts.push('exchange charge '+money(t.exch))}
-  else if(t.kind==='commrec'){parts.push('Commission received'+(t.method==='offset'?' (offset against dues)':''))}
+  else if(t.kind==='commrec'){parts.push(t.cm2?c2Lbl(t)+' \u00b7 '+(t.cmName||''):'Commission received'+(t.method==='offset'?' (offset against dues)':''))}
   else if(t.kind==='commadj'){parts.push('Commission adjustment'+(t.note?': '+t.note:''))}
   else if(t.kind==='expense'||t.kind==='receipt'||t.kind==='payment'||t.kind==='income'){if(t.note)parts.push(t.note)}
   else if(t.kind==='adjust'){parts.push((t.note||'Manual correction'))}
@@ -13624,6 +13746,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({'Commission desk':'কমিশন ডেস্ক','Commission log':'কমিশন লগ','Adjust commission':'কমিশন সমন্বয়','Commission earned':'অর্জিত কমিশন','Received / settled':'প্রাপ্ত / নিষ্পত্তি','Still to receive':'এখনও পাওনা','Bags bought':'কেনা বস্তা','Add another portion':'আরেকটি অংশ যোগ করুন','Save adjustment':'সমন্বয় সংরক্ষণ','Commission':'কমিশন'});
 (function(o){for(var k in o)BN[k]=o[k]})({"Summary report (1 page)":"সারসংক্ষেপ রিপোর্ট (১ পাতা)","Performance summary report":"পারফরম্যান্স সারসংক্ষেপ রিপোর্ট","Company-wise summary":"কোম্পানি অনুযায়ী সারসংক্ষেপ","Commission and schemes":"কমিশন ও স্কিম","Pending delivery (in stock)":"ডেলিভারি বাকি (স্টকে)","Total bought":"মোট কেনা","Total sold":"মোট বিক্রি","Average buying price":"গড় কেনা দাম","Average selling price":"গড় বিক্রির দাম","Commission earned":"অর্জিত কমিশন","Credit given":"বাকি দেওয়া","Credit taken":"বাকি নেওয়া"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Summary report":"সারসংক্ষেপ রিপোর্ট","Commission schemes":"কমিশন স্কিম","Buying, selling and expenses":"কেনা, বিক্রি ও খরচ","Quantity bought":"কেনা পরিমাণ","Quantity sold":"বিক্রির পরিমাণ","Total expenses":"মোট খরচ","Total commission":"মোট কমিশন","Profit per bag":"প্রতি বস্তায় লাভ","\u2212 Average buying price":"\u2212 গড় কেনা দাম","= Spread (selling \u2212 buying)":"= পার্থক্য (বিক্রি \u2212 কেনা)","\u2212 Expense per bag":"\u2212 প্রতি বস্তা খরচ","+ Commission per bag":"+ প্রতি বস্তা কমিশন","= Profit per bag":"= প্রতি বস্তা লাভ","\u00d7 bag sold":"\u00d7 বিক্রিত বস্তা","= Total profit":"= মোট লাভ","Total profit":"মোট লাভ","Total bought":"মোট কেনা","Total sold":"মোট বিক্রি","Stock \u00b7 pending delivery":"মজুত \u00b7 ডেলিভারি বাকি","Bought in the period":"এই সময়ে কেনা","Stock value at average cost":"গড় খরচে মজুতের মূল্য","Stock value is not part of the profit":"মজুতের মূল্য লাভের হিসাবে ধরা হয়নি","Credit given (customers)":"বাকি দেওয়া (গ্রাহক)","Paid in advance by customers":"গ্রাহকের অগ্রিম পরিশোধ","Credit given in this period":"এই সময়ে বাকি দেওয়া","Paid at time of sale":"বিক্রির সময় পরিশোধ","Collection made in this period":"এই সময়ে আদায়","Collected this month":"এই মাসে আদায়","Credit taken (companies)":"বাকি নেওয়া (কোম্পানি)","We owe the companies":"কোম্পানিকে আমরা দেব","Advance paid to companies":"কোম্পানিকে অগ্রিম দেওয়া","spread \u2212 expense + commission":"পার্থক্য \u2212 খরচ + কমিশন","no sales in this period":"এই সময়ে কোনো বিক্রি নেই","bag bought":"বস্তা কেনা","bag sold":"বস্তা বিক্রি","bag in stock":"বস্তা মজুতে","Commission in the books for the period (used in profit):":"এই সময়ের হিসাবের খাতার কমিশন (লাভে ধরা):","earned by schemes:":"স্কিমে অর্জিত:","earned, not yet posted:":"অর্জিত, এখনো পোস্ট হয়নি:","bags counted":"বস্তা গণনা","No commission schemes for this selection.":"এই নির্বাচনে কোনো কমিশন স্কিম নেই।","more \u2014 see the Commission statement.":"টি আরও \u2014 কমিশন স্টেটমেন্টে দেখুন।","Profit = (average selling price \u2212 average buying price) \u2212 expense per unit + commission per unit. Total profit = profit per unit \u00d7 units sold. Stock value is not used in the profit. Available = opening stock + bought. Pending delivery = goods still in stock. Total credit given = what customers still owe (all time). Collection = receipts from customers.":"লাভ = (গড় বিক্রির দাম \u2212 গড় কেনা দাম) \u2212 প্রতি একক খরচ + প্রতি একক কমিশন। মোট লাভ = প্রতি একক লাভ \u00d7 বিক্রিত একক। লাভের হিসাবে মজুতের মূল্য ধরা হয় না। মজুত আছে = শুরুর মজুত + কেনা। ডেলিভারি বাকি = এখনো স্টকে থাকা মাল। মোট বাকি দেওয়া = গ্রাহকের কাছে এখনো পাওনা (সব সময়)। আদায় = গ্রাহকের কাছ থেকে প্রাপ্ত রসিদ।","Period":"সময়কাল","This month":"এই মাস","Pick a month":"মাস বাছাই","Pick a year":"বছর বাছাই","Date to date":"তারিখ থেকে তারিখ","Month":"মাস","Year":"বছর","From":"থেকে","To":"পর্যন্ত","Print / Save as PDF":"প্রিন্ট / PDF সেভ"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Commission":"কমিশন","Additional commission":"অতিরিক্ত কমিশন","Settle commission":"কমিশন সমন্বয় করুন","Commission received":"কমিশন প্রাপ্তি","Commission Adjustment":"কমিশন সমন্বয়","Commission Received":"কমিশন প্রাপ্তি","\uff0b Commission":"\uff0b কমিশন","\uff0b Additional commission":"\uff0b অতিরিক্ত কমিশন","All manufacturers":"সব প্রস্তুতকারক","Total bags purchased":"মোট কেনা বস্তা","Regular commission":"নিয়মিত কমিশন","Total commission available":"মোট প্রাপ্য কমিশন","Settled against balance":"ব্যালেন্সের সাথে সমন্বয়","Received directly":"সরাসরি পাওয়া","Outstanding commission":"বাকি কমিশন","Outstanding":"বাকি","Eligible quantity":"যোগ্য পরিমাণ","Calculated":"হিসাব করা","Rate history:":"রেটের ইতিহাস:","Settlements and receipts":"সমন্বয় ও প্রাপ্তি","No settlements or receipts yet.":"এখনো কোনো সমন্বয় বা প্রাপ্তি নেই।","Print summary":"সারসংক্ষেপ প্রিন্ট","No commission set up yet.":"এখনো কোনো কমিশন সেট করা হয়নি।","Commission summary":"কমিশন সারসংক্ষেপ","Commission breakdown":"কমিশনের বিবরণ","Notes":"নোট","Write a note\u2026":"নোট লিখুন\u2026","Special agreements, manufacturer announcements and other commission details.":"বিশেষ চুক্তি, প্রস্তুতকারকের ঘোষণা ও কমিশন সংক্রান্ত অন্যান্য তথ্য।","Outstanding = total commission \u2212 settled against the company balance \u2212 received directly. The same commission is never counted twice.":"বাকি = মোট কমিশন \u2212 কোম্পানির ব্যালেন্সের সাথে সমন্বয় \u2212 সরাসরি পাওয়া। একই কমিশন দুইবার ধরা হয় না।","Name":"নাম","Manufacturer":"প্রস্তুতকারক","Rate per bag (\u09f3)":"প্রতি বস্তার রেট (\u09f3)","Effective from (optional)":"কার্যকর তারিখ (ঐচ্ছিক)","Eligible quantity (bags, optional)":"যোগ্য পরিমাণ (বস্তা, ঐচ্ছিক)","Valid until (optional)":"মেয়াদ শেষ (ঐচ্ছিক)","Note (optional)":"নোট (ঐচ্ছিক)","New rate applies from":"নতুন রেট কার্যকর","Eligible bags so far":"এ পর্যন্ত যোগ্য বস্তা","Commission calculated now":"এখন হিসাব করা কমিশন","Amount (\u09f3)":"পরিমাণ (\u09f3)","Reference":"রেফারেন্স","Commission outstanding":"বাকি কমিশন","After this":"এর পরে","Company balance payable now":"কোম্পানির বর্তমান পাওনা ব্যালেন্স","After settlement":"সমন্বয়ের পরে","Save receipt":"রসিদ সেভ করুন"});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
