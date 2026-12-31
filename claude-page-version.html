@@ -3070,6 +3070,7 @@ function vESup(w){
    +'<div class="grid g3"><div class="stat"><div class="l">You owe</div><div class="v '+(s.due>0?'neg':'')+'">'+money(s.due)+'</div><div class="s">Invoices minus payments and commission set off</div></div><div class="stat"><div class="l">Total purchased</div><div class="v">'+money(s.bought)+'</div><div class="s">'+s.qty+' units</div></div>'
    +(hasComm(wtype(w))?'<div class="stat"><div class="l">Commission earned</div><div class="v">'+money(s.cAcc)+'</div></div><div class="stat"><div class="l">Commission to receive</div><div class="v '+(s.cOut>0?'neg':'')+'">'+money(s.cOut)+'</div><div class="s">Received so far '+money(s.cRec)+'</div></div>':'')+'</div>'
    +'<div class="chips" style="margin:14px 0">'+(isOwnerAdm()&&S.canWrite?'<button class="btn" data-act="sbedit" data-n="'+esc(n)+'">Edit balance</button>':'')+(perm('purchase')?'<button class="btn pri" data-act="enew" data-v="purchase" data-sup="'+esc(n)+'">Buy stock</button>':'')+(perm('payment')?'<button class="btn" data-act="enew" data-v="payment" data-sup="'+esc(n)+'">Pay supplier</button>':'')+(hasComm(wtype(w))&&perm('commission')?'<button class="btn" data-act="enew" data-v="commrec" data-sup="'+esc(n)+'">Commission received</button><button class="btn" data-act="enew" data-v="commadj" data-sup="'+esc(n)+'">Adjust commission</button>':'')+'</div>'
+   +(dist&&hasComm(wtype(w))?cmmCard(w,n):'')
    +((sbRec(w,n)||{}).balLog&&sbRec(w,n).balLog.length?'<div class="notice"><b>Balance edits</b><br>'+sbRec(w,n).balLog.slice(-5).reverse().map(function(b){return esc(nice(b.date))+' '+esc(b.time||'')+' \u00b7 '+money(b.before)+' \u2192 '+money(b.after)+' \u00b7 '+esc(b.by)+' \u00b7 '+esc(b.reason)}).join('<br>')+'</div>':'')
    +'<div class="sec"><h2>History</h2></div>'+(list.length?list.map(function(t){return eCard(t,{date:true,noTitle:true})}).join(''):'<div class="empty"><b>No history yet</b></div>');
 }
@@ -5894,6 +5895,8 @@ function cpActs(a,v,el){
   if(a==='c2set'){c2sOpen('set',A.co,A.id);return true}
   if(a==='c2recv'){c2sOpen('rec',A.co,A.id);return true}
   if(a==='c2ssave'){c2sSave();return true}
+  if(a==='cmmopen'){cmmOpen(el.dataset.n,el.dataset.mo||'');return true}
+  if(a==='cmmsave'){cmmSave();return true}
   if(a==='c2co'){S.c2co=v||'';render();return true}
   if(a==='cmsnew'){cmsOpen('');return true}
   if(a==='cmsedit'){cmsOpen(A.id);return true}
@@ -6261,6 +6264,39 @@ document.addEventListener('change',function(ev){var el=ev.target;if(!(C2S&&el&&e
   if(f==='co'){var R=c2Rows(C2S.w,'').filter(function(r){return r.out>0.005&&r.x.co===el.value});C2S.id=R[0]?R[0].x.id:'';C2S.amount=R[0]?String(R[0].out):'';c2sDraw()}
   else if(f==='id'){var r2=c2Rows(C2S.w,'').filter(function(r){return r.x.id===el.value})[0];C2S.amount=r2?String(r2.out):'';c2sDraw()}else c2sPrev()});
 document.addEventListener('change',function(ev){var el=ev.target;if(el&&el.dataset&&el.dataset.c2n!=null){if(!S.canWrite)return;c2Data().notes[el.dataset.c2n]=el.value;c2Persist();toast('Note saved')}});
+/* ===== Monthly commission per company: total amount for a month divided by bags sold ===== */
+var CMM=null;
+function cmmList(w,co){var c=S.cfg;if(!c.cmm)c.cmm=[];return c.cmm.filter(function(x){return x.w===w&&x.co===co}).sort(function(a,b){return a.month<b.month?1:-1})}
+function cmmBags(w,co,mo){var im={};wdat(w).items.forEach(function(i){im[i.id]=i.co});var n=0;entsOf(w).forEach(function(t){if(t.del||t.kind!=='sale'||monthOf(t.date||'')!==mo)return;var sg=t.ret?-1:1;(t.lines||[]).forEach(function(l){if(im[l.it]===co)n+=sg*q(l.q)})});return n}
+function cmmOpen(co,mo){
+  if(!S.canWrite||!isAdmin()){toast('Only the admin can add monthly commission');return}
+  var w=S.wing,ex=mo?cmmList(w,co).filter(function(x){return x.month===mo})[0]:null,m=mo||monthOf(today());
+  CMM={w:w,co:co,month:m,amt:ex?String(ex.amt):'',note:ex?(ex.note||''):''};cmmDraw()}
+function cmmDraw(){
+  var c=CMM;
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Monthly commission"><header><h2>Monthly commission \u00b7 '+esc(c.co)+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="notice">Enter the <b>total commission for the month</b>. It is divided by the bags sold that month to show the commission per bag.</div>'
+   +'<div class="frow"><label class="fld"><span>Month</span><input type="month" data-cmm="month" value="'+esc(c.month)+'"></label><label class="fld"><span>Total commission for the month (\u09f3)</span><input inputmode="decimal" data-cmm="amt" value="'+esc(c.amt)+'" autocomplete="off"></label></div>'
+   +'<label class="fld"><span>Note (optional)</span><input data-cmm="note" value="'+esc(c.note)+'" autocomplete="off"></label>'
+   +'<div class="cmd-n cma-sum" id="cmm-prev"></div><div class="err" id="cmm-e"></div><div class="actions"><button class="btn pri" data-act="cmmsave">Save monthly commission</button></div></div></div></div>';cmmPrev()}
+function cmmPrev(){var el=$('#cmm-prev');if(!el||!CMM)return;var c=CMM,b=cmmBags(c.w,c.co,c.month),a=q(c.amt);
+  el.innerHTML='<div><i>Month</i><b>'+esc(c.month?mlabel(c.month):'')+'</b></div><div><i>Bags sold</i><b>'+nfmt(b)+'</b></div><div><i>Total commission</i><b>'+money(a)+'</b></div><div><i>Commission per bag</i><b>'+(b>0?money(Math.round(a/b*100)/100):'\u2014')+'</b></div>'}
+function cmmSave(){
+  var c=CMM;if(!c)return;var er=$('#cmm-e'),a=Math.round(q(c.amt)*100)/100,err='';
+  if(!c.month)err='Choose the month.';else if(!(a>0))err='Enter the total commission for the month.';
+  if(err){if(er)er.textContent=err;return}
+  var L=S.cfg.cmm||(S.cfg.cmm=[]),ex=L.filter(function(x){return x.w===c.w&&x.co===c.co&&x.month===c.month})[0],now=Date.now();
+  if(ex){(ex.hist=ex.hist||[]).push({amt:ex.amt,note:ex.note||'',ts:ex.ts,by:ex.by});ex.amt=a;ex.note=(c.note||'').trim();ex.ts=now;ex.by=S.user.name}
+  else L.push({id:uid(),w:c.w,co:c.co,month:c.month,amt:a,note:(c.note||'').trim(),ts:now,by:S.user.name,hist:[]});
+  persistCfg();S.cfgDirty=true;
+  logEvent('post','Monthly commission \u00b7 '+c.co+' \u00b7 '+mlabel(c.month)+' \u00b7 '+money(a),null,null,c.w);
+  CMM=null;closeSheet();toast('Monthly commission saved');render()}
+function cmmCard(w,co){
+  var L=cmmList(w,co),tot=sum(L,function(x){return q(x.amt)}),adm=isAdmin()&&S.canWrite;
+  return '<div class="sec"><h2>Commission by month</h2></div><div class="card">'+(adm?'<div class="chips" style="margin-bottom:8px"><button class="btn pri" data-act="cmmopen" data-n="'+esc(co)+'">+ Commission for a month</button></div>':'')
+   +(L.length?'<div class="tw"><table><thead><tr><th>Month</th><th>Total commission</th><th>Bags sold</th><th>Per bag</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+L.map(function(x){var b=cmmBags(w,co,x.month);return '<tr><td><b>'+esc(mlabel(x.month))+'</b>'+(x.note?'<div class="hint">'+esc(x.note)+'</div>':'')+'</td><td class="num">'+money(x.amt)+'</td><td class="num">'+nfmt(b)+'</td><td class="num">'+(b>0?money(Math.round(q(x.amt)/b*100)/100):'\u2014')+'</td>'+(adm?'<td class="num"><button class="btn sm" data-act="cmmopen" data-n="'+esc(co)+'" data-mo="'+esc(x.month)+'">Edit</button></td>':'')+'</tr>'}).join('')+'</tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>'+money(tot)+'</b></td><td class="num"><b>'+nfmt(sum(L,function(x){return cmmBags(w,co,x.month)}))+'</b></td><td></td>'+(adm?'<td></td>':'')+'</tr></tfoot></table></div>':'<div class="hint">No monthly commission added yet.</div>')+'</div>'}
+document.addEventListener('input',function(ev){var el=ev.target;if(CMM&&el&&el.dataset&&el.dataset.cmm!=null){CMM[el.dataset.cmm]=el.value;if(el.dataset.cmm!=='note')cmmPrev()}});
+document.addEventListener('change',function(ev){var el=ev.target;if(CMM&&el&&el.dataset&&el.dataset.cmm!=null){CMM[el.dataset.cmm]=el.value;cmmPrev()}});
 var CPCT={none:'No rule (type by hand in the report)',flat:'Flat \u00b7 \u09f3 per bag',slab:'Slab \u00b7 rate rises with bags sold',special:'Special \u00b7 own rate per product'};
 function cpCmCalc(w,co,g,from,to){if(!CMUI)return {type:'none',cm:0,eff:0};var cm=0,n=0;cmSchAll().forEach(function(x){if(x.w!==w||x.co!==co)return;var k=cmsAuto(x)?cmsCalc(x,to,from,to):cmsCalc(x,to);cm+=k.amt;n++});var sq=g?g.T.sq:0;return {type:n?'auto':'none',cm:cm,eff:sq?cm/sq:0}}
 
@@ -13582,6 +13618,7 @@ delete BN['by'];
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Value":"মূল্য","Value = stock on hand × average purchase rate of that product.":"মূল্য = মজুত × ওই পণ্যের গড় ক্রয়মূল্য।"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Pending delivery":"পেন্ডিং ডেলিভারি","Stock pending delivery":"ডেলিভারির অপেক্ষায় মজুত","Pending delivery value":"পেন্ডিং ডেলিভারির মূল্য"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Credit balance (to receive)":"বাকি পাওনা (আদায়যোগ্য)","Advance paid (we owe them)":"অগ্রিম দেওয়া (আমাদের দেনা)","We need to pay companies":"কোম্পানিকে আমাদের দিতে হবে","Companies owe us (to receive)":"কোম্পানির কাছে আমাদের পাওনা","to receive":"পাব","to pay":"দেব","adv":"অগ্রিম"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Commission by month":"মাসভিত্তিক কমিশন","+ Commission for a month":"+ মাসের কমিশন","Monthly commission":"মাসিক কমিশন","Total commission for the month (৳)":"মাসের মোট কমিশন (৳)","Total commission":"মোট কমিশন","Commission per bag":"প্রতি বস্তা কমিশন","Per bag":"প্রতি বস্তা","Bags sold":"বিক্রিত বস্তা","Save monthly commission":"মাসিক কমিশন সংরক্ষণ","Month":"মাস","No monthly commission added yet.":"এখনো কোনো মাসিক কমিশন যোগ হয়নি।","Enter the total commission for the month.":"মাসের মোট কমিশন লিখুন।","Choose the month.":"মাস বাছুন।","Monthly commission saved":"মাসিক কমিশন সংরক্ষিত"});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
