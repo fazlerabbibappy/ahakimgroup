@@ -467,6 +467,7 @@ html:not([data-theme=light]) .paybox .fld>span{color:color-mix(in srgb,var(--acc
 .cma-p{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--surface2)}.cma-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .cma-sum{margin:10px 0}.cma-sum>div{background:var(--accent-soft)}
 .skgrp td{background:var(--accent-soft);padding:8px 12px;border-top:2px solid var(--line)}.skgrp td b{font-size:14.5px}
+label.chip{display:inline-flex;align-items:center;gap:6px}label.chip input[type=checkbox]{width:16px;height:16px;min-width:16px;margin:0;padding:0;accent-color:var(--accent)}
 </style>
 <style id="premium">
 /* ===== Premium layer: wing accents, launcher, refined surfaces ===== */
@@ -4348,6 +4349,7 @@ document.addEventListener('focusout',function(ev){var el=ev.target;if(!(el.class
 document.addEventListener('input',function(ev){var el=ev.target;if(!(el.classList&&el.classList.contains('pk-in')))return;var fr=el.classList.contains('pk-fr');if(!fr)ev.stopPropagation();
   if(!ev.isTrusted&&fr)return;
   if(!pkA||pkA.inp!==el)pkOpen(el);if(!pkA)return;pkA.dirty=1;pkA.act=fr?-1:0;pkDraw()},true);
+document.addEventListener('input',function(ev){var el=ev.target;if(CMS&&el&&el.dataset){if(el.dataset.cms!=null){CMS[el.dataset.cms]=el.value;return}if(el.dataset.cmst!=null){CMS.tiers[+el.dataset.i][el.dataset.cmst]=el.value;return}}});
 document.addEventListener('input',function(ev){var el=ev.target;if(SK&&el&&el.dataset&&el.dataset.sk!=null){var f=el.dataset.sk;if(f==='v')SK.vals[el.dataset.loc]=el.value;else SK[f]=el.value;skPrev();return}});
 document.addEventListener('input',function(ev){var el=ev.target;if(!(CMA&&el&&el.dataset&&el.dataset.cma!=null))return;var f=el.dataset.cma,i=+el.dataset.i;if(f==='date'||f==='note'){CMA[f]=el.value;return}var p=CMA.por[i];if(!p)return;if(f==='s'){p.q=el.value;var ip=$('#sheetroot [data-cma="q"][data-i="'+i+'"]');if(ip)ip.value=el.value}else{p[f]=el.value;if(f==='q'){var sl=$('#sheetroot [data-cma="s"][data-i="'+i+'"]');if(sl)sl.value=q(el.value)}}cmAdjPrev()});
 document.addEventListener('input',function(ev){var el=ev.target;if(el&&el.id==='hp-q'){var v=el.value.trim().toLowerCase();document.querySelectorAll('.hprow').forEach(function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'':'none'})}});
@@ -5852,7 +5854,7 @@ function cpSetCard(){
        :ru.type==='slab'?'<div class="hint">From bag \u00b7 To bag (blank = no limit) \u00b7 \u09f3 per bag</div>'+sl.map(function(t,i){return '<div class="frow"><label class="fld"><span>From</span><input inputmode="numeric" data-cpcms="'+k+'" data-i="'+i+'" data-f="a" value="'+(t.a||'')+'" autocomplete="off"></label><label class="fld"><span>To</span><input inputmode="numeric" data-cpcms="'+k+'" data-i="'+i+'" data-f="b" value="'+(t.b||'')+'" autocomplete="off"></label><label class="fld"><span>\u09f3 per bag</span><input inputmode="decimal" data-cpcms="'+k+'" data-i="'+i+'" data-f="r" value="'+(t.r||'')+'" autocomplete="off"></label></div>'}).join('')
        :ru.type==='special'?'<div class="frow">'+wdat(x.id).items.filter(function(i){return i.co===c}).map(function(i){return '<label class="fld"><span>'+esc(i.n)+' \u09f3 per '+esc(i.u||'bag')+'</span><input inputmode="decimal" data-cpcmp="'+k+'" data-it="'+esc(i.id)+'" value="'+(q(ru.sp[i.id])||'')+'" autocomplete="off"></label>'}).join('')+'</div>':'';
       return '<div style="margin:8px 0;padding:8px;border:1px solid #cfd8d2;border-radius:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="min-width:110px">'+esc(c)+'</b><select data-cpcmt="'+k+'">'+sOpts(Object.keys(CPCT).map(function(t){return [t,CPCT[t]]}),ru.type)+'</select></div>'+body+'</div>'}).join('')+'</div>'}).join('')+'</div>';
-  return taxF+cmF+'<div class="card" style="margin-top:12px"><h3>Company performance \u00b7 how expenses are spread</h3><div class="hint" style="margin-bottom:8px">Used by the Company performance report. Choose how each wing\u2019s expenses are shared between products, and which expense heads are direct (cost of moving goods) or indirect. Every change is written to the activity log.</div>'
+  return taxF+'<div class="card" style="margin-top:12px"><h3>Company performance \u00b7 how expenses are spread</h3><div class="hint" style="margin-bottom:8px">Used by the Company performance report. Choose how each wing\u2019s expenses are shared between products, and which expense heads are direct (cost of moving goods) or indirect. Every change is written to the activity log.</div>'
    +ws.map(function(x){var w=x.id,s=cpSet(w),cats=wcats(w),d=wdat(w);
     return '<div class="blk"><div class="bh"><b>'+esc(wname(w))+'</b></div><label class="fld"><span>Spread expenses by</span><select data-cpal="'+esc(w)+'">'+sOpts(Object.keys(CPAL).map(function(k){return [k,CPAL[k]]}),s.alloc)+'</select></label>'
      +'<div class="hint" style="margin:6px 0">Direct expense heads (tick)</div><div style="display:flex;flex-wrap:wrap;gap:6px 14px">'+cats.map(function(c){return '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" style="width:auto;min-height:0" data-cpdir="'+esc(w)+'" data-cat="'+esc(c)+'" '+(cpIsDirect(w,c)?'checked':'')+'>'+esc(c)+'</label>'}).join('')+'</div>'
@@ -5863,6 +5865,10 @@ document.addEventListener('change',function(ev){
   var el=ev.target;if(!el||!el.dataset)return;
   if(el.dataset.cptax!=null){if(!isOwnerAdm()){render();return}var tv=q(el.value);S.cfg.cpTax=tv>0?tv:0;S.cfgDirty=true;persistCfg();logEvent('settings','Company performance income tax set to '+S.cfg.cpTax+'%',null,null,null);render();return}
   if(el.dataset.cpcm!=null){S.cpcm=S.cpcm||{};var cv=q(el.value);S.cpcm[el.dataset.cpcm]=cv>0?cv:0;render();return}
+  if(el.dataset.cmf!=null){S[el.dataset.cmf]=el.value;render();return}
+  if(CMS&&el.dataset.cmsel!=null){CMS[el.dataset.cmsel]=el.value;if(el.dataset.cmsel==='co')CMS.items=[];cmsDraw();return}
+  if(CMS&&el.dataset.cmit!=null){var ix=CMS.items.indexOf(el.dataset.cmit);if(el.checked&&ix<0)CMS.items.push(el.dataset.cmit);if(!el.checked&&ix>=0)CMS.items.splice(ix,1);cmsDraw();return}
+  if(CMS&&(el.dataset.cms!=null||el.dataset.cmst!=null))return;
   if(el.dataset.cpcmt!=null||el.dataset.cpcmf!=null||el.dataset.cpcms!=null||el.dataset.cpcmp!=null){
     if(!isOwnerAdm()){render();return}
     var key=el.dataset.cpcmt||el.dataset.cpcmf||el.dataset.cpcms||el.dataset.cpcmp;S.cfg.cpCm=S.cfg.cpCm||{};var cr=S.cfg.cpCm[key]||(S.cfg.cpCm[key]={}),msg='';
@@ -5877,6 +5883,15 @@ document.addEventListener('change',function(ev){
 });
 function cpActs(a,v,el){
   var A=(el&&el.dataset)||{};
+  if(a==='cmsnew'){cmsOpen('');return true}
+  if(a==='cmsedit'){cmsOpen(A.id);return true}
+  if(a==='cmspost'){cmsPost(A.id);return true}
+  if(a==='cmsst'){var sx=cmSchAll().filter(function(x){return x.id===A.id})[0];if(sx&&isAdmin()&&S.canWrite){var ns=sx.status==='active'?'paused':'active';(sx.hist=sx.hist||[]).push({ts:Date.now(),by:S.user.name,what:'Status '+sx.status+' \u2192 '+ns});sx.status=ns;cmsSave();logEvent('settings','Commission scheme '+ns+' \u00b7 '+sx.co+' \u00b7 '+sx.name,null,null,sx.w);render()}return true}
+  if(a==='cmstype'){if(CMS){CMS.type=A.v;CMS.calc=A.v==='yearly'?'fixed':'perbag';cmsDraw()}return true}
+  if(a==='cmsyr'){if(CMS){var yy=new Date().getFullYear();if(A.v==='cal'){CMS.from=yy+'-01-01';CMS.to=yy+'-12-31'}else{var m=new Date().getMonth()>=6?yy:yy-1;CMS.from=m+'-07-01';CMS.to=(m+1)+'-06-30'}cmsDraw()}return true}
+  if(a==='cmstier'){if(CMS){CMS.tiers.push({q:'',bonus:''});cmsDraw()}return true}
+  if(a==='cmssave'){cmsSaveForm();return true}
+  if(a==='cmf'){S[A.k]=A.v;render();return true}
   if(a==='skedit'){skOpen(A.it);return true}
   if(a==='sksave'){skSave();return true}
   if(a==='cmadj'){cmAdjOpen(A.co);return true}
@@ -6048,15 +6063,7 @@ function cpDashAll(w,from,to){
   var v=cpView(w,from,to);return '<style>@page{size:A4 landscape;margin:8mm}</style>'+cpDashDocW(w,from,to,'')+v.groups.map(function(g){return cpDashDocW(w,from,to,g.co)}).join('');
 }
 var CPCT={none:'No rule (type by hand in the report)',flat:'Flat \u00b7 \u09f3 per bag',slab:'Slab \u00b7 rate rises with bags sold',special:'Special \u00b7 own rate per product'};
-function cpCmRule(w,co){var x=(S.cfg.cpCm||{})[w+'|'+co]||{};return {type:x.type||'none',flat:q(x.flat),slabs:(x.slabs||[]).map(function(a){return {a:q(a&&a.a),b:q(a&&a.b),r:q(a&&a.r)}}),sp:x.sp||{}}}
-function cpCmCalc(w,co,g){
-  var ru=cpCmRule(w,co),sq=g?g.T.sq:0;if(ru.type==='none'||!g)return {type:'none',cm:0,eff:0};
-  var cm=0;
-  if(ru.type==='flat')cm=ru.flat*sq;
-  else if(ru.type==='slab'){var done=0;ru.slabs.filter(function(t){return t.r>0}).sort(function(x,y){return x.a-y.a}).forEach(function(t){var lo=Math.max(t.a-1,0),hi=t.b>0?t.b:Infinity,n=Math.max(0,Math.min(sq,hi)-Math.max(lo,0));cm+=n*t.r});}
-  else if(ru.type==='special')cm=sum(g.rows,function(r){return Math.max(0,r.sq)*q(ru.sp[r.it])});
-  return {type:ru.type,cm:cm,eff:sq?cm/sq:0};
-}
+function cpCmCalc(w,co,g,from,to){var cm=0,n=0;cmSchAll().forEach(function(x){if(x.w!==w||x.co!==co)return;var k=cmsAuto(x)?cmsCalc(x,to,from,to):cmsCalc(x,to);cm+=k.amt;n++});var sq=g?g.T.sq:0;return {type:n?'auto':'none',cm:cm,eff:sq?cm/sq:0}}
 
 function cpCoOf(w,l){var it=eitem(w,l.it);return it&&it.co?it.co:'(no company)'}
 function cpOrders(w,from,to){
@@ -6070,7 +6077,7 @@ function cpOrders(w,from,to){
 function cpSalesData(w,from,to,co){
   var v=cpView(w,from,to),od=cpOrders(w,from,to),rows=[],names={};
   v.groups.forEach(function(g){names[g.co]=1});Object.keys(od).forEach(function(c){names[c]=1});
-  Object.keys(names).forEach(function(c){if(co&&c!==co)return;var g=v.groups.filter(function(x){return x.co===c})[0],T=g?g.T:{sq:0,sv:0,sd:0,rev:0,buy:0,pc:0,pq:0,cogs:0,gross:0,exp:0},o=od[c]||{q:0,v:0,aq:0,av:0,pq:0,pv:0,rq:0,rv:0,n:0},sv=T.sv-T.sd,acn=T.pq?(T.buy-T.pc)/T.pq:0,asl=T.sq?sv/T.sq:0,auto=cpCmCalc(w,c,g),rate=auto.type!=='none'?auto.eff:q((S.cpcm||{})[c]),cm=auto.type!=='none'?auto.cm:rate*T.sq;
+  Object.keys(names).forEach(function(c){if(co&&c!==co)return;var g=v.groups.filter(function(x){return x.co===c})[0],T=g?g.T:{sq:0,sv:0,sd:0,rev:0,buy:0,pc:0,pq:0,cogs:0,gross:0,exp:0},o=od[c]||{q:0,v:0,aq:0,av:0,pq:0,pv:0,rq:0,rv:0,n:0},sv=T.sv-T.sd,acn=T.pq?(T.buy-T.pc)/T.pq:0,asl=T.sq?sv/T.sq:0,auto=cpCmCalc(w,c,g,from,to),rate=auto.type!=='none'?auto.eff:q((S.cpcm||{})[c]),cm=auto.type!=='none'?auto.cm:rate*T.sq;
     rows.push({co:c,g:g,oq:o.q,ov:o.v,o:o,sq:T.sq,sv:sv,asl:asl,acn:acn,gross:T.gross,exp:T.exp,cogs:T.cogs,rate:rate,auto:auto.type,cm:cm,net:(g?g.net:0),netcm:(g?g.net:0)+cm,comm:g?g.comm:0,c:g?g.c:'#8a94a0'})});
   rows.sort(function(a,b){return b.sv-a.sv});
   return {v:v,rows:rows,ex:v.ex};
@@ -6089,7 +6096,7 @@ function cpSalesBlock(w,from,to,co,print){
   var pair='<div style="border:1px solid #cfd8d2;border-radius:8px;padding:8px 10px"><div style="font-weight:700;font-size:11px;margin-bottom:6px;color:#12382b">Ordered <span style="color:#6b4fbb">\u25a0</span> and sold <span style="color:#1f7a52">\u25a0</span> by company ('+esc(u)+'s)</div>'+R.map(function(r){var a=Math.max(1,Math.round(r.oq/mx*100)),b=Math.max(1,Math.round(r.sq/mx*100));return '<div style="margin:5px 0;font-size:10.5px"><div style="display:flex;justify-content:space-between"><b>'+esc(r.co)+'</b><span>'+nfmt(r.oq)+' ordered \u00b7 '+nfmt(r.sq)+' sold</span></div><div style="height:8px;background:#eef2ef;border-radius:4px;margin-top:2px"><div title="Ordered" style="height:8px;width:'+a+'%;background:#6b4fbb;border-radius:4px"></div></div><div style="height:8px;background:#eef2ef;border-radius:4px;margin-top:2px"><div title="Sold" style="height:8px;width:'+b+'%;background:#1f7a52;border-radius:4px"></div></div></div>'}).join('')+'</div>';
   var wf=cpBars('From sales to profit'+(T.cm?' (commission is a what-if, not in the books)':''),[{l:'Net sales',v:T.sv,c:'#1f7a52'},{l:'Goods cost',v:-T.cogs,c:'#b3261e'},{l:'Gross profit',v:T.gross,c:'#2d6cdf'},{l:'Commission',v:T.comm,c:'#0f766e'}].concat(T.cm?[{l:'What-if comm.',v:T.cm,c:'#8bc4a8'}]:[]).concat([{l:'Expenses',v:-T.exp,c:'#c77d0a'},{l:(T.cm?'Net + what-if':'Net profit'),v:T.netcm,c:T.netcm<0?'#b3261e':'#12382b'}]));
   // company table
-  var inp=function(r){if(r.auto&&r.auto!=='none')return (r.rate?money(cp2(r.rate)):'\u2014')+' <span class="hint">auto \u00b7 '+esc(r.auto)+'</span>';return print?(r.rate?money(r.rate):'\u2014'):'<input inputmode="decimal" style="width:80px;min-height:30px;padding:2px 6px" data-cpcm="'+esc(r.co)+'" value="'+(r.rate||'')+'" placeholder="0" aria-label="Commission per bag for '+esc(r.co)+'" autocomplete="off">'};
+  var inp=function(r){if(r.auto&&r.auto!=='none')return (r.rate?money(cp2(r.rate)):'\u2014')+' <span class="hint">from commission schemes</span>';return print?(r.rate?money(r.rate):'\u2014'):'<input inputmode="decimal" style="width:80px;min-height:30px;padding:2px 6px" data-cpcm="'+esc(r.co)+'" value="'+(r.rate||'')+'" placeholder="0" aria-label="Commission per bag for '+esc(r.co)+'" autocomplete="off">'};
   var ctab=dtbl(['Company','Ordered','Ordered value','Sold','Sold value','Sold / ordered','Avg sell price','Avg cost price','Spread','Commission / '+u+' (rule or what-if)','Commission value','Expenses','Net profit','Net incl. commission'],R.map(function(r){return [esc(r.co),nfmt(r.oq),money(cp2(r.ov)),nfmt(r.sq),money(cp2(r.sv)),r.oq?Math.round(r.sq/r.oq*1000)/10+'%':'\u2014',r.sq?money(cp2(r.asl)):'\u2014',r.acn?money(cp2(r.acn)):'\u2014',r.sq&&r.acn?money(cp2(r.asl-r.acn)):'\u2014',inp(r),r.cm?money(cp2(r.cm)):'\u2014',money(cp2(r.exp)),money(cp2(r.net)),money(cp2(r.netcm))]}),'lrrrrrrrrrrrrr',['Total',nfmt(T.oq),money(cp2(T.ov)),nfmt(T.sq),money(cp2(T.sv)),ful==null?'':ful+'%','','','','',T.cm?money(cp2(T.cm)):'',money(cp2(T.exp)),money(cp2(T.net)),money(cp2(T.netcm))]);
   // sold items by company
   var items=R.filter(function(r){return r.g}).map(function(r){var rows=r.g.rows.filter(function(x){return x.sq||x.pq}).sort(function(a,b){return b.sq-a.sq});
@@ -6131,30 +6138,27 @@ function vPerfDash(w){
 /* ---- commission: automatic rule on purchases + commission desk ---- */
 var CMN={none:'No rule',flat:'Flat',slab:'Slab',special:'Special'},CMA=null;
 function cmMonthBags(w,co,date,exId){var m=String(date||today()).slice(0,7);return sum(entsOf(w).filter(function(t){return t.kind==='purchase'&&!t.del&&t.sup===co&&t.id!==exId&&String(t.date).slice(0,7)===m}),function(t){return sum(t.lines||[],function(l){return q(l.q)})})}
-function cmRate(w,co,it,qty,bef){
-  var ru=cpCmRule(w,co);if(ru.type==='none')return 0;
+function cmRate(w,co,it,qty,bef,date){
+  var ru=cpCmRule(w,co,date);if(ru.type==='none')return 0;
   if(ru.type==='flat')return ru.flat;
-  if(ru.type==='special')return q(ru.sp[it]);
+  if(ru.type==='special')return q(ru.sp[it])+ru.flat;
   var n=q(qty)>0?q(qty):1,lo=bef,hi=bef+n,cm=0;
   ru.slabs.forEach(function(t){if(!(t.r>0))return;var a=Math.max(t.a-1,0),b=t.b>0?t.b:Infinity;cm+=Math.max(0,Math.min(hi,b)-Math.max(lo,a))*t.r});
   return Math.round(cm/n*100)/100}
-function cmDesc(w,co){var ru=cpCmRule(w,co);
-  if(ru.type==='flat')return money(ru.flat)+' on every bag';
-  if(ru.type==='special'){var n=Object.keys(ru.sp).length;return 'Own rate for each product ('+n+' set)'}
-  if(ru.type==='slab'){var s=ru.slabs.filter(function(t){return t.r>0});return s.length?s.map(function(t){return (t.a||1)+(t.b?'\u2013'+t.b:'+')+' bags: '+money(t.r)}).join(' \u00b7 '):'No slab rates set'}
-  return 'No automatic rule \u2014 type the amount by hand'}
+function cmDesc(w,co){var L=cmSchAll().filter(function(x){return x.w===w&&x.co===co&&x.status==='active'});return L.length?L.map(function(x){return x.name}).join(' \u00b7 '):'No active scheme \u2014 add one in Commission'}
 function cmAuto(){
   if(!E||E.kind!=='purchase'||!hasComm(wtype(E.w))||!E.sup||E.sup==='__new')return;
-  if(cpCmRule(E.w,E.sup).type==='none')return;
+  if(cpCmRule(E.w,E.sup,E.date).type==='none')return;
   var bef=cmMonthBags(E.w,E.sup,E.date,E.id);
-  E.lines.forEach(function(l){if(!l.it||l.it==='__new')return;var n=q(l.q);if(!l.crT){var r=cmRate(E.w,E.sup,l.it,n,bef);l.cr=r>0?String(r):''}bef+=n})}
+  E.lines.forEach(function(l){if(!l.it||l.it==='__new')return;var n=q(l.q);if(!l.crT){var r=cmRate(E.w,E.sup,l.it,n,bef,E.date);l.cr=r>0?String(r):''}bef+=n})}
 function cmLock(){return !!(E&&E.kind==='purchase'&&E.sup&&!isAdmin()&&cpCmRule(E.w,E.sup).type!=='none')}
 function cmStrip(){
   if(!E||E.kind!=='purchase'||!hasComm(wtype(E.w))||!E.sup||E.sup==='__new')return '';
-  var ru=cpCmRule(E.w,E.sup);
-  return '<div class="cmstrip"><div class="cmh"><span class="cmd-chip '+ru.type+'">'+CMN[ru.type]+' commission</span><b>'+esc(E.sup)+'</b></div><div class="hint">'+esc(cmDesc(E.w,E.sup))+'</div>'
-   +'<div class="cmrow"><span>Commission on this purchase</span><b id="e-cmnow">'+money(commCurE())+'</b></div>'
-   +'<div class="hint">'+(ru.type==='none'?'Type the commission for each line below.':isAdmin()?'Filled in from the rule. As admin or moderator you can change the amount on any line.':'Filled in from the rule. Only an admin or moderator can change it.')+'</div></div>'}
+  var L=cmSchAll().filter(function(x){return x.w===E.w&&x.co===E.sup&&x.status==='active'&&!((x.from&&E.date<x.from)||(x.to&&E.date>x.to))}),ru=cpCmRule(E.w,E.sup,E.date);
+  return '<div class="cmstrip"><div class="cmh"><span class="cmd-chip '+ru.type+'">Commission schemes</span><b>'+esc(E.sup)+'</b></div>'
+   +(L.length?L.map(function(x){var k=cmsCalc(x),a=cmsAuto(x);return '<div class="cmrow"><span><span class="cmd-chip '+(x.type==='flat'?'flat':x.type==='yearly'?'slab':x.type==='special'?'special':'')+'" style="margin-right:6px">'+CMT[x.type]+'</span>'+esc(x.name)+' <span class="hint">'+esc(cmsRuleText(x))+'</span></span><b>'+(a?'added to each line':(q(x.minQty)>0?nfmt(k.qty)+'/'+nfmt(q(x.minQty))+' bags':nfmt(k.qty)+' bags'))+'</b></div>'}).join(''):'<div class="hint">No active scheme for this company on this date. Add one in the Commission tab.</div>')
+   +'<div class="cmrow"><span>Commission added on this purchase</span><b id="e-cmnow">'+money(commCurE())+'</b></div>'
+   +'<div class="hint">'+(ru.type==='none'?'Type the commission for each line below if you want one.':isAdmin()?'Per-bag flat schemes fill in the lines. As admin or moderator you can change any amount. Conditional, yearly and special schemes are worked out from your purchases and posted from the Commission tab.':'Filled in from the flat scheme. Only an admin or moderator can change it.')+'</div></div>'}
 function cmData(w){
   var sp=engSups(w),L=entsOf(w).filter(function(t){return !t.del}),cos={},out=[],mo=today().slice(0,7);
   wdat(w).cos.forEach(function(c){cos[c.n]=1});Object.keys(sp).forEach(function(k){cos[k]=1});
@@ -6165,8 +6169,16 @@ function cmData(w){
 function vCommTab(w){
   var D=cmData(w),T={earn:sum(D,function(x){return x.earn}),rec:sum(D,function(x){return x.rec}),out:sum(D,function(x){return x.out}),bags:sum(D,function(x){return x.bags})};
   var adm=isAdmin(),can=S.canWrite;
-  var h='<div class="sec"><h2>Commission desk</h2></div><div class="cmd-top">'
-   +'<div class="cmd-k"><i>Commission earned</i><b>'+money(T.earn)+'</b></div><div class="cmd-k g"><i>Received / settled</i><b>'+money(T.rec)+'</b></div><div class="cmd-k '+(T.out>0.5?'o':'g')+'"><i>Still to receive</i><b>'+money(T.out)+'</b></div><div class="cmd-k b"><i>Bags bought</i><b>'+nfmt(T.bags)+'</b></div></div>';
+  var SA=cmSchAll().filter(function(x){return x.w===w}),SK2=SA.filter(function(x){return x.status!=='draft'}).map(function(x){return {s:x,k:cmsCalc(x)}}),pot=sum(SK2.filter(function(x){return x.s.status==='active'&&x.k.state==='pending'}),function(x){return x.k.pot}),ern=sum(SK2,function(x){return x.k.amt}),topost=sum(SK2,function(x){return Math.max(0,cmsPostable(x.s))});
+  PR.cmstmt=function(){return {title:'Commission statement',file:'commission-statement-'+w+'-'+today()+'.html',html:hdrW('Commission statement','As of '+nice(today()),w)+cmsStatement(w,S.cmco||'')+ftr()}};
+  var h='<div class="sec"><h2>Commission desk</h2><div class="chips">'+prtBtn('cmstmt','Print statement')+(adm&&can?'<button class="btn pri" data-act="cmsnew">\uff0b New scheme</button>':'')+'</div></div><div class="cmd-top">'
+   +'<div class="cmd-k b"><i>Potential (pending schemes)</i><b>'+money(pot)+'</b></div><div class="cmd-k"><i>Earned by schemes</i><b>'+money(ern)+'</b></div><div class="cmd-k '+(topost>0.5?'o':'g')+'"><i>Earned, not yet posted</i><b>'+money(topost)+'</b></div><div class="cmd-k g"><i>Received / settled</i><b>'+money(T.rec)+'</b></div><div class="cmd-k '+(T.out>0.5?'o':'g')+'"><i>Still to receive</i><b>'+money(T.out)+'</b></div></div>';
+  var alerts=[];SK2.forEach(function(x){var s=x.s,k=x.k;if(s.status!=='active')return;if(k.state==='pending'&&k.days!=null&&k.days>=0&&k.days<=14&&k.need>0)alerts.push('<b>'+esc(s.name)+'</b> ('+esc(s.co)+') ends in '+k.days+' day'+(k.days===1?'':'s')+' \u2014 buy '+nfmt(k.need)+' more bags to qualify.');if(!cmsAuto(s)&&cmsPostable(s)>0.5&&k.state==='earned')alerts.push('<b>'+esc(s.name)+'</b> ('+esc(s.co)+') earned '+money(cmsPostable(s))+' that is not posted yet.');if(k.state==='missed'&&k.qty>0)alerts.push('<b>'+esc(s.name)+'</b> ('+esc(s.co)+') ended without reaching its target.')});
+  if(alerts.length)h+='<div class="notice"><b>Needs attention</b><br>'+alerts.join('<br>')+'</div>';
+  var tys=[['','All']].concat(Object.keys(CMT).map(function(k){return [k,CMT[k]]})),cosL=wdat(w).cos.map(function(c){return c.n});
+  h+='<div class="sec"><h2>Commission schemes</h2></div><div class="chips" style="margin-bottom:8px">'+tys.map(function(t){return '<button class="chip '+((S.cmty||'')===t[0]?'on':'')+'" data-act="cmf" data-k="cmty" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'<select data-cmf="cmco" style="max-width:170px"><option value="">All companies</option>'+cosL.map(function(n){return '<option'+(S.cmco===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select><select data-cmf="cmst" style="max-width:150px"><option value="">Any status</option>'+Object.keys(CMSTT).map(function(k){return '<option value="'+k+'"'+(S.cmst===k?' selected':'')+'>'+CMSTT[k]+'</option>'}).join('')+'</select></div>';
+  var PK=cmsPick(w);h+=PK.length?'<div class="cmd-grid">'+PK.map(cmsCard).join('')+'</div>':'<div class="hint">No scheme matches. '+(adm?'Tap \u201cNew scheme\u201d to add flat, conditional, special, yearly or custom commission.':'')+'</div>';
+  h+='<div class="sec" style="margin-top:18px"><h2>Receivable from companies</h2></div>';
   h+='<div class="cmd-grid">'+D.map(function(x){
     var pc=x.earn>0?Math.max(0,Math.min(100,x.rec/x.earn*100)):0,ru=cpCmRule(w,x.co);
     return '<div class="cmd-c"><div class="cmd-h"><div><b>'+esc(x.co)+'</b><div class="hint">'+esc(cmDesc(w,x.co))+'</div></div><span class="cmd-chip '+ru.type+'">'+CMN[ru.type]+'</span></div>'
@@ -6251,6 +6263,99 @@ function skSave(){
   t.no=nextNo(c.w,'adjust');t.inv=nextInvCode(c.w,'adjust');putEnt(t);
   logEvent('post','Stock edited \u00b7 '+c.name+' \u00b7 '+nfmt(before)+' \u2192 '+nfmt(after)+' \u00b7 '+c.reason.trim(),null,null,c.w);
   SK=null;closeSheet();toast('Stock updated');render()}
+
+/* ===== commission schemes (purchase based) ===== */
+var CMT={flat:'Flat',conditional:'Conditional',special:'Special',yearly:'Yearly',custom:'Custom'},CMSTT={draft:'Draft',active:'Active',paused:'Paused',completed:'Completed',expired:'Expired'},CMS=null;
+function cmSchAll(){var c=S.cfg;if(!c.cmMig){c.cmMig=1;c.cmSch=c.cmSch||[];Object.keys(c.cpCm||{}).forEach(function(k){var x=c.cpCm[k],p=k.split('|');if(!x||p.length<2)return;
+    var mk=function(id,items,rate){c.cmSch.push({id:id,w:p[0],co:p[1],name:'Flat commission (moved from settings)',type:'flat',calc:'perbag',rate:rate,items:items,from:'',to:'',minQty:0,maxQty:0,tiers:[],status:'active',notes:'Moved from the old commission settings',by:'system',ts:Date.now(),hist:[],posted:0})};
+    if(x.type==='flat'&&q(x.flat)>0)mk('mig_'+k,[],q(x.flat));
+    else if(x.type==='special')Object.keys(x.sp||{}).forEach(function(it){if(q(x.sp[it])>0)mk('mig_'+k+'|'+it,[it],q(x.sp[it]))})})}
+  return c.cmSch||(c.cmSch=[])}
+function cmsAuto(s){return s.type==='flat'&&s.calc==='perbag'&&!q(s.minQty)&&s.status==='active'}
+function cpCmRule(w,co,date){var ru={type:'none',flat:0,slabs:[],sp:{}};
+  cmSchAll().forEach(function(s){if(s.w!==w||s.co!==co||!cmsAuto(s))return;if(date&&((s.from&&date<s.from)||(s.to&&date>s.to)))return;
+    if(s.items&&s.items.length)s.items.forEach(function(it){ru.sp[it]=q(ru.sp[it])+q(s.rate)});else ru.flat+=q(s.rate)});
+  ru.type=Object.keys(ru.sp).length?'special':ru.flat>0?'flat':'none';return ru}
+function cmsLines(s,cf,ct){var out=[];entsOf(s.w).forEach(function(t){if(t.kind!=='purchase'||t.del||t.sup!==s.co)return;var d=String(t.date||'');if(s.from&&d<s.from)return;if(s.to&&d>s.to)return;if(cf&&d<cf)return;if(ct&&d>ct)return;
+    (t.lines||[]).forEach(function(l){if(s.items&&s.items.length&&s.items.indexOf(l.it)<0)return;out.push({q:q(l.q),v:q(l.q)*q(l.p)})})});return out}
+function cmsCalc(s,asOf,cf,ct){
+  var L=cmsLines(s,cf,ct),qty=sum(L,function(x){return x.q}),val=sum(L,function(x){return x.v}),td=asOf||today(),min=q(s.minQty),mx=q(s.maxQty),eq=mx>0?Math.min(qty,mx):qty;
+  var r={qty:qty,eq:eq,val:val,amt:0,pot:0,state:'pending',pct:0,need:0,tier:null,next:null,live:s.status==='active'||s.status==='completed'||s.status==='expired'},ended=!!(s.to&&td>s.to);
+  var base=function(n,v){return s.calc==='percent'?v*q(s.rate)/100:s.calc==='fixed'?q(s.rate):n*q(s.rate)};
+  if(s.type==='yearly'){
+    var ts=(s.tiers||[]).filter(function(t){return q(t.q)>0}).map(function(t){return {q:q(t.q),bonus:q(t.bonus)}}).sort(function(a,b){return a.q-b.q}),hit=null,nx=null;
+    ts.forEach(function(t){if(qty>=t.q)hit=t;else if(!nx)nx=t});
+    var ta=function(t){return !t?0:s.calc==='perbag'?eq*t.bonus:s.calc==='percent'?val*t.bonus/100:t.bonus};
+    r.tier=hit;r.next=nx;r.amt=ta(hit);r.pot=nx?ta(nx):r.amt;r.state=hit?'earned':(ended?'missed':'pending');r.pct=nx?Math.min(100,qty/nx.q*100):(hit?100:0);r.need=nx?Math.max(0,nx.q-qty):0}
+  else{var met=min<=0?qty>0:qty>=min;r.amt=met?base(eq,val):0;r.pot=ended&&!met?0:base(Math.max(eq,min>0?0:eq),val);if(!met&&min>0)r.pot=base(Math.max(eq,min),val);
+    r.state=met?'earned':(ended?'missed':'pending');r.pct=min>0?Math.min(100,Math.max(0,qty)/min*100):(qty>0?100:0);r.need=Math.max(0,min-qty)}
+  r.amt=Math.round(r.amt*100)/100;r.pot=Math.round(r.pot*100)/100;if(!r.live)r.amt=0;if(r.state==='missed')r.pot=0;
+  r.days=s.to?dayDiff(td,s.to):null;return r}
+function cmsPostable(s){var k=cmsCalc(s);if(cmsAuto(s))return 0;return Math.round((k.amt-q(s.posted))*100)/100}
+function cmsSave(){persistCfg();S.cfgDirty=true}
+function cmPutAdj(w,co,date,amount,note,extra){var t={kind:'commadj',w:w,date:date,time:hm(),sup:co,amount:amount,note:note,id:uid(),ts:Date.now(),by:{id:S.user.id,name:S.user.name},fund:'',proj:''};for(var k in (extra||{}))t[k]=extra[k];t.no=nextNo(w,'commadj');t.inv=nextInvCode(w,'commadj');putEnt(t);return t}
+function cmsPost(id){
+  var s=cmSchAll().filter(function(x){return x.id===id})[0];if(!s||!isAdmin()||!S.canWrite)return;
+  var d=cmsPostable(s);if(Math.abs(d)<0.005){toast('Nothing new to post');return}
+  var k=cmsCalc(s);if(d>0&&k.state!=='earned'){toast('Not earned yet');return}
+  cmPutAdj(s.w,s.co,today(),d,'Scheme: '+s.name+' ('+CMT[s.type]+') \u00b7 '+(d>0?'earned':'corrected')+' on '+nfmt(k.qty)+' bags',{cmSch:s.id});
+  s.posted=Math.round((q(s.posted)+d)*100)/100;(s.hist=s.hist||[]).push({ts:Date.now(),by:S.user.name,what:'Posted '+(d>0?'+':'\u2212')+money(Math.abs(d))+' to the company account'});
+  cmsSave();logEvent('post','Commission scheme posted \u00b7 '+s.co+' \u00b7 '+s.name+' \u00b7 '+(d>0?'+':'\u2212')+money(Math.abs(d)),null,null,s.w);toast('Posted to the books');render()}
+function cmsRuleText(s){
+  var cl=s.calc==='percent'?(q(s.rate)+'% of purchase value'):s.calc==='fixed'?(money(q(s.rate))+' one-time'):(money(q(s.rate))+' per bag'),p=[];
+  if(s.type==='yearly')return (s.calc==='perbag'?'Per-bag bonus':s.calc==='percent'?'% bonus':'Fixed bonus')+' by tier: '+(s.tiers||[]).filter(function(t){return q(t.q)>0}).map(function(t){return nfmt(q(t.q))+' bags \u2192 '+(s.calc==='percent'?q(t.bonus)+'%':money(q(t.bonus)))}).join(' \u00b7 ');
+  p.push(cl);if(q(s.minQty)>0)p.push('min '+nfmt(q(s.minQty))+' bags bought');if(q(s.maxQty)>0)p.push('up to '+nfmt(q(s.maxQty))+' bags');return p.join(' \u00b7 ')}
+function cmsWin(s){return s.from||s.to?('Purchases '+(s.from?nice(s.from):'start')+' \u2192 '+(s.to?nice(s.to):'open')):'All purchases'}
+function cmsPick(w){var R=S.cmty||'',C=S.cmco||'',ST=S.cmst||'';return cmSchAll().filter(function(s){return s.w===w&&(!R||s.type===R)&&(!C||s.co===C)&&(!ST||(ST==='live'?s.status==='active':s.status===ST))})}
+function cmsCard(s){
+  var k=cmsCalc(s),adm=isAdmin()&&S.canWrite,pd=cmsPostable(s),stt={earned:'Earned',pending:'Pending eligibility',missed:'Not eligible'}[k.state];
+  var sc=s.status!=='active'&&s.status!=='completed'&&s.status!=='expired'?'#64748b':k.state==='earned'?'#0d7a4d':k.state==='missed'?'#b91c1c':'#b45309';
+  var prog=s.type==='yearly'?(k.next?nfmt(k.qty)+' of '+nfmt(k.next.q)+' bags for the next tier \u00b7 '+nfmt(k.need)+' to go':(k.tier?'Top tier reached \u00b7 '+nfmt(k.qty)+' bags':nfmt(k.qty)+' bags so far')):(q(s.minQty)>0?nfmt(Math.max(0,k.qty))+' of '+nfmt(q(s.minQty))+' bags'+(k.need>0?' \u00b7 '+nfmt(k.need)+' to go':' \u00b7 target met'):nfmt(k.qty)+' bags bought');
+  var dl=k.days!=null&&k.state==='pending'&&s.status==='active'?(k.days>=0?'<span class="cmd-chip" style="background:#fff3cd;color:#8a6100">'+k.days+' day'+(k.days===1?'':'s')+' left</span>':''):'';
+  return '<div class="cmd-c" style="border-top:4px solid '+sc+'"><div class="cmd-h"><div><b>'+esc(s.name)+'</b><div class="hint">'+esc(s.co)+' \u00b7 '+esc(cmsWin(s))+(s.items&&s.items.length?' \u00b7 '+s.items.map(function(i){return esc(eiName(s.w,i))}).join(', '):'')+'</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><span class="cmd-chip '+(s.type==='flat'?'flat':s.type==='yearly'?'slab':s.type==='special'?'special':'')+'">'+CMT[s.type]+'</span><span class="cmd-chip" style="background:'+sc+'1f;color:'+sc+'">'+(s.status==='active'||s.status==='completed'||s.status==='expired'?stt:CMSTT[s.status])+'</span></div></div>'
+   +'<div class="hint">'+esc(cmsRuleText(s))+'</div>'
+   +'<div><div class="cmd-bar"><span style="width:'+k.pct.toFixed(0)+'%;background:linear-gradient(90deg,'+sc+','+sc+'aa)"></span></div><div class="hint" style="margin-top:4px">'+esc(prog)+' '+dl+'</div></div>'
+   +'<div class="cmd-n"><div><i>Earned</i><b class="'+(k.amt>0?'pos':'')+'">'+money(k.amt)+'</b><em>'+(cmsAuto(s)?'booked with each purchase':q(s.posted)>0?money(q(s.posted))+' posted':'not posted yet')+'</em></div><div><i>'+(k.state==='earned'?'Next tier / potential':'Potential')+'</i><b>'+money(k.pot)+'</b></div>'+(s.type==='yearly'&&k.tier?'<div><i>Current tier</i><b>'+nfmt(k.tier.q)+'+</b></div>':'<div><i>To post</i><b>'+(cmsAuto(s)?'\u2014':money(Math.max(0,pd)))+'</b></div>')+'</div>'
+   +(adm?'<div class="cmd-a">'+(!cmsAuto(s)&&Math.abs(pd)>=0.005&&(pd<0||k.state==='earned')?'<button class="btn pri sm" data-act="cmspost" data-id="'+esc(s.id)+'">Post '+(pd<0?'correction ':'')+esc(money(Math.abs(pd)))+'</button>':'')+'<button class="btn sm" data-act="cmsedit" data-id="'+esc(s.id)+'">Edit</button>'+'<button class="btn sm" data-act="cmsst" data-id="'+esc(s.id)+'">'+(s.status==='active'?'Pause':'Activate')+'</button></div>':'')+'</div>'}
+function cmsOpen(id){
+  if(!isAdmin()||!S.canWrite){toast('Only an admin or moderator can change schemes');return}
+  var w=S.wing,e=id?cmSchAll().filter(function(x){return x.id===id})[0]:null,cos=wdat(w).cos.map(function(c){return c.n});
+  CMS=e?JSON.parse(JSON.stringify(e)):{id:'',w:w,co:cos[0]||'',name:'',type:'conditional',calc:'perbag',rate:'',items:[],from:'',to:'',minQty:'',maxQty:'',tiers:[{q:'',bonus:''},{q:'',bonus:''},{q:'',bonus:''}],status:'active',notes:'',posted:0,hist:[]};
+  if(CMS.tiers.length<3)while(CMS.tiers.length<3)CMS.tiers.push({q:'',bonus:''});cmsDraw()}
+function cmsDraw(){
+  var c=CMS,w=c.w,cos=wdat(w).cos.map(function(x){return x.n}),its=wdat(w).items.filter(function(i){return i.co===c.co&&i.kind!=='raw'}),t=c.type,yr=t==='yearly',cnd=t==='conditional'||t==='special'||t==='custom',now=new Date().getFullYear();
+  var calcs=yr?[['fixed','Fixed bonus per tier'],['perbag','\u09f3 per bag per tier'],['percent','% of purchase value']]:[['perbag','\u09f3 per bag'],['percent','% of purchase value'],['fixed','Fixed one-time bonus']];
+  if(calcs.map(function(x){return x[0]}).indexOf(c.calc)<0)c.calc=calcs[0][0];
+  var inp=function(f,l,ex){return '<label class="fld"><span>'+l+'</span><input data-cms="'+f+'" value="'+esc(c[f])+'" '+(ex||'inputmode="decimal"')+' autocomplete="off"></label>'};
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Commission scheme"><header><h2>'+(c.id?'Edit':'New')+' commission scheme</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="chips" style="margin-bottom:8px">'+Object.keys(CMT).map(function(k){return '<button type="button" class="chip '+(t===k?'on':'')+'" data-act="cmstype" data-v="'+k+'">'+CMT[k]+'</button>'}).join('')+'</div>'
+   +'<div class="hint" style="margin-bottom:8px">'+({flat:'A fixed amount on every bag you buy. Booked automatically with each purchase.',conditional:'Paid only if you buy the required quantity from the company within the purchase period.',special:'A promotional scheme from the company. With or without a condition; several can run together.',yearly:'A yearly bonus by purchase tier. The tier is worked out from your total purchases in the year.',custom:'Any other arrangement: fixed, per bag or percentage, with optional minimum and cap.'})[t]+'</div>'
+   +'<label class="fld wide"><span>Scheme name</span><input data-cms="name" value="'+esc(c.name)+'" autocomplete="off" placeholder="e.g. December target offer"></label>'
+   +'<div class="frow"><label class="fld"><span>Company</span><select data-cmsel="co">'+cos.map(function(n){return '<option'+(n===c.co?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label><label class="fld"><span>How it is paid</span><select data-cmsel="calc">'+calcs.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===c.calc?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>'+(yr?'':inp('rate',c.calc==='percent'?'Rate (%)':c.calc==='fixed'?'Bonus \u09f3':'\u09f3 per bag'))+'</div>'
+   +(its.length?'<div class="hint" style="margin-top:6px">Products (leave all unticked for every product of '+esc(c.co)+')</div><div class="chips" style="margin:4px 0 8px">'+its.map(function(i){var on=c.items.indexOf(i.id)>=0;return '<label class="chip '+(on?'on':'')+'" style="cursor:pointer"><input type="checkbox" data-cmit="'+esc(i.id)+'"'+(on?' checked':'')+' style="margin-right:5px">'+esc(i.n)+'</label>'}).join('')+'</div>':'')
+   +'<div class="frow"><label class="fld"><span>'+(yr?'Year starts':'Purchases from')+'</span><input type="date" data-cms="from" value="'+esc(c.from)+'"></label><label class="fld"><span>'+(yr?'Year ends':'Purchases until (deadline)')+'</span><input type="date" data-cms="to" value="'+esc(c.to)+'"></label></div>'
+   +(yr?'<div class="chips" style="margin:6px 0"><button type="button" class="btn sm" data-act="cmsyr" data-v="cal">Calendar '+now+'</button><button type="button" class="btn sm" data-act="cmsyr" data-v="fy">Financial year Jul\u2013Jun</button></div><div class="hint">Tiers: the bag target and the bonus for reaching it.</div>'+c.tiers.map(function(x,i){return '<div class="frow"><label class="fld"><span>Tier '+(i+1)+' bags</span><input inputmode="numeric" data-cmst="q" data-i="'+i+'" value="'+esc(x.q)+'" autocomplete="off"></label><label class="fld"><span>'+(c.calc==='percent'?'Bonus %':c.calc==='perbag'?'\u09f3 per bag':'Bonus \u09f3')+'</span><input inputmode="decimal" data-cmst="bonus" data-i="'+i+'" value="'+esc(x.bonus)+'" autocomplete="off"></label></div>'}).join('')+'<button type="button" class="btn sm" data-act="cmstier">\uff0b Add tier</button>'
+     :(cnd?'<div class="frow">'+inp('minQty',t==='conditional'?'Bags you must buy (required)':'Minimum bags to buy (optional)','inputmode="numeric"')+inp('maxQty','Most bags that count (optional)','inputmode="numeric"')+'</div>':inp('maxQty','Most bags that count (optional)','inputmode="numeric"')))
+   +'<div class="frow"><label class="fld"><span>Status</span><select data-cmsel="status">'+Object.keys(CMSTT).map(function(k){return '<option value="'+k+'"'+(k===c.status?' selected':'')+'>'+CMSTT[k]+'</option>'}).join('')+'</select></label></div>'
+   +'<label class="fld wide"><span>Notes (circular number, conditions)</span><input data-cms="notes" value="'+esc(c.notes)+'" autocomplete="off"></label>'
+   +'<div class="hint">Schemes of one company add together. Commission is worked out from what you buy, including purchase returns.</div><div class="err" id="cms-e"></div><div class="actions"><button class="btn pri" data-act="cmssave">Save scheme</button></div></div></div></div>'}
+function cmsSaveForm(){
+  var c=CMS,er=$('#cms-e'),err='',yr=c.type==='yearly',ts=(c.tiers||[]).filter(function(t){return q(t.q)>0&&q(t.bonus)>0});
+  if(!(c.name||'').trim())err='Give the scheme a name.';else if(!c.co)err='Choose the company.';else if(!yr&&!(q(c.rate)>0))err='Enter the rate or bonus.';else if(yr&&!ts.length)err='Enter at least one tier with bags and bonus.';else if(c.type==='conditional'&&!(q(c.minQty)>0))err='Enter the bags you must buy.';else if((c.type==='conditional'||yr)&&!c.to)err='Choose the deadline date.';else if(c.from&&c.to&&c.from>c.to)err='The start date is after the end date.';
+  if(err){if(er)er.textContent=err;return}
+  var all=cmSchAll(),o=c.id?all.filter(function(x){return x.id===c.id})[0]:null,rec={id:c.id||uid(),w:c.w,co:c.co,name:c.name.trim(),type:c.type,calc:c.calc,rate:yr?0:q(c.rate),items:c.items.slice(),from:c.from||'',to:c.to||'',minQty:q(c.minQty),maxQty:q(c.maxQty),tiers:yr?ts.map(function(t){return {q:q(t.q),bonus:q(t.bonus)}}):[],status:c.status,notes:c.notes||'',posted:o?q(o.posted):0,hist:o?(o.hist||[]):[],by:o?o.by:S.user.name,ts:o?o.ts:Date.now()};
+  rec.hist.push({ts:Date.now(),by:S.user.name,what:o?'Edited ('+CMSTT[o.status]+(o.status!==rec.status?' \u2192 '+CMSTT[rec.status]:'')+')':'Created'});
+  if(o)all[all.indexOf(o)]=rec;else all.push(rec);
+  cmsSave();logEvent('settings','Commission scheme '+(o?'edited':'created')+' \u00b7 '+rec.co+' \u00b7 '+rec.name+' \u00b7 '+CMT[rec.type]+' \u00b7 '+cmsRuleText(rec),null,null,rec.w);
+  CMS=null;closeSheet();toast('Scheme saved');render()}
+function cmsStatement(w,co){
+  var L=cmSchAll().filter(function(s){return s.w===w&&s.status!=='draft'&&(!co||s.co===co)}),D=cmData(w).filter(function(x){return !co||x.co===co}),rows=[];
+  var cos=[];L.forEach(function(s){if(cos.indexOf(s.co)<0)cos.push(s.co)});D.forEach(function(x){if(cos.indexOf(x.co)<0&&(x.earn||x.rec||x.out))cos.push(x.co)});cos.sort();
+  var h='';cos.forEach(function(c){var ss=L.filter(function(s){return s.co===c}),d=D.filter(function(x){return x.co===c})[0]||{},te=0,tp=0;
+    var body=ss.map(function(s){var k=cmsCalc(s);te+=k.amt;tp+=k.pot;return [esc(s.name),CMT[s.type],esc(cmsWin(s)),esc(cmsRuleText(s)),nfmt(k.qty),({earned:'Earned',pending:'Pending',missed:'Not eligible'})[k.state]+' / '+CMSTT[s.status],money(k.amt),money(k.pot)]});
+    h+='<div class="dsub">'+esc(c)+'</div>'+dtbl(['Scheme','Type','Period','Terms','Bags bought','Status','Earned','Potential'],body.length?body:[['No schemes','','','','','','','']],'lllllrrr',['Total','','','','','',money(te),money(tp)])
+     +'<div style="margin:4px 0 10px;font-size:11px">Commission in the books: earned '+money(q(d.earn))+' \u00b7 received '+money(q(d.rec))+' \u00b7 <b>still to receive '+money(q(d.out))+'</b></div>'});
+  return h||'<div class="hint">No schemes yet.</div>'}
 
 function vPerfTab(w){
   if(cpEng(w))return vPerfDash(w);
