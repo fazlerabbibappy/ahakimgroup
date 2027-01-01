@@ -9989,7 +9989,7 @@ function render(){
   S._chipActs={};build();S._twShown=false;
   if(twOn()&&S._chipActs[S.tmw.v]){twRun(build);S._twShown=true}
   var keep=document.activeElement&&document.activeElement.id;
-  try{var mn0=document.querySelector('main');if(mn0)mn0.classList.toggle('wide',!!(S.wing&&S.wing!=='ho'&&S.wing!=='lpg'&&S.tab==='sups'&&!S.sub))}catch(e){}
+  try{var mn0=document.querySelector('main');if(mn0)mn0.classList.toggle('wide',!!(S.wing&&S.wing!=='ho'&&!S.sub&&((S.wing!=='lpg'&&S.tab==='sups')||(S.wing==='lpg'&&S.tab==='suppliers'))))}catch(e){}
   v.innerHTML=banner()+wcashStrip()+html+(creditOn()?'<div class="credit">Software created by <b>'+esc(creditName())+'</b></div>':'');
   fixTables(v);try{rptLabels()}catch(e){}
   if(keep){var el=document.getElementById(keep);if(el&&el.focus){try{el.focus();if(el.setSelectionRange&&el.type==='search')el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
@@ -10239,6 +10239,10 @@ function vSuppliers(){
   var due=sum(own,function(n){return Math.max(0,ss[n].due)}),out=sum(own,function(n){return ss[n].cOut});
   var c=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap'+(col?';color:'+col:'')+'">'+v+'</div>'+(sb?'<div class="hint" style="margin:0;font-weight:400">'+sb+'</div>':'')+'</div>'};
   var bx=function(t,inner,n){return '<div style="border:1px solid var(--line,#e3e3e3);border-radius:12px;padding:12px 14px;min-width:0"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.65;margin-bottom:10px">'+t+'</div><div style="display:grid;grid-template-columns:repeat('+n+',minmax(0,1fr));gap:10px 16px">'+inner+'</div></div>'};
+  var PEND={};try{rvPending('lpg').forEach(function(t){var o=PEND[t.supplier]||(PEND[t.supplier]={q:0,v:0});(t.lines||[]).forEach(function(l,i){var r=Math.max(0,q(l.q)-rvGot(t,i));o.q+=r;o.v+=r*q(l.p)})})}catch(e){}
+  var top4=function(n){var pd=PEND[n]||{q:0,v:0},s=ss[n],mon=-s.due,cm=s.cOut,tot=mon+cm,cl=function(v){return v<0?'#b42318':'#0a7a3f'},sub=function(v,a,b){return v<0?a:v>0?b:'settled'};
+    return '<div style="margin:-4px 0 0;padding:14px 18px 6px;border:1px solid var(--line,#ddd);border-top:0;border-bottom:0;border-radius:0;background:var(--card,#fff)"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px">'
+     +c('Total product value',money(pd.v),'pending delivery '+nfmt(pd.q)+' cylinders')+c('Monetary amount',money(Math.abs(mon)),sub(mon,'you owe the company','to receive'),mon?cl(mon):'')+c('Commission',money(Math.abs(cm)),sub(cm,'to adjust','to receive'),cm?cl(cm):'')+c('Total amount',money(Math.abs(tot)),sub(tot,'you owe','to receive'),tot?cl(tot):'')+'</div></div>'};
   var panel=function(n,ix){var x=M(n),can=S.canWrite&&isAdmin(),ed=S.tced===n;CST[ix]={purQ:x.soldQ,netB:x.netB};
     var h='<div style="grid-column:1/-1;min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Commission rate (saved)</div>';
     if(ed)h+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input class="tc tcin" data-co="'+esc(n)+'" data-ix="'+ix+'" type="number" step="any" inputmode="decimal" value="'+(x.tcr||'')+'" placeholder="\u09f3 / cylinder" style="width:90px"><span class="hint" style="margin:0">per cylinder</span><button class="btn pri" data-act="ltcsave" data-v="'+esc(n)+'">Save</button><button class="btn" data-act="ltccan">Cancel</button></div>';
@@ -10256,7 +10260,7 @@ function vSuppliers(){
   +'<div class="stat"><div class="l">Commission to receive</div><div class="v">'+money(out)+'</div><div class="s">Earned but not yet paid by companies</div></div></div>'
   +'<div class="chips" style="margin:18px 0 10px;align-items:center"><label class="fld" style="margin:0"><span>Month</span><input type="month" id="csmo" value="'+esc(X.cmo)+'"></label><span class="hint">Company-wise figures under each company are for '+esc(X.cmo)+'</span></div>'
   +'<div class="list" style="margin-top:14px">'+own.map(function(n,ix){var s=ss[n];
-    return '<button class="item" data-act="supplier" data-v="'+esc(n)+'"><div><div class="nm">'+esc(n)+'</div><div class="sb">'+s.cyl+' cylinders bought · commission to receive '+money(s.cOut)+(s.last?' · last '+short(s.last):'')+'</div></div><div class="bal '+(s.due>0?'neg':'zero')+'">'+money(s.due)+'</div></button>'+panel(n,ix)}).join('')+'</div>';
+    return '<button class="item" data-act="supplier" data-v="'+esc(n)+'"><div><div class="nm">'+esc(n)+'</div><div class="sb">'+s.cyl+' cylinders bought · commission to receive '+money(s.cOut)+(s.last?' · last '+short(s.last):'')+'</div></div><div class="bal '+(s.due>0?'neg':'zero')+'">'+money(s.due)+'</div></button>'+top4(n)+panel(n,ix)}).join('')+'</div>';
 }
 function lpgCompanyDoc(){
   var X=lpgCM(),rows=[],Tt={soldQ:0,saleV:0,purQ:0,purV:0,paid:0,tot:0};
