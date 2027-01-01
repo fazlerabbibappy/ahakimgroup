@@ -4098,7 +4098,7 @@ function vEExp(w){
    +'<div class="card" style="margin-top:14px"><h3>By category</h3>'+hbars(Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]}).map(function(k){return {l:k,v:cats[k],t:money(cats[k])}}))+'</div>'
    +'<div class="sec"><h2>All expenses</h2></div>'+(all.length?all.map(function(t){return eCard(t,{date:true})}).join(''):'<div class="empty"><b>No expenses recorded for this month</b></div>');
 }
-function vERep(w){return rbCard(w)+pdCard(w)+ageCard(w)+vERep0(w)+partyCreditCard(w)}
+function vERep(w){return rbCard(w)+pdCard(w)+vERep0(w)+partyCreditCard(w)}
 function vERep0(w){
   var ty=wtype(w),p=S.xp||'month',rg=xrange(p),list=entsOf(w).filter(function(t){return t.date>=rg.from&&t.date<=rg.to}),r=engSummary(w,list,rg.from,rg.to),d=wdat(w);
   var ttl=xttl(p);
@@ -5799,8 +5799,8 @@ function todayCard(){
   var pend=props().filter(function(p){return p.status==='pending'}).length,funds=0;try{funds=sum(shownAccts(),function(a){return acctBal(a.id,mv)})}catch(e){}
   var cw=S.W.wings.filter(function(x){return x.type==='cement'&&wShown(x)})[0],vt='',att='',ov=0,over=0;
   if(cw){var vs=vsts().filter(function(v){return v.w===cw.id&&v.date===td&&v.status!=='cancel'}),dn=vs.filter(function(v){return v.status==='done'}).length,cms=vstCms(cw.id,true),ms=cms.filter(function(v){return vstCm(v).st==='missed'}).length,dd=cms.filter(function(v){return v.cm.date===td}).length;
-    over=limList(cw.id).length;var ag=ageRows(cw.id,'').filter(function(r){return r.b[3]>0.5});ov=sum(ag,function(r){return r.b[3]});
-    vt='<div class="grid g4" style="margin-top:12px">'+stat('Visits today',dn+' / '+vs.length,'done of planned')+stat('Promises',ms+' missed',dd+' due today')+stat('Over credit limit',over,'parties')+stat('Over 90 days',money(ov),ag.length+' parties')+'</div>';
+    over=limList(cw.id).length;var ag=[];ov=0;
+    vt='<div class="grid g3" style="margin-top:12px">'+stat('Visits today',dn+' / '+vs.length,'done of planned')+stat('Promises',ms+' missed',dd+' due today')+stat('Over credit limit',over,'parties')+'</div>';
     att=ag.length?'<div class="sec"><h2>Needs attention \u00b7 oldest unpaid</h2></div><div class="tw"><table><thead><tr><th>Party</th><th class="r">Over 90 days</th><th class="r">Total owed</th><th>Phone</th></tr></thead><tbody>'+ag.slice(0,6).map(function(r){return '<tr><td>'+esc(r.p.n)+'</td><td class="num neg">'+money(r.b[3])+'</td><td class="num">'+money(r.tot)+'</td><td>'+(r.p.phone?'<a href="tel:'+esc(r.p.phone)+'">'+esc(r.p.phone)+'</a>':'\u2013')+'</td></tr>'}).join('')+'</tbody></table></div>':''}
   return '<div class="sec"><h2>Today \u00b7 '+esc(nice(td))+'</h2></div><div class="grid g4">'+stat('Cash in wings',cashOK?money(tC):'\u2013',cashOK?'Head Office funds '+money(funds):'')+stat('Sales today',money(tS),'all wings')+stat('Collected today',money(tR),'cash and payments received')+stat('Approvals waiting',pend,'sales reps and collectors')+'</div>'+vt
    +'<div class="tw" style="margin-top:12px"><table><thead><tr><th>Wing</th><th class="r">Sales</th><th class="r">Collected</th><th class="r">Expenses</th><th class="r">Cash</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r.n)+'</td><td class="num">'+money(r.s)+'</td><td class="num">'+money(r.r)+'</td><td class="num">'+money(r.e)+'</td><td class="num">'+(cashOK?money(r.c):'\u2013')+'</td></tr>'}).join('')+'</tbody></table></div>'+att;
