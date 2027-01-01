@@ -10967,6 +10967,7 @@ document.addEventListener('click',function(ev){
   else if(a==='rpco'){S.rpco=v;render()}
   else if(a==='rpmon'){var mm=rpMon().split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1);S.rpm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);render()}
   else if(a==='plog'){S.plog=v;render()}
+  else if(a==='phmore'){S.phl=S.phl||{};S.phl[v]=!S.phl[v];render()}
   else if(a==='phpick'){var _pp=rpBalData(S.wing,'').filter(function(r){return r.id===v})[0];S.phq=_pp?_pp.n:'';render();window.scrollTo(0,0)}
   else if(a==='rbqsel'){S.rbq=v;S.rbgs=0;render()}
   else if(a==='rpmore'){S.rpsm=S.rpsm||{};S.rpsm[v]=!S.rpsm[v];render()}
@@ -12193,17 +12194,27 @@ function rpLedger(w,co,pid){
   return {p:p,x:x,op:op,rows:rows,pays:pays,billed:tb,paid:tp,bal:run,bags:bags,pws:pws,later:later};
 }
 function rpRepLabel(w,co){return (co?co:'All companies')}
-function phList(R){
+function phMonthBal(L,m){var v=L.op;for(var i=0;i<L.rows.length;i++){if(monthOf(L.rows[i].t.date||'')<=m)v=L.rows[i].run;else break}return v}
+function phBalTxt(b){return b>0.004?'<b style="color:#b42318">'+money(b)+'</b><small> due</small>':b<-0.004?'<b style="color:#0a7a3f">'+money(-b)+'</b><small> credit</small>':'<span class="hint">\u2014</span>'}
+function phList(w,R){
   if(!R.length)return '<div class="hint" style="margin-top:8px">No parties yet.</div>';
-  return '<div class="hint" style="margin:10px 0 6px">All '+R.length+' parties \u00b7 highest balance first. Tap a party to see its month-by-month history.</div><div class="tw"><table><thead><tr><th>#</th><th>Party</th><th class="r">Balance</th></tr></thead><tbody>'
-   +R.map(function(r,i){var b=r.bal;return '<tr><td>'+(i+1)+'</td><td><button class="btn sm" data-act="phpick" data-v="'+esc(r.id)+'" style="text-align:left;white-space:normal">'+esc(r.n)+'</button>'+(r.ad?'<br><small>'+esc(r.ad)+'</small>':'')+'</td><td class="num">'+(b>0.004?'<b style="color:#b42318">'+money(b)+'</b><br><small>due</small>':b<-0.004?'<b style="color:#0a7a3f">'+money(-b)+'</b><br><small>credit</small>':'\u2014')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  var cur=monthOf(today()),ca=cur.split('-'),mm=function(k){var d=new Date(+ca[0],+ca[1]-1-k,1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)},lab=function(m){return new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'})};
+  S.phl=S.phl||{};
+  return '<div class="hint" style="margin:10px 0 6px">All '+R.length+' parties \u00b7 highest balance first. Each shows the balance at the end of the last 3 months. Tap a name for the full history.</div>'
+   +R.map(function(r,i){
+     var L=rpLedger(w,'',r.id),open=!!S.phl[r.id],n=3,ms=[];
+     if(L){if(open&&L.rows.length){var fa=monthOf(L.rows[0].t.date||cur).split('-');n=Math.min(240,Math.max(3,(+ca[0]-+fa[0])*12+(+ca[1]-+fa[1])+1))}for(var k=0;k<n;k++)ms.push(mm(k))}
+     var cells=L?ms.map(function(m,k){return '<div class="phc"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase">'+esc(lab(m))+(k===0?' \u00b7 now':'')+'</div><div style="font-size:14px">'+phBalTxt(k===0?L.bal:phMonthBal(L,m))+'</div></div>'}).join(''):'';
+     return '<div class="card" style="margin-top:8px;padding:10px 12px"><div style="display:flex;gap:8px;align-items:baseline;justify-content:space-between"><div style="min-width:0"><span class="hint">#'+(i+1)+'</span> <button class="btn sm" data-act="phpick" data-v="'+esc(r.id)+'" style="white-space:normal;text-align:left">'+esc(r.n)+'</button>'+(r.ad?' <small>'+esc(r.ad)+'</small>':'')+'</div></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;margin-top:8px">'+cells+'</div>'
+      +(L&&L.rows.length?'<div style="margin-top:6px"><button class="btn sm" data-act="phmore" data-v="'+esc(r.id)+'">'+(open?'Show less':'Show more months')+'</button></div>':'')+'</div>'}).join('');
 }
 function vPHist(w){
   var qs=(S.phq||'').trim().toLowerCase(),R=rpBalData(w,''),RS=qs?R.filter(function(r){return (r.n+' '+r.ph+' '+(r.ph2||'')+' '+r.ad).toLowerCase().indexOf(qs)>=0}):[];
   R=R.slice().sort(function(a,b){return b.bal-a.bal});RS.sort(function(a,b){return b.bal-a.bal});
   return top('Party history',wname(w)+' \u00b7 monthly sales and payments of every party, every month on record','')
    +'<label class="fld" style="max-width:460px"><span>Find a party (type to search)</span><input id="ph-q" type="search" value="'+esc(S.phq||'')+'" placeholder="Name, phone or address" autocomplete="off"></label>'
-   +(!qs?phList(R)
+   +(!qs?phList(w,R)
      :RS.length?RS.slice(0,8).map(function(r){return rpPartySum(w,'',r.id,true)}).join('')+(RS.length>8?'<div class="hint" style="margin-top:6px">Showing the first 8 of '+RS.length+' matches \u2014 type more of the name to narrow it.</div>':''):'<div class="hint" style="margin-top:8px">No party matches that search.</div>');
 }
 function rpPartySum(w,co,pid,full){
