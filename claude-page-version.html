@@ -12183,12 +12183,30 @@ function rpLedger(w,co,pid){
   return {p:p,x:x,op:op,rows:rows,pays:pays,billed:tb,paid:tp,bal:run,bags:bags,pws:pws,later:later};
 }
 function rpRepLabel(w,co){return (co?co:'All companies')}
+function rpPartySum(w,co,pid){
+  var L=rpLedger(w,co,pid);if(!L)return '';
+  var cur=monthOf(today()),mm=function(k){var a=cur.split('-'),d=new Date(+a[0],+a[1]-1-k,1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)},ms=[mm(0),mm(1),mm(2)];
+  var H={};ms.forEach(function(m){H[m]={ov:0,bags:0,paid:0}});var last=null;
+  L.rows.forEach(function(r){var t=r.t,m=monthOf(t.date||''),h=H[m];
+    if(t.kind==='sale'){if(h){h.ov+=r.dbt;h.bags+=eQty(t);h.paid+=r.crd}}else if(t.kind==='receipt'){if(h)h.paid+=r.crd}
+    if(t.kind==='sale'||t.kind==='receipt')last=r});
+  var lab=function(m){return new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'})},c0=H[ms[0]];
+  var cell=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums'+(col?';color:'+col:'')+'">'+v+'</div><div class="hint" style="margin:0;font-weight:400">'+sb+'</div></div>'};
+  var li=last?(esc(last.t.kind==='sale'?'Sale':'Payment received')+' \u00b7 '+nice(last.t.date)+' \u00b7 '+money(last.t.kind==='sale'?last.dbt:last.crd)+(last.t.kind==='sale'&&last.t.inv?' \u00b7 '+esc(last.t.inv):'')):'No sale or payment yet';
+  return '<div class="card" style="margin-top:10px"><b>'+esc(L.p.n)+'</b>'+(L.p.addr?' <span class="hint">'+esc(L.p.addr)+'</span>':'')
+   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin-top:8px">'
+   +cell('Paid this month',money(c0.paid),'vs order value '+money(c0.ov),c0.paid>=c0.ov&&c0.ov?'#0a7a3f':'')
+   +cell('Overall balance',money(Math.abs(L.bal)),L.bal>0.004?'due \u2014 owes us':L.bal<-0.004?'credit \u2014 we owe':'settled',L.bal>0.004?'#b42318':L.bal<-0.004?'#0a7a3f':'')
+   +cell('Last interaction',li.split(' \u00b7 ')[0],li.split(' \u00b7 ').slice(1).join(' \u00b7 '))+'</div>'
+   +'<div class="tw rbt rpt" style="margin-top:8px"><table><thead><tr><th>Month</th><th class="r">Bags bought</th><th class="r">Order value</th><th class="r">Paid</th></tr></thead><tbody>'
+   +ms.map(function(m,i){var h=H[m];return '<tr><td>'+esc(lab(m))+(i===0?' (this month)':i===1?' (last month)':' (2nd last)')+'</td><td class="num">'+nfmt(h.bags)+'</td><td class="num">'+money(h.ov)+'</td><td class="num">'+money(h.paid)+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+}
 function rpPartyReports(w,co){
   var tab=S.rpt||'det',from=S.rpf||(rpMon()+'-01'),to=S.rpto||today();
   var tabs='<div class="chips" style="margin:6px 0 10px">'+[['det','Party details'],['bal','Party balance'],['sal','Party sales']].map(function(x){return '<button class="chip '+(tab===x[0]?'on':'')+'" data-act="rprt" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
   var u=S.user;
   var R0=rpBalData(w,co),qs=(S.rpp||'').trim().toLowerCase(),RS=qs?R0.filter(function(r){return (r.n+' '+r.ph+' '+(r.ph2||'')+' '+r.ad).toLowerCase().indexOf(qs)>=0}):[];
-  var sbox='<label class="fld" style="max-width:420px"><span>Find a party (type to search)</span><input id="rp-pq" type="search" value="'+esc(S.rpp||'')+'" placeholder="Name, phone or address" autocomplete="off"></label>'+((!qs?'':RS.length?'<div class="tw rbt rpt" style="margin-top:8px"><table><thead><tr><th>Party</th><th class="r">Opening</th><th class="r">Billed</th><th class="r">Received</th><th class="r">Due (owes us)</th><th class="r">Credit (we owe)</th><th></th></tr></thead><tbody>'
+  var sbox='<label class="fld" style="max-width:420px"><span>Find a party (type to search)</span><input id="rp-pq" type="search" value="'+esc(S.rpp||'')+'" placeholder="Name, phone or address" autocomplete="off"></label>'+((!qs?'':RS.length?RS.slice(0,5).map(function(r){return rpPartySum(w,co,r.id)}).join('')+(RS.length>5?'<div class="hint" style="margin-top:6px">Showing the first 5 of '+RS.length+' matches \u2014 type more of the name to narrow it.</div>':'')+'<div class="tw rbt rpt" style="margin-top:8px"><table><thead><tr><th>Party</th><th class="r">Opening</th><th class="r">Billed</th><th class="r">Received</th><th class="r">Due (owes us)</th><th class="r">Credit (we owe)</th><th></th></tr></thead><tbody>'
        +RS.map(function(r){return '<tr><td><b>'+esc(r.n)+'</b>'+((r.ph||r.ph2)?'<br><small>'+esc([r.ph,r.ph2].filter(Boolean).join(' / '))+'</small>':'')+'</td><td class="num">'+money(r.op)+'</td><td class="num">'+money(r.billed)+'</td><td class="num">'+money(r.rcv)+'</td><td class="num">'+(r.bal>0.004?'<b>'+money(r.bal)+'</b>':'')+'</td><td class="num">'+(r.bal<-0.004?'<b>'+money(-r.bal)+'</b>':'')+'</td><td><button class="btn sm" data-act="rpdet" data-v="'+esc(r.id)+'">Details</button></td></tr>'}).join('')
        +'</tbody></table></div>':'<div class="hint" style="margin-top:8px">No party matches that search.</div>'));
   var h='<div class="sec" id="rp-reports"><h2>Party reports \u00b7 '+esc(rpRepLabel(w,co))+'</h2></div>'+sbox+tabs+(tab==='det'?pdCard(w):'');
