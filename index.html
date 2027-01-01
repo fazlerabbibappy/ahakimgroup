@@ -3079,6 +3079,19 @@ function rbData(){
   var foot=d.foot&&d.foot.map(function(c,i){return typeof c==='number'?sum(rows,function(r){return q(String(r[i]).replace(/,/g,''))}):c});
   var o={};Object.keys(d).forEach(function(k){o[k]=d[k]});o.rows=rows;o.foot=foot;if(d.more)o.more=d.more.map(function(m){var n={};Object.keys(m).forEach(function(k){n[k]=m[k]});n.rows=m.rows.filter(function(r){var h=r.join(' ').toLowerCase();return t.every(function(x){return h.indexOf(x)>=0})});return n});o.sub=d.sub+' \u00b7 search: \u201c'+S.rbq+'\u201d';return o;
 }
+function rbHeads(){
+  var d=rbData0(),m={};if(!d||!d.rows||d.nofilter)return [];
+  d.rows.forEach(function(r){r.forEach(function(c,i){
+    if((d.num||[]).indexOf(i)>=0||(d.qty||[]).indexOf(i)>=0)return;
+    var t=String(c==null?'':c).trim();if(!t||t.length>60||/^[\d\s,.:\u09e6-\u09ef\u09f3\u2212+-]+$/.test(t)||/^\d{4}-\d\d-\d\d/.test(t))return;
+    m[t]=(m[t]||0)+1})});
+  return Object.keys(m).sort(function(a,b){return a.localeCompare(b)}).slice(0,400);
+}
+function rbHeadPick(){
+  var l=rbHeads(),cur=S.rbq||'';if(cur&&l.indexOf(cur)<0)l.unshift(cur);
+  if(!l.length)return '';
+  return '<label class="fld" style="margin-bottom:8px"><span>'+(rbMode()==='exp'?'Select expense head':'Select head / name (party, product, head)')+'</span><select id="rbhead"><option value="">All \u2014 show the whole report</option>'+l.map(function(x){return '<option value="'+esc(x)+'"'+(x===cur?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>';
+}
 function rbSugHtml(){
   var t=(S.rbq||'').trim().toLowerCase();if(!t)return '';
   var l=rbSuggest().filter(function(x){var y=x.toLowerCase();return y.indexOf(t)>=0&&y!==t});
@@ -3133,7 +3146,7 @@ function rbCard(lockW){
    +(pt?'':lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
    +(pt?'':'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>')
    +(groups.length?'<div class="hint">Show it</div><div class="chips" style="margin:6px 0 10px">'+groups.map(function(x){return '<button class="chip '+(g===x[0]?'on':'')+'" data-act="rbg" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
-   +(S.rbq?(S.rbq='',''):'')
+   +rbHeadPick()
    +(m==='perf'?'<div style="margin:6px 0 10px"><button class="btn pri" data-act="prt" data-v="perfdash">Print dashboard (one page)</button></div>':'')
    +((m==='inv'&&rbGroup('inv')==='now')?'':'<div class="hint">Dates</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div>');
   if(m==='cparty'){
@@ -11087,6 +11100,7 @@ document.addEventListener('input',function(ev){
   if(el.id==='rp-f'){S.rpf=el.value||'';render();return}
   if(el.id==='rp-t'){S.rpto=el.value||'';render();return}
   if(el.id==='rp-pq'){S.rpp=el.value;render();var r2=$('#rp-pq');if(r2){r2.focus();r2.setSelectionRange(r2.value.length,r2.value.length)}return}
+  if(el.id==='rbhead'){S.rbq=el.value;S.rbgs=0;render();return}
   if(el.id==='rbw'){S.rw=el.value;if(S.hps&&S.rw!=='*'&&S.hps.w!==S.rw)S.hps=null;S.rbp='';render();return}
   if(el.id==='rbcc'){S.rbcc=el.value;render();return}
   if(el.id==='rbp'){S.rbp=el.value;render();return}
@@ -11123,6 +11137,7 @@ document.addEventListener('change',function(ev){
   if(el.id==='oxw'){S.oxw=el.value;render();return}
   if(el.id==='mep'){if(!isAdmin()){render();return}S.mep=el.value;render();return}
   if(el.dataset&&el.dataset.wopt){if(!isAdmin()){toast('Only the admin can change this');render();return}var wi0=wing(S.wing),k0=el.dataset.wopt;if(wi0){wi0[k0]=k0==='discOn'?(el.value==='0'?0:1):(el.value===''?'':Math.max(0,Math.min(100,q(el.value))));persistW();logEvent('settings','Changed '+k0+' in '+wname(S.wing),null,null,S.wing);render()}return}
+  if(el.id==='rbhead'){S.rbq=el.value;S.rbgs=0;render();return}
   if(el.id==='rbw'){S.rw=el.value;if(S.hps&&S.rw!=='*'&&S.hps.w!==S.rw)S.hps=null;S.rbp='';render();return}
   if(el.id==='rbcc'){S.rbcc=el.value;render();return}
   if(el.id==='rbp'){S.rbp=el.value;render();return}
