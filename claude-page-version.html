@@ -10961,6 +10961,7 @@ document.addEventListener('click',function(ev){
   else if(a==='rpmon'){var mm=rpMon().split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1);S.rpm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);render()}
   else if(a==='plog'){S.plog=v;render()}
   else if(a==='rbqsel'){S.rbq=v;S.rbgs=0;render()}
+  else if(a==='rsmon'){var mm=(S.rsm||monthOf(today())).split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1),nm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);if(nm<=monthOf(today())){S.rsm=nm;render()}}
   else if(a==='tced'){S.tced=v;render()}
   else if(a==='tccan'){S.tced=null;render()}
   else if(a==='tcsave'){if(S.canWrite&&isAdmin()&&S.wing){var ti=document.querySelector('.tcin[data-co="'+(window.CSS&&CSS.escape?CSS.escape(v):v)+'"]'),d0=wdat(S.wing);if(ti){if(!d0.tcomm||typeof d0.tcomm!=='object')d0.tcomm={};d0.tcomm[v]=q(ti.value);persistW();toast('Commission saved')}}S.tced=null;render()}
@@ -12304,6 +12305,17 @@ function vCol(){
    +'<div class="sec"><h2>Approved today</h2></div>'+(ok.filter(propToday).length?ok.filter(propToday).map(function(p){return propCard(p)}).join(''):'<div class="hint">None today.</div>')
    +propLogbook(rej.concat(ok).filter(function(p){return !propToday(p)}));
 }
+function rpMonthCard(mine){
+  var cur=monthOf(today()),m=S.rsm||cur,L=mine.filter(function(p){return monthOf(p.date||'')===m&&p.status!=='rejected'});
+  var ord=L.filter(function(p){return p.kind==='order'}),pay=L.filter(function(p){return p.kind==='pay'&&!p.tpo});
+  var oA=ord.filter(function(p){return p.status==='approved'}),pA=pay.filter(function(p){return p.status==='approved'}),oP=ord.filter(function(p){return p.status==='pending'}),pP=pay.filter(function(p){return p.status==='pending'});
+  var ov=sum(oA,propTotal),cv=sum(pA,propTotal),pend=sum(oP,propTotal)+sum(pP,propTotal),pct=ov?Math.round(cv/ov*1000)/10:0;
+  var lab=new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  var c=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums'+(col?';color:'+col:'')+'">'+v+'</div><div class="hint" style="margin:0;font-weight:400">'+sb+'</div></div>'};
+  return '<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>Collection vs order value</b><div class="chips" style="flex-wrap:nowrap"><button class="btn sm" data-act="rsmon" data-v="-1" aria-label="Previous month">\u2039</button><span style="font-weight:700;min-width:120px;text-align:center">'+esc(lab)+'</span><button class="btn sm" data-act="rsmon" data-v="1" aria-label="Next month"'+(m>=cur?' disabled':'')+'>\u203a</button></div></div>'
+   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px">'
+   +c('Order value',money(ov),oA.length+' approved orders')+c('Collection',money(cv),pA.length+' approved payments','#0a7a3f')+c('Collection vs order',pct+'%',ov?(cv>=ov?'collected in full':money(ov-cv)+' still to collect'):'no orders')+c('Waiting for approval',money(pend),(oP.length+pP.length)+' proposals')+'</div></div>';
+}
 function vRep(){
   var u=S.user,w=repWingOf(u),co=repCo(u),cch=ucosOf(u).length>1?'<div class="chips" style="margin:8px 0"><span class="hint" style="align-self:center">Company</span>'+ucosOf(u).map(function(c){return '<button class="btn sm'+(c===co?' pri':'')+'" data-act="rpco" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div>':'',mine=props().filter(function(p){return p.rep&&p.rep.id===u.id}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
   var pend=mine.filter(function(p){return p.status==='pending'}),rej=mine.filter(function(p){return p.status==='rejected'}),ok=mine.filter(function(p){return p.status==='approved'});
@@ -12314,6 +12326,7 @@ function vRep(){
    +'<div class="notice" style="margin-top:10px">Everything you enter is a proposal. It is posted in the books only after Head Office approves it. To sell to a new party, first send the party for approval.</div>'
    +vstMy()
    +'<div class="grid g3 repst" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
+   +(u.perm&&u.perm.stats?rpMonthCard(mine):'')
    +(w?rpPartyReports(w.id,co):'')
    +(w?rpReportHtml(w.id,co):'')
    +(w?rpDayHtml(w.id,co):'')
@@ -12398,6 +12411,7 @@ function repUserSheet(id,kind){
    +'<input type="hidden" id="ru-k" value="'+(isC?'col':'rep')+'">'
    +(isC?'<div class="fld"><span>Wings this collector can collect for</span>'+S.W.wings.filter(colTypeOK).map(function(x){var pm=u.perm||{},has=Object.keys(pm).some(function(k){return k.indexOf('wg:')===0&&pm[k]});return '<label style="display:flex;gap:10px;align-items:center;padding:5px 0"><input type="checkbox" style="width:auto;min-height:0" data-cw="'+esc(x.id)+'" '+((!has||pm['wg:'+x.id])?'checked':'')+'> '+esc(x.name)+'</label>'}).join('')+'</div>':'')
    +'<div class="frow">'+(isC?'':'<div class="fld"><span>Cement companies (tick none = all companies)</span>'+((w?wdat(w.id).cos:[])||[]).map(function(c){return '<label style="display:flex;gap:10px;align-items:center;padding:5px 0"><input type="checkbox" style="width:auto;min-height:0" data-rco="'+esc(c.n)+'" '+(ucosOf(u).indexOf(c.n)>=0?'checked':'')+'> '+esc(c.n)+'</label>'}).join('')+'<div class="hint">The representative sees these companies and their products only.</div></div>')+'<label class="fld"><span>Status</span><select id="ru-a"><option value="1" '+(u.on!==false?'selected':'')+'>Active</option><option value="0" '+(u.on===false?'selected':'')+'>Turned off</option></select></label></div>'
+   +(isC?'':'<label style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" id="ru-st" style="width:auto;min-height:0" '+(u.perm&&u.perm.stats?'checked':'')+'> <span>Show “Collection vs order value” (monthly, with month switch) on this representative\'s screen</span></label>')
    +'<label class="fld"><span>'+(id?'New password (leave blank to keep the current one)':'Password')+'</span><input id="ru-p" type="text" autocomplete="off"></label><div class="err" id="ru-e" role="alert"></div></div>'
    +'<footer><div>'+(id?'<button class="btn danger" data-act="userdel" data-v="'+id+'">Delete</button>':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="repusersave" data-v="'+id+'">Save</button></div></footer></div></div>';
 }
@@ -12409,7 +12423,7 @@ function repUserSave(id){
   var u=id?S.users.filter(function(x){return x.id===id})[0]:null;if((!u||pw)&&pw.length<4)return bad('Use at least 4 characters for the password.');
   var old=clone(S.users);
   var cpm=null;if(isC){cpm={col:1};var cws=[];$$('#sheetroot [data-cw]').forEach(function(c){if(c.checked)cws.push(c.dataset.cw)});if(!cws.length)return bad('Tick at least one wing.');cws.forEach(function(x){cpm['wg:'+x]=1})}
-  if(!u){u=isC?{id:uid(),name:n,role:'rep',on:on,perm:cpm,co:'',w:''}:{id:uid(),name:n,role:'rep',on:on,perm:{co:co,cos:cosA,w:w?w.id:''},co:co,w:w?w.id:''};S.users.push(u)}else{u.name=n;u.on=on;u.role='rep';if(isC){u.perm=cpm;u.co='';u.w=''}else{u.co=co;u.w=uwOf(u)||(w?w.id:'');u.perm={co:co,cos:cosA,w:u.w}}}
+  if(!u){u=isC?{id:uid(),name:n,role:'rep',on:on,perm:cpm,co:'',w:''}:{id:uid(),name:n,role:'rep',on:on,perm:(function(){var pm={co:co,cos:cosA,w:w?w.id:''};if(($('#ru-st')||{}).checked)pm.stats=1;return pm})(),co:co,w:w?w.id:''};S.users.push(u)}else{u.name=n;u.on=on;u.role='rep';if(isC){u.perm=cpm;u.co='';u.w=''}else{u.co=co;u.w=uwOf(u)||(w?w.id:'');u.perm={co:co,cos:cosA,w:u.w};if(($('#ru-st')||{}).checked)u.perm.stats=1}}
   if(pw){u.salt=uid()+uid();u.hash=hashPw(u.salt,pw)}
   acctPersist([{u:u,pw:pw,id:id}]).then(function(ok){if(!ok){S.users=old;bad('The account could not be saved.');return}logEvent('user',(id?'Updated':'Created')+(isC?' collector ':' sales representative ')+n+(isC?'':' ('+(cosA.join(' + ')||'all companies')+')'));closeSheet();render();toast('Saved');admBackIf()});
 }
