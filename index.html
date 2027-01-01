@@ -595,6 +595,21 @@ nav.rail .wlab{background:rgba(214,178,94,.18)!important;color:#f3d98b!important
 @media(min-width:900px){.cenrail{display:flex!important;margin-top:8px;border:1px solid rgba(214,178,94,.55)!important;color:#f3d98b!important;font-weight:600}}
 .btn.cenb{background:linear-gradient(135deg,#c9a24a,#8f6c1f);color:#fff;border:0;font-weight:600;box-shadow:0 3px 10px rgba(143,108,31,.35)}
 .who{margin:-4px 0 12px}
+@media(max-width:700px){
+.who{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 10px;justify-content:stretch;font-size:13px}
+.who .navbtns{margin:0}
+.who>span:nth-child(2){min-width:0;line-height:1.35}
+.who .prefs{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.who .prefs::-webkit-scrollbar{display:none}
+.who .prefs .btn{flex:0 0 auto;white-space:nowrap}
+.top>.chips{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.top>.chips .btn{width:100%;min-height:46px;white-space:normal;text-align:center;line-height:1.2;margin:0}
+.top>.chips .btn.tpob,.top>.chips .btn:last-child:nth-child(odd),.top>.chips .btn.tpob~.btn:last-child{grid-column:1/-1}
+.top h1{font-size:26px}
+.repst{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+.repst .stat{padding:10px 10px}.repst .stat .l{font-size:10px;letter-spacing:.03em}.repst .stat .v{font-size:22px}.repst .stat .s{font-size:11px;line-height:1.25}
+.notice{font-size:13px;line-height:1.4}
+}
 .pill{letter-spacing:.1px}
 .qcard{border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));box-shadow:var(--shadow)}
 ::selection{background:var(--emerald-soft)}
@@ -12467,7 +12482,7 @@ function vRep(){
    +cch
    +'<div class="notice" style="margin-top:10px">Everything you enter is a proposal. It is posted in the books only after Head Office approves it. To sell to a new party, first send the party for approval.</div>'
    +vstMy()
-   +'<div class="grid g3" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
+   +'<div class="grid g3 repst" style="margin-top:10px">'+stat('Waiting for approval',pend.length,money(sum(pend,function(p){return p.kind==='party'?0:propTotal(p)}))+' in orders and payments')+stat('Approved',ok.length,'posted in the books')+stat('Rejected',rej.length,'with reasons below')+'</div>'
    +(w?rpPartyReports(w.id,co):'')
    +(w?rpReportHtml(w.id,co):'')
    +(w?rpDayHtml(w.id,co):'')
