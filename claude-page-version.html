@@ -2970,7 +2970,7 @@ function rbCard(lockW){
    +(pt?'':lockW?'<div class="hint"><b>'+esc(wname(lockW))+'</b></div>':'<label class="fld"><span>Wing</span><select id="rbw">'+wl.map(function(x){return '<option value="'+esc(x[0])+'" '+((S.rw||'*')===x[0]?'selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select></label>')
    +(pt?'':'<div class="hint" style="margin-top:10px">Report</div><div class="chips" style="margin:6px 0 10px">'+types.map(function(x){return '<button class="chip '+(m===x[0]?'on':'')+'" data-act="rbm" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>')
    +(groups.length?'<div class="hint">Show it</div><div class="chips" style="margin:6px 0 10px">'+groups.map(function(x){return '<button class="chip '+(g===x[0]?'on':'')+'" data-act="rbg" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>':'')
-   +'<label class="fld" style="margin-bottom:8px"><span>Search inside this report (expense head, product, party, note\u2026)</span><input type="search" id="rbq" placeholder="Type to search (e.g. fresh) \u2014 leave empty to show the whole report" value="'+esc(S.rbq||'')+'" autocomplete="off"></label>'+rbSugHtml()
+   +(S.rbq?(S.rbq='',''):'')
    +(m==='perf'?'<div style="margin:6px 0 10px"><button class="btn pri" data-act="prt" data-v="perfdash">Print dashboard (one page)</button></div>':'')
    +((m==='inv'&&rbGroup('inv')==='now')?'':'<div class="hint">Dates</div><div class="chips" style="margin:6px 0 10px">'+xpChips(p,'hp')+'</div>');
   if(m==='cparty'){
