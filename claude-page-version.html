@@ -14014,6 +14014,7 @@ function prefBtns(){
 }
 S.lang=['bn','both'].indexOf(lsGet('cl_lang'))>=0?lsGet('cl_lang'):'en';
 S.theme=['light','dark'].indexOf(lsGet('cl_theme'))>=0?lsGet('cl_theme'):'auto';
+if(lsGet('cl_zoom_100')!=='1'){lsSet('cl_zoom','1');lsSet('cl_zoom_100','1')}
 S.zoom=Math.min(1.6,Math.max(0.7,parseFloat(lsGet('cl_zoom'))||1));
 S.art=lsGet('cl_art')!=='off';S.dst=lsGet('cl_dst')==='green'?'green':'apple';
 S.accent=/^#[0-9a-f]{6}$/i.test(lsGet('cl_acc')||'')?lsGet('cl_acc'):'';
