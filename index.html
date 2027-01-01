@@ -11125,6 +11125,7 @@ document.addEventListener('click',function(ev){
   else if(a==='rpmon'){var mm=rpMon().split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1);S.rpm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);render()}
   else if(a==='plog'){S.plog=v;render()}
   else if(a==='rbqsel'){S.rbq=v;S.rbgs=0;render()}
+  else if(a==='rpmore'){S.rpsm=S.rpsm||{};S.rpsm[v]=!S.rpsm[v];render()}
   else if(a==='rsmon'){var mm=(S.rsm||monthOf(today())).split('-'),dd=new Date(+mm[0],+mm[1]-1+(+v),1),nm=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2);if(nm<=monthOf(today())){S.rsm=nm;render()}}
   else if(a==='tced'){S.tced=v;render()}
   else if(a==='tccan'){S.tced=null;render()}
@@ -12354,11 +12355,12 @@ function rpLedger(w,co,pid){
 function rpRepLabel(w,co){return (co?co:'All companies')}
 function rpPartySum(w,co,pid){
   var L=rpLedger(w,co,pid);if(!L)return '';
-  var cur=monthOf(today()),mm=function(k){var a=cur.split('-'),d=new Date(+a[0],+a[1]-1-k,1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)},ms=[mm(0),mm(1),mm(2)];
+  var cur=monthOf(today()),mm=function(k){var a=cur.split('-'),d=new Date(+a[0],+a[1]-1-k,1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)},ms=[];for(var i0=0;i0<12;i0++)ms.push(mm(i0));
   var H={};ms.forEach(function(m){H[m]={ov:0,bags:0,paid:0}});var last=null;
   L.rows.forEach(function(r){var t=r.t,m=monthOf(t.date||''),h=H[m];
     if(t.kind==='sale'){if(h){h.ov+=r.dbt;h.bags+=eQty(t);h.paid+=r.crd}}else if(t.kind==='receipt'){if(h)h.paid+=r.crd}
     if(t.kind==='sale'||t.kind==='receipt')last=r});
+  var more=!!(S.rpsm&&S.rpsm[pid]);
   var lab=function(m){return new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'})},c0=H[ms[0]];
   var cell=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums'+(col?';color:'+col:'')+'">'+v+'</div><div class="hint" style="margin:0;font-weight:400">'+sb+'</div></div>'};
   var li=last?(esc(last.t.kind==='sale'?'Sale':'Payment received')+' \u00b7 '+nice(last.t.date)+' \u00b7 '+money(last.t.kind==='sale'?last.dbt:last.crd)+(last.t.kind==='sale'&&last.t.inv?' \u00b7 '+esc(last.t.inv):'')):'No sale or payment yet';
@@ -12367,8 +12369,9 @@ function rpPartySum(w,co,pid){
    +cell('Paid this month',money(c0.paid),'vs order value '+money(c0.ov),c0.paid>=c0.ov&&c0.ov?'#0a7a3f':'')
    +cell('Overall balance',money(Math.abs(L.bal)),L.bal>0.004?'due \u2014 owes us':L.bal<-0.004?'credit \u2014 we owe':'settled',L.bal>0.004?'#b42318':L.bal<-0.004?'#0a7a3f':'')
    +cell('Last interaction',li.split(' \u00b7 ')[0],li.split(' \u00b7 ').slice(1).join(' \u00b7 '))+'</div>'
-   +'<div class="tw rbt rpt" style="margin-top:8px"><table><thead><tr><th>Month</th><th class="r">Bags bought</th><th class="r">Order value</th><th class="r">Paid</th></tr></thead><tbody>'
-   +ms.map(function(m,i){var h=H[m];return '<tr><td>'+esc(lab(m))+(i===0?' (this month)':i===1?' (last month)':' (2nd last)')+'</td><td class="num">'+nfmt(h.bags)+'</td><td class="num">'+money(h.ov)+'</td><td class="num">'+money(h.paid)+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+   +'<div class="tw rbt" style="margin-top:8px"><table><thead><tr><th>Month</th><th class="r">Bags</th><th class="r">Order value</th><th class="r">Paid</th></tr></thead><tbody>'
+   +ms.slice(0,more?12:2).map(function(m,i){var h=H[m];return '<tr><td>'+esc(lab(m))+(i===0?' <small>(this month)</small>':i===1?' <small>(last month)</small>':'')+'</td><td class="num">'+nfmt(h.bags)+'</td><td class="num">'+money(h.ov)+'</td><td class="num">'+money(h.paid)+'</td></tr>'}).join('')+'</tbody></table></div>'
+   +'<div style="margin-top:8px"><button class="btn sm" data-act="rpmore" data-v="'+esc(pid)+'">'+(more?'Show less':'Show more \u00b7 last 12 months')+'</button></div></div>';
 }
 function rpPartyReports(w,co){
   var tab=S.rpt||'det',from=S.rpf||(rpMon()+'-01'),to=S.rpto||today();
