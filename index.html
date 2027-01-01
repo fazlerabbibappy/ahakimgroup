@@ -9566,6 +9566,7 @@ function wingClick(a,v,el,ev){
   case 'wdsheet':wdSheet();return true
   case 'wdfpick':wdfSheet(v);return true
   case 'wdfset':{if(!(isAdmin()&&S.canWrite)){toast('Only admin can do this');return true}var pp=v.split('|'),ww=wing(pp[0]);if(!ww)return true;if(pp[1])ww.defFund=pp[1];else delete ww.defFund;logEvent('settings','Default fund account for '+ww.name+' set to '+(pp[1]==='own'?'wing own cash':(pp[1]&&acct(pp[1])?acct(pp[1]).n:'Head Office default')),null,null,pp[0]);persistW();closeSheet();render();toast('Saved');return true}
+  case 'wch':{wchOpen();return true}
   case 'wdep':{if(!((isAdmin()||hoCan('ho_e_fx'))&&S.canWrite)){toast('Only Head Office can do this');return true}openE('fundx','ho',{from:'w:'+v,to:'a:'+hqFund()});if(E){var wc=wingCash(v);if(wc>0.5)E.amount=String(Math.round(wc*100)/100);E.note='Deposit to Head Office fund';drawE()}return true}
   case 'wsweep':{if(!((isAdmin()||hoCan('ho_e_fx'))&&S.canWrite)){toast('Only Head Office can do this');return true}var sc=wingCash(v);if(!(sc>0.5))return true;openE('fundx','ho',{from:'w:'+v,to:'a:'+hqFund()});if(E){E.amount=String(Math.round(sc*100)/100);E.note='Wing cash sent to Head Office vault';drawE()}return true}
   case 'wdopen':S.wdv=v;render();window.scrollTo(0,0);return true;
@@ -10073,12 +10074,40 @@ function render(){
   fixTables(v);try{rptLabels()}catch(e){}
   if(keep){var el=document.getElementById(keep);if(el&&el.focus){try{el.focus();if(el.setSelectionRange&&el.type==='search')el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
 }
+function wchMoves(id){
+  var w=wing(id),off=isOff(id),ac=off?offAccts(id):[],ids=ac.map(function(a){return a.id}),mv=allMoves();
+  var open=off?sum(ac,function(a){return q(a.open)}):q(w&&w.cash);
+  var ms=mv.filter(function(m){return q(m.amt)&&(off?ids.indexOf(m.acct)>=0:(m.w===id&&!m.acct))});
+  ms.sort(function(a,b){var ka=(a.date||'')+' '+(a.t.time||'')+' '+String(a.t.ts||'').padStart(14,'0'),kb=(b.date||'')+' '+(b.t.time||'')+' '+String(b.t.ts||'').padStart(14,'0');return ka<kb?-1:ka>kb?1:0});
+  var bal=open,rows=ms.map(function(m){
+    var t=m.t,k=t.kind,from='',what='';
+    if(m.src!=='ent'){what=(KINDS[k]||k)+' \u00b7 '+txnTitle(t);from=what}
+    else if(k==='fundx'){from=m.amt>0?'Transfer from '+fundName(t.from):'Transfer to '+fundName(t.to);what=from+(t.note?' \u00b7 '+t.note:'')}
+    else{var kn=EK[k]||KINDS[k]||k,ti='';try{ti=eTitle(t)}catch(e){}
+      from=kn;what=kn+(ti?' \u00b7 '+ti:'')+(t.note&&k!=='bkadj'?' \u00b7 '+t.note:'')}
+    bal+=m.amt;
+    return {d:m.date,tm:t.time||(t.ts?clock(t.ts):''),inv:t.inv||t.no||'',what:what,from:from,by:t.by?t.by.name:'',i:m.amt>0?m.amt:0,x:m.amt<0?-m.amt:0,b:bal,amt:m.amt};
+  });
+  return {open:open,rows:rows,bal:bal};
+}
+function wchOpen(){
+  var id=S.wing,w=wing(id);if(!w)return;
+  var r=wchMoves(id),inB={},outB={},tin=0,tout=0;
+  r.rows.forEach(function(x){if(x.amt>0){inB[x.from]=(inB[x.from]||0)+x.amt;tin+=x.amt}else{outB[x.from]=(outB[x.from]||0)-x.amt;tout-=x.amt}});
+  function sm(o){var k=Object.keys(o).sort(function(a,b){return o[b]-o[a]});return k.length?k.map(function(n){return '<tr><td style="text-align:left;white-space:normal">'+esc(n)+'</td><td class="num" style="white-space:nowrap">'+money(o[n])+'</td></tr>'}).join(''):'<tr><td colspan="2" class="hint">Nothing</td></tr>'}
+  var rows=r.rows.slice().reverse().map(function(x){return '<tr><td>'+esc(nice(x.d))+(x.tm?'<div class="hint">'+esc(x.tm)+'</div>':'')+'</td><td style="text-align:left">'+esc(x.what)+(x.inv?'<div class="hint">'+esc(x.inv)+'</div>':'')+'</td><td style="text-align:left">'+esc(x.by)+'</td><td class="num" style="color:#0a7a3f">'+(x.i?money(x.i):'')+'</td><td class="num" style="color:#b42318">'+(x.x?money(x.x):'')+'</td><td class="num"><b>'+money(x.b)+'</b></td></tr>'}).join('');
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet wide" role="dialog" aria-modal="true" aria-label="Cash in hand history"><header><h2>'+esc(w.name)+' \u00b7 Cash in hand history</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header>'
+   +'<div class="grid g4" style="margin-bottom:10px"><div class="stat"><div class="l">Opening</div><div class="v">'+money(r.open)+'</div></div><div class="stat"><div class="l">Money came in</div><div class="v" style="color:#0a7a3f">'+money(tin)+'</div></div><div class="stat"><div class="l">Money went out</div><div class="v" style="color:#b42318">'+money(tout)+'</div></div><div class="stat"><div class="l">Cash in hand now</div><div class="v">'+money(r.bal)+'</div></div></div>'
+   +'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div style="flex:1 1 300px;min-width:0"><div class="dsub">Where the money came from</div><div class="tw"><table style="width:100%;min-width:0"><tbody>'+sm(inB)+'</tbody></table></div></div><div style="flex:1 1 300px;min-width:0"><div class="dsub">Where the money went</div><div class="tw"><table style="width:100%;min-width:0"><tbody>'+sm(outB)+'</tbody></table></div></div></div>'
+   +'<div class="dsub">History (newest first)</div><div class="tw"><table><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">What</th><th style="text-align:left">By</th><th class="r">Came in</th><th class="r">Went out</th><th class="r">Balance</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" style="text-align:center">No money movement yet</td></tr>')+'<tr><td></td><td>Opening amount</td><td></td><td></td><td></td><td class="num"><b>'+money(r.open)+'</b></td></tr></tbody></table></div>'
+   +'<footer><div></div><div class="chips"><button class="btn" data-act="close">Close</button></div></footer></div></div>';
+}
 function wcashStrip(){
   if(!S.wing||S.wing==='ho'||isRep()||isBuyer()||isOutDash()||S.myent)return '';
   var w=wing(S.wing);if(!w)return '';
-  if(isOff(S.wing)){var oa2=offAccts(S.wing),mv2=allMoves(),tot=sum(oa2,function(a){return acctBal(a.id,mv2)});return '<div class="wcs'+(tot<0?' neg':'')+'"><span>'+esc(w.name)+' \u00b7 Cash'+(w.banking?' + bank':'')+' in hand</span><b>'+money(tot)+'</b></div>'}
+  if(isOff(S.wing)){var oa2=offAccts(S.wing),mv2=allMoves(),tot=sum(oa2,function(a){return acctBal(a.id,mv2)});return '<div class="wcs'+(tot<0?' neg':'')+'" data-act="wch" role="button" tabindex="0" style="cursor:pointer" title="Tap to see where the money came from"><span>'+esc(w.name)+' \u00b7 Cash'+(w.banking?' + bank':'')+' in hand <small>\u00b7 tap for history \u203a</small></span><b>'+money(tot)+'</b></div>'}
   var c=wingCash(S.wing);
-  return '<div class="wcs'+(c<0?' neg':'')+'"><span>'+esc(w.name)+' \u00b7 Cash in hand</span><b>'+money(c)+'</b></div>'}
+  return '<div class="wcs'+(c<0?' neg':'')+'" data-act="wch" role="button" tabindex="0" style="cursor:pointer" title="Tap to see where the money came from"><span>'+esc(w.name)+' \u00b7 Cash in hand <small>\u00b7 tap for history \u203a</small></span><b>'+money(c)+'</b></div>'}
 function vHome(){
   var td=today(),yd=addDays(td,-1),m=monthOf(td),adm=isAdmin();
   var r=summarize(S.txns.filter(function(x){return x.date===td})),ry=summarize(S.txns.filter(function(x){return x.date===yd}));
@@ -13827,6 +13856,7 @@ delete BN['by'];
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Commission by month":"মাসভিত্তিক কমিশন","+ Commission for a month":"+ মাসের কমিশন","Monthly commission":"মাসিক কমিশন","Total commission for the month (৳)":"মাসের মোট কমিশন (৳)","Total commission":"মোট কমিশন","Commission per bag":"প্রতি বস্তা কমিশন","Per bag":"প্রতি বস্তা","Bags sold":"বিক্রিত বস্তা","Save monthly commission":"মাসিক কমিশন সংরক্ষণ","Month":"মাস","No monthly commission added yet.":"এখনো কোনো মাসিক কমিশন যোগ হয়নি।","Enter the total commission for the month.":"মাসের মোট কমিশন লিখুন।","Choose the month.":"মাস বাছুন।","Monthly commission saved":"মাসিক কমিশন সংরক্ষিত"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Delete commission":"কমিশন মুছুন","Commission deleted":"কমিশন মুছে ফেলা হয়েছে","Only the admin or moderator can delete commission":"শুধু অ্যাডমিন বা মডারেটর কমিশন মুছতে পারবেন","Type a reason for deleting.":"মুছার কারণ লিখুন।","Type the word delete to confirm.":"নিশ্চিত করতে delete শব্দটি লিখুন।","Reason for deleting (required)":"মুছার কারণ (আবশ্যক)","Type the word delete":"delete শব্দটি লিখুন"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"\uff0b Commission amount":"\uff0b কমিশনের পরিমাণ","Commission amount":"কমিশনের পরিমাণ","Total commission amount (\u09f3)":"মোট কমিশনের পরিমাণ (\u09f3)","Bags sold from (optional)":"বিক্রিত বস্তা শুরু (ঐচ্ছিক)","Bags sold until (optional)":"বিক্রিত বস্তা শেষ (ঐচ্ছিক)","The amount is shared equally among all bags sold of this manufacturer in that period. Leave the dates blank to use every bag sold.":"এই পরিমাণ ওই সময়ে এই প্রস্তুতকারকের সব বিক্রিত বস্তার মধ্যে সমানভাবে ভাগ হয়। তারিখ ফাঁকা রাখলে সব বিক্রিত বস্তা ধরা হবে।","Bags sold in period":"সময়কালে বিক্রিত বস্তা","Per bag":"প্রতি বস্তা","Commission counted":"গণনাকৃত কমিশন","Total amount":"মোট পরিমাণ","Bags sold":"বিক্রিত বস্তা","Lump sum":"এককালীন"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({'Cash in hand history':'ক্যাশ ইন হ্যান্ড হিস্ট্রি','Money came in':'টাকা এসেছে','Money went out':'টাকা গেছে','Cash in hand now':'এখন ক্যাশ ইন হ্যান্ড','Where the money came from':'টাকা কোথা থেকে এসেছে','Where the money went':'টাকা কোথায় গেছে','History (newest first)':'হিস্ট্রি (নতুন আগে)','Came in':'এসেছে','Went out':'গেছে','Opening amount':'শুরুর পরিমাণ','No money movement yet':'এখনও কোনো টাকার লেনদেন নেই','tap for history':'হিস্ট্রির জন্য ট্যাপ করুন'});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
