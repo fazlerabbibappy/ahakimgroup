@@ -12381,10 +12381,10 @@ function rpPartySum(w,co,pid,full){
   var cell=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums'+(col?';color:'+col:'')+'">'+v+'</div><div class="hint" style="margin:0;font-weight:400">'+sb+'</div></div>'};
   var li=last?(esc(last.t.kind==='sale'?'Sale':'Payment received')+' \u00b7 '+nice(last.t.date)+' \u00b7 '+money(last.t.kind==='sale'?last.dbt:last.crd)+(last.t.kind==='sale'&&last.t.inv?' \u00b7 '+esc(last.t.inv):'')):'No sale or payment yet';
   return '<div class="card" style="margin-top:10px"><b>'+esc(L.p.n)+'</b>'+(L.p.addr?' <span class="hint">'+esc(L.p.addr)+'</span>':'')
-   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin-top:8px">'
+   +'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:8px">'
    +cell('Paid this month',money(c0.paid),'vs order value '+money(c0.ov),c0.paid>=c0.ov&&c0.ov?'#0a7a3f':'')
    +cell('Overall balance',money(Math.abs(L.bal)),L.bal>0.004?'due \u2014 owes us':L.bal<-0.004?'credit \u2014 we owe':'settled',L.bal>0.004?'#b42318':L.bal<-0.004?'#0a7a3f':'')
-   +cell('Last interaction',li.split(' \u00b7 ')[0],li.split(' \u00b7 ').slice(1).join(' \u00b7 '))+'</div>'
+   +'<div style="grid-column:1/-1">'+cell('Last interaction',li.split(' \u00b7 ')[0],li.split(' \u00b7 ').slice(1).join(' \u00b7 '))+'</div></div>'
    +'<div class="mhist" style="margin-top:10px;font-size:13px"><div class="mh mhh"><span>Month</span><span>Bags</span><span>Order value</span><span>Paid</span></div>'
    +ms.slice(0,more?ms.length:2).map(function(m,i){var h=H[m],z=!(h.bags||h.ov||h.paid);return '<div class="mh'+(z?' mz':'')+'"><span>'+esc(lab(m))+(i===0?'<small>this month</small>':i===1?'<small>last month</small>':'')+'</span><span>'+nfmt(h.bags)+'</span><span>'+money(h.ov)+'</span><span>'+money(h.paid)+'</span></div>'}).join('')+'</div>'
    +'<div style="margin-top:8px"><button class="btn sm" data-act="rpmore" data-v="'+esc(mkey)+'">'+(more?'Show less':full?'Show more \u00b7 every month ('+ms.length+')':'Show more \u00b7 last 12 months')+'</button></div></div>';
@@ -12517,12 +12517,12 @@ function rpMonthCard(mine,w,co){
   var oA=ord.filter(function(p){return p.status==='approved'}),pA=pay.filter(function(p){return p.status==='approved'}),oP=ord.filter(function(p){return p.status==='pending'}),pP=pay.filter(function(p){return p.status==='pending'});
   var ov=sum(oA,propTotal),cv=sum(pA,propTotal),pend=sum(oP,propTotal)+sum(pP,propTotal),pct=ov?Math.round(cv/ov*1000)/10:0;
   var lab=new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-  var c=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums'+(col?';color:'+col:'')+'">'+v+'</div><div class="hint" style="margin:0;font-weight:400">'+sb+'</div></div>'};
+  var c=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:16px;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums'+(col?';color:'+col:'')+'">'+v+'</div><div class="hint" style="margin:0;font-weight:400">'+sb+'</div></div>'};
   return '<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>Collection vs order value</b><div class="chips" style="flex-wrap:nowrap"><button class="btn sm" data-act="rsmon" data-v="-1" aria-label="Previous month">\u2039</button><span style="font-weight:700;min-width:120px;text-align:center">'+esc(lab)+'</span><button class="btn sm" data-act="rsmon" data-v="1" aria-label="Next month"'+(m>=cur?' disabled':'')+'>\u203a</button></div></div>'
    +(function(){if(!w)return '';var es=entsOf(w.id).filter(function(t){return (!co||t.co===co)&&monthOf(t.date||'')===m}),sl=es.filter(function(t){return t.kind==='sale'}),rc=es.filter(function(t){return t.kind==='receipt'});
      var aov=sum(sl,eTotal),acol=sum(rc,function(t){return q(t.amount)})+sum(sl,function(t){return q(t.paid)}),apct=aov?Math.round(acol/aov*1000)/10:0;
-     return '<div><div class="hint" style="margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em">'+esc(co||'All companies')+' \u00b7 all sales and collection</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px">'
-      +c('Total order value',money(aov),sl.length+' orders')+c('Total collection',money(acol),rc.length+' payments + paid at sale','#0a7a3f')+c('Collection vs order',apct+'%',aov?(acol>=aov?'collected in full':money(aov-acol)+' still to collect'):'no orders')+'</div></div>'})()
+     return '<div><div class="hint" style="margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em">'+esc(co||'All companies')+' \u00b7 all sales and collection</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px">'
+      +c('Total order value',money(aov),sl.length+(sl.length===1?' order':' orders'))+c('Total collection',money(acol),rc.length+' payments + paid at sale','#0a7a3f')+c('Collection vs order',apct+'%',aov?(acol>=aov?'collected in full':money(aov-acol)+' still to collect'):'no orders')+'</div></div>'})()
    +'</div>';
 }
 function vRep(){
