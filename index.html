@@ -6055,6 +6055,8 @@ function cpActs(a,v,el){
   if(a==='c2new'){c2Open(v,'');return true}
   if(a==='c2edit'){c2Open('',A.id);return true}
   if(a==='c2save'){c2Save();return true}
+  if(a==='c2del'){c2DelOpen(A.id);return true}
+  if(a==='c2delok'){c2DelGo();return true}
   if(a==='c2set'){c2sOpen('set',A.co,A.id);return true}
   if(a==='c2recv'){c2sOpen('rec',A.co,A.id);return true}
   if(a==='c2ssave'){c2sSave();return true}
@@ -6325,10 +6327,10 @@ function c2Calc(x,from,to){var cap=q(x.qty),used=0,bags=0,amt=0;
   c2Lines(x.w,x.co).forEach(function(l){if(x.to&&l.d>x.to)return;var r=c2Rate(x,l.d);if(r==null)return;var e=l.q;if(e>0&&cap>0)e=Math.min(e,Math.max(0,cap-used));used+=e;if((!from||l.d>=from)&&(!to||l.d<=to)){bags+=e;amt+=e*r}});
   return {bags:bags,amt:Math.round(amt*100)/100}}
 function c2Paid(x){var s=0,r=0;entsOf(x.w).forEach(function(t){if(t.del||t.kind!=='commrec'||t.cm2!==x.id)return;if(t.method==='offset')s+=q(t.amount);else r+=q(t.amount)});return {set:Math.round(s*100)/100,rec:Math.round(r*100)/100}}
-function c2Rows(w,co){return c2Data().items.filter(function(x){return x.w===w&&(!co||x.co===co)}).map(function(x){var k=c2Calc(x),p=c2Paid(x),cur=c2Rate(x,today());if(cur==null){var f=(x.rates||[])[0];cur=f?q(f.rate):0}return {x:x,k:k,p:p,cur:cur,out:Math.round((k.amt-p.set-p.rec)*100)/100}}).sort(function(a,b){return a.x.co<b.x.co?-1:a.x.co>b.x.co?1:(a.x.kind<b.x.kind?-1:a.x.kind>b.x.kind?1:0)})}
+function c2Rows(w,co){return c2Data().items.filter(function(x){return !x.del&&x.w===w&&(!co||x.co===co)}).map(function(x){var k=c2Calc(x),p=c2Paid(x),cur=c2Rate(x,today());if(cur==null){var f=(x.rates||[])[0];cur=f?q(f.rate):0}return {x:x,k:k,p:p,cur:cur,out:Math.round((k.amt-p.set-p.rec)*100)/100}}).sort(function(a,b){return a.x.co<b.x.co?-1:a.x.co>b.x.co?1:(a.x.kind<b.x.kind?-1:a.x.kind>b.x.kind?1:0)})}
 function c2Bags(w,co){var n=0;(co?[co]:c2Cos(w)).forEach(function(c){c2Lines(w,c).forEach(function(l){n+=l.q})});return n}
 function c2Sum(w,co){var R=c2Rows(w,co),T={bags:c2Bags(w,co),reg:0,add:0,set:0,rec:0,n:R.length};R.forEach(function(r){if(r.x.kind==='add')T.add+=r.k.amt;else T.reg+=r.k.amt;T.set+=r.p.set;T.rec+=r.p.rec});T.tot=Math.round((T.reg+T.add)*100)/100;T.out=Math.round((T.tot-T.set-T.rec)*100)/100;return T}
-function c2Period(w,co,from,to){var n=0,a=0;c2Data().items.forEach(function(x){if(x.w!==w||(co&&x.co!==co))return;n++;a+=c2Calc(x,from,to).amt});return {n:n,amt:Math.round(a*100)/100}}
+function c2Period(w,co,from,to){var n=0,a=0;c2Data().items.forEach(function(x){if(x.del||x.w!==w||(co&&x.co!==co))return;n++;a+=c2Calc(x,from,to).amt});return {n:n,amt:Math.round(a*100)/100}}
 function c2Hist(w,co){return entsOf(w).filter(function(t){return !t.del&&t.kind==='commrec'&&t.cm2&&(!co||t.sup===co)}).sort(function(a,b){return skey(a)<skey(b)?1:-1})}
 function c2Lbl(t){return t.method==='offset'?'Commission Adjustment':'Commission Received'}
 function c2Hint(x){var h=(x.rates||[]).map(function(v){return money(q(v.rate))+(v.from?' from '+nice(v.from):' from the start')});return h.length>1?h.join(' \u00b7 '):''}
@@ -6338,7 +6340,7 @@ function c2Card(r,adm,can,canS){
   return '<div class="card c2card" style="margin-top:10px;border-left:5px solid '+c+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div><b style="font-size:15px">'+esc(x.name)+'</b><div class="hint">'+esc(x.co)+' \u00b7 '+(add?'Additional commission':'Commission')+(x.from||(x.rates&&x.rates[0]&&x.rates[0].from)?' \u00b7 from '+esc(nice(x.rates[0].from||x.from)):'')+(x.to?' \u00b7 until '+esc(nice(x.to)):'')+'</div></div><span class="pill '+(r.out>0.5?'warn':'ok')+'">'+(r.out>0.5?'To settle '+money(r.out):'Cleared')+'</span></div>'
    +'<div class="c2g">'+cell('Rate',money(r.cur)+' per bag')+cell('Eligible quantity',nfmt(k.bags)+' bags'+(cap>0?' of '+nfmt(cap):''))+cell('Calculated',money(k.amt),c)+cell('Settled against balance',money(r.p.set))+cell('Received directly',money(r.p.rec))+cell('Outstanding',money(r.out),r.out>0.5?'#b3261e':'')+'</div>'
    +(hi?'<div class="hint">Rate history: '+esc(hi)+'</div>':'')+(x.note?'<div class="hint">'+esc(x.note)+'</div>':'')
-   +'<div class="chips" style="margin-top:8px">'+(canS&&r.out>0.5?'<button class="btn pri sm" data-act="c2set" data-co="'+esc(x.co)+'" data-id="'+esc(x.id)+'">Settle commission</button><button class="btn sm" data-act="c2recv" data-co="'+esc(x.co)+'" data-id="'+esc(x.id)+'">Commission received</button>':'')+(adm&&can?'<button class="btn sm" data-act="c2edit" data-id="'+esc(x.id)+'">Edit</button>':'')+'</div></div>'}
+   +'<div class="chips" style="margin-top:8px">'+(canS&&r.out>0.5?'<button class="btn pri sm" data-act="c2set" data-co="'+esc(x.co)+'" data-id="'+esc(x.id)+'">Settle commission</button><button class="btn sm" data-act="c2recv" data-co="'+esc(x.co)+'" data-id="'+esc(x.id)+'">Commission received</button>':'')+(adm&&can?'<button class="btn sm" data-act="c2edit" data-id="'+esc(x.id)+'">Edit</button><button class="btn sm" style="color:#b3261e" data-act="c2del" data-id="'+esc(x.id)+'">Delete</button>':'')+'</div></div>'}
 function vComm2(w){
   var adm=isAdmin(),can=S.canWrite,canS=can&&(adm||canK('commrec')),cos=c2Cos(w),co=cos.indexOf(S.c2co)>=0?S.c2co:'',R=c2Rows(w,co),T=c2Sum(w,co),H=c2Hist(w,co);
   PR.c2stmt=function(){return {title:'Commission summary',file:'commission-summary-'+w+'-'+today()+'.html',html:'<style>@page{size:A4 landscape;margin:8mm}</style>'+c2Doc(w,co)}};
@@ -6390,6 +6392,21 @@ function c2Save(){
   else{msg='Commission edited \u00b7 '+c.co+' \u00b7 '+nm;if(Math.abs(nr-q(c.cur))>1e-9){x.rates=c2Merge(x.rates||[],c.rdate||today(),nr);msg+=' \u00b7 new rate '+money(nr)+' from '+(c.rdate||today())}}
   x.name=nm;x.qty=c.kind==='add'?(q(c.qty)>0?q(c.qty):0):0;x.to=c.to||'';x.note=(c.note||'').trim();
   c2Persist();logEvent('settings',msg,null,null,c.w);C2F=null;closeSheet();toast('Commission saved');render()}
+var C2D=null;
+function c2DelOpen(id){
+  if(!isAdmin()||!S.canWrite){toast('Only the admin or moderator can delete commission');return}
+  var x=c2Data().items.filter(function(i){return i.id===id&&!i.del})[0];if(!x)return;
+  C2D={id:id};
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Delete commission"><header><h2>Delete commission</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body"><div class="hint"><b>'+esc(x.name)+'</b> \u00b7 '+esc(x.co)+'. It is removed from the commission totals and kept in the history log.</div><div class="delbox"><input id="c2d-r" placeholder="Reason for deleting (required)" autocomplete="off"><input id="c2d-w" placeholder="Type the word delete" autocomplete="off"></div><div class="err" id="c2d-e"></div><div class="actions"><button class="btn" data-act="close">Cancel</button><button class="btn pri" style="background:#b3261e" data-act="c2delok">Delete commission</button></div></div></div></div>'}
+function c2DelGo(){
+  if(!C2D||!isAdmin()||!S.canWrite)return;var er=$('#c2d-e'),rs=(($('#c2d-r')||{}).value||'').trim();
+  if(!rs){er.textContent='Type a reason for deleting.';return}
+  if((($('#c2d-w')||{}).value||'').trim().toLowerCase()!=='delete'){er.textContent='Type the word delete to confirm.';return}
+  var x=c2Data().items.filter(function(i){return i.id===C2D.id&&!i.del})[0];if(!x){C2D=null;closeSheet();return}
+  var used=entsOf(x.w).filter(function(t){return !t.del&&t.kind==='commrec'&&t.cm2===x.id}).length;
+  if(used){er.textContent='This commission has '+used+' settlement/receipt entr'+(used>1?'ies':'y')+'. Delete those entries first (Settlements and receipts), then delete the commission.';return}
+  x.del=true;x.delReason=rs;x.delBy=S.user.name;x.delAt=Date.now();
+  c2Persist();logEvent('settings','Commission deleted \u00b7 '+x.co+' \u00b7 '+x.name+' \u00b7 reason: '+rs,null,null,x.w);C2D=null;closeSheet();toast('Commission deleted');render()}
 /* ---- settle against the company balance / received directly ---- */
 function c2sOpen(mode,co,id){
   if(!S.canWrite||!(isAdmin()||canK('commrec'))){toast('You cannot settle commission');return}
@@ -13789,6 +13806,7 @@ delete BN['by'];
 (function(o){for(var k in o)BN[k]=o[k]})({"Pending delivery":"পেন্ডিং ডেলিভারি","Stock pending delivery":"ডেলিভারির অপেক্ষায় মজুত","Pending delivery value":"পেন্ডিং ডেলিভারির মূল্য"});
 (function(o){for(var k in o)BN[k]=o[k]})({"Credit balance (to receive)":"বাকি পাওনা (আদায়যোগ্য)","Advance paid (we owe them)":"অগ্রিম দেওয়া (আমাদের দেনা)","We need to pay companies":"কোম্পানিকে আমাদের দিতে হবে","Companies owe us (to receive)":"কোম্পানির কাছে আমাদের পাওনা","to receive":"পাব","to pay":"দেব","adv":"অগ্রিম"});
 (function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Commission by month":"মাসভিত্তিক কমিশন","+ Commission for a month":"+ মাসের কমিশন","Monthly commission":"মাসিক কমিশন","Total commission for the month (৳)":"মাসের মোট কমিশন (৳)","Total commission":"মোট কমিশন","Commission per bag":"প্রতি বস্তা কমিশন","Per bag":"প্রতি বস্তা","Bags sold":"বিক্রিত বস্তা","Save monthly commission":"মাসিক কমিশন সংরক্ষণ","Month":"মাস","No monthly commission added yet.":"এখনো কোনো মাসিক কমিশন যোগ হয়নি।","Enter the total commission for the month.":"মাসের মোট কমিশন লিখুন।","Choose the month.":"মাস বাছুন।","Monthly commission saved":"মাসিক কমিশন সংরক্ষিত"});
+(function(o){for(var k in o)if(!(k in BN))BN[k]=o[k]})({"Delete commission":"কমিশন মুছুন","Commission deleted":"কমিশন মুছে ফেলা হয়েছে","Only the admin or moderator can delete commission":"শুধু অ্যাডমিন বা মডারেটর কমিশন মুছতে পারবেন","Type a reason for deleting.":"মুছার কারণ লিখুন।","Type the word delete to confirm.":"নিশ্চিত করতে delete শব্দটি লিখুন।","Reason for deleting (required)":"মুছার কারণ (আবশ্যক)","Type the word delete":"delete শব্দটি লিখুন"});
 var BNRE=null;
 function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function bnRe(){
