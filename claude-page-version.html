@@ -10225,15 +10225,45 @@ function vParty(){
   +(rows.length?rows.map(function(r){return entryCard(r.t,{date:true,noTitle:true,running:(r.t.kind==='sale'||r.t.kind==='receipt')?r.run:null})}).join(''):'<div class="empty"><b>No entries yet</b>Sales and payments for this party will appear here.</div>');
 }
 /* --- suppliers --- */
+function lpgCM(){
+  var cmo=S.csmo||monthOf(today()),T=S.txns.filter(function(t){return monthOf(t.date||'')===cmo}),tm=(S.cfg.tcomm&&typeof S.cfg.tcomm==='object')?S.cfg.tcomm:{};
+  var expAll=sum(T.filter(function(t){return t.kind==='expense'&&!t.smPay}),function(t){return q(t.amount)}),soldAll=sum(T.filter(function(t){return t.kind==='sale'}),cylQty),expB=soldAll?expAll/soldAll:0;
+  var M=function(n){var soldQ=0,saleV=0;T.forEach(function(t){if(t.kind!=='sale')return;(t.lines||[]).forEach(function(l){if(l.b===n){soldQ+=q(l.q);saleV+=q(l.q)*q(l.p)}})});
+    var pu=T.filter(function(t){return t.kind==='purchase'&&t.supplier===n}),purQ=sum(pu,cylQty),purV=sum(pu,purTotal),paid=sum(pu,function(t){return q(t.paid)})+sum(T.filter(function(t){return t.kind==='payment'&&t.supplier===n}),function(t){return q(t.amount)});
+    var avgC=purQ?purV/purQ:0,avgS=soldQ?saleV/soldQ:0,netB=(soldQ&&purQ)?avgS-avgC-expB:0,tcr=q(tm[n]);
+    return {soldQ:soldQ,saleV:saleV,purQ:purQ,purV:purV,paid:paid,avgC:avgC,avgS:avgS,netB:netB,tcr:tcr,has:tm[n]!==undefined&&tm[n]!==null&&tm[n]!=='',nc:netB+tcr,tot:(netB+tcr)*soldQ}};
+  return {cmo:cmo,expB:expB,M:M};
+}
 function vSuppliers(){
-  var ss=supplierStats(),own=brandNames(true),m=monthOf(today());
+  var ss=supplierStats(),own=brandNames(true),m=monthOf(today()),X=lpgCM(),M=X.M;CST=[];
   var due=sum(own,function(n){return Math.max(0,ss[n].due)}),out=sum(own,function(n){return ss[n].cOut});
-  return top('Suppliers','The companies you distribute for','<button class="btn" data-act="prtsup">Print balances</button>'+(perm('purchase')?'<button class="btn pri" data-act="new" data-v="purchase">+ Buy stock</button>':''))
+  var c=function(l,v,sb,col){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap'+(col?';color:'+col:'')+'">'+v+'</div>'+(sb?'<div class="hint" style="margin:0;font-weight:400">'+sb+'</div>':'')+'</div>'};
+  var bx=function(t,inner,n){return '<div style="border:1px solid var(--line,#e3e3e3);border-radius:12px;padding:12px 14px;min-width:0"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.65;margin-bottom:10px">'+t+'</div><div style="display:grid;grid-template-columns:repeat('+n+',minmax(0,1fr));gap:10px 16px">'+inner+'</div></div>'};
+  var panel=function(n,ix){var x=M(n),can=S.canWrite&&isAdmin(),ed=S.tced===n;CST[ix]={purQ:x.soldQ,netB:x.netB};
+    var h='<div style="grid-column:1/-1;min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Commission rate (saved)</div>';
+    if(ed)h+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input class="tc tcin" data-co="'+esc(n)+'" data-ix="'+ix+'" type="number" step="any" inputmode="decimal" value="'+(x.tcr||'')+'" placeholder="\u09f3 / cylinder" style="width:90px"><span class="hint" style="margin:0">per cylinder</span><button class="btn pri" data-act="ltcsave" data-v="'+esc(n)+'">Save</button><button class="btn" data-act="ltccan">Cancel</button></div>';
+    else h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:16px;font-weight:700">'+(x.has?money(x.tcr)+' per cylinder':'Not set')+'</span>'+(can?'<button class="btn" data-act="ltced" data-v="'+esc(n)+'">'+(x.has?'Edit commission':'Set commission')+'</button>':'')+'</div>';
+    h+='</div>';
+    return '<div style="margin:-4px 0 12px;padding:14px 18px;border:1px solid var(--line,#ddd);border-top:0;border-radius:0 0 14px 14px;background:var(--card,#fff)"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px">'
+     +bx('Sales, purchase &amp; payment',c('Total sales',money(x.saleV),nfmt(x.soldQ)+' cylinders sold')+c('Total purchase',money(x.purV),nfmt(x.purQ)+' cylinders bought')+c('Paid to supplier',money(x.paid),'this month','#0a7a3f'),3)
+     +bx('Average per cylinder',c('Average cost price',money(x.avgC),'per cylinder')+c('Average sell price',money(x.avgS),'per cylinder')+c('Expense per cylinder',money(X.expB),'wing average')+c('Net income per cylinder',money(x.netB),'sell \u2212 cost \u2212 expense',x.netB<0?'#b42318':'#0a7a3f'),2)
+     +bx('Commission \u00b7 calculation only',h+'<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Net profit per cylinder</div><div style="font-size:16px;font-weight:700;white-space:nowrap;color:'+(x.nc<0?'#b42318':'#0a7a3f')+'" id="tcn'+ix+'">'+money(x.nc)+'</div><div class="hint" style="margin:0;font-weight:400">after commission</div></div>'
+       +'<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">Total profit this month</div><div style="font-size:16px;font-weight:700;white-space:nowrap;color:'+(x.nc<0?'#b42318':'#0a7a3f')+'" id="tcv'+ix+'">'+money(x.tot)+'</div><div class="hint" style="margin:0;font-weight:400">'+nfmt(x.soldQ)+' cylinders sold</div></div>',2)
+     +'</div></div>'};
+  return top('Suppliers','The companies you distribute for','<button class="btn" data-act="prtsup">Print balances</button><button class="btn" data-act="prtlcs">Print company report</button>'+(perm('purchase')?'<button class="btn pri" data-act="new" data-v="purchase">+ Buy stock</button>':''))
   +'<div class="grid g3"><div class="stat"><div class="l">You owe suppliers</div><div class="v">'+money(due)+'</div></div>'
   +'<div class="stat"><div class="l">Bought this month</div><div class="v">'+money(sum(S.txns.filter(function(t){return t.kind==='purchase'&&monthOf(t.date)===m}),purTotal))+'</div></div>'
   +'<div class="stat"><div class="l">Commission to receive</div><div class="v">'+money(out)+'</div><div class="s">Earned but not yet paid by companies</div></div></div>'
-  +'<div class="list" style="margin-top:14px">'+own.map(function(n){var s=ss[n];
-    return '<button class="item" data-act="supplier" data-v="'+esc(n)+'"><div><div class="nm">'+esc(n)+'</div><div class="sb">'+s.cyl+' cylinders bought · commission to receive '+money(s.cOut)+(s.last?' · last '+short(s.last):'')+'</div></div><div class="bal '+(s.due>0?'neg':'zero')+'">'+money(s.due)+'</div></button>'}).join('')+'</div>';
+  +'<div class="chips" style="margin:18px 0 10px;align-items:center"><label class="fld" style="margin:0"><span>Month</span><input type="month" id="csmo" value="'+esc(X.cmo)+'"></label><span class="hint">Company-wise figures under each company are for '+esc(X.cmo)+'</span></div>'
+  +'<div class="list" style="margin-top:14px">'+own.map(function(n,ix){var s=ss[n];
+    return '<button class="item" data-act="supplier" data-v="'+esc(n)+'"><div><div class="nm">'+esc(n)+'</div><div class="sb">'+s.cyl+' cylinders bought · commission to receive '+money(s.cOut)+(s.last?' · last '+short(s.last):'')+'</div></div><div class="bal '+(s.due>0?'neg':'zero')+'">'+money(s.due)+'</div></button>'+panel(n,ix)}).join('')+'</div>';
+}
+function lpgCompanyDoc(){
+  var X=lpgCM(),rows=[],Tt={soldQ:0,saleV:0,purQ:0,purV:0,paid:0,tot:0};
+  brandNames(true).forEach(function(n){var m=X.M(n);if(!(m.saleV||m.purV||m.paid))return;['soldQ','saleV','purQ','purV','paid','tot'].forEach(function(f){Tt[f]+=m[f]});
+    rows.push([esc(n),nfmt(m.soldQ),money(m.saleV),nfmt(m.purQ),money(m.purV),money(m.paid),money(m.avgC),money(m.avgS),money(X.expB),money(m.netB),m.tcr?money(m.tcr):'\u2014',money(m.nc),money(m.tot)])});
+  return '<style>@page{size:A4 landscape;margin:8mm}</style><div style="font-size:10.5px">'+hdr('Company-wise Report','Month: <b>'+esc(X.cmo)+'</b> \u00b7 Printed '+nice(today())+' \u00b7 commission is for calculation only')
+   +dtbl(['Company','Cylinders sold','Sales value','Cylinders bought','Purchase','Paid to supplier','Avg cost','Avg sell','Expense / cyl','Net / cyl','Comm. rate','Net / cyl after comm.','Total profit'],rows,'lrrrrrrrrrrrr',['Total',nfmt(Tt.soldQ),money(Tt.saleV),nfmt(Tt.purQ),money(Tt.purV),money(Tt.paid),'','','','','','',money(Tt.tot)])+'</div>'+ftr();
 }
 function vSupplier(){
   var n=S.sub,b=brand(n);if(!b){S.sub=null;return vSuppliers()}
@@ -10868,6 +10898,10 @@ document.addEventListener('click',function(ev){
   else if(a==='prtstock'){showDoc('Stock Report',stockDoc(),'stock-report-'+today()+'.html')}
   else if(a==='prtparties'){showDoc('Party Credit Balances',partiesDoc(),'party-balances-'+today()+'.html')}
   else if(a==='prtparty'){var pp=party(v);if(pp)showDoc('Account Statement',partyStmtDoc(v),'statement-'+pp.n.replace(/[^A-Za-z0-9]+/g,'-')+'.html')}
+  else if(a==='prtlcs'){showDoc('Company-wise Report',lpgCompanyDoc(),'company-report-'+(S.csmo||monthOf(today()))+'.html')}
+  else if(a==='ltced'){S.tced=v;render()}
+  else if(a==='ltccan'){S.tced=null;render()}
+  else if(a==='ltcsave'){if(S.canWrite&&isAdmin()){var ti=document.querySelector('.tcin[data-co="'+(window.CSS&&CSS.escape?CSS.escape(v):v)+'"]');if(ti){if(!S.cfg.tcomm||typeof S.cfg.tcomm!=='object')S.cfg.tcomm={};S.cfg.tcomm[v]=q(ti.value);persistCfg();toast('Commission saved')}}S.tced=null;render()}
   else if(a==='prtsup'){showDoc('Supplier Balances',suppliersDoc(),'supplier-balances-'+today()+'.html')}
   else if(a==='smsel'){S.smSel=S.smSel===v?'':v;render()}
   else if(a==='smprt'){var sm1=S.month||monthOf(today());showDoc('Salesman Commission',smDoc(sm1,v||''),'salesman-'+(v?v.replace(/\W+/g,'-')+'-':'')+sm1+'.html')}
