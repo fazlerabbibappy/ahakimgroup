@@ -605,9 +605,8 @@ nav.rail .wlab{background:rgba(214,178,94,.18)!important;color:#f3d98b!important
 .who{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 10px;justify-content:stretch;font-size:13px}
 .who .navbtns{margin:0}
 .who>span:nth-child(2){min-width:0;line-height:1.35}
-.who .prefs{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.who .prefs::-webkit-scrollbar{display:none}
-.who .prefs .btn{flex:0 0 auto;white-space:nowrap}
+.who .prefs{grid-column:1/-1;flex-wrap:wrap;overflow:visible;justify-content:flex-start;gap:6px}
+.who .prefs .btn{flex:0 0 auto;white-space:nowrap;padding:6px 10px}
 .top>.chips{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .top>.chips .btn{width:100%;min-height:46px;white-space:normal;text-align:center;line-height:1.2;margin:0}
 .top>.chips .btn.tpob,.top>.chips .btn:last-child:nth-child(odd),.top>.chips .btn.tpob~.btn:last-child{grid-column:1/-1}
