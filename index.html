@@ -1928,13 +1928,22 @@ function plmApply(){
 
 /* ---- linked suppliers: the same supplier used by two wings (S.W.slink=[{a:{w,s},b:{w,s}}]); each wing keeps its own books, the balance is also shown combined ---- */
 function slMine(w){var L=(S.W&&S.W.slink)||[];var r=[];L.forEach(function(x,i){if(!x||!x.a||!x.b)return;if(x.a.w===w)r.push({i:i,me:x.a,ot:x.b});else if(x.b.w===w)r.push({i:i,me:x.b,ot:x.a})});return r}
+function slAll(w){
+  if(wtype(w)!=='pump')return '';
+  var ws=S.W.wings.filter(function(x){return x.type==='pump'&&S.W.wd[x.id]});if(ws.length<2)return '';
+  var tot=0,rows=[];ws.forEach(function(x){var sp=engSups(x.id);Object.keys(sp).forEach(function(k){var s=sp[k];tot+=s.due;rows.push({w:x.name,n:k,b:s.bought,pd:s.paid,d:s.due})})});
+  var tx=function(v){return v>0.004?'<b style="color:#b42318">'+money(v)+'</b>':v<-0.004?'<b style="color:#0a7a3f">'+money(-v)+' <small>advance</small></b>':'\u2014'};
+  return '<div class="sec"><h2>Suppliers of both petrol pumps</h2></div>'
+   +rows.map(function(r){return '<div class="card" style="margin-bottom:8px;padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><div style="min-width:0"><b>'+esc(r.n)+'</b><div class="hint" style="margin:0">'+esc(r.w)+'</div></div><div style="text-align:right;white-space:nowrap"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase">You owe</div>'+tx(r.d)+'</div></div><div class="hint" style="margin:4px 0 0">Purchased '+money(r.b)+' \u00b7 Paid '+money(r.pd)+'</div></div>'}).join('')
+   +'<div class="card" style="margin-bottom:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px"><b>Total of both pumps</b><span>'+tx(tot)+'</span></div>';
+}
 function slCard(w){
   if(isDist(wtype(w)))return '';
   var ml=slMine(w),can=isOwnerAdm()&&S.canWrite;
-  if(!ml.length&&!can)return '';
+  if(!ml.length&&!can)return slAll(w);
   var col=function(v){return v>0.004?'#b42318':v<-0.004?'#0a7a3f':''},tx=function(v){return v>0.004?money(v)+' <small>you owe</small>':v<-0.004?money(-v)+' <small>they owe you</small>':'\u2014'};
   var cell=function(l,v){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase">'+esc(l)+'</div><div style="font-size:15px;font-weight:700;color:'+col(v)+'">'+tx(v)+'</div></div>'};
-  return '<div class="sec"><h2>Same supplier in two wings \u00b7 combined balance</h2></div>'
+  return slAll(w)+'<div class="sec"><h2>Same supplier in two wings \u00b7 combined balance</h2></div>'
    +(ml.length?ml.map(function(x){var a=(engSups(x.me.w)[x.me.s]||{due:0}).due,b=(S.W.wd[x.ot.w]?(engSups(x.ot.w)[x.ot.s]||{due:0}).due:0);
      return '<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><b>'+esc(x.me.s)+' + '+esc(x.ot.s)+'</b>'+(can?'<button class="btn sm" data-act="slrm" data-v="'+x.i+'">Unlink</button>':'')+'</div>'
       +'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:8px">'+cell(wname(x.me.w),a)+cell(wname(x.ot.w),b)+cell('Combined',a+b)+'</div></div>'}).join(''):'<div class="hint">Not linked. If another wing buys from the same supplier, link them to see one combined balance. Each wing keeps its own entries.</div>')
