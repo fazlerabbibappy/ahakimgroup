@@ -7410,14 +7410,14 @@ function hpCalc(id,from,to){
   from=from||'0000-00-00';to=to||'9999-99-99';var r={inn:0,out:0,n:0,last:'',totIn:0,totOut:0,adj:0};
   hpEnts(id).forEach(function(t){var a=q(t.amount);if(t.kind==='hpadj'){r.adj+=a;if(!r.last||t.date>r.last)r.last=t.date;return}if(t.kind==='hpin')r.totIn+=a;else r.totOut+=a;if(!r.last||t.date>r.last)r.last=t.date;
     if(t.date>=from&&t.date<=to){r.n++;if(t.kind==='hpin')r.inn+=a;else r.out+=a}});
-  r.net=r.totIn-r.totOut+r.adj;return r;
+  r.open=q((hpOf(id)||{}).open);r.net=r.totIn-r.totOut+r.adj+r.open;return r;
 }
-function hpRows(id){var run=0;return hpEnts(id).map(function(t){var a=q(t.amount);run+=(t.kind==='hpin'||t.kind==='hpadj')?a:-a;return {t:t,a:a,run:run}})}
+function hpRows(id){var run=q((hpOf(id)||{}).open);return hpEnts(id).map(function(t){var a=q(t.amount);run+=(t.kind==='hpin'||t.kind==='hpadj')?a:-a;return {t:t,a:a,run:run}})}
 function hpStmHTML(v){
   var c=hpCalc(v.id),rows=hpRows(v.id);
   return hdrW("Head Office's Party \u2014 "+esc(v.n),(v.phone?'Phone '+esc(v.phone)+' \u00b7 ':'')+'As of '+nice(today()),'ho')
    +dtbl(['Item','Amount'],[['Total received from party',money(c.totIn)],['Total provided to party',money(c.totOut)],['Net (received \u2212 paid)',money(c.net)]],'lr')
-   +'<div class="dsub">Transactions</div>'+dtbl(['Date','Entry','Account','Received','Provided','Net'],rows.map(function(x){var t=x.t;return [nice(t.date)+' '+esc(t.time||''),esc(padjLbl(t,'hp'))+(t.note?' \u00b7 '+esc(t.note):''),(t.fund?esc(acctName(t.fund))+acnH(t.fund):''),t.kind==='hpin'?money(x.a):'',t.kind==='hpout'?money(x.a):'',money(x.run)]}),'lllrrr',['Total','','',money(c.totIn),money(c.totOut),money(c.net)])+ftr();
+   +'<div class="dsub">Transactions</div>'+dtbl(['Date','Entry','Account','Received','Provided','Net'],(q(v.open)?[['Opening balance','','','','',money(v.open)]]:[]).concat(rows.map(function(x){var t=x.t;return [nice(t.date)+' '+esc(t.time||''),esc(padjLbl(t,'hp'))+(t.note?' \u00b7 '+esc(t.note):''),(t.fund?esc(acctName(t.fund))+acnH(t.fund):''),t.kind==='hpin'?money(x.a):'',t.kind==='hpout'?money(x.a):'',money(x.run)]})),'lllrrr',['Total','','',money(c.totIn),money(c.totOut),money(c.net)])+ftr();
 }
 function hpBox(l,v,sub,c){return '<div class="hpb hpb-'+c+'"><div class="l">'+l+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>'}
 function vHParty(){
@@ -7446,15 +7446,16 @@ function vHPartyOne(id){
   return top(v.n,(v.phone?v.phone+' \u00b7 ':'')+(v.addr||'Party of Head Office'),'<button class="btn" data-act="hpo" data-v="">\u2190 All parties</button>'+prtBtn('hpstm','Print statement')+(adm?'<button class="btn rcv" data-act="hpin" data-v="'+id+'">Received</button><button class="btn prv" data-act="hpout" data-v="'+id+'">Provide</button>':'')+(adm?'<button class="btn" data-act="hpedit" data-v="'+id+'">Edit</button>':'')+(adm&&isOwnerAdm()?'<button class="btn" data-act="hpadj" data-v="'+id+'">Adjust balance</button>':''))
    +'<div class="grid g3 hpstats" style="margin-top:12px">'+hpBox('Total received',money(c.totIn),'','g')+hpBox('Total provided',money(c.totOut),'','r')+hpBox('Net (received \u2212 provided)',money(c.net),'','b')+'</div>'
    +'<div class="sec"><h2>Statement</h2></div><div class="tw"><table><thead><tr><th>Date</th><th>Entry</th><th>Account</th><th class="r">Received</th><th class="r">Provided</th><th class="r">Net</th><th></th></tr></thead><tbody>'
-   +(rows.length?rows.map(function(x){var t=x.t;return '<tr><td>'+nice(t.date)+'<div class="hint">'+esc(t.time||'')+'</div></td><td>'+(padjLbl(t,'hp'))+(t.note?'<div class="hint">'+esc(t.note)+'</div>':'')+'</td><td>'+(t.fund?esc(acctName(t.fund))+acnH(t.fund):'')+'</td><td class="num">'+(t.kind==='hpin'?money(x.a):'')+'</td><td class="num">'+(t.kind==='hpout'?money(x.a):'')+'</td><td class="num">'+money(x.run)+'</td><td>'+(adm&&canEditEnt(t)&&t.kind!=='hpadj'?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'')+(adm&&canDelAny()?delUI(t,'ent'):'')+'</td></tr>'}).join(''):'<tr><td colspan="7" style="text-align:center">No entries yet</td></tr>')+'</tbody></table></div>';
+   +(q(v.open)?'<tr><td>Opening</td><td><b>Opening balance</b></td><td></td><td></td><td></td><td class="num">'+money(v.open)+'</td><td></td></tr>':'')+(rows.length?rows.map(function(x){var t=x.t;return '<tr><td>'+nice(t.date)+'<div class="hint">'+esc(t.time||'')+'</div></td><td>'+(padjLbl(t,'hp'))+(t.note?'<div class="hint">'+esc(t.note)+'</div>':'')+'</td><td>'+(t.fund?esc(acctName(t.fund))+acnH(t.fund):'')+'</td><td class="num">'+(t.kind==='hpin'?money(x.a):'')+'</td><td class="num">'+(t.kind==='hpout'?money(x.a):'')+'</td><td class="num">'+money(x.run)+'</td><td>'+(adm&&canEditEnt(t)&&t.kind!=='hpadj'?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'')+(adm&&canDelAny()?delUI(t,'ent'):'')+'</td></tr>'}).join(''):'<tr><td colspan="7" style="text-align:center">'+(q(v.open)?'No entries after the opening balance':'No entries yet')+'</td></tr>')+'</tbody></table></div>';
 }
 function hpSheet(id){
   if(!hpCan()){toast('You do not have access to create parties');return}
   if(id&&!isAdmin()){toast('Only the main admin can edit party details');return}
-  var v=id?hpOf(id):{n:'',phone:'',addr:'',note:''};if(!v)return;
+  var v=id?hpOf(id):{n:'',phone:'',addr:'',note:'',open:0};if(!v)return;
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Party"><header><h2>'+(id?'Edit party':'Create Party')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
    +'<div class="frow"><label class="fld"><span>Party name</span><input id="hp-n" value="'+esc(v.n)+'" autocomplete="off"></label><label class="fld"><span>Phone</span><input id="hp-p" value="'+esc(v.phone||'')+'" autocomplete="off"></label></div>'
    +'<div class="frow"><label class="fld"><span>Address</span><input id="hp-a" value="'+esc(v.addr||'')+'" autocomplete="off"></label></div>'
+   +(isOwnerAdm()?'<label class="fld"><span>Opening balance \u09f3 (received \u2212 provided) \u00b7 main admin only</span><input id="hp-o" type="number" inputmode="decimal" step="any" value="'+(q(v.open)||'')+'" placeholder="0"></label>':'')
    +'<label class="fld"><span>Note</span><input id="hp-m" value="'+esc(v.note||'')+'" autocomplete="off"></label>'
    +'<div class="err" id="hp-e"></div></div><footer><div>'+(id&&isAdmin()&&!hpEnts(id).length?'<button class="btn danger" data-act="hpdel" data-v="'+id+'">Delete party</button>':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="hpsave" data-v="'+(id||'')+'">Save</button></div></footer></div></div>';
 }
@@ -7463,8 +7464,9 @@ function hpSave(id){
   var n=($('#hp-n').value||'').trim();if(!n)return er('Enter the party name.');
   if(hparties().some(function(x){return x.id!==id&&x.n.toLowerCase()===n.toLowerCase()}))return er('A party with this name already exists.');
   var o={n:n,phone:($('#hp-p').value||'').trim(),addr:($('#hp-a').value||'').trim(),note:($('#hp-m').value||'').trim()};
-  if(id){if(!isAdmin())return;var v=hpOf(id);if(!v)return;Object.keys(o).forEach(function(k){v[k]=o[k]});logEvent('settings',"Edited Head Office party "+n,null,null,'ho')}
-  else{o.id='hp'+uid();hparties().push(o);logEvent('settings',"Added Head Office party "+n,null,null,'ho')}
+  var ob=$('#hp-o'),nob=ob&&isOwnerAdm()?Math.round(q(ob.value)*100)/100:null;
+  if(id){if(!isAdmin())return;var v=hpOf(id);if(!v)return;var po=q(v.open);Object.keys(o).forEach(function(k){v[k]=o[k]});if(nob!==null&&nob!==po){v.open=nob;logEvent('edit','Opening balance of '+n+' changed from '+money(po)+' to '+money(nob),null,null,'ho')}logEvent('settings',"Edited Head Office party "+n,null,null,'ho')}
+  else{if(nob!==null&&nob)o.open=nob;o.id='hp'+uid();hparties().push(o);logEvent('settings',"Added Head Office party "+n,null,null,'ho')}
   persistW();closeSheet();render();toast('Saved');
 }
 function hpDel(id){
@@ -7504,14 +7506,14 @@ function opCalc(id,from,to){
   from=from||'0000-00-00';to=to||'9999-99-99';var r={inn:0,out:0,n:0,last:'',totIn:0,totOut:0,adj:0};
   opEnts(id).forEach(function(t){var a=q(t.amount);if(t.kind==='opadj'){r.adj+=a;if(!r.last||t.date>r.last)r.last=t.date;return}if(t.kind==='opin')r.totIn+=a;else r.totOut+=a;if(!r.last||t.date>r.last)r.last=t.date;
     if(t.date>=from&&t.date<=to){r.n++;if(t.kind==='opin')r.inn+=a;else r.out+=a}});
-  r.net=r.totIn-r.totOut+r.adj;return r;
+  r.open=q((opOf(id)||{}).open);r.net=r.totIn-r.totOut+r.adj+r.open;return r;
 }
-function opRows(id){var run=0;return opEnts(id).map(function(t){var a=q(t.amount);run+=(t.kind==='opin'||t.kind==='opadj')?a:-a;return {t:t,a:a,run:run}})}
+function opRows(id){var run=q((opOf(id)||{}).open);return opEnts(id).map(function(t){var a=q(t.amount);run+=(t.kind==='opin'||t.kind==='opadj')?a:-a;return {t:t,a:a,run:run}})}
 function opStmHTML(v){
   var c=opCalc(v.id),rows=opRows(v.id);
   return hdrW("Other Party \u2014 "+esc(v.n),(v.phone?'Phone '+esc(v.phone)+' \u00b7 ':'')+'As of '+nice(today()),'ho')
    +dtbl(['Item','Amount'],[['Total received from party',money(c.totIn)],['Total provided to party',money(c.totOut)],['Net (received \u2212 paid)',money(c.net)]],'lr')
-   +'<div class="dsub">Transactions</div>'+dtbl(['Date','Entry','Account','Received','Provided','Net'],rows.map(function(x){var t=x.t;return [nice(t.date)+' '+esc(t.time||''),esc(padjLbl(t,'op'))+(t.note?' \u00b7 '+esc(t.note):''),(t.fund?esc(acctName(t.fund))+acnH(t.fund):''),t.kind==='opin'?money(x.a):'',t.kind==='opout'?money(x.a):'',money(x.run)]}),'lllrrr',['Total','','',money(c.totIn),money(c.totOut),money(c.net)])+ftr();
+   +'<div class="dsub">Transactions</div>'+dtbl(['Date','Entry','Account','Received','Provided','Net'],(q(v.open)?[['Opening balance','','','','',money(v.open)]]:[]).concat(rows.map(function(x){var t=x.t;return [nice(t.date)+' '+esc(t.time||''),esc(padjLbl(t,'op'))+(t.note?' \u00b7 '+esc(t.note):''),(t.fund?esc(acctName(t.fund))+acnH(t.fund):''),t.kind==='opin'?money(x.a):'',t.kind==='opout'?money(x.a):'',money(x.run)]})),'lllrrr',['Total','','',money(c.totIn),money(c.totOut),money(c.net)])+ftr();
 }
 function hpBox(l,v,sub,c){return '<div class="hpb hpb-'+c+'"><div class="l">'+l+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>'}
 function vOParty(){
@@ -7540,15 +7542,16 @@ function vOPartyOne(id){
   return top(v.n,(v.phone?v.phone+' \u00b7 ':'')+(v.addr||'Other party'),'<button class="btn" data-act="opo" data-v="">\u2190 All parties</button>'+prtBtn('opstm','Print statement')+(adm?'<button class="btn rcv" data-act="opin" data-v="'+id+'">Received</button><button class="btn prv" data-act="opout" data-v="'+id+'">Provide</button>':'')+(adm?'<button class="btn" data-act="opedit" data-v="'+id+'">Edit</button>':'')+(adm&&isOwnerAdm()?'<button class="btn" data-act="oaadj" data-v="'+id+'">Adjust balance</button>':''))
    +'<div class="grid g3 hpstats" style="margin-top:12px">'+hpBox('Total received',money(c.totIn),'','g')+hpBox('Total provided',money(c.totOut),'','r')+hpBox('Net (received \u2212 provided)',money(c.net),'','b')+'</div>'
    +'<div class="sec"><h2>Statement</h2></div><div class="tw"><table><thead><tr><th>Date</th><th>Entry</th><th>Account</th><th class="r">Received</th><th class="r">Provided</th><th class="r">Net</th><th></th></tr></thead><tbody>'
-   +(rows.length?rows.map(function(x){var t=x.t;return '<tr><td>'+nice(t.date)+'<div class="hint">'+esc(t.time||'')+'</div></td><td>'+(padjLbl(t,'op'))+(t.note?'<div class="hint">'+esc(t.note)+'</div>':'')+'</td><td>'+(t.fund?esc(acctName(t.fund))+acnH(t.fund):'')+'</td><td class="num">'+(t.kind==='opin'?money(x.a):'')+'</td><td class="num">'+(t.kind==='opout'?money(x.a):'')+'</td><td class="num">'+money(x.run)+'</td><td>'+(adm&&canEditEnt(t)&&t.kind!=='opadj'?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'')+(adm&&canDelAny()?delUI(t,'ent'):'')+'</td></tr>'}).join(''):'<tr><td colspan="7" style="text-align:center">No entries yet</td></tr>')+'</tbody></table></div>';
+   +(q(v.open)?'<tr><td>Opening</td><td><b>Opening balance</b></td><td></td><td></td><td></td><td class="num">'+money(v.open)+'</td><td></td></tr>':'')+(rows.length?rows.map(function(x){var t=x.t;return '<tr><td>'+nice(t.date)+'<div class="hint">'+esc(t.time||'')+'</div></td><td>'+(padjLbl(t,'op'))+(t.note?'<div class="hint">'+esc(t.note)+'</div>':'')+'</td><td>'+(t.fund?esc(acctName(t.fund))+acnH(t.fund):'')+'</td><td class="num">'+(t.kind==='opin'?money(x.a):'')+'</td><td class="num">'+(t.kind==='opout'?money(x.a):'')+'</td><td class="num">'+money(x.run)+'</td><td>'+(adm&&canEditEnt(t)&&t.kind!=='opadj'?'<button class="btn sm" data-act="eedit" data-v="'+t.id+'">Edit</button>':'')+(adm&&canDelAny()?delUI(t,'ent'):'')+'</td></tr>'}).join(''):'<tr><td colspan="7" style="text-align:center">'+(q(v.open)?'No entries after the opening balance':'No entries yet')+'</td></tr>')+'</tbody></table></div>';
 }
 function opSheet(id){
   if(!opCan()){toast('You do not have access to create parties');return}
   if(id&&!isAdmin()){toast('Only the main admin can edit party details');return}
-  var v=id?opOf(id):{n:'',phone:'',addr:'',note:''};if(!v)return;
+  var v=id?opOf(id):{n:'',phone:'',addr:'',note:'',open:0};if(!v)return;
   $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Party"><header><h2>'+(id?'Edit party':'Create Party')+'</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
    +'<div class="frow"><label class="fld"><span>Party name</span><input id="op-n" value="'+esc(v.n)+'" autocomplete="off"></label><label class="fld"><span>Phone</span><input id="op-p" value="'+esc(v.phone||'')+'" autocomplete="off"></label></div>'
    +'<div class="frow"><label class="fld"><span>Address</span><input id="op-a" value="'+esc(v.addr||'')+'" autocomplete="off"></label></div>'
+   +(isOwnerAdm()?'<label class="fld"><span>Opening balance \u09f3 (received \u2212 provided) \u00b7 main admin only</span><input id="op-o" type="number" inputmode="decimal" step="any" value="'+(q(v.open)||'')+'" placeholder="0"></label>':'')
    +'<label class="fld"><span>Note</span><input id="op-m" value="'+esc(v.note||'')+'" autocomplete="off"></label>'
    +'<div class="err" id="op-e"></div></div><footer><div>'+(id&&isAdmin()&&!opEnts(id).length?'<button class="btn danger" data-act="opdel" data-v="'+id+'">Delete party</button>':'')+'</div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="opsave" data-v="'+(id||'')+'">Save</button></div></footer></div></div>';
 }
@@ -7557,8 +7560,9 @@ function opSave(id){
   var n=($('#op-n').value||'').trim();if(!n)return er('Enter the party name.');
   if(oparties().some(function(x){return x.id!==id&&x.n.toLowerCase()===n.toLowerCase()}))return er('A party with this name already exists.');
   var o={n:n,phone:($('#op-p').value||'').trim(),addr:($('#op-a').value||'').trim(),note:($('#op-m').value||'').trim()};
-  if(id){if(!isAdmin())return;var v=opOf(id);if(!v)return;Object.keys(o).forEach(function(k){v[k]=o[k]});logEvent('settings',"Edited other party "+n,null,null,'ho')}
-  else{o.id='hp'+uid();oparties().push(o);logEvent('settings',"Added other party "+n,null,null,'ho')}
+  var ob=$('#op-o'),nob=ob&&isOwnerAdm()?Math.round(q(ob.value)*100)/100:null;
+  if(id){if(!isAdmin())return;var v=opOf(id);if(!v)return;var po=q(v.open);Object.keys(o).forEach(function(k){v[k]=o[k]});if(nob!==null&&nob!==po){v.open=nob;logEvent('edit','Opening balance of '+n+' changed from '+money(po)+' to '+money(nob),null,null,'ho')}logEvent('settings',"Edited other party "+n,null,null,'ho')}
+  else{if(nob!==null&&nob)o.open=nob;o.id='op'+uid();oparties().push(o);logEvent('settings',"Added other party "+n,null,null,'ho')}
   persistW();closeSheet();render();toast('Saved');
 }
 function opDel(id){
