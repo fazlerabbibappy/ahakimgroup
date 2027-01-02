@@ -1763,6 +1763,37 @@ function plmApply(){
   logEvent('settings','Linked parties of '+wname(P.a)+' and '+wname(P.b)+': '+n+' same-name pairs, '+m1+' added to '+wname(P.b)+', '+m2+' added to '+wname(P.a),null,null,'ho');
   closeSheet();PLM=null;render();toast('Parties linked: '+n+' matched, '+(m1+m2)+' added')}
 
+/* ---- linked suppliers: the same supplier used by two wings (S.W.slink=[{a:{w,s},b:{w,s}}]); each wing keeps its own books, the balance is also shown combined ---- */
+function slMine(w){var L=(S.W&&S.W.slink)||[];var r=[];L.forEach(function(x,i){if(!x||!x.a||!x.b)return;if(x.a.w===w)r.push({i:i,me:x.a,ot:x.b});else if(x.b.w===w)r.push({i:i,me:x.b,ot:x.a})});return r}
+function slCard(w){
+  if(isDist(wtype(w)))return '';
+  var ml=slMine(w),can=isOwnerAdm()&&S.canWrite;
+  if(!ml.length&&!can)return '';
+  var col=function(v){return v>0.004?'#b42318':v<-0.004?'#0a7a3f':''},tx=function(v){return v>0.004?money(v)+' <small>you owe</small>':v<-0.004?money(-v)+' <small>they owe you</small>':'\u2014'};
+  var cell=function(l,v){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase">'+esc(l)+'</div><div style="font-size:15px;font-weight:700;color:'+col(v)+'">'+tx(v)+'</div></div>'};
+  return '<div class="sec"><h2>Same supplier in two wings \u00b7 combined balance</h2></div>'
+   +(ml.length?ml.map(function(x){var a=(engSups(x.me.w)[x.me.s]||{due:0}).due,b=(S.W.wd[x.ot.w]?(engSups(x.ot.w)[x.ot.s]||{due:0}).due:0);
+     return '<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><b>'+esc(x.me.s)+' + '+esc(x.ot.s)+'</b>'+(can?'<button class="btn sm" data-act="slrm" data-v="'+x.i+'">Unlink</button>':'')+'</div>'
+      +'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:8px">'+cell(wname(x.me.w),a)+cell(wname(x.ot.w),b)+cell('Combined',a+b)+'</div></div>'}).join(''):'<div class="hint">Not linked. If another wing buys from the same supplier, link them to see one combined balance. Each wing keeps its own entries.</div>')
+   +(can?'<div style="margin:6px 0 10px"><button class="btn sm" data-act="slopen">Link same supplier in another wing</button></div>':'');
+}
+function slOpen(w){
+  var mine=wdat(w).sups.map(function(x){return x.n}),oth=[];
+  S.W.wings.forEach(function(x){if(x.id===w||isDist(x.type))return;var d=S.W.wd[x.id];if(!d||!d.sups)return;d.sups.forEach(function(y){oth.push([x.id,y.n,x.name+' \u00b7 '+y.n])})});
+  $('#sheetroot').innerHTML='<div class="sheetbg" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Link supplier"><header><h2>Link the same supplier</h2><button class="x" data-act="close" aria-label="Close">\u00d7</button></header><div class="body">'
+   +'<div class="hint" style="margin-bottom:8px">Pick this wing\u2019s supplier and the same supplier in the other wing. Nothing changes in either wing\u2019s books; the balances are also shown added together.</div>'
+   +'<label class="fld"><span>This wing ('+esc(wname(w))+')</span><select id="sl-mine" data-w="'+esc(w)+'">'+mine.map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select></label>'
+   +'<label class="fld"><span>Same supplier in the other wing</span><select id="sl-oth">'+oth.map(function(o,i){return '<option value="'+i+'">'+esc(o[2])+'</option>'}).join('')+'</select></label>'
+   +'<div id="sl-e" class="err"></div></div><footer><div></div><div class="chips"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="slgo">Link</button></div></footer></div></div>';
+  window.__slOth=oth}
+function slApply(){
+  if(!isOwnerAdm()||!S.canWrite)return;var m=$('#sl-mine'),o=$('#sl-oth');if(!m||!o||!m.value||o.value===''){var e=$('#sl-e');if(e)e.textContent='Pick a supplier in both lists.';return}
+  var w=S.wing,ot=(window.__slOth||[])[+o.value];if(!ot)return;
+  S.W.slink=S.W.slink||[];if(S.W.slink.some(function(x){return x&&((x.a.w===w&&x.a.s===m.value&&x.b.w===ot[0]&&x.b.s===ot[1])||(x.b.w===w&&x.b.s===m.value&&x.a.w===ot[0]&&x.a.s===ot[1]))})){closeSheet();return}
+  S.W.slink.push({a:{w:w,s:m.value},b:{w:ot[0],s:ot[1]}});persistW();
+  logEvent('settings','Linked supplier '+m.value+' ('+wname(w)+') with '+ot[1]+' ('+wname(ot[0])+')',null,null,'ho');
+  closeSheet();render();toast('Suppliers linked')}
+
 function elocName(w,id){if(!id)return '';var l=wdat(w).locs.filter(function(x){return x.id===id})[0];return l?l.n:''}
 function kgRate(l){var k=q(l.kg),a=q(l.q)*q(l.p);return k>0&&a>0?a/k:0}
 function eTotal(t){return Math.round((sum(t.lines||[],function(l){return q(l.q)*q(l.p)})-q(t.discount)+(t.kind==='sale'?q(t.trans)+q(t.other):0))*100)/100}
@@ -3133,7 +3164,7 @@ function vESups(w){
        +'</div></div>'}}
   return eTop(dist?'Companies':'Suppliers',dist?'Purchases, balances and commission':(ty==='pump'?'Fuel suppliers and commission':'Raw material suppliers'),prtBtn('esups','Print balances')+(dist?prtBtn('cstats','Print company report'):'')+(perm('purchase')?'<button class="btn pri" data-act="enew" data-v="purchase">+ Buy stock</button>':'')+(!dist&&S.canWrite?'<button class="btn" data-act="qaopen" data-v="sup">+ Add supplier</button>':''))
    +'<div class="grid g3"><div class="stat"><div class="l">'+(dist?'We need to pay companies':'You owe suppliers')+'</div><div class="v rd">'+money(due)+'</div></div>'+(dist?'<div class="stat"><div class="l">Companies owe us (to receive)</div><div class="v gn">'+money(recv)+'</div></div>':'')+(hasComm(ty)?'<div class="stat"><div class="l">Commission to receive</div><div class="v">'+money(cOut)+'</div><div class="s">Earned but not yet paid by companies</div></div>':'')+(dist&&cpEng(w)&&cpAllowed()?'<div class="stat"><div class="l">Pending delivery value</div><div class="v">'+money(pdT)+'</div><div class="s">'+nfmt(pdQ)+' bags</div></div>':'')+'<div class="stat"><div class="l">Bought this month</div><div class="v">'+money(sum(entsOf(w).filter(function(t){return t.kind==='purchase'&&monthOf(t.date)===monthOf(today())}),eTotal))+'</div></div></div>'
-   +cst
+   +cst+slCard(w)
    +'<label class="fld" style="margin:14px 0"><span class="vh">Search</span><input type="search" id="ssearch" autocomplete="off" placeholder="Type to search a '+(dist?'company':'supplier')+' (shows the last balance)" value="'+esc(S.ssearch||'')+'"></label>'
    +(names.length?'<div class="list" style="margin-top:14px">'+names.filter(function(k){return !S.ssearch||k.toLowerCase().indexOf(String(S.ssearch).trim().toLowerCase())>=0}).map(function(k){var s=sp[k];if(dist){var pdv=PD[k]?PD[k].v:0,net=-s.due+(hasComm(ty)?s.cOut:0),cl=function(l,v,c,sb){return '<div style="min-width:0"><div class="hint" style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.04em">'+l+'</div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap'+(c?';color:'+c:'')+'">'+v+'</div>'+(sb?'<div class="hint" style="margin:0;font-weight:400">'+sb+'</div>':'')+'</div>'};return '<button class="item" data-act="esup" data-v="'+esc(k)+'" style="display:block;width:100%;text-align:left;padding:14px 18px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><div class="nm" style="font-size:17px">'+esc(k)+'</div><div class="hint" style="margin:0">'+s.qty+' units bought'+(s.last?' \u00b7 last '+short(s.last):'')+'</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 20px;margin-top:10px">'+cl('Total product value',money(pdv),'',PD[k]?'pending delivery '+nfmt(PD[k].q)+' bags':'no pending delivery')+cl('Monetary amount',money(Math.abs(s.due)),s.due<-0.005?'#0a7a3f':s.due>0.005?'#b42318':'',s.due<-0.005?'to receive':s.due>0.005?'to pay':'')+(hasComm(ty)?cl('Commission',money(s.cOut),s.cOut>0.005?'#0a7a3f':'','to receive'):'')+cl('Total amount',money(Math.abs(net)),net>0.005?'#0a7a3f':net<-0.005?'#b42318':'',net>0.005?'to receive':net<-0.005?'to pay':'')+'</div></button>'+cstCo(k,names.indexOf(k))}return '<button class="item" data-act="esup" data-v="'+esc(k)+'"><div><div class="nm">'+esc(k)+'</div><div class="sb">'+s.qty+' units bought'+(PD[k]?' · pending delivery '+nfmt(PD[k].q)+' bags · '+money(PD[k].v):'')+(hasComm(ty)?' · commission to receive '+money(s.cOut):'')+(s.last?' · last '+short(s.last):'')+'</div></div><div class="bal '+(s.due>0.005?'rd':s.due<-0.005?'gn':'zero')+'">'+(dist&&s.due<-0.005?money(-s.due)+'<div class="hint" style="font-weight:400">to receive</div>':dist&&s.due>0.005?money(s.due)+'<div class="hint" style="font-weight:400">to pay</div>':money(s.due))+'</div></button>'}).join('')+'</div>':'<div class="empty"><b>'+(dist?'No companies yet':'No suppliers yet')+'</b>'+(dist?'Add companies in Setup.':'Add a supplier, or type a new name while recording a purchase.')+'</div>');
 }
@@ -9578,6 +9609,9 @@ function wingClick(a,v,el,ev){
   case 'plmopen':{if(isOwnerAdm()&&S.canWrite)plmOpen();return true}
   case 'plmt':{var pf=PLM&&PLM.fz[+el.dataset.i];if(pf){pf.on=!pf.on;plmDraw()}return true}
   case 'plmgo':{plmApply();return true}
+  case 'slopen':{if(isOwnerAdm()&&S.canWrite)slOpen(S.wing);return true}
+  case 'slgo':{slApply();return true}
+  case 'slrm':{if(isOwnerAdm()&&S.canWrite&&S.W.slink){S.W.slink.splice(+v,1);if(!S.W.slink.length)delete S.W.slink;persistW();logEvent('settings','Unlinked a supplier pair',null,null,'ho');render();toast('Unlinked')}return true}
   case 'opadj':{opAdjOpen(+v,+el.dataset.d);return true}
   case 'opasave':{opAdjSave();return true}
   case 'xwadd':{xwRead();XW.lines.push({b:brandNames()[0]||'',s:'12',f:'',e:''});xwDraw();return true}
